@@ -219,10 +219,25 @@
 		)
 	] as Array<[string, string]>;
 
+	// Legend: categories that have data in any year; each one can be hidden in the stacked chart
+	$: legendItems = CATEGORIES.filter((c) =>
+		years.some((y) => categoryTotal(rows, y, c.key, accounting) > 0)
+	);
+	let hiddenCategories: string[] = [];
+	$: visibleCategories = CATEGORIES.filter((c) => !hiddenCategories.includes(c.key));
+	function toggleCategory(key: string) {
+		if (hiddenCategories.includes(key)) {
+			hiddenCategories = hiddenCategories.filter((k) => k !== key);
+		} else if (legendItems.some((c) => c.key !== key && !hiddenCategories.includes(c.key))) {
+			// Keep at least one category visible
+			hiddenCategories = [...hiddenCategories, key];
+		}
+	}
+
 	// Stacked bars over time
 	$: stacked = years.map((y) => {
 		let acc = 0;
-		const segments = CATEGORIES.map((c) => {
+		const segments = visibleCategories.map((c) => {
 			const value = categoryTotal(rows, y, c.key, accounting);
 			const seg = { key: c.key, label: c.label, color: c.color, value, y0: acc, y1: acc + value };
 			acc += value;
@@ -234,12 +249,11 @@
 		Math.max(
 			0,
 			...(['location_based', 'market_based'] as AccountingType[]).flatMap((acc) =>
-				years.map((y) => CATEGORIES.reduce((sum, c) => sum + categoryTotal(rows, y, c.key, acc), 0))
+				years.map((y) =>
+					visibleCategories.reduce((sum, c) => sum + categoryTotal(rows, y, c.key, acc), 0)
+				)
 			)
 		) * 1.08;
-	$: legendItems = CATEGORIES.filter((c) =>
-		stacked.some((s) => s.segments.some((seg) => seg.key === c.key))
-	).map((c) => ({ key: c.key, label: c.label, color: c.color }));
 
 	// Keep the Card's table download and the {{placeholders}} in its heading/text in sync with the selection
 	$: if (university)
@@ -395,17 +409,30 @@
 			<!-- Development over time -->
 			<section class="flex flex-col gap-2" aria-labelledby="ue-trend">
 				<h4 id="ue-trend" class="font-semibold">Entwicklung der Emissionen (t CO₂e)</h4>
-				<ul class="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+				<ul class="flex flex-wrap gap-x-2 gap-y-1 text-sm" aria-label="Kategorien ein- oder ausblenden">
 					{#each legendItems as item (item.key)}
-						<li class="flex items-center gap-1.5">
-							<span
-								class="flex h-5 w-5 items-center justify-center rounded-full"
-								style="background-color: {item.color}"
-								aria-hidden="true"
+						{@const shown = !hiddenCategories.includes(item.key)}
+						<li>
+							<button
+								type="button"
+								class="flex items-center gap-1.5 rounded-full px-2 py-1 -mx-0.5 hover:bg-gray-100 dark:hover:bg-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 {shown
+									? ''
+									: 'text-gray-500 dark:text-gray-400 line-through'}"
+								aria-pressed={shown}
+								title={shown ? `${item.label} ausblenden` : `${item.label} einblenden`}
+								on:click={() => toggleCategory(item.key)}
 							>
-								<svelte:component this={ICONS[item.key]} size={12} color="white" />
-							</span>
-							{item.label}
+								<span
+									class="flex h-5 w-5 items-center justify-center rounded-full border-2 transition-opacity {shown
+										? ''
+										: 'opacity-40'}"
+									style="background-color: {shown ? item.color : 'transparent'}; border-color: {item.color}"
+									aria-hidden="true"
+								>
+									<svelte:component this={ICONS[item.key]} size={12} color={shown ? 'white' : item.color} />
+								</span>
+								{item.label}
+							</button>
 						</li>
 					{/each}
 				</ul>

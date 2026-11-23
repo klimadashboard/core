@@ -60,7 +60,7 @@ export const CATEGORIES: Array<{ key: string; label: string; color: string }> = 
 	{ key: 'energy', label: 'Energie', color: '#BD3737' },
 	{ key: 'mobility', label: 'Mobilität', color: '#F5AF4A' },
 	{ key: 'construction', label: 'Gebäudebau', color: '#4880A8' },
-	{ key: 'materials', label: 'Materialeinsatz', color: '#373949' },
+	{ key: 'materials', label: 'Materialeinsatz', color: '#08306B' },
 	{ key: 'canteen', label: 'Mensen', color: '#65987D' }
 ];
 
