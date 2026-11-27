@@ -24,6 +24,7 @@
 		type EmissionRow
 	} from '../universityEmissions/config';
 	import { CATEGORY_ICONS as ICONS } from '../universityEmissions/icons';
+	import { tint, textOn } from '../universityEmissions/colors';
 	import UniversityPicker from '../universityEmissions/UniversityPicker.svelte';
 
 	export let region: Region | null = null;
@@ -66,20 +67,7 @@
 				? 'text-blue-700 dark:text-blue-300'
 				: 'text-gray-600 dark:text-gray-300';
 
-	// Year shades: selected year in full colour, other years as lighter tints (older = lighter)
-	const hexToRgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-	function tint(hex: string, strength: number) {
-		const rgb = hexToRgb(hex).map((c) => Math.round(c * strength + 255 * (1 - strength)));
-		return `rgb(${rgb.join(',')})`;
-	}
-	/** Text colour with the higher WCAG contrast on a background of `hex` tinted by `strength` */
-	function textOn(hex: string, strength: number) {
-		const lum = hexToRgb(hex)
-			.map((c) => (c * strength + 255 * (1 - strength)) / 255)
-			.map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
-		const l = 0.2126 * lum[0] + 0.7152 * lum[1] + 0.0722 * lum[2];
-		return 1.05 / (l + 0.05) >= (l + 0.05) / 0.062 ? '#ffffff' : '#111827';
-	}
+	// Year shades: selected year in full colour, other years as lighter tints (older = lighter).
 	// Reactive so the template re-renders when the selected year or the year list changes
 	$: yearStrength = (year: number) => {
 		if (year === selectedYear) return 1;

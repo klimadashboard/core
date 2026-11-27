@@ -3,7 +3,7 @@
 	// The sub-sector breakdown lives in its own chart: universityEmissionsBreakdown.
 	import { page } from '$app/state';
 	import { Chart, AxisX, AxisY, BarStack, Tooltip } from '$lib/components/charts/primitives';
-	import { formatNumber, formatPercent } from '$lib/utils/formatters';
+	import { formatNumber } from '$lib/utils/formatters';
 	import type { ChartData } from '$lib/components/charts/types';
 	import type { Region } from '$lib/utils/getRegion';
 	import {
@@ -15,12 +15,16 @@
 		yearTotal,
 		categoryTotal,
 		CATEGORIES,
+		SUBCATEGORY_LABELS,
 		type AccountingType,
 		type University,
 		type EmissionRow
 	} from './config';
 	import { CATEGORY_ICONS as ICONS } from './icons';
 	import UniversityPicker from './UniversityPicker.svelte';
+	import { tint, textOn } from './colors';
+	import { Select } from '$lib/components/ui';
+	import { IconArrowLeft } from '@tabler/icons-svelte-runes';
 
 	export let region: Region | null = null;
 	export let onChartData: ((data: ChartData | null) => void) | undefined = undefined;
@@ -45,20 +49,6 @@
 	$: if (years.length && (selectedYear === null || !years.includes(selectedYear))) {
 		selectedYear = years.at(-1) ?? null;
 	}
-
-	// Headline numbers for the selected year
-	$: total = selectedYear !== null ? yearTotal(rows, selectedYear, accounting) : null;
-	$: firstYear = years[0] ?? null;
-	$: firstTotal = firstYear !== null ? yearTotal(rows, firstYear, accounting) : null;
-	$: change =
-		total !== null && firstTotal && selectedYear !== firstYear
-			? (total - firstTotal) / firstTotal
-			: null;
-	$: headcount =
-		university?.students != null && university?.staff != null
-			? university.students + university.staff
-			: null;
-	$: perPerson = total !== null && headcount ? total / headcount : null;
 
 	// Position of a 20px icon centred in a stacked-bar segment
 	const iconGeom = (xs: any, ys: any, label: string, seg: { y0: number; y1: number }, bw: number) => {
@@ -98,28 +88,90 @@
 		}
 	}
 
-	// Stacked bars over time
+	// Drill-down: 'all' shows the main sectors; a category key shows that sector's sub-sectors
+	let drill = 'all';
+	$: if (drill !== 'all' && !legendItems.some((c) => c.key === drill)) drill = 'all';
+	$: drillCat = CATEGORIES.find((c) => c.key === drill) ?? null;
+	const subValue = (y: number, cat: string, sub: string, acc: AccountingType) =>
+		rows
+			.filter(
+				(r) =>
+					r.year === y &&
+					r.category === cat &&
+					r.subcategory === sub &&
+					matchesAccounting(r, acc) &&
+					r.value !== null
+			)
+			.reduce((s, r) => s + (r.value ?? 0), 0);
+	// Sub-sectors of the drilled sector, largest first; shades from full colour to light tint
+	$: subSeries = (() => {
+		if (!drillCat) return [];
+		const totals = new Map<string, number>();
+		for (const r of rows)
+			if (r.category === drillCat.key && matchesAccounting(r, accounting) && r.value !== null)
+				totals.set(r.subcategory, (totals.get(r.subcategory) ?? 0) + (r.value ?? 0));
+		const keys = [...totals.entries()].sort((a, b) => b[1] - a[1]).map(([k]) => k);
+		return keys.map((k, i) => {
+			const strength = keys.length > 1 ? 1 - (0.65 * i) / (keys.length - 1) : 1;
+			return {
+				key: k,
+				label: SUBCATEGORY_LABELS[k] ?? k,
+				strength,
+				color: tint(drillCat.color, strength),
+				text: textOn(drillCat.color, strength)
+			};
+		});
+	})();
+	function handleBarClick({ x, yValue }: { x: any; yValue: number }) {
+		const bar = stacked.find((s) => s.label === x);
+		const seg = bar?.segments.find((s) => yValue >= s.y0 && yValue <= s.y1);
+		if (seg) drill = seg.key;
+	}
+
+	// Stacked bars over time (main sectors, or the sub-sectors of the drilled sector)
 	$: stacked = years.map((y) => {
 		let acc = 0;
-		const segments = visibleCategories
-			.map((c) => {
-				const value = categoryTotal(rows, y, c.key, accounting);
-				const seg = { key: c.key, label: c.label, color: c.color, value, y0: acc, y1: acc + value };
-				acc += value;
+		const parts = drillCat
+			? subSeries.map((s) => ({
+					key: s.key,
+					label: s.label,
+					color: s.color,
+					text: s.text,
+					value: subValue(y, drillCat.key, s.key, accounting)
+				}))
+			: visibleCategories.map((c) => ({
+					key: c.key,
+					label: c.label,
+					color: c.color,
+					text: '#ffffff',
+					value: categoryTotal(rows, y, c.key, accounting)
+				}));
+		const segments = parts
+			.map((p) => {
+				const seg = { ...p, y0: acc, y1: acc + p.value };
+				acc += p.value;
 				return seg;
 			})
 			.filter((s) => s.value > 0);
 		return { label: String(y), year: y, total: acc, segments };
 	});
+	// Axis maximum over both accounting methods, so switching never rescales
 	$: yMax =
 		Math.max(
 			0,
 			...(['location_based', 'market_based'] as AccountingType[]).flatMap((acc) =>
 				years.map((y) =>
-					visibleCategories.reduce((sum, c) => sum + categoryTotal(rows, y, c.key, acc), 0)
+					drillCat
+						? categoryTotal(rows, y, drillCat.key, acc)
+						: visibleCategories.reduce((sum, c) => sum + categoryTotal(rows, y, c.key, acc), 0)
 				)
 			)
 		) * 1.08;
+	/** Shorten a label to fit `px` pixels (≈6px per character at 11px) */
+	const fit = (label: string, px: number) => {
+		const n = Math.floor((px - 8) / 6);
+		return label.length <= n ? label : n > 3 ? label.slice(0, n - 1) + '…' : '';
+	};
 
 	// Keep the Card's table download and the {{placeholders}} in its heading/text in sync with the selection
 	$: if (university) onChartData?.(buildChartData(university, emissions, accounting, selectedYear));
@@ -170,56 +222,8 @@
 				Für diese Hochschule liegen noch keine Emissionsdaten vor.
 			</div>
 		{:else}
-			<!-- Key figures -->
-			<dl class="grid grid-cols-3 gap-2 sm:gap-3">
-				<div class="rounded-xl bg-gray-100 dark:bg-gray-800 p-2.5 sm:p-4">
-					<dt class="text-xs sm:text-sm leading-tight text-gray-600 dark:text-gray-300">
-						Emissionen {selectedYear}
-					</dt>
-					<dd class="text-lg sm:text-2xl font-semibold leading-tight mt-1">
-						{total !== null ? formatNumber(total, 0) : '–'}
-						<span class="text-xs sm:text-base font-normal">t CO₂e</span>
-					</dd>
-				</div>
-				<div class="rounded-xl bg-gray-100 dark:bg-gray-800 p-2.5 sm:p-4">
-					<dt class="text-xs sm:text-sm leading-tight text-gray-600 dark:text-gray-300">
-						{change !== null ? `Veränderung seit ${firstYear}` : 'Veränderung'}
-					</dt>
-					<dd class="text-lg sm:text-2xl font-semibold leading-tight mt-1">
-						{#if change !== null}
-							{change > 0 ? '+' : change < 0 ? '−' : ''}{formatPercent(Math.abs(change) * 100, 0)}
-						{:else}
-							–
-						{/if}
-					</dd>
-				</div>
-				<div class="rounded-xl bg-gray-100 dark:bg-gray-800 p-2.5 sm:p-4">
-					<dt class="text-xs sm:text-sm leading-tight text-gray-600 dark:text-gray-300">Pro Person</dt>
-					<dd class="text-lg sm:text-2xl font-semibold leading-tight mt-1">
-						{perPerson !== null ? formatNumber(perPerson, 2) : '–'}
-						<span class="text-xs sm:text-base font-normal">t CO₂e</span>
-					</dd>
-				</div>
-			</dl>
-
-			{#if university.students != null || university.staff != null || university.description}
-				<div class="text-sm flex flex-col gap-1">
-					{#if university.students != null || university.staff != null}
-						<p class="text-gray-600 dark:text-gray-300">
-							{[
-								university.students != null
-									? `${formatNumber(university.students, 0)} prüfungsaktive Studierende`
-									: null,
-								university.staff != null ? `${formatNumber(university.staff, 0)} Mitarbeitende` : null
-							]
-								.filter(Boolean)
-								.join(' · ')}{university.headcount_year ? ` (${university.headcount_year})` : ''}
-						</p>
-					{/if}
-					{#if university.description}
-						<p class="max-w-prose">{university.description}</p>
-					{/if}
-				</div>
+			{#if university.description}
+				<p class="max-w-prose text-sm">{university.description}</p>
 			{/if}
 
 			{#if hasEstimate}
@@ -232,8 +236,62 @@
 			{/if}
 
 			<!-- Development over time -->
-			<section class="flex flex-col gap-2" aria-labelledby="ue-trend">
-				<h4 id="ue-trend" class="font-semibold">Entwicklung der Emissionen (t CO₂e)</h4>
+			<section class="flex flex-col gap-2" aria-label="Entwicklung der Emissionen (t CO₂e)">
+				<div class="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+					{#if drillCat}
+						<button
+							type="button"
+							class="flex items-center gap-1 rounded-full px-2 py-1 -mx-2 text-sm font-medium hover:bg-gray-100 dark:hover:bg-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+							on:click={() => (drill = 'all')}
+						>
+							<IconArrowLeft size={16} aria-hidden="true" />
+							Alle Sektoren
+						</button>
+					{:else}
+						<p class="text-sm text-gray-600 dark:text-gray-300">
+							Auf einen Sektor im Diagramm klicken, um ihn aufzuschlüsseln.
+						</p>
+					{/if}
+					<div class="w-48">
+						<Select
+							label="Sektor aufschlüsseln"
+							bind:value={drill}
+							small
+							hideLabel
+							options={[
+								{ value: 'all', label: 'Alle Sektoren' },
+								...legendItems.map((c) => ({ value: c.key, label: c.label }))
+							]}
+						/>
+					</div>
+				</div>
+				{#if drillCat}
+					<!-- Sub-sector legend of the drilled sector -->
+					<div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+						<span class="flex items-center gap-1.5 font-semibold">
+							<span
+								class="flex h-5 w-5 items-center justify-center rounded-full"
+								style="background-color: {drillCat.color}"
+								aria-hidden="true"
+							>
+								<svelte:component this={ICONS[drillCat.key]} size={12} color="white" />
+							</span>
+							{drillCat.label}:
+						</span>
+						<ul class="contents">
+							{#each subSeries as s (s.key)}
+								<li class="flex items-center gap-1.5">
+									<span
+										class="inline-block h-3 w-3 rounded-sm"
+										style="background-color: {s.color}; box-shadow: inset 0 0 0 1px {drillCat.color}"
+										aria-hidden="true"
+									></span>
+									{s.label}
+								</li>
+							{/each}
+						</ul>
+					</div>
+				{:else}
 				<ul class="flex flex-wrap gap-x-2 gap-y-1 text-sm" aria-label="Kategorien ein- oder ausblenden">
 					{#each legendItems as item (item.key)}
 						{@const shown = !hiddenCategories.includes(item.key)}
@@ -261,7 +319,9 @@
 						</li>
 					{/each}
 				</ul>
+				{/if}
 				<Chart
+					onPointClick={drillCat ? null : handleBarClick}
 					data={stacked}
 					x="label"
 					y="total"
@@ -287,7 +347,22 @@
 						{#each stacked as bar (bar.label)}
 							{#each bar.segments as seg (seg.key)}
 								{@const g = iconGeom(xScale, yScale, bar.label, seg, bandwidth)}
-								{#if g.h >= 24 && bandwidth >= 24}
+								{#if drillCat}
+									<!-- Sub-sector name inside the segment (not colour alone) -->
+									{@const text = fit(seg.label, bandwidth)}
+									{#if g.h >= 16 && text}
+										<text
+											x={g.x + 10}
+											y={g.y + 10}
+											dy="0.35em"
+											text-anchor="middle"
+											font-size="11"
+											fill={seg.text}
+											style="pointer-events: none"
+											aria-hidden="true">{text}</text
+										>
+									{/if}
+								{:else if g.h >= 24 && bandwidth >= 24}
 									<svelte:component
 										this={ICONS[seg.key]}
 										x={g.x}
@@ -306,7 +381,7 @@
 							{innerWidth}
 							{innerHeight}
 							format={(v) => formatNumber(v, 0)}
-							unit=""
+							unit="t CO₂e"
 						/>
 						<AxisX {xScale} {xDomain} {innerWidth} {innerHeight} format={String} />
 					</svelte:fragment>
@@ -327,10 +402,12 @@
 											value: formatT(s.value),
 											color: s.color
 										})),
-										{
-											label: 'Summe laut Hochschule',
-											value: reported !== null ? formatT(reported) : '–'
-										}
+										drillCat
+											? { label: `Summe ${drillCat.label}`, value: formatT(bar.total) }
+											: {
+													label: 'Summe laut Hochschule',
+													value: reported !== null ? formatT(reported) : '–'
+												}
 									]}
 								/>
 							{/if}

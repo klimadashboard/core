@@ -17,6 +17,10 @@
 	export let yMin: number | null = null;
 	export let yMax: number | null = null;
 	export let padding: number = 0.2;
+	/** Optional click handler: receives the hovered x value and the y value under the pointer */
+	export let onPointClick:
+		| ((p: { x: any; yValue: number; clientX: number; clientY: number }) => void)
+		| null = null;
 
 	// State
 	let containerEl: HTMLElement;
@@ -94,6 +98,14 @@
 		hover = { x: closestX, clientX: e.clientX, clientY: e.clientY };
 	}
 
+	function handleClick(e: MouseEvent) {
+		if (!onPointClick || !containerEl || !yScale) return;
+		handleMouseMove(e);
+		const rect = containerEl.getBoundingClientRect();
+		const mouseY = e.clientY - rect.top - margin.top;
+		onPointClick({ x: hover.x, yValue: yScale.invert(mouseY), clientX: e.clientX, clientY: e.clientY });
+	}
+
 	function handleMouseLeave() {
 		hover = { x: null, clientX: 0, clientY: 0 };
 	}
@@ -148,7 +160,8 @@
 					fill="transparent"
 					on:mousemove={handleMouseMove}
 					on:mouseleave={handleMouseLeave}
-					style="cursor: crosshair;"
+					on:click={handleClick}
+					style="cursor: {onPointClick ? 'pointer' : 'crosshair'};"
 									role="presentation"
 								/>
 			</g>
