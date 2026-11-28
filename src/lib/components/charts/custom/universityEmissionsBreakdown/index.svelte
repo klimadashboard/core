@@ -426,7 +426,7 @@
 														<span class="pl-1.5 font-normal text-gray-500 dark:text-gray-400">nicht berichtet</span>
 													{:else}
 														<!-- Value always right of the bar; white background hides grid lines -->
-														<span class="ml-1 rounded-sm bg-white dark:bg-gray-900 px-0.5 text-gray-900 dark:text-gray-100"
+														<span class="ml-0.5 rounded bg-white dark:bg-gray-900 px-1.5 py-1 text-gray-900 dark:text-gray-100"
 															>{formatNumber(bar.value, 0)}</span
 														>
 													{/if}

@@ -235,9 +235,7 @@
 				Für diese Hochschule liegen noch keine Emissionsdaten vor.
 			</div>
 		{:else}
-			{#if university.description}
-				<p class="max-w-prose text-sm">{university.description}</p>
-			{/if}
+<!-- university.description is shown by the universityText chart (page block above) -->
 
 			{#if hasEstimate}
 				<p
