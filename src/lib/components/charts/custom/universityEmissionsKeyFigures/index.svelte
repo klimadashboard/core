@@ -16,9 +16,15 @@
 		type EmissionRow
 	} from '../universityEmissions/config';
 	import UniversityPicker from '../universityEmissions/UniversityPicker.svelte';
+	import { onDestroy } from 'svelte';
+	import { selection, selectedSlugNow } from '../universityEmissions/selection';
 
 	export let region: Region | null = null;
 	export let onChartData: ((data: ChartData | null) => void) | undefined = undefined;
+
+	// Without a Card (page block with "hidewrapper"), onChartData is not passed: then show only
+	// the three boxes on a white panel and follow the selection of the other charts on the page.
+	const bare = onChartData === undefined;
 
 	let universities: University[] = [];
 	let emissions: EmissionRow[] = [];
@@ -28,6 +34,16 @@
 	let selectedSlug = '';
 	let selectedYear: number | null = null;
 	let accounting: AccountingType = 'market_based';
+
+	// Keep in sync with the other university charts on the page
+	$: if (selectedSlug) selection.set({ slug: selectedSlug, year: selectedYear, accounting });
+	onDestroy(
+		selection.subscribe((s) => {
+			if (s.slug && s.slug !== selectedSlug) selectedSlug = s.slug;
+			if (s.year !== null && s.year !== selectedYear) selectedYear = s.year;
+			if (s.accounting !== accounting) accounting = s.accounting;
+		})
+	);
 
 	$: university = universities.find((u) => u.slug === selectedSlug) ?? null;
 	$: rows = university ? emissions.filter((r) => r.university === university.id) : [];
@@ -58,7 +74,7 @@
 			const data = await fetchUniversityData(fetch);
 			universities = data.universities;
 			emissions = data.emissions;
-			const wanted = page.url.searchParams.get('university');
+			const wanted = selectedSlugNow() || page.url.searchParams.get('university');
 			selectedSlug =
 				universities.find((u) => u.slug === wanted)?.slug ?? universities[0]?.slug ?? '';
 			if (!universities.length) onChartData?.(null);
@@ -73,7 +89,13 @@
 	load();
 </script>
 
-<div class="flex flex-col gap-4">
+<!-- Without a Card: page margins from `container`, white panel inside so it lines up with the cards -->
+<div class={bare ? 'container my-4' : ''}>
+<div
+	class="flex flex-col gap-4 {bare
+		? 'rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-4 sm:p-5'
+		: ''}"
+>
 	{#if loading}
 		<div class="h-[140px] bg-gray-100 dark:bg-gray-800 rounded animate-pulse"></div>
 	{:else if error}
@@ -81,15 +103,17 @@
 	{:else if !university}
 		<div class="h-[140px] flex items-center justify-center text-gray-500">Keine Daten verfügbar</div>
 	{:else}
-		<UniversityPicker
-			idPrefix="uek"
-			{universities}
-			{years}
-			{showAccountingSwitch}
-			bind:selectedSlug
-			bind:selectedYear
-			bind:accounting
-		/>
+		{#if !bare}
+			<UniversityPicker
+				idPrefix="uek"
+				{universities}
+				{years}
+				{showAccountingSwitch}
+				bind:selectedSlug
+				bind:selectedYear
+				bind:accounting
+			/>
+		{/if}
 
 		{#if years.length === 0}
 			<div class="h-[100px] flex items-center justify-center text-gray-500">
@@ -127,7 +151,7 @@
 				</div>
 			</dl>
 
-			{#if university.students != null || university.staff != null}
+			{#if !bare && (university.students != null || university.staff != null)}
 				<p class="text-sm text-gray-600 dark:text-gray-300">
 					{[
 						university.students != null
@@ -141,4 +165,5 @@
 			{/if}
 		{/if}
 	{/if}
+</div>
 </div>

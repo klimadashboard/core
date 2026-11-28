@@ -26,6 +26,8 @@
 	import { CATEGORY_ICONS as ICONS } from '../universityEmissions/icons';
 	import { tint, textOn } from '../universityEmissions/colors';
 	import UniversityPicker from '../universityEmissions/UniversityPicker.svelte';
+	import { onDestroy } from 'svelte';
+	import { selection, selectedSlugNow } from '../universityEmissions/selection';
 
 	export let region: Region | null = null;
 	export let onChartData: ((data: ChartData | null) => void) | undefined = undefined;
@@ -39,6 +41,16 @@
 	let selectedYear: number | null = null;
 	let accounting: AccountingType = 'market_based';
 	let containerWidth = 0;
+
+	// Keep in sync with the other university charts on the page
+	$: if (selectedSlug) selection.set({ slug: selectedSlug, year: selectedYear, accounting });
+	onDestroy(
+		selection.subscribe((s) => {
+			if (s.slug && s.slug !== selectedSlug) selectedSlug = s.slug;
+			if (s.year !== null && s.year !== selectedYear) selectedYear = s.year;
+			if (s.accounting !== accounting) accounting = s.accounting;
+		})
+	);
 	let compareYears = false;
 	let groupBy: 'category' | 'scope' = 'category';
 
@@ -188,7 +200,7 @@
 			const data = await fetchUniversityData(fetch);
 			universities = data.universities;
 			emissions = data.emissions;
-			const wanted = page.url.searchParams.get('university');
+			const wanted = selectedSlugNow() || page.url.searchParams.get('university');
 			selectedSlug =
 				universities.find((u) => u.slug === wanted)?.slug ?? universities[0]?.slug ?? '';
 			if (!universities.length) onChartData?.(null);
