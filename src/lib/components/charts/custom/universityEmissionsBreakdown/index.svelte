@@ -187,8 +187,14 @@
 		...breakdown.filter((c) => !c.items.some((i) => i.bars.some((b) => b.value !== null)))
 	];
 
-	// Fixed scale: largest value of any year and any accounting method, so switching never rescales
-	$: maxItemValue = Math.max(1, ...rows.filter((r) => r.category !== 'total').map((r) => r.value ?? 0));
+	// Shared scale: largest value of the shown year(s) – the selected year, or all years when comparing –
+	// over both accounting methods, so switching the accounting never rescales
+	$: maxItemValue = Math.max(
+		1,
+		...rows
+			.filter((r) => r.category !== 'total' && (compareYears || r.year === selectedYear))
+			.map((r) => r.value ?? 0)
+	);
 	/** Round tick values 0, step, 2·step … ≤ max, with step a 1/2/5 × 10ⁿ value */
 	function niceTicks(min: number, max: number, count: number) {
 		const raw = (max - min) / count;
@@ -199,7 +205,9 @@
 		return out;
 	}
 	// Shared axis ticks for all sub-sector mini charts (fewer on narrow screens)
-	$: itemTicks = niceTicks(0, maxItemValue, isMobile ? 3 : 4).filter((t) => t <= maxItemValue);
+	// Scale end with ~20 % headroom, so the value label right of the longest bar never hits the trend arrow
+	$: scaleMax = maxItemValue / 0.8;
+	$: itemTicks = niceTicks(0, scaleMax, isMobile ? 3 : 4).filter((t) => t <= scaleMax);
 	$: missing = selectedYear !== null ? notReported(rows, selectedYear) : [];
 
 	// Keep the Card's table download and the {{placeholders}} in its heading/text in sync with the selection
@@ -353,7 +361,7 @@
 												class="absolute inset-y-0 w-px {t === 0
 													? 'bg-gray-400 dark:bg-gray-500'
 													: 'bg-gray-200 dark:bg-gray-700'}"
-												style="left: {(t / maxItemValue) * 100}%"
+												style="left: {(t / scaleMax) * 100}%"
 											></span>
 										{/each}
 									</div>
@@ -396,7 +404,7 @@
 									<div class="relative flex flex-col gap-0.5 pb-0.5">
 										{#each item.bars as bar (bar.year)}
 											{@const strength = yearStrength(bar.year)}
-											{@const pct = bar.value ? (bar.value / maxItemValue) * 100 : 0}
+											{@const pct = bar.value ? (bar.value / scaleMax) * 100 : 0}
 											<div
 												class="relative grid grid-cols-[minmax(0,1fr)_1.25rem] items-center gap-x-3"
 												title={compareYears ? String(bar.year) : undefined}
@@ -445,7 +453,7 @@
 											{#each itemTicks as t, ti (t)}
 												<span
 													class="absolute top-0 whitespace-nowrap {ti === 0 ? '' : '-translate-x-1/2'}"
-													style="left: {(t / maxItemValue) * 100}%"
+													style="left: {(t / scaleMax) * 100}%"
 													>{formatNumber(t, 0)}{#if ti === itemTicks.length - 1}<!-- unit right of the last tick, number stays centred on its grid line --><span
 															class="absolute left-full top-0 ml-1">t CO₂e</span
 														>{/if}</span
