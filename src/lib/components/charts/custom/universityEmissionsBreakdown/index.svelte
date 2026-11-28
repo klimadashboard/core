@@ -17,6 +17,7 @@
 		notReported,
 		CATEGORIES,
 		SUBCATEGORY_LABELS,
+		SUBCATEGORY_INFO,
 		ACCOUNTING_LABELS,
 		SCOPE_LABELS,
 		type AccountingType,
@@ -24,7 +25,7 @@
 		type EmissionRow
 	} from '../universityEmissions/config';
 	import { CATEGORY_ICONS as ICONS } from '../universityEmissions/icons';
-	import { tint, textOn } from '../universityEmissions/colors';
+	import { tint } from '../universityEmissions/colors';
 	import UniversityPicker from '../universityEmissions/UniversityPicker.svelte';
 	import { onDestroy } from 'svelte';
 	import { selection, selectedSlugNow } from '../universityEmissions/selection';
@@ -46,7 +47,9 @@
 	$: if (selectedSlug) selection.set({ slug: selectedSlug, year: selectedYear, accounting });
 	onDestroy(
 		selection.subscribe((s) => {
-			if (s.slug && s.slug !== selectedSlug) selectedSlug = s.slug;
+			// only follow universities this chart has data for (the modal split offers others, e.g. WU)
+			if (s.slug && s.slug !== selectedSlug && (!universities.length || universities.some((u) => u.slug === s.slug)))
+				selectedSlug = s.slug;
 			if (s.year !== null && s.year !== selectedYear) selectedYear = s.year;
 			if (s.accounting !== accounting) accounting = s.accounting;
 		})
@@ -55,6 +58,11 @@
 	let groupBy: 'category' | 'scope' = 'category';
 
 	$: isMobile = containerWidth < 500;
+	// Mini charts sit in a grid with `sm:grid-cols-2` (2 columns from 640px viewport width)
+	let viewportWidth = 0;
+	// Sub-sector whose "?" info box is open (category-key), only one at a time
+	let openInfo: string | null = null;
+	$: gridCols = viewportWidth >= 640 ? 2 : 1;
 
 	$: university = universities.find((u) => u.slug === selectedSlug) ?? null;
 	$: rows = university ? emissions.filter((r) => r.university === university.id) : [];
@@ -173,6 +181,11 @@
 			.filter((g) => g.items.length > 0);
 	})();
 	$: breakdownSum = breakdown.reduce((s, c) => s + c.total, 0);
+	// Categories without any reported value (e.g. "nicht berichtet") go last, so the layout is not split by them
+	$: orderedBreakdown = [
+		...breakdown.filter((c) => c.items.some((i) => i.bars.some((b) => b.value !== null))),
+		...breakdown.filter((c) => !c.items.some((i) => i.bars.some((b) => b.value !== null)))
+	];
 
 	// Fixed scale: largest value of any year and any accounting method, so switching never rescales
 	$: maxItemValue = Math.max(1, ...rows.filter((r) => r.category !== 'total').map((r) => r.value ?? 0));
@@ -192,7 +205,6 @@
 	// Keep the Card's table download and the {{placeholders}} in its heading/text in sync with the selection
 	$: if (university) onChartData?.(buildChartData(university, emissions, accounting, selectedYear));
 
-	const formatT = (v: number) => `${formatNumber(v, 0)} t`;
 	const share = (v: number) => (breakdownSum ? formatPercent((v / breakdownSum) * 100, 0) : '–');
 
 	async function load() {
@@ -214,6 +226,15 @@
 	}
 	load();
 </script>
+
+<svelte:window
+	bind:innerWidth={viewportWidth}
+	on:click={(e) => {
+		// close the info box when clicking anywhere else
+		if (openInfo && !(e.target instanceof Element && e.target.closest('[data-ue-info]'))) openInfo = null;
+	}}
+	on:keydown={(e) => e.key === 'Escape' && (openInfo = null)}
+/>
 
 <div bind:clientWidth={containerWidth} class="flex flex-col gap-4">
 	{#if loading}
@@ -238,10 +259,7 @@
 				Für diese Hochschule liegen noch keine Emissionsdaten vor.
 			</div>
 		{:else}
-			<section class="flex flex-col gap-4" aria-labelledby="ueb-heading">
-				<h4 id="ueb-heading" class="font-semibold">
-					Woher die Emissionen {selectedYear} kommen (t CO₂e)
-				</h4>
+			<section class="flex flex-col gap-4" aria-label="Woher die Emissionen {selectedYear} kommen (t CO₂e)">
 				<div class="flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
 					<Switch
 						label="Gruppierung"
@@ -256,27 +274,18 @@
 						<Toggle label="Andere Jahre vergleichen" bind:checked={compareYears} />
 					{/if}
 				</div>
-				{#if compareYears && years.length > 1}
-					<ul class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm" aria-label="Jahre">
-						{#each years as y (y)}
-							<li class="flex items-center gap-1.5 {y === selectedYear ? 'font-semibold' : ''}">
-								<span
-									class="inline-block h-3 w-6 rounded-sm"
-									style="background-color: {tint('#4b5563', yearStrength(y))}"
-									aria-hidden="true"
-								></span>
-								{y}
-							</li>
-						{/each}
-					</ul>
-				{/if}
 
-				{#each breakdown as cat (cat.key)}
-					<div>
+				<!-- Categories with up to 3 sub-sectors take half the width (one column), so small
+				     categories sit side by side; larger ones span the full width with two columns -->
+				<div class="grid gap-x-8 gap-y-5 sm:grid-cols-2">
+				{#each orderedBreakdown as cat (cat.key)}
+					{@const wide = gridCols > 1 && cat.items.length > 3}
+					{@const rowsPerCol = wide ? Math.ceil(cat.items.length / gridCols) : cat.items.length}
+					<div class={wide ? 'sm:col-span-2' : ''}>
 						<div
 							class="flex items-center justify-between gap-4 text-sm font-semibold border-b border-gray-300 dark:border-gray-600 pb-1.5"
 						>
-							<span class="flex items-center gap-2">
+							<span class="flex flex-wrap items-center gap-x-2 gap-y-1">
 								{#if cat.icon}
 									<span
 										class="flex h-7 w-7 items-center justify-center rounded-full"
@@ -290,25 +299,69 @@
 								{#if cat.hint}
 									<span class="font-normal text-gray-600 dark:text-gray-300">· {cat.hint}</span>
 								{/if}
-							</span>
-							<span class="flex items-center gap-1 tabular-nums">
-								{formatT(cat.total)} · {share(cat.total)}
-								{#if cat.trend}
+								<!-- Sector total next to the name; share only for a single year -->
+								<span class="ml-1 flex items-center gap-1 font-normal tabular-nums text-gray-700 dark:text-gray-200">
+									{formatNumber(cat.total, 0)} t CO₂e{#if !compareYears}&nbsp;· {share(cat.total)}{/if}
+									{#if cat.trend}
 									<span class={trendClass(cat.trend.dir)} title={cat.trend.label}>
 										<svelte:component this={ARROW_ICONS[cat.trend.dir]} size={16} stroke={2.5} aria-hidden="true" />
 										<span class="sr-only">{cat.trend.label}</span>
 									</span>
+									{/if}
+								</span>
+								<!-- Year legend in the category colour, right of the total (only when comparing years) -->
+								{#if compareYears && years.length > 1}
+									<ul
+										class="ml-6 flex flex-wrap items-center gap-x-4 gap-y-1 font-normal"
+										aria-label="Jahre {cat.label}"
+									>
+										{#each years as y (y)}
+											<li class="flex items-center gap-1.5 {y === selectedYear ? 'font-semibold' : ''}">
+												<span
+													class="inline-block h-3 w-6 rounded-sm"
+													style="background-color: {tint(cat.color, yearStrength(y))}"
+													aria-hidden="true"
+												></span>
+												{y}
+											</li>
+										{/each}
+									</ul>
 								{/if}
 							</span>
 						</div>
-						<ul class="mt-3 grid gap-3 text-sm sm:grid-cols-2">
-							{#each cat.items as item (item.category + item.key)}
+						<!-- Column-major order: largest items fill the left column top to bottom, then the right one -->
+						<ul
+							class="mt-2 grid gap-x-8 gap-y-0 text-sm {wide ? 'grid-cols-2' : ''}"
+							style={wide
+								? `grid-auto-flow: column; grid-template-rows: repeat(${rowsPerCol}, auto)`
+								: ''}
+						>
+							{#each cat.items as item, idx (item.category + item.key)}
 								{@const color = CATEGORIES.find((c) => c.key === item.category)?.color ?? '#6b7280'}
-								<!-- Each sub-sector is a self-contained mini chart sharing one tonne scale -->
-								<li
-									class="flex flex-col gap-1.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-3"
-								>
-									<p class="leading-tight font-medium">
+								{@const hasAxis = (idx + 1) % rowsPerCol === 0 || idx === cat.items.length - 1}
+								{@const infoId = `${item.category}-${item.key}`}
+								<!-- Sub-sectors stacked per grid column share one tonne scale: no gaps between
+								     items, so the grid lines run through the whole column down to the axis -->
+								<li class="relative flex flex-col gap-1.5 py-2">
+									<div
+										class="pointer-events-none absolute left-0 top-0 right-8"
+										style="bottom: {hasAxis ? '1.25rem' : '0'}"
+										aria-hidden="true"
+									>
+										{#each itemTicks as t (t)}
+											<span
+												class="absolute inset-y-0 w-px {t === 0
+													? 'bg-gray-400 dark:bg-gray-500'
+													: 'bg-gray-200 dark:bg-gray-700'}"
+												style="left: {(t / maxItemValue) * 100}%"
+											></span>
+										{/each}
+									</div>
+									<!-- Label sits right of the zero line; white background (only as wide as the
+									     text) hides the grid lines behind long names -->
+									<p
+										class="relative self-start ml-1.5 rounded-sm bg-white dark:bg-gray-900 px-1 leading-tight font-medium"
+									>
 										{#if groupBy === 'scope'}
 											<svelte:component this={ICONS[item.category]} size={14} {color} class="inline -mt-0.5 mr-0.5" aria-hidden="true" />
 										{/if}
@@ -318,23 +371,32 @@
 												>({ACCOUNTING_LABELS[item.type].toLowerCase()})</span
 											>
 										{/if}
+										<!-- "?" opens a short explanation of the sub-sector -->
+										<button
+											type="button"
+											data-ue-info
+											class="ml-0.5 inline-flex h-4 w-4 -translate-y-px items-center justify-center rounded-full bg-gray-300 align-middle text-[10px] font-bold leading-none text-white hover:bg-gray-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:bg-gray-600 dark:hover:bg-gray-500"
+											aria-label="Mehr zu {SUBCATEGORY_LABELS[item.key] ?? item.key}"
+											aria-expanded={openInfo === infoId}
+											aria-controls="ueb-info-{infoId}"
+											on:click={() => (openInfo = openInfo === infoId ? null : infoId)}
+										>?</button>
 									</p>
-									<div class="relative flex flex-col gap-0.5 pb-0.5">
-										<!-- Grid lines behind the bars, same ticks as the axis below -->
-										<div class="pointer-events-none absolute inset-y-0 left-0 right-8" aria-hidden="true">
-											{#each itemTicks as t (t)}
-												<span
-													class="absolute inset-y-0 w-px {t === 0
-														? 'bg-gray-400 dark:bg-gray-500'
-														: 'bg-gray-200 dark:bg-gray-700'}"
-													style="left: {(t / maxItemValue) * 100}%"
-												></span>
-											{/each}
+									{#if openInfo === infoId}
+										<div
+											id="ueb-info-{infoId}"
+											data-ue-info
+											role="note"
+											class="absolute left-1.5 top-8 z-30 w-72 max-w-[90%] rounded-lg border border-gray-200 bg-white p-3 text-sm font-normal text-gray-800 shadow-lg dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
+										>
+											<p class="mb-1 font-semibold">{SUBCATEGORY_LABELS[item.key] ?? item.key}</p>
+											<p>{SUBCATEGORY_INFO[item.key] || 'Erklärung folgt.'}</p>
 										</div>
+									{/if}
+									<div class="relative flex flex-col gap-0.5 pb-0.5">
 										{#each item.bars as bar (bar.year)}
 											{@const strength = yearStrength(bar.year)}
 											{@const pct = bar.value ? (bar.value / maxItemValue) * 100 : 0}
-											{@const inside = pct >= 22}
 											<div
 												class="relative grid grid-cols-[minmax(0,1fr)_1.25rem] items-center gap-x-3"
 												title={compareYears ? String(bar.year) : undefined}
@@ -347,16 +409,18 @@
 													{#if compareYears}<span class="sr-only">{bar.year}:</span>{/if}
 													{#if bar.value !== null && bar.value > 0}
 														<span
-															class="flex h-full shrink-0 items-center justify-end rounded {inside ? 'px-1.5' : ''}"
-															style="width: max(2px, {pct}%); background-color: {tint(color, strength)}; color: {textOn(color, strength)}"
+															class="block h-full shrink-0 rounded"
+															style="width: max(2px, {pct}%); background-color: {tint(color, strength)}"
 														>
-															{#if inside}{formatNumber(bar.value, 0)}{/if}
-														</span>
+																													</span>
 													{/if}
 													{#if bar.value === null}
 														<span class="pl-1.5 font-normal text-gray-500 dark:text-gray-400">nicht berichtet</span>
-													{:else if !inside}
-														<span class="pl-1.5 text-gray-900 dark:text-gray-100">{formatNumber(bar.value, 0)}</span>
+													{:else}
+														<!-- Value always right of the bar; white background hides grid lines -->
+														<span class="ml-1 rounded-sm bg-white dark:bg-gray-900 px-0.5 text-gray-900 dark:text-gray-100"
+															>{formatNumber(bar.value, 0)}</span
+														>
 													{/if}
 												</span>
 												<span class="flex items-center justify-end">
@@ -372,23 +436,29 @@
 											</div>
 										{/each}
 									</div>
-									<!-- Tonne axis, aligned with the bar column -->
-									<div
-										class="relative mr-8 h-3.5 text-[11px] leading-none tabular-nums text-gray-500 dark:text-gray-400"
-										aria-hidden="true"
-									>
-										{#each itemTicks as t, ti (t)}
-											<span
-												class="absolute top-0 whitespace-nowrap {ti === 0 ? '' : '-translate-x-1/2'}"
-												style="left: {(t / maxItemValue) * 100}%">{formatNumber(t, 0)}</span
-											>
-										{/each}
-									</div>
+									<!-- Tonne axis: only below the last mini chart of each grid column (shared scale) -->
+									{#if hasAxis}
+										<div
+											class="relative mr-8 h-3.5 text-[11px] leading-none tabular-nums text-gray-500 dark:text-gray-400"
+											aria-hidden="true"
+										>
+											{#each itemTicks as t, ti (t)}
+												<span
+													class="absolute top-0 whitespace-nowrap {ti === 0 ? '' : '-translate-x-1/2'}"
+													style="left: {(t / maxItemValue) * 100}%"
+													>{formatNumber(t, 0)}{#if ti === itemTicks.length - 1}<!-- unit right of the last tick, number stays centred on its grid line --><span
+															class="absolute left-full top-0 ml-1">t CO₂e</span
+														>{/if}</span
+												>
+											{/each}
+										</div>
+									{/if}
 								</li>
 							{/each}
 						</ul>
 					</div>
 				{/each}
+				</div>
 
 				{#if missing.length}
 					<p class="text-sm text-gray-600 dark:text-gray-300">

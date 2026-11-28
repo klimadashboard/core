@@ -82,6 +82,29 @@ export const SUBCATEGORY_LABELS: Record<string, string> = {
 	canteen: 'Mensen'
 };
 
+/**
+ * Short explanations per sub-sector, shown in the "?" info box of the breakdown chart.
+ * Empty = not written yet (the box then shows "Erklärung folgt.").
+ * TODO: write texts (what is included, how it is calculated, what the university can influence).
+ */
+export const SUBCATEGORY_INFO: Record<string, string> = {
+	electricity: '',
+	heat: '',
+	district_heating: '',
+	district_cooling: '',
+	other_fuels: '',
+	business_travel: '',
+	commuting_staff: '',
+	commuting_students: '',
+	student_exchange: '',
+	fleet: '',
+	paper: '',
+	it_equipment: '',
+	refrigerants: '',
+	building_construction: '',
+	canteen: ''
+};
+
 export const ACCOUNTING_LABELS: Record<AccountingType, string> = {
 	location_based: 'Standortbasiert',
 	market_based: 'Marktbasiert'
@@ -147,8 +170,11 @@ export async function fetchUniversityData(
 		)
 	]);
 
+	// The universities collection also holds universities without emission data (e.g. from the
+	// modal split import); the emission charts only offer universities that have emission rows.
+	const withEmissions = new Set((emissions as EmissionRow[]).map((e) => e.university));
 	return {
-		universities: universities as University[],
+		universities: (universities as University[]).filter((u) => withEmissions.has(u.id)),
 		emissions: emissions as EmissionRow[]
 	};
 }

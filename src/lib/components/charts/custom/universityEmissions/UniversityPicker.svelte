@@ -33,6 +33,7 @@
 	<div class="min-w-0 flex-1 sm:max-w-sm">
 		<Select
 			label="Hochschule"
+			hideLabel
 			bind:value={selectedSlug}
 			small
 			options={universities.map((u) => ({ value: u.slug, label: u.name }))}

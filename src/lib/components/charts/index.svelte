@@ -9,6 +9,7 @@
 	import getDirectusInstance from '$lib/utils/directus';
 	import { readItem } from '@directus/sdk';
 	import { resolvePlaceholders } from '$lib/utils/placeholderUtils.js';
+	import { dev } from '$app/environment';
 
 	export let type;
 	export let id;
@@ -23,25 +24,39 @@
 	// ?snapshot query param: show only static snapshot content (for debugging/inspection)
 	$: snapshotPreview = $page.url.searchParams.has('snapshot');
 
+	// Local draft preview: unpublished charts are loaded through a dev-only server route
+	// (uses DIRECTUS_TOKEN from .env on the server; answers 404 in production)
+	async function loadDraftChart(locale) {
+		const res = await fetch(`/api/dev-chart/${id}?locale=${encodeURIComponent(locale)}`);
+		if (!res.ok) throw new Error(`Chart ${id} not available`);
+		return res.json();
+	}
+
 	$: getChart = async (locale) => {
 		const directus = getDirectusInstance();
-		const response = await directus.request(
-			readItem('charts', id, {
-				fields: ['*', 'translations.*', 'translations.variables.*'],
-				filter: {
-					status: {
-						_eq: 'published'
-					}
-				},
-				deep: {
-					translations: {
-						_filter: {
-							languages_code: { _eq: locale }
+		let response;
+		try {
+			response = await directus.request(
+				readItem('charts', id, {
+					fields: ['*', 'translations.*', 'translations.variables.*'],
+					filter: {
+						status: {
+							_eq: 'published'
+						}
+					},
+					deep: {
+						translations: {
+							_filter: {
+								languages_code: { _eq: locale }
+							}
 						}
 					}
-				}
-			})
-		);
+				})
+			);
+		} catch (err) {
+			if (!dev) throw err;
+			response = await loadDraftChart(locale);
+		}
 
 		const chart = {
 			...response,

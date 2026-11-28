@@ -25,7 +25,6 @@
 	import { onDestroy } from 'svelte';
 	import { selection, selectedSlugNow } from './selection';
 	import { tint, textOn } from './colors';
-	import { Select } from '$lib/components/ui';
 	import { IconArrowLeft } from '@tabler/icons-svelte-runes';
 
 	export let region: Region | null = null;
@@ -45,7 +44,9 @@
 	$: if (selectedSlug) selection.set({ slug: selectedSlug, year: selectedYear, accounting });
 	onDestroy(
 		selection.subscribe((s) => {
-			if (s.slug && s.slug !== selectedSlug) selectedSlug = s.slug;
+			// only follow universities this chart has data for (the modal split offers others, e.g. WU)
+			if (s.slug && s.slug !== selectedSlug && (!universities.length || universities.some((u) => u.slug === s.slug)))
+				selectedSlug = s.slug;
 			if (s.year !== null && s.year !== selectedYear) selectedYear = s.year;
 			if (s.accounting !== accounting) accounting = s.accounting;
 		})
@@ -264,18 +265,6 @@
 							Auf einen Sektor im Diagramm klicken, um ihn aufzuschlüsseln.
 						</p>
 					{/if}
-					<div class="w-48">
-						<Select
-							label="Sektor aufschlüsseln"
-							bind:value={drill}
-							small
-							hideLabel
-							options={[
-								{ value: 'all', label: 'Alle Sektoren' },
-								...legendItems.map((c) => ({ value: c.key, label: c.label }))
-							]}
-						/>
-					</div>
 				</div>
 				{#if drillCat}
 					<!-- Sub-sector legend of the drilled sector -->

@@ -25,6 +25,21 @@ Stand: 27.11.2026 · Branch `feat/university-emissions`
 - [ ] Fehler im Seiten-Layout prüfen, der beim ersten Laden nach `npm ci` auftaucht (`Cannot read properties of undefined (reading 'translations')`, `src/routes/+layout.svelte`)
 - [ ] Prüfen, ob die neue Eigenschaft `onPointClick` im gemeinsamen `Chart.svelte` im Team-Review okay ist
 
+## Modal Split (`universityModalSplit`)
+
+- [x] Daten in Directus: `universities_modal_split` (152 Zeilen), 19 Hochschulen in `universities` ergänzt, Felder `region` und `show_name`
+  - Import: `flow/manual/university-modal-split-import.mjs`, Rohdaten/CSV in `Klimadashboard/hochschulen/`
+  - Quelle: Allianz Nachhaltige Universitäten, Modal Splits der Allianzuniversitäten (07.04.2026)
+- [ ] Chart-Eintrag in Directus anlegen: `custom_sveltestring` = `universityModalSplit`, Titel und Text
+- [ ] UWK Studierende nachfragen (Fuß und Rad 0 % – nicht erhoben?), dann ergänzen und Import erneut laufen lassen
+- [ ] ISTA und Vetmeduni: Werte für Studierende fehlen
+- [ ] Methodik klären für die Info-Box: Stichprobe, Rücklauf, Wege oder Personen, Fahrgemeinschaften
+- Namentlich gezeigt werden nur Hochschulen mit `show_name` (BOKU, mdw, WU, Uni Wien), alle anderen als „Hochschule A, B, …“
+
+## Infotexte
+
+- [ ] Texte für die „?“-Boxen der Untersektoren schreiben: `SUBCATEGORY_INFO` in `universityEmissions/config.ts`
+
 ## Ideen
 
 - [ ] Aufschlüsselung: lange Untersektor-Namen in schmalen Balken werden abgekürzt – evtl. kürzere Anzeigenamen
