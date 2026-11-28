@@ -25,13 +25,12 @@
 	$: topTick = ticks.at(-1);
 	/**
 	 * Where the unit goes:
-	 *   'below' – narrow charts: under the top tick label, in the label column
-	 *   'beside' – the data stays clearly below the top tick: next to it, like "20.000 t CO₂e"
-	 *   'above' – otherwise: above the top tick label, outside the plot area
+	 *   'beside' – wide charts whose data stays clearly below the top tick: next to it, like "20.000 t CO₂e"
+	 *   'below'  – otherwise: under the top tick label, in the label column outside the plot area
 	 */
 	$: dataStaysBelowTopTick =
 		$dataMax !== null && topTick !== undefined && !!yScale && yScale($dataMax) - yScale(topTick) >= 14;
-	$: unitPlacement = innerWidth < 400 ? 'below' : dataStaysBelowTopTick ? 'beside' : 'above';
+	$: unitPlacement = innerWidth >= 400 && dataStaysBelowTopTick ? 'beside' : 'below';
 	$: showGrid = mode === 'all' || mode === 'grid';
 	$: showLabels = mode === 'all' || mode === 'labels';
 </script>
@@ -79,11 +78,10 @@
 						/>
 						<text x="2" {y} dy="0.32em" class="text-xs fill-gray-500">{unit}</text>
 					{:else}
-						<!-- Above (wide charts whose data reaches the top) or below (narrow charts) the top
-						     tick label, right-aligned in the label column: never covers bars or lines -->
+						<!-- Below the top tick label, right-aligned in the label column: never covers bars or lines -->
 						<text
 							x="-4"
-							y={unitPlacement === 'below' ? y + 16 : y - 16}
+							y={y + 16}
 							dy="0.32em"
 							text-anchor="end"
 							class="text-xs fill-gray-500">{unit}</text
