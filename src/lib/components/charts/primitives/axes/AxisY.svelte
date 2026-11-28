@@ -1,5 +1,7 @@
 <!-- $lib/components/charts/primitives/axes/AxisY.svelte -->
 <script lang="ts">
+	import { getContext } from 'svelte';
+	import { readable, type Readable } from 'svelte/store';
 	export let yScale: any;
 	export let innerWidth: number;
 	export let innerHeight: number;
@@ -16,7 +18,20 @@
 	 */
 	export let mode: 'all' | 'grid' | 'labels' = 'all';
 
+	// Highest data value from the surrounding <Chart> (null if unknown)
+	const dataMax = getContext<Readable<number | null> | undefined>('chart-data-max') ?? readable(null);
+
 	$: ticks = yScale?.ticks?.(tickCount) ?? [];
+	$: topTick = ticks.at(-1);
+	/**
+	 * Where the unit goes:
+	 *   'below' – narrow charts: under the top tick label, in the label column
+	 *   'beside' – the data stays clearly below the top tick: next to it, like "20.000 t CO₂e"
+	 *   'above' – otherwise: above the top tick label, outside the plot area
+	 */
+	$: dataStaysBelowTopTick =
+		$dataMax !== null && topTick !== undefined && !!yScale && yScale($dataMax) - yScale(topTick) >= 14;
+	$: unitPlacement = innerWidth < 400 ? 'below' : dataStaysBelowTopTick ? 'beside' : 'above';
 	$: showGrid = mode === 'all' || mode === 'grid';
 	$: showLabels = mode === 'all' || mode === 'labels';
 </script>
@@ -52,18 +67,28 @@
 					{format(tick)}
 				</text>
 				{#if isLast && unit}
-					{@const unitText = unit}
-					<rect
-						x="-2"
-						{y}
-						width={unitText.length * 7 + 10}
-						height="20"
-						transform="translate(0, -10)"
-						class="fill-white dark:fill-gray-900"
-					/>
-					<text x="2" {y} dy="0.32em" class="text-xs fill-gray-500">
-						{unit}
-					</text>
+					{#if unitPlacement === 'beside'}
+						<!-- Room next to the top tick (all data below it): "20.000 t CO₂e" -->
+						<rect
+							x="-2"
+							{y}
+							width={unit.length * 7 + 10}
+							height="20"
+							transform="translate(0, -10)"
+							class="fill-white dark:fill-gray-900"
+						/>
+						<text x="2" {y} dy="0.32em" class="text-xs fill-gray-500">{unit}</text>
+					{:else}
+						<!-- Above (wide charts whose data reaches the top) or below (narrow charts) the top
+						     tick label, right-aligned in the label column: never covers bars or lines -->
+						<text
+							x="-4"
+							y={unitPlacement === 'below' ? y + 16 : y - 16}
+							dy="0.32em"
+							text-anchor="end"
+							class="text-xs fill-gray-500">{unit}</text
+						>
+					{/if}
 				{/if}
 			{/each}
 
