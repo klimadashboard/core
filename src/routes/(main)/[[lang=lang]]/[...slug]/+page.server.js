@@ -1,8 +1,10 @@
 /** @type {import('./$types').PageServerLoad} */
 import { error, redirect } from '@sveltejs/kit';
 import getDirectusInstance from '$lib/utils/directus';
-import { readItems } from '@directus/sdk';
+import { createDirectus, readItems, rest, staticToken } from '@directus/sdk';
 import { PUBLIC_VERSION } from '$env/static/public';
+import { dev } from '$app/environment';
+import { env } from '$env/dynamic/private';
 import { resolvePlaceholders } from '$lib/utils/placeholderUtils.js';
 import { getChartSnapshots } from '$lib/utils/chartDataService';
 import dayjs from 'dayjs';
@@ -57,7 +59,14 @@ function filterTranslations(data, language) {
 }
 
 export async function load({ fetch, params }) {
-	const directus = getDirectusInstance(fetch);
+	// Draft preview: only on the local dev server and only with a personal DIRECTUS_TOKEN in .env.
+	// Then unpublished pages (e.g. "In Planung") are loaded too. Production builds never do this.
+	const draftPreview = dev && !!env.DIRECTUS_TOKEN;
+	const directus = draftPreview
+		? createDirectus('https://base.klimadashboard.org', { globals: { fetch } })
+				.with(staticToken(env.DIRECTUS_TOKEN))
+				.with(rest())
+		: getDirectusInstance(fetch);
 
 	if (params.lang == 'de') {
 		redirect(308, '/' + params.slug.split('/').map(encodeURIComponent).join('/'));
@@ -75,7 +84,7 @@ export async function load({ fetch, params }) {
 			readItems('pages', {
 				filter: {
 					_and: [
-						{ status: { _eq: 'published' } },
+						draftPreview ? { status: { _neq: 'archived' } } : { status: { _eq: 'published' } },
 						{ site: { _eq: site } },
 						{
 							translations: {
@@ -90,6 +99,7 @@ export async function load({ fetch, params }) {
 				// ============ FIELDS (with polymorphic alias expansions) ============
 				fields: [
 					'id',
+					'status',
 					'date_updated',
 
 					// Page translations (all languages — used for hreflang)
@@ -211,6 +221,8 @@ export async function load({ fetch, params }) {
 			page: {
 				id: page.id,
 				date_updated: page.date_updated,
+				// Only set in draft preview, so the page can show a "not public" banner
+				draftStatus: draftPreview && page.status !== 'published' ? page.status : null,
 				blocks: blocks,
 				// Extract slugs from the already-fetched translations (all languages included)
 				slugs: page.translations.map((t) => ({

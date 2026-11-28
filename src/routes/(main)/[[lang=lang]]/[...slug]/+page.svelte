@@ -7,6 +7,18 @@
 	$: hasToggleBlocks = data.page.blocks?.some((b) => b.collection === 'block_toggle');
 </script>
 
+{#if data.page.draftStatus}
+	<!-- Local draft preview only (see +page.server.js) -->
+	<p
+		class="sticky top-0 z-50 border-b-2 border-amber-500 bg-amber-100 px-4 py-2 text-center text-sm font-semibold text-amber-950 dark:bg-amber-900 dark:text-amber-50"
+		role="status"
+	>
+		Entwurfs-Vorschau (nur lokal): Diese Seite ist nicht veröffentlicht – Status „{data.page
+			.draftStatus === 'draft'
+			? 'In Planung'
+			: data.page.draftStatus}“.
+	</p>
+{/if}
 <PageHeader />
 {#if hasToggleBlocks}
 	<div itemscope itemtype="https://schema.org/FAQPage">
