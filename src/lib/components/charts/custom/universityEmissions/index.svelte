@@ -69,14 +69,7 @@
 		return { h, x: (xs(label) ?? 0) + bw / 2 - 10, y: ys(seg.y1) + h / 2 - 10 };
 	};
 
-	// Hints: row notes + estimate warning for the selected year
-	$: hints = [
-		...new Set(
-			rows
-				.filter((r) => r.year === selectedYear && matchesAccounting(r, accounting) && r.note)
-				.map((r) => r.note as string)
-		)
-	];
+	// Estimate warning for the selected year (row notes are internal and not shown)
 	$: hasEstimate = rows.some((r) => r.year === selectedYear && r.is_estimate);
 	$: sourceLinks = [
 		...new Map(
@@ -242,7 +235,7 @@
 					class="rounded-xl border border-amber-400 bg-amber-50 text-amber-900 dark:bg-amber-950 dark:text-amber-100 p-3 text-sm"
 					role="note"
 				>
-					Die Werte für {selectedYear} sind Platzhalter und noch nicht aus einer Quelle belegt.
+					Die Werte für {selectedYear} sind vorläufig, weil die Emissionsfaktoren noch nicht endgültig sind.
 				</p>
 			{/if}
 
@@ -414,16 +407,7 @@
 					</svelte:fragment>
 				</Chart>
 			</section>
-
-			<!-- Hints -->
-			{#if hints.length}
-				<section aria-labelledby="ue-hints" class="text-sm">
-					<h4 id="ue-hints" class="font-semibold mb-1">Hinweise</h4>
-					<ul class="list-disc pl-5 space-y-1">
-						{#each hints as hint}<li>{hint}</li>{/each}
-					</ul>
-				</section>
-			{/if}
+			<!-- Row notes (universities_emissions.note) are internal and not shown -->
 		{/if}
 
 		<!-- University specific context -->
