@@ -38,7 +38,9 @@ Stand: 27.11.2026 · Branch `feat/university-emissions`
 
 ## Infotexte
 
-- [ ] Texte für die „?“-Boxen der Untersektoren schreiben: `SUBCATEGORY_INFO` in `universityEmissions/config.ts`
+- [x] Directus-Sammlung `universities_subcategories` (key, label, info) angelegt, öffentlich lesbar
+  - Import: `flow/manual/university-subcategory-info-import.mjs`, Texte in `Klimadashboard/hochschulen/university_subcategory_info.json`
+- [ ] Texte für die „?“-Boxen schreiben (Feld `info` in Directus oder in der JSON-Datei); Entwürfe für Strom und Dienstreisen liegen vor
 
 ## Ideen
 

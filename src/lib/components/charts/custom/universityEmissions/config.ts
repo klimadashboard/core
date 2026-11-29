@@ -82,28 +82,35 @@ export const SUBCATEGORY_LABELS: Record<string, string> = {
 	canteen: 'Mensen'
 };
 
+export interface InfoText {
+	label: string;
+	info: string;
+}
+
 /**
- * Short explanations per sub-sector, shown in the "?" info box of the breakdown chart.
- * Empty = not written yet (the box then shows "Erklärung folgt.").
- * TODO: write texts (what is included, how it is calculated, what the university can influence).
+ * Info texts of the "?" boxes in the breakdown chart, per key: the sub-sector keys plus
+ * `scopes` (explanation next to the Sektor/Scope switch).
+ * Edited in Directus (collection `universities_subcategories`, fields `label` and `info`);
+ * missing texts show "Erklärung folgt.". Never throws: without texts the chart still works.
  */
-export const SUBCATEGORY_INFO: Record<string, string> = {
-	electricity: '',
-	heat: '',
-	district_heating: '',
-	district_cooling: '',
-	other_fuels: '',
-	business_travel: '',
-	commuting_staff: '',
-	commuting_students: '',
-	student_exchange: '',
-	fleet: '',
-	paper: '',
-	it_equipment: '',
-	refrigerants: '',
-	building_construction: '',
-	canteen: ''
-};
+export async function fetchSubcategoryInfo(
+	fetchFn: typeof globalThis.fetch
+): Promise<Record<string, InfoText>> {
+	try {
+		const directus = getDirectusInstance(fetchFn);
+		const items = (await directus.request(
+			readItems('universities_subcategories', { fields: ['key', 'label', 'info'], limit: -1 })
+		)) as Array<{ key: string; label: string | null; info: string | null }>;
+		return Object.fromEntries(
+			items
+				.filter((i) => i.info?.trim())
+				.map((i) => [i.key, { label: i.label ?? '', info: i.info!.trim() }])
+		);
+	} catch (e) {
+		console.error('[universityEmissions] info texts not available:', e);
+		return {};
+	}
+}
 
 export const ACCOUNTING_LABELS: Record<AccountingType, string> = {
 	location_based: 'Standortbasiert',

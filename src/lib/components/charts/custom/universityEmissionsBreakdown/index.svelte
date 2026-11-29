@@ -17,7 +17,7 @@
 		notReported,
 		CATEGORIES,
 		SUBCATEGORY_LABELS,
-		SUBCATEGORY_INFO,
+		fetchSubcategoryInfo,
 		ACCOUNTING_LABELS,
 		SCOPE_LABELS,
 		type AccountingType,
@@ -62,6 +62,9 @@
 	let viewportWidth = 0;
 	// Sub-sector whose "?" info box is open (category-key), only one at a time
 	let openInfo: string | null = null;
+	// Info texts from Directus (universities_subcategories), by sub-sector key
+	let infoTexts: Record<string, { label: string; info: string }> = {};
+	fetchSubcategoryInfo(fetch).then((texts) => (infoTexts = texts));
 	$: gridCols = viewportWidth >= 640 ? 2 : 1;
 
 	$: university = universities.find((u) => u.slug === selectedSlug) ?? null;
@@ -269,15 +272,40 @@
 		{:else}
 			<section class="flex flex-col gap-4" aria-label="Woher die Emissionen {selectedYear} kommen (t CO₂e)">
 				<div class="flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
-					<Switch
-						label="Gruppierung"
-						views={[
-							{ key: 'category', label: 'Sektor' },
-							{ key: 'scope', label: 'Scope' }
-						]}
-						activeView={groupBy}
-						on:itemClick={(e) => (groupBy = e.detail)}
-					/>
+					<div class="relative flex items-center gap-2">
+						<Switch
+							label="Gruppierung"
+							views={[
+								{ key: 'category', label: 'Sektor' },
+								{ key: 'scope', label: 'Scope' }
+							]}
+							activeView={groupBy}
+							on:itemClick={(e) => (groupBy = e.detail)}
+						/>
+						<!-- "?" explaining Scope 1, 2 and 3 (text: universities_subcategories, key "scopes") -->
+						<button
+							type="button"
+							data-ue-info
+							class="inline-flex h-5 w-5 items-center justify-center rounded-full bg-gray-300 text-xs font-bold leading-none text-white hover:bg-gray-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:bg-gray-600 dark:hover:bg-gray-500"
+							aria-label={infoTexts.scopes?.label || 'Was heißt Scope 1, 2 und 3?'}
+							aria-expanded={openInfo === 'scopes'}
+							aria-controls="ueb-info-scopes"
+							on:click={() => (openInfo = openInfo === 'scopes' ? null : 'scopes')}
+						>?</button>
+						{#if openInfo === 'scopes'}
+							<div
+								id="ueb-info-scopes"
+								data-ue-info
+								role="note"
+								class="absolute left-0 top-full z-30 mt-2 w-80 sm:w-96 max-w-[90vw] rounded-lg border border-gray-200 bg-white p-3 text-sm font-normal text-gray-800 shadow-lg dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
+							>
+								<p class="mb-1 font-semibold">
+									{infoTexts.scopes?.label || 'Was heißt Scope 1, 2 und 3?'}
+								</p>
+								<p class="whitespace-pre-line">{infoTexts.scopes?.info || 'Erklärung folgt.'}</p>
+							</div>
+						{/if}
+					</div>
 					{#if years.length > 1}
 						<Toggle label="Andere Jahre vergleichen" bind:checked={compareYears} />
 					{/if}
@@ -395,10 +423,10 @@
 											id="ueb-info-{infoId}"
 											data-ue-info
 											role="note"
-											class="absolute left-1.5 top-8 z-30 w-72 max-w-[90%] rounded-lg border border-gray-200 bg-white p-3 text-sm font-normal text-gray-800 shadow-lg dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
+											class="absolute left-1.5 top-8 z-30 w-80 sm:w-96 max-w-[95%] rounded-lg border border-gray-200 bg-white p-3 text-sm font-normal text-gray-800 shadow-lg dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
 										>
 											<p class="mb-1 font-semibold">{SUBCATEGORY_LABELS[item.key] ?? item.key}</p>
-											<p>{SUBCATEGORY_INFO[item.key] || 'Erklärung folgt.'}</p>
+											<p class="whitespace-pre-line">{infoTexts[item.key]?.info || 'Erklärung folgt.'}</p>
 										</div>
 									{/if}
 									<div class="relative flex flex-col gap-0.5 pb-0.5">
