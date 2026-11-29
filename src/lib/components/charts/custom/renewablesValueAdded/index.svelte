@@ -7,7 +7,7 @@
 	import type { ChartData } from '$lib/components/charts/types';
 	import ChartSettings from '$lib/components/charts/ChartSettings.svelte';
 	import Tooltip from '$lib/components/charts/primitives/Tooltip.svelte';
-	import { RadioGroup } from '$lib/components/ui';
+	import { RadioGroup, Toggle } from '$lib/components/ui';
 	import { formatNumber } from '$lib/utils/formatters';
 	import {
 		loadValueAdded,
@@ -33,7 +33,7 @@
 	let period = 0;
 	let scenario: Scenario = 'minimum';
 	let level: 'district' | 'state' = 'district';
-	let view: 'overview' | 'halves' | 'ranking' = 'overview';
+	let view: 'overview' | 'halves' | 'ranking' = 'halves';
 	let expanded = false;
 	const TOP_N = 10;
 
@@ -99,20 +99,84 @@
 	$: groupMax = Math.max(1, ...GROUPS.map((g) => Math.max(before[g.key], after[g.key])));
 	const signed = (v: number) => `${v >= 0 ? '+' : '−'}${fmt(Math.abs(v))}`;
 
-	// half circles: last period as outlined dome, first period as filled bowl below; area ∝ value
-	const DOME: Record<Tech | 'total', { stroke: string; fill: string }> = {
-		total: { stroke: 'stroke-green-700 dark:stroke-green-500', fill: 'fill-green-700 dark:fill-green-500' },
-		wind: { stroke: 'stroke-[#003B80] dark:stroke-blue-400', fill: 'fill-[#003B80] dark:fill-blue-400' },
-		pv_rooftop: { stroke: 'stroke-[#E0A906]', fill: 'fill-[#E0A906]' },
-		pv_groundmounted: { stroke: 'stroke-[#E0A906]', fill: '' }
+	// half circles: one dome for the last period above one bowl for the first, on a shared baseline.
+	// Areas ∝ totals, so with the energy sources switched on every wedge's area ∝ its own value too.
+	// Wedges run left → right in both halves (dome over the top, bowl under the bottom), so a source
+	// sits on the same side in both years.
+	let bySource = false;
+	const HC = {
+		W: 560, // viewBox width
+		R: 112, // radius of the larger half
+		TOP: 70, // room for labels above the dome
+		BOTTOM: 70 // room for the label below the bowl
 	};
-	const R_MAX = 56;
-	$: halfMax = Math.max(1, ...GROUPS.map((g) => Math.max(before[g.key], after[g.key])));
-	const radius = (v: number, max: number) => Math.max(R_MAX * Math.sqrt(Math.max(v, 0) / max), 1.5);
-	/** upper half circle (opening down) centred at (cx, cy) */
-	const dome = (cx: number, cy: number, r: number) => `M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy} Z`;
-	/** lower half circle (opening up) */
-	const bowl = (cx: number, cy: number, r: number) => `M ${cx - r} ${cy} A ${r} ${r} 0 0 0 ${cx + r} ${cy} Z`;
+	const COLOR: Record<Tech | 'total', string> = {
+		total: 'fill-green-700 dark:fill-green-500 stroke-green-700 dark:stroke-green-500',
+		wind: 'fill-[#003B80] dark:fill-blue-400 stroke-[#003B80] dark:stroke-blue-400',
+		pv_rooftop: 'fill-[#E0A906] stroke-[#E0A906]',
+		pv_groundmounted: 'fill-[#E0A906] stroke-[#E0A906]'
+	};
+	const TEXT: Record<Tech | 'total', string> = {
+		total: 'fill-green-800 dark:fill-green-400',
+		wind: 'fill-[#003B80] dark:fill-blue-300',
+		pv_rooftop: 'fill-[#8A6800] dark:fill-yellow-400',
+		pv_groundmounted: 'fill-[#8A6800] dark:fill-yellow-400'
+	};
+	$: hcMax = Math.max(before.total, after.total, 1e-9);
+	$: rDome = Math.max(HC.R * Math.sqrt(Math.max(after.total, 0) / hcMax), 2);
+	$: rBowl = Math.max(HC.R * Math.sqrt(Math.max(before.total, 0) / hcMax), 2);
+	$: cx = HC.W / 2;
+	$: cy = HC.TOP + rDome;
+	$: hcHeight = cy + rBowl + HC.BOTTOM;
+
+	/** point on the circle; angle in degrees, 180 = left, 0 = right; up for the dome, down for the bowl */
+	const pt = (r: number, deg: number, up: boolean): [number, number] => {
+		const a = (deg * Math.PI) / 180;
+		return [cx + r * Math.cos(a), cy + (up ? -1 : 1) * r * Math.sin(a)];
+	};
+	/** wedge from angle a0 to a1 (a0 > a1, both 0–180) */
+	function wedge(r: number, a0: number, a1: number, up: boolean) {
+		const [x0, y0] = pt(r, a0, up);
+		const [x1, y1] = pt(r, a1, up);
+		return `M ${cx} ${cy} L ${x0} ${y0} A ${r} ${r} 0 0 ${up ? 1 : 0} ${x1} ${y1} Z`;
+	}
+	/** the sources of one period as wedges, left to right */
+	function wedges(v: Values) {
+		let a = 180;
+		return TECHS.map((t) => {
+			const span = v.total > 0 ? (Math.max(v[t], 0) / v.total) * 180 : 0;
+			const w = { tech: t, value: v[t], share: v.total > 0 ? v[t] / v.total : 0, a0: a, a1: a - span };
+			a -= span;
+			return w;
+		});
+	}
+	$: domeWedges = wedges(after);
+	$: bowlWedges = wedges(before);
+
+	// tooltip for the half circles
+	let hcHover: { title: string; items: { label: string; value: string }[] } | null = null;
+	let hx = 0;
+	let hy = 0;
+	function hcMove(e: MouseEvent, year: number, v: Values, tech: Tech | 'total') {
+		hx = e.clientX;
+		hy = e.clientY;
+		hcHover =
+			tech === 'total'
+				? {
+						title: `${year} · ${SCENARIO_LABELS[scenario]}`,
+						items: [
+							{ label: 'Wertschöpfung', value: `${fmt(v.total)} Mio. €` },
+							...TECHS.map((t) => ({ label: TECH_LABELS[t], value: `${fmt(v[t])} Mio. €` }))
+						]
+					}
+				: {
+						title: `${TECH_LABELS[tech]} · ${year}`,
+						items: [
+							{ label: 'Wertschöpfung', value: `${fmt(v[tech])} Mio. €` },
+							{ label: 'Anteil', value: `${formatNumber(v.total ? (v[tech] / v.total) * 100 : 0, 0)} %` }
+						]
+					};
+	}
 
 	let width = 0;
 	$: compact = width > 0 && width < 500;
@@ -155,8 +219,8 @@
 			label="Ansicht"
 			bind:value={view}
 			options={[
-				{ value: 'overview', label: 'Säulen' },
 				{ value: 'halves', label: 'Halbkreise' },
+				{ value: 'overview', label: 'Säulen' },
 				{ value: 'ranking', label: data.states.length ? 'Rangliste' : 'Kreise' }
 			]}
 		/>
@@ -165,6 +229,9 @@
 			bind:value={scenario}
 			options={(['minimum', 'potential'] as Scenario[]).map((s) => ({ value: s, label: SCENARIO_LABELS[s] }))}
 		/>
+		{#if view === 'halves'}
+			<Toggle label="Energieträger" bind:checked={bySource} />
+		{/if}
 		{#if view === 'ranking'}
 			<RadioGroup
 				label="Jahr"
@@ -231,80 +298,143 @@
 			</div>
 		</div>
 	{:else if view === 'halves'}
-		<!-- per technology: last period as outlined dome, first period as filled bowl below (areas ∝ values) -->
-		<div class="text-sm" role="figure" aria-label="Regionale Wertschöpfung in {ownName}, {SCENARIO_LABELS[scenario]} {first} und {last}">
-			<div class="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-600 dark:text-gray-400">
-				<span>{ownName} · {SCENARIO_LABELS[scenario]}</span>
-				<span class="flex items-center gap-1.5">
-					<svg width="16" height="9" viewBox="0 0 16 9" aria-hidden="true"
-						><path d={dome(8, 8, 7)} class="fill-gray-50 dark:fill-gray-800 stroke-gray-500" stroke-width="1.5" /></svg
-					>{last}
-				</span>
-				<span class="flex items-center gap-1.5">
-					<svg width="16" height="9" viewBox="0 0 16 9" aria-hidden="true"
-						><path d={bowl(8, 1, 7)} class="fill-gray-500" /></svg
-					>{first}
-				</span>
+		<!-- one dome (last period) above one bowl (first period), areas ∝ totals; optional wedges per source.
+			Labels are HTML on top of the SVG so they keep their size on small screens. -->
+		{@const d0 = pt(rDome + 3, 45, true)}
+		{@const d1 = [d0[0] + 26, d0[1] - 22]}
+		{@const b0 = pt(rBowl + 3, 135, false)}
+		{@const b1 = [b0[0] - 26, b0[1] + 18]}
+		{@const px = (v: number) => `${(v / HC.W) * 100}%`}
+		{@const py = (v: number) => `${(v / hcHeight) * 100}%`}
+		<p class="mb-1 text-xs text-gray-600 dark:text-gray-400">{ownName} · {SCENARIO_LABELS[scenario]}</p>
+		<div
+			class="relative w-full max-w-[560px] mx-auto"
+			role="img"
+			aria-label="Regionale Wertschöpfung in {ownName} ({SCENARIO_LABELS[scenario]}): {first} {fmt(before.total)} Mio. Euro, {last} {fmt(after.total)} Mio. Euro.{bySource
+				? ' ' + TECHS.map((t) => `${TECH_LABELS[t]}: ${fmt(before[t])} (${first}) und ${fmt(after[t])} (${last})`).join('; ') + '.'
+				: ''}"
+			on:mouseleave={() => (hcHover = null)}
+		>
+			<svg class="w-full block overflow-visible" viewBox="0 0 {HC.W} {hcHeight}" aria-hidden="true">
+				<defs>
+					<pattern id="va-stripes" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+						<rect width="7" height="7" fill="#F0E1C2" />
+						<rect width="3.5" height="7" fill="#E0A906" />
+					</pattern>
+				</defs>
+
+				{#if !bySource}
+					<!-- totals only: dome pale with outline, bowl solid -->
+					<path
+						d={wedge(rDome, 180, 0, true)}
+						class={COLOR.total}
+						fill-opacity="0.25"
+						stroke-width="3"
+						on:mousemove={(e) => hcMove(e, last, after, 'total')}
+						role="presentation"
+					/>
+					<path
+						d={wedge(rBowl, 180, 0, false)}
+						class={COLOR.total}
+						stroke-width="0"
+						on:mousemove={(e) => hcMove(e, first, before, 'total')}
+						role="presentation"
+					/>
+				{:else}
+					<!-- dome: pale wedges with coloured outline; bowl: solid wedges; same order left → right -->
+					{#each domeWedges as w (w.tech)}
+						{#if w.a0 - w.a1 > 0.01}
+							<path
+								d={wedge(rDome, w.a0, w.a1, true)}
+								class={COLOR[w.tech]}
+								fill={w.tech === 'pv_groundmounted' ? 'url(#va-stripes)' : undefined}
+								fill-opacity={w.tech === 'pv_groundmounted' ? 0.5 : 0.25}
+								stroke-width="2.5"
+								stroke-linejoin="round"
+								on:mousemove={(e) => hcMove(e, last, after, w.tech)}
+								role="presentation"
+							/>
+						{/if}
+					{/each}
+					{#each bowlWedges as w (w.tech)}
+						{#if w.a0 - w.a1 > 0.01}
+							<path
+								d={wedge(rBowl, w.a0, w.a1, false)}
+								class="{COLOR[w.tech]} stroke-white dark:stroke-gray-900"
+								fill={w.tech === 'pv_groundmounted' ? 'url(#va-stripes)' : undefined}
+								stroke-width="1.5"
+								on:mousemove={(e) => hcMove(e, first, before, w.tech)}
+								role="presentation"
+							/>
+						{/if}
+					{/each}
+				{/if}
+
+				<!-- shared baseline -->
+				<line
+					x1={cx - Math.max(rDome, rBowl) - 10}
+					x2={cx + Math.max(rDome, rBowl) + 10}
+					y1={cy}
+					y2={cy}
+					class="stroke-gray-400 dark:stroke-gray-500"
+					stroke-width="1"
+				/>
+				<!-- leader lines to the two labels -->
+				<line x1={d0[0]} y1={d0[1]} x2={d1[0]} y2={d1[1]} class="stroke-gray-500 dark:stroke-gray-400" stroke-width="1.2" />
+				<line x1={b0[0]} y1={b0[1]} x2={b1[0]} y2={b1[1]} class="stroke-gray-500 dark:stroke-gray-400" stroke-width="1.2" />
+			</svg>
+
+			<!-- last period: top right of the dome -->
+			<div
+				class="absolute pointer-events-none whitespace-nowrap leading-tight"
+				style="left: {px(d1[0])}; top: {py(d1[1])}; transform: translate(4px, -100%);"
+				aria-hidden="true"
+			>
+				<div class="text-xs text-gray-600 dark:text-gray-400">{last}</div>
+				<div class="text-lg sm:text-xl font-bold tabular-nums text-green-800 dark:text-green-400">
+					{fmt(after.total)}<span class="ml-0.5 text-xs">Mio. €</span>
+				</div>
+				<div class="text-xs text-gray-600 dark:text-gray-400">Wertschöpfung</div>
 			</div>
-			<div class="grid grid-cols-4 gap-1 sm:gap-4">
-				{#each GROUPS as g}
-					{@const rp = radius(after[g.key], halfMax)}
-					{@const rm = radius(before[g.key], halfMax)}
-					<div class="flex flex-col items-center min-w-0">
-						<svg
-							class="w-full max-w-[120px] overflow-visible"
-							viewBox="0 6 {R_MAX * 2 + 4} {R_MAX * 2 + 18}"
+			<!-- first period: bottom left of the bowl -->
+			<div
+				class="absolute pointer-events-none whitespace-nowrap leading-tight text-right"
+				style="left: {px(b1[0])}; top: {py(b1[1])}; transform: translate(calc(-100% - 4px), -20%);"
+				aria-hidden="true"
+			>
+				<div class="text-xs text-gray-600 dark:text-gray-400">{first}</div>
+				<div class="text-lg sm:text-xl font-bold tabular-nums text-green-800 dark:text-green-400">
+					{fmt(before.total)}<span class="ml-0.5 text-xs">Mio. €</span>
+				</div>
+				<div class="text-xs text-gray-600 dark:text-gray-400">Wertschöpfung</div>
+			</div>
+
+			<!-- source names around the dome, at the middle of their wedge -->
+			{#if bySource}
+				{#each domeWedges as w (w.tech)}
+					{#if w.a0 - w.a1 > 0.01}
+						{@const mid = (w.a0 + w.a1) / 2}
+						{@const p = pt(rDome + 8, mid, true)}
+						{@const c = Math.cos((mid * Math.PI) / 180)}
+						<div
+							class="absolute pointer-events-none whitespace-nowrap text-xs sm:text-sm font-bold {GROUPS.find((g) => g.key === w.tech)?.text}"
+							style="left: {px(p[0])}; top: {py(p[1])}; transform: translate({c > 0.35 ? '0' : c < -0.35 ? '-100%' : '-50%'}, {c > 0.35 || c < -0.35 ? '-50%' : '-100%'});"
 							aria-hidden="true"
 						>
-							<defs>
-								<pattern id="va-stripes" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-									<rect width="6" height="6" fill="#F0E1C2" />
-									<rect width="3" height="6" fill="#E0A906" />
-								</pattern>
-							</defs>
-							<path
-								d={dome(R_MAX + 2, R_MAX + 16, rp)}
-								class="fill-gray-50 dark:fill-gray-800 {DOME[g.key].stroke}"
-								stroke-width="2.5"
-							/>
-							<path
-								d={bowl(R_MAX + 2, R_MAX + 20, rm)}
-								class={DOME[g.key].fill}
-								fill={g.key === 'pv_groundmounted' ? 'url(#va-stripes)' : undefined}
-							/>
-							<!-- year names inside the shapes where they fit -->
-							{#if rp >= 26}
-								<text
-									x={R_MAX + 2}
-									y={R_MAX + 16 - Math.min(rp * 0.4, 18)}
-									text-anchor="middle"
-									class="text-[12px] font-bold {DOME[g.key].fill || 'fill-[#8A6800]'}">{last}</text
-								>
-							{/if}
-							{#if rm >= 26}
-								<text
-									x={R_MAX + 2}
-									y={R_MAX + 20 + Math.min(rm * 0.4, 18) + 4}
-									text-anchor="middle"
-									class="text-[12px] font-bold fill-white dark:fill-gray-900">{first}</text
-								>
-							{/if}
-						</svg>
-						<div class="mt-1 text-sm sm:text-base font-bold leading-tight text-center truncate max-w-full {g.text}" title={g.label}>
-							{g.label}
+							{GROUPS.find((g) => g.key === w.tech)?.label}
 						</div>
-						<!-- main message: what the first period already brings; the last period as the outlook -->
-						<div class="text-lg sm:text-xl font-bold tabular-nums leading-tight whitespace-nowrap {g.text}">
-							{fmt(before[g.key])}<span class="ml-0.5 text-[10px] sm:text-xs font-bold">Mio.€</span>
-						</div>
-						<div class="text-xs tabular-nums leading-tight text-gray-600 dark:text-gray-300 text-center whitespace-nowrap">
-							{last}: <span class="font-bold">{fmt(after[g.key])}</span>
-							<span class="sr-only">Mio. Euro, {first}: {fmt(before[g.key])} Mio. Euro</span>
-						</div>
-					</div>
+					{/if}
 				{/each}
-			</div>
+			{/if}
 		</div>
+		{#if bySource}
+			<p class="mt-2 text-xs text-gray-600 dark:text-gray-400 text-center">
+				Oben {last}, unten {first}. Jeder Energieträger liegt in beiden Jahren an derselben Stelle.
+			</p>
+		{/if}
+		{#if hcHover}
+			<Tooltip visible={true} x={hx} y={hy} title={hcHover.title} items={hcHover.items} />
+		{/if}
 	{:else}
 
 	<!-- totals: the district itself or the region, its parents and the country -->
