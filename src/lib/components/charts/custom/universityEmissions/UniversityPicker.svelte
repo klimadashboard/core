@@ -1,20 +1,24 @@
 <script lang="ts">
-	// University selector with a settings dropdown (year, electricity accounting).
-	// Shared by universityEmissions and universityEmissionsBreakdown.
-	import { Select, RadioGroup } from '$lib/components/ui';
-	import { IconAdjustmentsHorizontal } from '@tabler/icons-svelte-runes';
-	import { ACCOUNTING_LABELS, type AccountingType, type University } from './config';
+	// University selector with the electricity accounting switch next to it (market- / location-based)
+	// and a "?" explaining it (text: Directus universities_subcategories, key "accounting").
+	// No year choice: the charts show all years side by side, figures refer to the newest year.
+	// Shared by universityEmissions, universityEmissionsBreakdown and universityEmissionsKeyFigures.
+	import { Select } from '$lib/components/ui';
+	import Switch from '$lib/components/Switch.svelte';
+	import { ACCOUNTING_LABELS, fetchSubcategoryInfo, type AccountingType, type University } from './config';
 
 	export let universities: University[] = [];
-	export let years: number[] = [];
 	export let showAccountingSwitch = false;
 	export let selectedSlug = '';
-	export let selectedYear: number | null = null;
 	export let accounting: AccountingType = 'market_based';
 	/** Unique id prefix, so two charts on one page do not share element ids */
 	export let idPrefix = 'ue';
 
-	let settingsOpen = false;
+	const FALLBACK_LABEL = 'Was heißt marktbasiert und standortbasiert?';
+	let info: { label: string; info: string } | null = null;
+	let infoOpen = false;
+	$: if (showAccountingSwitch && !info) fetchSubcategoryInfo(fetch).then((t) => (info = t.accounting ?? { label: '', info: '' }));
+
 	function clickOutside(node: HTMLElement, cb: () => void) {
 		const onClick = (e: MouseEvent) => !node.contains(e.target as Node) && cb();
 		const onKey = (e: KeyboardEvent) => e.key === 'Escape' && cb();
@@ -29,8 +33,8 @@
 	}
 </script>
 
-<div class="flex items-end gap-3">
-	<div class="min-w-0 flex-1 sm:max-w-sm">
+<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+	<div class="min-w-0 w-full sm:w-auto sm:flex-1 sm:max-w-sm">
 		<Select
 			label="Hochschule"
 			hideLabel
@@ -39,40 +43,33 @@
 			options={universities.map((u) => ({ value: u.slug, label: u.name }))}
 		/>
 	</div>
-	{#if years.length > 1 || showAccountingSwitch}
-		<div class="relative" use:clickOutside={() => (settingsOpen = false)}>
+	{#if showAccountingSwitch}
+		<div class="relative flex items-center gap-2" use:clickOutside={() => (infoOpen = false)}>
+			<Switch
+				label="Strombilanzierung"
+				views={(['market_based', 'location_based'] as AccountingType[]).map((k) => ({
+					key: k,
+					label: ACCOUNTING_LABELS[k]
+				}))}
+				activeView={accounting}
+				on:itemClick={(e) => (accounting = e.detail)}
+			/>
 			<button
 				type="button"
-				class="flex h-9 items-center gap-2 rounded-full border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 px-3 text-sm font-medium hover:bg-gray-50 dark:hover:bg-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-				aria-expanded={settingsOpen}
-				aria-controls="{idPrefix}-settings"
-				on:click={() => (settingsOpen = !settingsOpen)}
-			>
-				<IconAdjustmentsHorizontal size={18} aria-hidden="true" />
-				<span class="max-sm:sr-only">Einstellungen</span>
-			</button>
-			{#if settingsOpen}
+				class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-gray-300 text-xs font-bold leading-none text-white hover:bg-gray-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:bg-gray-600 dark:hover:bg-gray-500"
+				aria-label={info?.label || FALLBACK_LABEL}
+				aria-expanded={infoOpen}
+				aria-controls="{idPrefix}-info-accounting"
+				on:click={() => (infoOpen = !infoOpen)}
+			>?</button>
+			{#if infoOpen}
 				<div
-					id="{idPrefix}-settings"
-					class="absolute right-0 top-full z-30 mt-2 flex w-72 max-w-[85vw] flex-col gap-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-4 shadow-lg"
+					id="{idPrefix}-info-accounting"
+					role="note"
+					class="absolute right-0 top-full z-30 mt-2 w-80 sm:w-96 max-w-[90vw] rounded-lg border border-gray-200 bg-white p-3 text-sm font-normal text-gray-800 shadow-lg dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
 				>
-					{#if years.length > 1}
-						<RadioGroup
-							label="Bilanzjahr"
-							bind:value={selectedYear}
-							options={years.map((y) => ({ value: y, label: String(y) }))}
-						/>
-					{/if}
-					{#if showAccountingSwitch}
-						<RadioGroup
-							label="Strombilanzierung"
-							bind:value={accounting}
-							options={(['market_based', 'location_based'] as AccountingType[]).map((k) => ({
-								value: k,
-								label: ACCOUNTING_LABELS[k]
-							}))}
-						/>
-					{/if}
+					<p class="mb-1 font-semibold">{info?.label || FALLBACK_LABEL}</p>
+					<p class="whitespace-pre-line">{info?.info || 'Erklärung folgt.'}</p>
 				</div>
 			{/if}
 		</div>

@@ -59,7 +59,8 @@
 	$: rows = university ? emissions.filter((r) => r.university === university.id) : [];
 	$: years = availableYears(rows);
 	$: showAccountingSwitch = hasBothAccountings(rows);
-	$: if (years.length && (selectedYear === null || !years.includes(selectedYear))) {
+	// No year choice: always the newest year of the selected university
+	$: if (years.length && selectedYear !== years.at(-1)) {
 		selectedYear = years.at(-1) ?? null;
 	}
 
@@ -216,10 +217,8 @@
 		<UniversityPicker
 			idPrefix="ue"
 			{universities}
-			{years}
 			{showAccountingSwitch}
 			bind:selectedSlug
-			bind:selectedYear
 			bind:accounting
 		/>
 
