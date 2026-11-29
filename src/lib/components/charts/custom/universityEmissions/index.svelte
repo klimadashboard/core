@@ -181,7 +181,11 @@
 	};
 
 	// Keep the Card's table download and the {{placeholders}} in its heading/text in sync with the selection
-	$: if (university) onChartData?.(buildChartData(university, emissions, accounting, selectedYear));
+	// The source is shown (linked) inside the chart, so the card footer gets none
+	$: if (university) {
+		const data = buildChartData(university, emissions, accounting, selectedYear);
+		onChartData?.({ ...data, meta: { ...data.meta, source: undefined } });
+	}
 
 	const formatT = (v: number) => `${formatNumber(v, 0)} t`;
 
@@ -433,23 +437,6 @@
 
 		<!-- Links -->
 		<div class="flex flex-col gap-1 text-sm text-gray-600 dark:text-gray-300">
-			{#if university.website || university.sustainability_url}
-				<p class="flex flex-wrap gap-x-4">
-					{#if university.website}
-						<a class="underline" href={university.website} target="_blank" rel="noopener noreferrer"
-							>Website der Hochschule</a
-						>
-					{/if}
-					{#if university.sustainability_url}
-						<a
-							class="underline"
-							href={university.sustainability_url}
-							target="_blank"
-							rel="noopener noreferrer">Treibhausgasbilanz der Hochschule</a
-						>
-					{/if}
-				</p>
-			{/if}
 			{#if sourceLinks.length}
 				<p>
 					Quelle:
