@@ -46,7 +46,29 @@
 			`https://base.klimadashboard.org/get-region-summary?region=${data.page.id}&lang=${lang}`
 		);
 		const result = await res.json();
-		return result.panels;
+		return (result.panels ?? []).map(currentYearFirst);
+	}
+
+	// Weather panels arrive with last year's count as headline and the current year's
+	// running count ("N bisher in YYYY") in the list. Show the current year on top and
+	// last year in the bottom row instead.
+	function currentYearFirst(panel) {
+		const list = panel?.list ?? [];
+		const idx = list.findIndex((item) => /^\s*-?\d+\s+bisher in \d{4}\s*$/.test(item?.text ?? ''));
+		if (idx === -1 || !/im letzten Jahr/.test(panel.subtitle ?? '')) return panel;
+
+		const [, count, year] = list[idx].text.match(/(-?\d+)\s+bisher in (\d{4})/);
+		const previousYear = parseInt(year) - 1;
+		const newList = [...list];
+		newList.splice(idx, 1);
+		newList.push({ text: `${panel.number} im Jahr ${previousYear}` });
+
+		return {
+			...panel,
+			number: parseInt(count),
+			subtitle: panel.subtitle.replace('im letzten Jahr', `bisher in ${year}`),
+			list: newList
+		};
 	}
 
 	async function updateCombinedSlides() {
