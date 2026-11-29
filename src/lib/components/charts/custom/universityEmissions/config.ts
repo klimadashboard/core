@@ -277,6 +277,39 @@ const tableColumns: TableColumn[] = [
 	}
 ];
 
+/** "A", "A und B", "A, B und C" */
+const joinDe = (items: string[]) =>
+	items.length <= 1 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} und ${items.at(-1)}`;
+
+/** Placeholders for the three largest sectors and sub-sectors of a year (reported values only) */
+function topPlaceholders(rows: EmissionRow[], year: number | undefined, accounting: AccountingType) {
+	if (year === undefined) return { topCategories: '', topSubcategories: '' };
+	const categories = CATEGORIES.map((c) => ({ label: c.label, value: categoryTotal(rows, year, c.key, accounting) }))
+		.filter((c) => c.value > 0)
+		.sort((a, b) => b.value - a.value)
+		.slice(0, 3);
+	const subTotals = new Map<string, number>();
+	for (const r of rows) {
+		if (r.year !== year || r.category === 'total' || r.value === null || !matchesAccounting(r, accounting)) continue;
+		subTotals.set(r.subcategory, (subTotals.get(r.subcategory) ?? 0) + r.value);
+	}
+	const subs = [...subTotals.entries()]
+		.filter(([, v]) => v > 0)
+		.sort((a, b) => b[1] - a[1])
+		.slice(0, 3)
+		.map(([k]) => SUBCATEGORY_LABELS[k] ?? k);
+	return {
+		topCategories: joinDe(categories.map((c) => c.label)),
+		topCategory1: categories[0]?.label ?? '',
+		topCategory2: categories[1]?.label ?? '',
+		topCategory3: categories[2]?.label ?? '',
+		topSubcategories: joinDe(subs),
+		topSubcategory1: subs[0] ?? '',
+		topSubcategory2: subs[1] ?? '',
+		topSubcategory3: subs[2] ?? ''
+	};
+}
+
 export function buildChartData(
 	university: University,
 	allRows: EmissionRow[],
@@ -324,7 +357,10 @@ export function buildChartData(
 			hasReduction: change !== null && change <= 0,
 			hasIncrease: change !== null && change > 0,
 			students: university.students !== null ? formatNumber(university.students, 0) : '–',
-			staff: university.staff !== null ? formatNumber(university.staff, 0) : '–'
+			staff: university.staff !== null ? formatNumber(university.staff, 0) : '–',
+			// Largest sectors / sub-sectors of the shown year, e.g.
+			// "Die meisten Emissionen kamen aus {{topSubcategories}}." → "Fernwärme, Dienstreisen und Strom"
+			...topPlaceholders(rows, year, accounting)
 		},
 		meta: {
 			source: sources.join(', ') || undefined,
