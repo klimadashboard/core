@@ -20,6 +20,8 @@
 	/** Platz über dem Balken für die Beschriftung der Ziellinie */
 	const LABEL_H = 18;
 	const ROW_H = BAR_H + PAD_Y * 2;
+	/** Höhe der Achse unter jedem Balken */
+	const AXIS_H = 24;
 
 	const fmt = (v: number) => formatNumber(v, 1);
 	const pct = (v: number) => formatNumber(v * 100, 0);
@@ -183,7 +185,7 @@
 							{@const targetX = scale(target, target)}
 							<svg
 								width={barWidth}
-								height={ROW_H + LABEL_H}
+								height={LABEL_H + ROW_H + AXIS_H}
 								class="overflow-visible block"
 								role="img"
 								aria-label="{tech.label}: Die Ziele der Bundesländer decken {pct(
@@ -211,12 +213,13 @@
 									</pattern>
 								</defs>
 
+								<!-- Beschriftung bleibt an der Linie: mittig, am Rand bündig -->
 								<text
-									x={Math.max(62, Math.min(targetX, barWidth - 62))}
+									x={targetX > barWidth - 62 ? targetX + 6 : targetX < 62 ? targetX - 6 : targetX}
 									y="11"
-									text-anchor="middle"
+									text-anchor={targetX > barWidth - 62 ? 'end' : targetX < 62 ? 'start' : 'middle'}
 									font-size="12"
-									class="font-semibold fill-gray-900 dark:fill-gray-100"
+									class="font-semibold underline underline-offset-2 fill-gray-900 dark:fill-gray-100"
 									>Nationales {scenarioLabel}-Ziel</text
 								>
 
@@ -285,12 +288,39 @@
 									<line
 										x1={targetX}
 										x2={targetX}
-										y1="2"
+										y1={3 - LABEL_H + 12}
 										y2={ROW_H - 2}
 										stroke-width="2"
 										stroke-dasharray="4 3"
 										class="stroke-gray-900 dark:stroke-gray-100"
 									/>
+								</g>
+
+								<!-- Achse -->
+								<g transform="translate(0,{LABEL_H + ROW_H})" aria-hidden="true">
+									<line x2={barWidth} y1="0.5" y2="0.5" class="stroke-gray-300 dark:stroke-gray-600" />
+									{#each ticks as t}
+										{@const tx = scale(t, 1)}
+										{@const isTarget = view === 'pct' && t === 1}
+										<line
+											x1={tx}
+											x2={tx}
+											y2="5"
+											stroke-width={isTarget ? 2 : 1}
+											class={isTarget
+												? 'stroke-gray-900 dark:stroke-gray-100'
+												: 'stroke-gray-400 dark:stroke-gray-500'}
+										/>
+										<text
+											x={tx}
+											y="18"
+											text-anchor={t === 0 ? 'start' : 'middle'}
+											class="text-xs {isTarget
+												? 'fill-gray-900 dark:fill-gray-100 font-semibold'
+												: 'fill-gray-500 dark:fill-gray-400'}"
+											>{view === 'pct' ? `${pct(t)} %` : `${formatNumber(t, 0)} TWh`}</text
+										>
+									{/each}
 								</g>
 							</svg>
 						{/if}
@@ -336,42 +366,6 @@
 				</div>
 			{/each}
 		</div>
-
-		<!-- Achse -->
-		{#if barWidth > 0}
-			<div class="grid gap-x-5 {isMobile ? '' : gridCols}">
-				<svg
-					width={barWidth}
-					height="26"
-					class="overflow-visible {isMobile ? '' : 'col-start-2'}"
-					aria-hidden="true"
-				>
-					<line x2={barWidth} y1="0.5" y2="0.5" class="stroke-gray-300 dark:stroke-gray-600" />
-					{#each ticks as t}
-						{@const tx = scale(t, 1)}
-						{@const isTarget = view === 'pct' && t === 1}
-						<line
-							x1={tx}
-							x2={tx}
-							y2="6"
-							stroke-width={isTarget ? 2 : 1}
-							class={isTarget
-								? 'stroke-gray-900 dark:stroke-gray-100'
-								: 'stroke-gray-400 dark:stroke-gray-500'}
-						/>
-						<text
-							x={tx}
-							y="20"
-							text-anchor={t === 0 ? 'start' : 'middle'}
-							class="text-xs {isTarget
-								? 'fill-gray-900 dark:fill-gray-100 font-semibold'
-								: 'fill-gray-500 dark:fill-gray-400'}"
-							>{view === 'pct' ? `${pct(t)} %` : `${formatNumber(t, 0)} TWh`}</text
-						>
-					{/each}
-				</svg>
-			</div>
-		{/if}
 
 		<Tooltip
 			visible={!!tip}
