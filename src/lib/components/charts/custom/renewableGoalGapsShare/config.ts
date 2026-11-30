@@ -4,17 +4,17 @@ import getDirectusInstance from '$lib/utils/directus';
 import { formatNumber } from '$lib/utils/formatters';
 import { PUBLIC_VERSION } from '$env/static/public';
 
-export const SCENARIOS = [
+const SCENARIOS = [
 	{ value: 'eag', label: 'EAG' },
 	{ value: 'nekp', label: 'NEKP' },
 	{ value: 'önip', label: 'ÖNIP' }
-] as const;
+];
 
-export const TECHNOLOGIES = [
+const TECHNOLOGIES = [
 	{ key: 'windkraft', label: 'Windenergie', color: '#4C8EB3' },
 	{ key: 'pv', label: 'Photovoltaik', color: '#E0A906' },
 	{ key: 'wasserkraft', label: 'Wasserkraft', color: '#08519C' }
-] as const;
+];
 
 export interface StateEntry {
 	name: string;
@@ -26,6 +26,8 @@ export interface StateEntry {
 	currentProduction: number;
 	/** Wert, der in die Summe eingeht (goal + currentProduction, wie in renewableGoalGaps) */
 	value: number;
+	/** Summe der Werte aller davor gestapelten Bundesländer (TWh) */
+	offset: number;
 	hasGoal: boolean;
 }
 
@@ -36,6 +38,7 @@ export interface TechnologyResult {
 	/** Nationales Ziel (TWh) für das gewählte Szenario, null wenn nicht vorhanden */
 	target: number | null;
 	sum: number;
+	/** Bundesländer mit Wert > 0, in Stapel-Reihenfolge */
 	states: StateEntry[];
 	statesWithoutGoal: string[];
 }
@@ -60,16 +63,31 @@ interface ScenarioRow {
 	value: number | string | null;
 }
 
-function buildStates(rows: EeGoalRow[], techKey: string, currentYear: number): StateEntry[] {
-	const stateNames = [...new Set(rows.map((r) => r.region?.name).filter(Boolean))] as string[];
+interface StateGroup {
+	name: string;
+	short: string;
+	rows: EeGoalRow[];
+}
 
-	return stateNames
-		.map((name) => {
-			const stateRows = rows.filter((r) => r.region?.name === name && r.Type?.[0] === techKey);
-			const goalRow = stateRows.find((r) => Number(r.goal_year) > currentYear);
+function groupByState(rows: EeGoalRow[]): StateGroup[] {
+	const groups = new Map<string, StateGroup>();
+	for (const row of rows) {
+		const name = row.region?.name;
+		if (!name) continue;
+		const group = groups.get(name) ?? { name, short: row.region?.name_short || name, rows: [] };
+		group.rows.push(row);
+		groups.set(name, group);
+	}
+	return [...groups.values()];
+}
+
+function buildStates(groups: StateGroup[], techKey: string, currentYear: number): StateEntry[] {
+	const states = groups
+		.map(({ name, short, rows }) => {
+			const techRows = rows.filter((r) => r.Type?.[0] === techKey);
+			const goalRow = techRows.find((r) => Number(r.goal_year) > currentYear);
 			const goal = Number(goalRow?.goal_amount) || 0;
-			const currentProduction = Math.max(Number(stateRows[0]?.current_production) || 0, 0);
-			const short = rows.find((r) => r.region?.name === name)?.region?.name_short ?? name;
+			const currentProduction = Math.max(Number(techRows[0]?.current_production) || 0, 0);
 			return {
 				name,
 				short,
@@ -77,36 +95,50 @@ function buildStates(rows: EeGoalRow[], techKey: string, currentYear: number): S
 				goalYear: Number(goalRow?.goal_year) || 2030,
 				currentProduction,
 				value: goal + currentProduction,
+				offset: 0,
 				hasGoal: goal > 0
 			};
 		})
+		// Bundesländer mit Ziel zuerst, jeweils nach Größe
 		.sort((a, b) => Number(b.hasGoal) - Number(a.hasGoal) || b.value - a.value);
+
+	let offset = 0;
+	for (const state of states) {
+		state.offset = offset;
+		offset += state.value;
+	}
+	return states;
 }
 
-export function buildGoalGapsData(rows: EeGoalRow[], scenarioRows: ScenarioRow[]): GoalGapsData {
+function buildGoalGapsData(rows: EeGoalRow[], scenarioRows: ScenarioRow[]): GoalGapsData {
+	const groups = groupByState(rows);
 	const currentYear = new Date().getFullYear();
-	const byScenario: Record<string, TechnologyResult[]> = {};
+
+	// Die Länderwerte hängen nicht vom Szenario ab – nur einmal pro Technologie berechnen
+	const technologies = TECHNOLOGIES.map((tech) => {
+		const states = buildStates(groups, tech.key, currentYear);
+		return {
+			...tech,
+			sum: states.reduce((a, s) => a + s.value, 0),
+			states: states.filter((s) => s.value > 0),
+			statesWithoutGoal: states.filter((s) => !s.hasGoal).map((s) => s.name)
+		};
+	});
 
 	const scenarios = SCENARIOS.filter((s) => scenarioRows.some((r) => r.scenario === s.value));
-
+	const byScenario: Record<string, TechnologyResult[]> = {};
 	for (const scenario of scenarios) {
-		byScenario[scenario.value] = TECHNOLOGIES.map((tech) => {
-			const states = buildStates(rows, tech.key, currentYear);
-			const targetRow = scenarioRows.find(
-				(r) => r.energy_type === tech.key && r.scenario === scenario.value
-			);
-			const target = Number(targetRow?.value) || null;
-			return {
-				...tech,
-				target,
-				sum: states.reduce((a, s) => a + s.value, 0),
-				states: states.filter((s) => s.value > 0),
-				statesWithoutGoal: states.filter((s) => !s.hasGoal).map((s) => s.name)
-			};
-		});
+		byScenario[scenario.value] = technologies.map((tech) => ({
+			...tech,
+			target:
+				Number(
+					scenarioRows.find((r) => r.energy_type === tech.key && r.scenario === scenario.value)
+						?.value
+				) || null
+		}));
 	}
 
-	return { byScenario, scenarios: [...scenarios] };
+	return { byScenario, scenarios };
 }
 
 export async function fetchGoalGapsData(fetchFn: typeof globalThis.fetch): Promise<GoalGapsData> {
@@ -132,14 +164,16 @@ export async function fetchGoalGapsData(fetchFn: typeof globalThis.fetch): Promi
 	return buildGoalGapsData(rows, scenarioRows);
 }
 
+const formatTwh = (v: number | null) => (v ? formatNumber(v, 1) : '');
+
 const tableColumns: TableColumn[] = [
 	{ key: 'scenario', label: 'Szenario', align: 'left' },
 	{ key: 'technology', label: 'Technologie', align: 'left' },
 	{ key: 'state', label: 'Bundesland', align: 'left' },
-	{ key: 'goal', label: 'Ziel (TWh)', align: 'right', format: (v) => (v ? formatNumber(v, 1) : '') },
+	{ key: 'goal', label: 'Ziel (TWh)', align: 'right', format: formatTwh },
 	{ key: 'goal_year', label: 'Zieljahr', align: 'right' },
-	{ key: 'current_production', label: 'Aktuelle Produktion (TWh)', align: 'right', format: (v) => (v ? formatNumber(v, 1) : '') },
-	{ key: 'national_target', label: 'Nationales Ziel (TWh)', align: 'right', format: (v) => (v ? formatNumber(v, 1) : '') }
+	{ key: 'current_production', label: 'Aktuelle Produktion (TWh)', align: 'right', format: formatTwh },
+	{ key: 'national_target', label: 'Nationales Ziel (TWh)', align: 'right', format: formatTwh }
 ];
 
 export function buildChartData(data: GoalGapsData): ChartData {
@@ -160,8 +194,9 @@ export function buildChartData(data: GoalGapsData): ChartData {
 	const placeholders: Record<string, string> = {};
 	for (const scenario of data.scenarios) {
 		for (const tech of data.byScenario[scenario.value]) {
-			if (!tech.target) continue;
-			placeholders[`${tech.key}_${scenario.value}_share`] = formatNumber((tech.sum / tech.target) * 100, 0);
+			if (tech.target) {
+				placeholders[`${tech.key}_${scenario.value}_share`] = formatNumber((tech.sum / tech.target) * 100, 0);
+			}
 		}
 	}
 
