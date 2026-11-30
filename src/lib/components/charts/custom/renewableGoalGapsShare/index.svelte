@@ -2,7 +2,7 @@
 	import type { Region } from '$lib/utils/getRegion';
 	import type { ChartData } from '$lib/components/charts/types';
 	import Tooltip from '$lib/components/charts/primitives/Tooltip.svelte';
-	import { RadioGroup } from '$lib/components/ui';
+	import { RadioGroup, Toggle } from '$lib/components/ui';
 	import { formatNumber } from '$lib/utils/formatters';
 	import {
 		fetchGoalGapsData,
@@ -30,11 +30,9 @@
 	let loading = true;
 	let error: string | null = null;
 	let scenario = 'eag';
-	let view: 'pct' | 'abs' = 'pct';
-	const viewOptions = [
-		{ value: 'pct', label: 'Prozent' },
-		{ value: 'abs', label: 'TWh' }
-	];
+	/** Absolute Werte (TWh) statt Anteil am nationalen Ziel (%) */
+	let absolute = false;
+	$: view = absolute ? 'abs' : 'pct';
 
 	async function loadData() {
 		loading = true;
@@ -137,11 +135,16 @@
 			Keine Daten verfügbar
 		</div>
 	{:else}
-		<div class="flex flex-wrap items-end gap-x-6 gap-y-3 mb-5">
+		<div class="flex flex-wrap items-center justify-between gap-2 mb-2">
 			{#if data && data.scenarios.length > 1}
-				<RadioGroup label="Nationales Ausbauziel" bind:value={scenario} options={data.scenarios} />
+				<RadioGroup
+					label="Nationales Ausbauziel"
+					hideLabel
+					bind:value={scenario}
+					options={data.scenarios}
+				/>
 			{/if}
-			<RadioGroup label="Ansicht" bind:value={view} options={viewOptions} />
+			<Toggle label="Absolute Werte" bind:checked={absolute} />
 		</div>
 
 		<div class="divide-y divide-gray-200 dark:divide-gray-700">
