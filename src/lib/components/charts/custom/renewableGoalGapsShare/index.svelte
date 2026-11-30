@@ -211,8 +211,8 @@
 										patternUnits="userSpaceOnUse"
 										patternTransform="rotate(45)"
 									>
-										<rect width="6" height="6" fill={tech.color} opacity="0.25" />
-										<line y2="6" stroke={tech.color} stroke-width="2" />
+										<rect width="6" height="6" fill={tech.color} class="opacity-25 dark:opacity-60" />
+										<line y2="6" stroke={tech.color} stroke-width="2" class="dark:stroke-white/50" />
 									</pattern>
 								</defs>
 
