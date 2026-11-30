@@ -107,10 +107,10 @@
 		const [ly, lv] = valid[valid.length - 1];
 		if (!fv) return null;
 		const pct = ((lv - fv) / fv) * 100;
-		const dir: Dir = Math.abs(pct) < 0.5 ? 'flat' : pct > 0 ? 'up' : 'down';
-		const text = `${pct > 0.5 ? '+' : pct < -0.5 ? '−' : ''}${formatNumber(Math.abs(pct), 0)} %`;
+		const dir: Dir = Math.abs(pct) < 0.05 ? 'flat' : pct > 0 ? 'up' : 'down';
+		const text = `${dir === 'up' ? '+' : dir === 'down' ? '−' : ''}${formatNumber(Math.abs(pct), 1)} %`;
 		const word = dir === 'up' ? 'gestiegen' : dir === 'down' ? 'gesunken' : 'unverändert';
-		return { dir, label: `${word} (${text}) von ${fy} auf ${ly}` };
+		return { dir, text, from: fy, label: `${word} (${text}) von ${fy} auf ${ly}` };
 	}
 
 	$: shownYears = compareYears ? years : selectedYear !== null ? [selectedYear] : [];
@@ -217,7 +217,7 @@
 	// Keep the Card's table download and the {{placeholders}} in its heading/text in sync with the selection
 	$: if (university) onChartData?.(buildChartData(university, emissions, accounting, selectedYear));
 
-	const share = (v: number) => (breakdownSum ? formatPercent((v / breakdownSum) * 100, 0) : '–');
+	const share = (v: number) => (breakdownSum ? formatPercent((v / breakdownSum) * 100, 1) : '–');
 
 	async function load() {
 		try {
@@ -316,7 +316,9 @@
 				{#each orderedBreakdown as cat (cat.key)}
 					{@const wide = gridCols > 1 && cat.items.length > 3}
 					{@const rowsPerCol = wide ? Math.ceil(cat.items.length / gridCols) : cat.items.length}
-					<div class={wide ? 'sm:col-span-2' : ''}>
+					<!-- Header and chart share the grid rows with the neighbour (subgrid), so the header
+					     lines stay level when one header wraps onto two lines -->
+					<div class="sm:row-span-2 sm:grid sm:grid-rows-subgrid sm:gap-y-0 {wide ? 'sm:col-span-2' : ''}">
 						<div
 							class="flex items-center justify-between gap-4 text-sm font-semibold border-b border-gray-300 dark:border-gray-600 pb-1.5"
 						>
@@ -335,11 +337,12 @@
 									<span class="font-normal text-gray-600 dark:text-gray-300">· {cat.hint}</span>
 								{/if}
 								<!-- Sector total next to the name; share only for a single year -->
-								<span class="ml-1 flex items-center gap-1 font-normal tabular-nums text-gray-700 dark:text-gray-200">
-									{formatNumber(cat.total, 0)} t CO₂e{#if !compareYears}&nbsp;· {share(cat.total)}{/if}
+								<span class="ml-1 flex flex-wrap items-center gap-x-1 font-normal tabular-nums text-gray-700 dark:text-gray-200">
+									{formatNumber(cat.total, 0)} t CO₂e{#if !compareYears}&nbsp;· {share(cat.total)} der Gesamtemissionen{/if}
 									{#if cat.trend}
-									<span class={trendClass(cat.trend.dir)} title={cat.trend.label}>
+									<span class="ml-1 inline-flex items-center gap-0.5 {trendClass(cat.trend.dir)}" title={cat.trend.label}>
 										<svelte:component this={ARROW_ICONS[cat.trend.dir]} size={16} stroke={2.5} aria-hidden="true" />
+										<span aria-hidden="true">{cat.trend.text} gegenüber {cat.trend.from}</span>
 										<span class="sr-only">{cat.trend.label}</span>
 									</span>
 									{/if}
