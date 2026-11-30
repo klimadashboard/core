@@ -16,7 +16,14 @@
 	export let title: string = '';
 
 	/** Items to display */
-	export let items: Array<{ label: string; value: string; color?: string; icon?: string }> = [];
+	export let items: Array<{
+		label: string;
+		value: string;
+		color?: string;
+		icon?: string;
+		/** Zeile fett hervorheben (z. B. das gerade überfahrene Element) */
+		highlight?: boolean;
+	}> = [];
 
 	let tooltipEl: HTMLElement;
 
@@ -100,8 +107,16 @@
 							style="background-color: {item.color};"
 						></span>
 					{/if}
-					<span class="text-gray-500 dark:text-gray-400">{item.label}:</span>
-					<span class="font-medium text-gray-900 dark:text-white ml-auto">{item.value}</span>
+					<span
+						class={item.highlight
+							? 'font-bold text-gray-900 dark:text-white'
+							: 'text-gray-500 dark:text-gray-400'}>{item.label}:</span
+					>
+					<span
+						class="{item.highlight
+							? 'font-bold'
+							: 'font-medium'} text-gray-900 dark:text-white ml-auto">{item.value}</span
+					>
 				</div>
 			{/each}
 		</div>
