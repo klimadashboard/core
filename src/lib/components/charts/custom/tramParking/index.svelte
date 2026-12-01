@@ -80,19 +80,133 @@
 		setTimeout(() => mapComponent?.invalidateSize(), 100);
 	}
 
-	// Filter incidents by date range, district, and line type
+	// --- Single-line filter ---
+	// Lines share tracks (40/41 in Währinger Straße, 1/O, ...) and WL often names
+	// only one of them, so besides the incidents WL attributes to the selected line
+	// we optionally show other lines' incidents lying on its route.
+	const SHARED_ROUTE_METERS = 25;
+	let selectedLine = '';
+	let includeSharedRoute = true;
+
+	function incidentLines(incident) {
+		return (incident.lines || '').split(',').map((l) => l.trim()).filter(Boolean);
+	}
+
+	function inDateAndDistrict(i) {
+		const date = i.date_start?.slice(0, 10);
+		if (!date) return false;
+		if (date < startDate || date > endDate) return false;
+		if (selectedDistrict != null && i.district !== selectedDistrict) return false;
+		return true;
+	}
+
+	/** Route features of one line from the network GeoJSON matching its type */
+	function routeOfLine(line, tram, bus, nightbus) {
+		if (!line) return null;
+		const type = classifyLine(line);
+		const source = type === 'bim' ? tram : type === 'bus' ? bus : nightbus;
+		if (!source?.features) return null;
+		// shared sections carry several lines in one field: "25, 26, 27" (tram
+		// `lines`), "13A, 14A" (bus/nightbus `name`)
+		const field = type === 'bim' ? 'lines' : 'name';
+		const features = source.features.filter((f) =>
+			(f.properties?.[field] || '').split(',').map((l) => l.trim()).includes(line)
+		);
+		return features.length ? { type: 'FeatureCollection', features } : null;
+	}
+
+	/** Flat list of route segments in a local metric projection, for distance checks */
+	function routeSegments(route) {
+		if (!route) return [];
+		const segs = [];
+		for (const f of route.features) {
+			const g = f.geometry;
+			const parts = g.type === 'MultiLineString' ? g.coordinates : [g.coordinates];
+			for (const coords of parts) {
+				for (let k = 1; k < coords.length; k++) segs.push([coords[k - 1], coords[k]]);
+			}
+		}
+		return segs;
+	}
+
+	function distanceToRoute(lon, lat, segs) {
+		const mPerDegLat = 111320;
+		const mPerDegLon = 111320 * Math.cos((lat * Math.PI) / 180);
+		let best = Infinity;
+		for (const [a, b] of segs) {
+			const ax = (a[0] - lon) * mPerDegLon, ay = (a[1] - lat) * mPerDegLat;
+			const bx = (b[0] - lon) * mPerDegLon, by = (b[1] - lat) * mPerDegLat;
+			const dx = bx - ax, dy = by - ay;
+			const len2 = dx * dx + dy * dy;
+			const t = len2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / len2)) : 0;
+			const d = Math.hypot(ax + t * dx, ay + t * dy);
+			if (d < best) best = d;
+		}
+		return best;
+	}
+
+	$: selectedRoute = routeOfLine(selectedLine, tramLines, busLines, nightbusLines);
+	$: selectedRouteSegments = routeSegments(selectedRoute);
+
+	// Line dropdown: lines with incidents in the chosen period, most incidents first
+	$: lineSelectOptions = (() => {
+		const _deps = [startDate, endDate, selectedDistrict]; // read inside inDateAndDistrict
+		// plain object, not `new Map()`: `Map` is the imported map component in this file
+		const counts = {};
+		for (const i of allIncidents) {
+			if (!inDateAndDistrict(i)) continue;
+			for (const l of incidentLines(i)) counts[l] = (counts[l] || 0) + 1;
+		}
+		if (selectedLine && !(selectedLine in counts)) counts[selectedLine] = 0;
+		const groupLabel = { bim: 'Bim', bus: 'Bus', nachtbus: 'Nachtbus' };
+		const lines = Object.entries(counts)
+			.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'de', { numeric: true }))
+			.map(([l, n]) => ({ value: l, label: `${l} (${n})`, group: groupLabel[classifyLine(l)] }));
+		return [{ value: '', label: 'Alle Linien', group: 'Übersicht' }, ...lines];
+	})();
+
+	// Filter incidents by date range, district, and line type -- or, with a line
+	// selected, by that line (the Bim/Bus/Nachtbus checkboxes then don't apply).
 	// Reference showBim/showBus/showNachtbus directly so Svelte tracks them
-	$: filteredIncidents = (() => {
+	$: lineIncidents = (() => {
 		const _bim = showBim, _bus = showBus, _nacht = showNachtbus;
+		const _deps = [startDate, endDate, selectedDistrict]; // read inside inDateAndDistrict
 		return allIncidents.filter((i) => {
-			const date = i.date_start?.slice(0, 10);
-			if (!date) return false;
-			if (date < startDate || date > endDate) return false;
-			if (selectedDistrict != null && i.district !== selectedDistrict) return false;
-			if (!incidentMatchesLineFilter(i)) return false;
-			return true;
+			if (!inDateAndDistrict(i)) return false;
+			if (selectedLine) return incidentLines(i).includes(selectedLine);
+			return incidentMatchesLineFilter(i);
 		});
 	})();
+
+	$: sharedRouteIncidents = (() => {
+		const _deps = [startDate, endDate, selectedDistrict]; // read inside inDateAndDistrict
+		if (!selectedLine || !includeSharedRoute || !selectedRouteSegments.length) return [];
+		return allIncidents.filter(
+			(i) =>
+				i.lat != null &&
+				i.lon != null &&
+				inDateAndDistrict(i) &&
+				!incidentLines(i).includes(selectedLine) &&
+				distanceToRoute(i.lon, i.lat, selectedRouteSegments) <= SHARED_ROUTE_METERS
+		);
+	})();
+
+	$: sharedIds = new Set(sharedRouteIncidents.map((i) => i.id));
+	$: filteredIncidents = [...lineIncidents, ...sharedRouteIncidents];
+
+	$: lineGeocodedCount = lineIncidents.filter((i) => i.lat != null && i.lon != null).length;
+
+	function handleLineSelect() {
+		selectedIncident = null;
+		selectedHotspot = null;
+		if (!mapComponent) return;
+		const route = routeOfLine(selectedLine, tramLines, busLines, nightbusLines);
+		if (route) mapComponent.fitToGeoJSON(route);
+		else if (!selectedLine) {
+			if (selectedDistrict != null) mapComponent.flyToDistrict(selectedDistrict);
+			else mapComponent.resetView();
+		}
+	}
 
 	// Only geocoded incidents for the map
 	$: mapIncidents = filteredIncidents.filter((i) => i.lat != null && i.lon != null);
@@ -269,12 +383,20 @@
 			<DateRangeSlider {startDate} {endDate} on:change={handleDateChange} />
 
 			<div class="flex items-center gap-3">
-				<Checkbox label="Bim" bind:checked={showBim} />
-				<Checkbox label="Bus" bind:checked={showBus} />
-				<Checkbox label="Nachtbus" bind:checked={showNachtbus} />
+				<Checkbox label="Bim" bind:checked={showBim} disabled={!!selectedLine} />
+				<Checkbox label="Bus" bind:checked={showBus} disabled={!!selectedLine} />
+				<Checkbox label="Nachtbus" bind:checked={showNachtbus} disabled={!!selectedLine} />
 			</div>
 
-			<div class="ml-auto">
+			<div class="ml-auto flex flex-wrap items-center gap-3">
+				<Select
+					label="Linie"
+					hideLabel
+					bind:value={selectedLine}
+					options={lineSelectOptions}
+					on:change={handleLineSelect}
+					small
+				/>
 				<Select
 					label="Bezirk"
 					hideLabel
@@ -285,6 +407,24 @@
 				/>
 			</div>
 		</div>
+
+		{#if selectedLine}
+			<div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-gray-700 dark:text-gray-300">
+				<p>
+					<strong>Linie {selectedLine}:</strong>
+					{lineIncidents.length} Vorfälle, davon {lineGeocodedCount} auf der Karte
+					{#if includeSharedRoute}
+						· {sharedRouteIncidents.length} weitere anderer Linien auf derselben Strecke
+					{/if}
+					{#if !selectedRoute}
+						<span class="text-gray-500 dark:text-gray-400">(kein Linienverlauf verfügbar)</span>
+					{/if}
+				</p>
+				{#if selectedRoute}
+					<Checkbox label="Andere Linien auf derselben Strecke" bind:checked={includeSharedRoute} />
+				{/if}
+			</div>
+		{/if}
 
 		<!-- Map -->
 		<div
@@ -304,6 +444,9 @@
 				nightbusLines={showNachtbus ? nightbusLines : null}
 				nightbusStops={showNachtbus ? nightbusStops : null}
 				{districts}
+				highlightRoute={selectedRoute}
+				highlightLine={selectedLine}
+				{sharedIds}
 				on:selectDistrict={handleSelectDistrict}
 				on:selectIncident={handleSelectIncident}
 				on:selectHotspot={handleSelectHotspot}

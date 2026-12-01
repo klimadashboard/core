@@ -14,6 +14,11 @@
 	export let nightbusLines = null;
 	export let nightbusStops = null;
 	export let districts = null;
+	// Single-line filter: route of the selected line (FeatureCollection) and the ids
+	// of incidents shown because they lie on that route but WL named another line.
+	export let highlightRoute = null;
+	export let highlightLine = '';
+	export let sharedIds = new Set();
 
 	const dispatch = createEventDispatcher();
 
@@ -391,6 +396,92 @@
 		setStopLayer('tram-stops', tramStops);
 		setStopLayer('bus-stops', busStops);
 		setStopLayer('nightbus-stops', nightbusStops);
+
+		updateHighlightLayer();
+	}
+
+	const EMPTY_FC = { type: 'FeatureCollection', features: [] };
+
+	/** Selected line: casing along the whole route + density colouring of just that
+	 *  route on top; the rest of the network is dimmed. */
+	function updateHighlightLayer() {
+		if (!map || !mapLoaded || !map.getLayer('incidents-points')) return;
+		const active = !!highlightRoute;
+		const route = active ? highlightRoute : EMPTY_FC;
+		const density = active
+			? { type: 'FeatureCollection', features: buildDensityGeoJSON(route, buildSpatialGrid(incidents)) || [] }
+			: EMPTY_FC;
+
+		if (map.getSource('line-highlight')) {
+			map.getSource('line-highlight').setData(route);
+			map.getSource('line-highlight-density').setData(density);
+		} else {
+			map.addSource('line-highlight', { type: 'geojson', data: route });
+			map.addSource('line-highlight-density', { type: 'geojson', data: density });
+			map.addLayer(
+				{
+					id: 'line-highlight-casing',
+					type: 'line',
+					source: 'line-highlight',
+					layout: { 'line-cap': 'round', 'line-join': 'round' },
+					paint: {
+						'line-color': isDark() ? '#e5e7eb' : '#1f2937',
+						'line-width': ['interpolate', ['linear'], ['zoom'], 11, 5, 15, 9],
+						'line-opacity': 0.35
+					}
+				},
+				'incidents-points'
+			);
+			map.addLayer(
+				{
+					id: 'line-highlight-density',
+					type: 'line',
+					source: 'line-highlight-density',
+					layout: { 'line-cap': 'round', 'line-join': 'round' },
+					paint: {
+						...DENSITY_LINE_PAINT,
+						'line-width': ['interpolate', ['linear'], ['get', 'density'], 0, 2.5, 3, 3.5, 10, 4.5, 25, 5.5],
+						'line-opacity': 1
+					}
+				},
+				'incidents-points'
+			);
+		}
+		// keep the highlight above the (re-added) network layer
+		map.moveLayer('line-highlight-casing', 'incidents-points');
+		map.moveLayer('line-highlight-density', 'incidents-points');
+
+		if (map.getLayer('transit-lines')) {
+			map.setPaintProperty(
+				'transit-lines',
+				'line-opacity',
+				active ? 0.2 : DENSITY_LINE_PAINT['line-opacity']
+			);
+		}
+	}
+
+	export function fitToGeoJSON(fc) {
+		if (!map || !fc?.features?.length) return;
+		let minLon = Infinity, minLat = Infinity, maxLon = -Infinity, maxLat = -Infinity;
+		for (const f of fc.features) {
+			const g = f.geometry;
+			const parts = g.type === 'MultiLineString' ? g.coordinates : [g.coordinates];
+			for (const coords of parts) {
+				for (const [lon, lat] of coords) {
+					if (lon < minLon) minLon = lon;
+					if (lon > maxLon) maxLon = lon;
+					if (lat < minLat) minLat = lat;
+					if (lat > maxLat) maxLat = lat;
+				}
+			}
+		}
+		map.fitBounds(
+			[
+				[minLon, minLat],
+				[maxLon, maxLat]
+			],
+			{ padding: 40, duration: 800, maxZoom: 15 }
+		);
 	}
 
 	function incidentsToGeoJSON(incs) {
@@ -424,7 +515,8 @@
 						address: i.address || '',
 						lines: i.lines || '',
 						date: i.date_start?.slice(0, 10) || '',
-						district: i.district
+						district: i.district,
+						shared: sharedIds.has(i.id)
 					}
 				};
 			})
@@ -448,9 +540,19 @@
 				minzoom: 12,
 				paint: {
 					'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 2, 14, 4, 17, 7],
-					'circle-color': '#e11d48',
-					'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 12, 0.5, 15, 1],
-					'circle-stroke-color': 'white',
+					// incidents of other lines on the selected line's route: hollow ring
+					'circle-color': ['case', ['get', 'shared'], 'white', '#e11d48'],
+					// zoom interpolation must be the outermost expression in MapLibre
+					'circle-stroke-width': [
+						'interpolate',
+						['linear'],
+						['zoom'],
+						12,
+						['case', ['get', 'shared'], 1, 0.5],
+						15,
+						['case', ['get', 'shared'], 2, 1]
+					],
+					'circle-stroke-color': ['case', ['get', 'shared'], '#e11d48', 'white'],
 					'circle-opacity': ['interpolate', ['linear'], ['zoom'], 12, 0.4, 14, 0.7, 16, 0.9]
 				}
 			});
@@ -487,7 +589,12 @@
 					x: e.point.x,
 					y: e.point.y,
 					type: 'incident',
-					data: { address: p.address || null, lines: p.lines || null, date: p.date || null }
+					data: {
+						address: p.address || null,
+						lines: p.lines || null,
+						date: p.date || null,
+						shared: p.shared === true || p.shared === 'true'
+					}
 				};
 			});
 			map.on('mouseleave', 'incidents-points', () => {
@@ -523,8 +630,11 @@
 			busStops,
 			nightbusLines,
 			nightbusStops,
-			incidents
+			incidents,
+			highlightRoute
 		);
+	// sharedIds changes the point styling without changing the incident list length
+	$: if (mapLoaded && sharedIds) updateIncidentsLayer();
 
 	// Fly to hotspot when selected
 	$: if (mapLoaded && selectedHotspot && map) {
@@ -684,6 +794,9 @@
 				{#if tooltip.data.lines}
 					<div class="mt-0.5"><span class="opacity-60">Linien: </span>{tooltip.data.lines}</div>
 				{/if}
+				{#if tooltip.data.shared && highlightLine}
+					<div class="mt-0.5 opacity-60">Andere Linie auf der Strecke der {highlightLine}</div>
+				{/if}
 			{:else if tooltip.type === 'stop'}
 				<div class="font-semibold mb-1">Haltestelle</div>
 				{#if tooltip.data.name}
@@ -706,8 +819,22 @@
 			<svg width="12" height="12" viewBox="0 0 12 12"
 				><circle cx="6" cy="6" r="5" fill="#e11d48" stroke="white" stroke-width="1.5" /></svg
 			>
-			<span>Falschparker-Vorfall</span>
+			<span>Falschparker-Vorfall{highlightLine ? ` (Linie ${highlightLine})` : ''}</span>
 		</div>
+		{#if highlightLine && sharedIds.size}
+			<div class="flex items-center gap-1.5">
+				<svg width="12" height="12" viewBox="0 0 12 12"
+					><circle cx="6" cy="6" r="4.5" fill="white" stroke="#e11d48" stroke-width="2" /></svg
+				>
+				<span>Andere Linie, gleiche Strecke</span>
+			</div>
+		{/if}
+		{#if highlightRoute}
+			<div class="flex items-center gap-1.5">
+				<div class="w-8 h-2 rounded bg-gray-800/40 dark:bg-gray-200/40"></div>
+				<span>Strecke Linie {highlightLine}</span>
+			</div>
+		{/if}
 		<div class="flex items-center gap-1.5">
 			<svg width="12" height="12" viewBox="0 0 12 12"
 				><polygon points="6,0 12,6 6,12 0,6" fill="rgba(140,140,140,0.8)" /></svg
