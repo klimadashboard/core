@@ -501,7 +501,7 @@
 									<th class="pb-1 pr-2 cursor-pointer select-none" on:click={() => toggleHotspotSort('label')}>
 										Ort {sortIcon(hotspotSort, 'label')}
 									</th>
-									<th class="pb-1 pr-1 cursor-pointer select-none" on:click={() => toggleHotspotSort('district')}>
+									<th class="pb-1 pr-1 cursor-pointer select-none whitespace-nowrap" on:click={() => toggleHotspotSort('district')}>
 										Bez. {sortIcon(hotspotSort, 'district')}
 									</th>
 									<th class="pb-1 pr-1 cursor-pointer select-none" on:click={() => toggleHotspotSort('count')}>
