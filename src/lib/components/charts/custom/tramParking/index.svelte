@@ -194,8 +194,6 @@
 	$: sharedIds = new Set(sharedRouteIncidents.map((i) => i.id));
 	$: filteredIncidents = [...lineIncidents, ...sharedRouteIncidents];
 
-	$: lineGeocodedCount = lineIncidents.filter((i) => i.lat != null && i.lon != null).length;
-
 	function handleLineSelect() {
 		selectedIncident = null;
 		selectedHotspot = null;
@@ -408,21 +406,9 @@
 			</div>
 		</div>
 
-		{#if selectedLine}
-			<div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-gray-700 dark:text-gray-300">
-				<p>
-					<strong>Linie {selectedLine}:</strong>
-					{lineIncidents.length} Vorfälle, davon {lineGeocodedCount} auf der Karte
-					{#if includeSharedRoute}
-						· {sharedRouteIncidents.length} weitere anderer Linien auf derselben Strecke
-					{/if}
-					{#if !selectedRoute}
-						<span class="text-gray-500 dark:text-gray-400">(kein Linienverlauf verfügbar)</span>
-					{/if}
-				</p>
-				{#if selectedRoute}
-					<Checkbox label="Andere Linien auf derselben Strecke" bind:checked={includeSharedRoute} />
-				{/if}
+		{#if selectedLine && selectedRoute}
+			<div class="text-sm text-gray-700 dark:text-gray-300">
+				<Checkbox label="Andere Linien auf derselben Strecke" bind:checked={includeSharedRoute} />
 			</div>
 		{/if}
 
