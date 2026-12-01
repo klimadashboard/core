@@ -14,6 +14,8 @@
 	export let showBus = true;
 	export let showNachtbus = true;
 	export let selectedLine = '';
+	// incidents of other lines included because they lie on the selected line's route
+	export let sharedCount = 0;
 
 	const dispatch = createEventDispatcher();
 
@@ -482,8 +484,8 @@
 
 			<!-- Explainer text -->
 			<p class="text-sm opacity-70 mb-3">
-				Von {totalCount.toLocaleString('de-AT')} Vorfällen konnten
-				{geocodedCount.toLocaleString('de-AT')} geografisch verortet werden.
+				Von {totalCount.toLocaleString('de-AT')} Vorfällen{#if selectedLine && sharedCount}{' '}(davon {sharedCount.toLocaleString('de-AT')} anderer Linien auf derselben Strecke){/if}
+				konnten {geocodedCount.toLocaleString('de-AT')} geografisch verortet werden.
 			</p>
 
 			<!-- Table view switch -->

@@ -477,6 +477,7 @@
 			{showBus}
 			{showNachtbus}
 			{selectedLine}
+			sharedCount={sharedRouteIncidents.length}
 			on:selectDistrict={handleSelectDistrict}
 			on:selectIncident={handleSelectIncident}
 			on:selectHotspot={handleSelectHotspot}
