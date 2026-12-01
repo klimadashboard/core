@@ -3,6 +3,8 @@
 
 	export let startDate = '2026-01-01';
 	export let endDate = '2026-12-31';
+	// only the preset buttons (fullscreen map overlay), no date inputs
+	export let compact = false;
 
 	const dispatch = createEventDispatcher();
 
@@ -49,6 +51,7 @@
 </script>
 
 <div class="flex flex-wrap items-center gap-2">
+	{#if !compact}
 	<div class="flex items-center gap-1.5">
 		<label class="text-sm font-medium opacity-70" for="date-from">Von</label>
 		<input
@@ -73,6 +76,7 @@
 			class="text-sm border border-current/15 rounded-lg px-2 py-1 bg-white dark:bg-gray-800"
 		/>
 	</div>
+	{/if}
 	<div class="flex flex-wrap gap-1">
 		{#each presets as preset}
 			<button

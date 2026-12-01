@@ -59,6 +59,8 @@
 	let mapComponent;
 	let mapWrapper;
 	let fullscreen = false;
+	// fullscreen overlay with the main filters; can be hidden for a bare map
+	let fullscreenControls = true;
 
 	function toggleFullscreen() {
 		if (!mapWrapper) return;
@@ -439,6 +441,51 @@
 				on:selectIncident={handleSelectIncident}
 				on:selectHotspot={handleSelectHotspot}
 			/>
+			{#if fullscreen}
+				{#if fullscreenControls}
+					<div
+						class="absolute top-2 left-14 right-24 z-50 flex flex-wrap items-center gap-2 bg-white/90 dark:bg-gray-900/90 text-gray-900 dark:text-gray-100 shadow-lg rounded-lg px-3 py-2"
+					>
+						<DateRangeSlider compact {startDate} {endDate} on:change={handleDateChange} />
+						{#if selectedDistrict != null}
+							<button
+								type="button"
+								class="text-xs px-2 py-1 rounded-full border border-current/15 hover:bg-current/5 cursor-pointer"
+								on:click={() => handleSelectDistrict({ detail: null })}
+							>
+								← Alle Bezirke
+							</button>
+						{/if}
+						<Select
+							label="Linie"
+							hideLabel
+							bind:value={selectedLine}
+							options={lineSelectOptions}
+							on:change={handleLineSelect}
+							small
+						/>
+						<button
+							type="button"
+							class="ml-auto p-1 rounded hover:bg-current/10 cursor-pointer"
+							title="Optionen ausblenden"
+							aria-label="Optionen ausblenden"
+							on:click={() => (fullscreenControls = false)}
+						>
+							<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+						</button>
+					</div>
+				{:else}
+					<button
+						type="button"
+						class="absolute top-2 left-14 z-50 flex items-center gap-1 text-xs font-medium bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 shadow-lg rounded-lg px-2 py-1.5 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer"
+						title="Optionen einblenden"
+						on:click={() => (fullscreenControls = true)}
+					>
+						<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
+						Optionen
+					</button>
+				{/if}
+			{/if}
 			<button
 				class="absolute top-2 right-12 z-50 bg-white dark:bg-gray-800 shadow-lg rounded-lg p-1.5 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors cursor-pointer"
 				on:click={() => mapComponent?.exportSVG()}
