@@ -471,7 +471,8 @@
 					<span class="text-red-600 dark:text-red-400">{totalCount.toLocaleString('de-AT')}</span>
 					Falschparker den {modeLabel} gestört, mit einer Gesamtunterbrechung von
 				{/if}
-				<span class="text-red-600 dark:text-red-400">{formatMinutesSmart(totalDisruptionMinutes)}</span>.
+				<!-- "9 Std. 15 Min." already ends in a full stop -->
+				<span class="text-red-600 dark:text-red-400">{formatMinutesSmart(totalDisruptionMinutes)}</span>{formatMinutesSmart(totalDisruptionMinutes).endsWith('.') ? '' : '.'}
 				{#if selectedDistrict}
 					<button
 						class="text-sm text-blue-600 dark:text-blue-400 hover:underline cursor-pointer align-baseline"
