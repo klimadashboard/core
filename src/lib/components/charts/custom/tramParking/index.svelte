@@ -407,7 +407,7 @@
 		</div>
 
 		{#if selectedLine && selectedRoute}
-			<div class="text-sm text-gray-700 dark:text-gray-300">
+			<div class="flex justify-end text-sm text-gray-700 dark:text-gray-300">
 				<Checkbox label="Andere Linien auf derselben Strecke" bind:checked={includeSharedRoute} />
 			</div>
 		{/if}

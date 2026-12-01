@@ -192,6 +192,9 @@
 		const observer = new MutationObserver(() => {
 			if (!map || basemapTheme() === theme) return;
 			theme = basemapTheme();
+			if (map.getLayer('line-highlight-casing')) {
+				map.setPaintProperty('line-highlight-casing', 'line-color', isDark() ? '#e5e7eb' : '#1f2937');
+			}
 			setBasemap(map, theme).catch((e) => console.error('Basemap:', e));
 		});
 		observer.observe(document.body, { attributes: true, attributeFilter: ['class'] });
@@ -562,7 +565,7 @@
 				paint: {
 					'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 2, 14, 4, 17, 7],
 					// incidents of other lines on the selected line's route: hollow ring
-					'circle-color': ['case', ['get', 'shared'], 'white', '#e11d48'],
+					'circle-color': '#e11d48',
 					// zoom interpolation must be the outermost expression in MapLibre
 					'circle-stroke-width': [
 						'interpolate',
@@ -574,7 +577,19 @@
 						['case', ['get', 'shared'], 2, 1]
 					],
 					'circle-stroke-color': ['case', ['get', 'shared'], '#e11d48', 'white'],
-					'circle-opacity': ['interpolate', ['linear'], ['zoom'], 12, 0.4, 14, 0.7, 16, 0.9]
+					// shared-route incidents: no fill at all, so the ring reads as hollow on
+					// light and dark basemaps alike (a white fill looked solid in dark mode)
+					'circle-opacity': [
+						'interpolate',
+						['linear'],
+						['zoom'],
+						12,
+						['case', ['get', 'shared'], 0, 0.4],
+						14,
+						['case', ['get', 'shared'], 0, 0.7],
+						16,
+						['case', ['get', 'shared'], 0, 0.9]
+					]
 				}
 			});
 
@@ -799,7 +814,7 @@
 			const [x, y] = proj(inc.lon, inc.lat);
 			// other lines on the selected route: hollow ring, as on the map
 			const shared = sharedIds.has(inc.id)
-				? ' fill="white" fill-opacity="1" stroke="#e11d48" stroke-width="1"'
+				? ' fill="none" stroke="#e11d48" stroke-width="1"'
 				: '';
 			parts.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2"${shared}/>`);
 		}
@@ -871,7 +886,7 @@
 		{#if highlightLine && sharedIds.size}
 			<div class="flex items-center gap-1.5">
 				<svg width="12" height="12" viewBox="0 0 12 12"
-					><circle cx="6" cy="6" r="4.5" fill="white" stroke="#e11d48" stroke-width="2" /></svg
+					><circle cx="6" cy="6" r="4.5" fill="none" stroke="#e11d48" stroke-width="2" /></svg
 				>
 				<span>Andere Linie, gleiche Strecke</span>
 			</div>
