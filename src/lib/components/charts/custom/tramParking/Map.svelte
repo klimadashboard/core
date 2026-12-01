@@ -446,6 +446,27 @@
 				},
 				'incidents-points'
 			);
+
+			map.on('mousemove', 'line-highlight-casing', (e) => {
+				if (!e.features?.length || !highlightLine) return;
+				// an incident point under the cursor keeps its own tooltip
+				if (map.queryRenderedFeatures(e.point, { layers: ['incidents-points'] }).length) return;
+				const p = e.features[0].properties || {};
+				const sectionLines = String(p.lines || p.name || '')
+					.split(',')
+					.map((l) => l.trim())
+					.filter(Boolean);
+				tooltip = {
+					show: true,
+					x: e.point.x,
+					y: e.point.y,
+					type: 'route',
+					data: { line: highlightLine, section: sectionLines.length > 1 ? sectionLines.join(', ') : null }
+				};
+			});
+			map.on('mouseleave', 'line-highlight-casing', () => {
+				if (tooltip.type === 'route') tooltip = { ...tooltip, show: false };
+			});
 		}
 		// keep the highlight above the (re-added) network layer
 		map.moveLayer('line-highlight-casing', 'incidents-points');
@@ -721,8 +742,14 @@
 			`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SVG_W} ${SVG_H}" width="${SVG_W}" height="${SVG_H}">`
 		);
 
+		// With a line selected: network dimmed, that line's route outlined and
+		// only its segments density-coloured -- same as on the map.
+		const highlight = !!highlightRoute?.features?.length;
+
 		// Layer 1: Raw transit network (base)
-		parts.push('<g id="layer-lines" fill="none" stroke="#c0c4cc" stroke-width="1.2" opacity="0.7">');
+		parts.push(
+			`<g id="layer-lines" fill="none" stroke="#c0c4cc" stroke-width="1.2" opacity="${highlight ? 0.25 : 0.7}">`
+		);
 		for (const lineData of [tramLines, busLines, nightbusLines]) {
 			if (!lineData?.features) continue;
 			for (const feat of lineData.features) {
@@ -732,10 +759,21 @@
 		}
 		parts.push('</g>');
 
+		if (highlight) {
+			parts.push(
+				`<g id="layer-route-${highlightLine}" fill="none" stroke="#1f2937" stroke-width="6" stroke-opacity="0.35" stroke-linecap="round" stroke-linejoin="round">`
+			);
+			for (const feat of highlightRoute.features) {
+				const d = geomToD(feat.geometry);
+				if (d) parts.push(`<path d="${d}"/>`);
+			}
+			parts.push('</g>');
+		}
+
 		// Layer 2: Density-colored hotspot segments (only where density > 0)
 		const grid = buildSpatialGrid(incidents);
 		parts.push('<g id="layer-hotspot-segments" fill="none" stroke-linecap="round" stroke-linejoin="round">');
-		for (const lineData of [tramLines, busLines, nightbusLines]) {
+		for (const lineData of highlight ? [highlightRoute] : [tramLines, busLines, nightbusLines]) {
 			if (!lineData?.features) continue;
 			const features = buildDensityGeoJSON(lineData, grid);
 			if (!features) continue;
@@ -759,7 +797,11 @@
 		for (const inc of incidents) {
 			if (inc.lat == null || inc.lon == null) continue;
 			const [x, y] = proj(inc.lon, inc.lat);
-			parts.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2"/>`);
+			// other lines on the selected route: hollow ring, as on the map
+			const shared = sharedIds.has(inc.id)
+				? ' fill="white" fill-opacity="1" stroke="#e11d48" stroke-width="1"'
+				: '';
+			parts.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2"${shared}/>`);
 		}
 		parts.push('</g>');
 
@@ -769,7 +811,7 @@
 		const url = URL.createObjectURL(blob);
 		const a = document.createElement('a');
 		a.href = url;
-		a.download = 'falschparker-wien.svg';
+		a.download = highlight ? `falschparker-wien-linie-${highlightLine}.svg` : 'falschparker-wien.svg';
 		a.click();
 		URL.revokeObjectURL(url);
 	}
@@ -804,6 +846,11 @@
 				{/if}
 				{#if tooltip.data.lines}
 					<div class="opacity-60 mt-0.5">{tooltip.data.lines}</div>
+				{/if}
+			{:else if tooltip.type === 'route'}
+				<div class="font-medium">Strecke Linie {tooltip.data.line}</div>
+				{#if tooltip.data.section}
+					<div class="opacity-60 mt-0.5">Abschnitt mit {tooltip.data.section}</div>
 				{/if}
 			{:else if tooltip.type === 'district'}
 				<div class="font-medium">{tooltip.data.label}</div>
