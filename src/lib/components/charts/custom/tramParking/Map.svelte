@@ -27,6 +27,11 @@
 	let mapLoaded = false;
 	let hoveredDistrict = null;
 	let tooltip = { show: false, x: 0, y: 0, type: '', data: {} };
+	// legend open on desktop, collapsed on phones (set in onMount)
+	let legendOpen = true;
+	onMount(() => {
+		legendOpen = window.matchMedia('(min-width: 640px)').matches;
+	});
 
 	function formatTooltipDate(dateStr) {
 		if (!dateStr) return null;
@@ -873,10 +878,33 @@
 		</div>
 	{/if}
 
-	<!-- Legend -->
+	<!-- Legend: collapsible, starts collapsed on phones where it covered half the map -->
 	<div
 		class="absolute bottom-8 left-2 z-40 pointer-events-none bg-white/90 dark:bg-gray-800/90 shadow rounded-lg px-2.5 py-2 text-xs space-y-1.5"
 	>
+		<button
+			type="button"
+			class="pointer-events-auto flex items-center gap-1 font-medium cursor-pointer text-gray-800 dark:text-gray-100"
+			aria-expanded={legendOpen}
+			aria-controls="tram-parking-legend"
+			on:click={() => (legendOpen = !legendOpen)}
+		>
+			Legende
+			<svg
+				width="12"
+				height="12"
+				viewBox="0 0 24 24"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="2.5"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+				class="transition-transform {legendOpen ? '' : 'rotate-180'}"
+				aria-hidden="true"><polyline points="6 15 12 9 18 15" /></svg
+			>
+		</button>
+		{#if legendOpen}
+		<div id="tram-parking-legend" class="space-y-1.5">
 		<div class="flex items-center gap-1.5">
 			<svg width="12" height="12" viewBox="0 0 12 12"
 				><circle cx="6" cy="6" r="5" fill="#e11d48" stroke="white" stroke-width="1.5" /></svg
@@ -910,6 +938,8 @@
 			></div>
 			<span>Hotspots</span>
 		</div>
+		</div>
+		{/if}
 	</div>
 </div>
 
