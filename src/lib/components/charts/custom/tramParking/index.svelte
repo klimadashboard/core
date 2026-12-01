@@ -161,7 +161,9 @@
 		const groupLabel = { bim: 'Bim', bus: 'Bus', nachtbus: 'Nachtbus' };
 		const lines = Object.entries(counts)
 			.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'de', { numeric: true }))
-			.map(([l, n]) => ({ value: l, label: `${l} (${n})`, group: groupLabel[classifyLine(l)] }));
+			// en space between line and count: a native <select> can't style the
+			// count smaller, so at least give it room
+			.map(([l, n]) => ({ value: l, label: `${l} (${n})`, group: groupLabel[classifyLine(l)] }));
 		return [{ value: '', label: 'Alle Linien', group: 'Übersicht' }, ...lines];
 	})();
 
