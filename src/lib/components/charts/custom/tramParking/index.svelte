@@ -476,6 +476,7 @@
 			{showBim}
 			{showBus}
 			{showNachtbus}
+			{selectedLine}
 			on:selectDistrict={handleSelectDistrict}
 			on:selectIncident={handleSelectIncident}
 			on:selectHotspot={handleSelectHotspot}

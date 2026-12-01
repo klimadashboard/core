@@ -13,6 +13,7 @@
 	export let showBim = true;
 	export let showBus = true;
 	export let showNachtbus = true;
+	export let selectedLine = '';
 
 	const dispatch = createEventDispatcher();
 
@@ -453,14 +454,21 @@
 		<div>
 			<!-- Dynamic title -->
 			<p class="text-2xl leading-snug mb-4 text-balance">
-				{#if districtName}
-					In {districtName}
+				{#if selectedLine}
+					{yearLabel.charAt(0).toUpperCase() + yearLabel.slice(1)}
+					{totalCount === 1 ? 'stand' : 'standen'} in {districtName || 'Wien'}
+					<span class="text-red-600 dark:text-red-400">{totalCount.toLocaleString('de-AT')}</span>
+					Falschparker auf der Strecke der Linie {selectedLine}, mit einer Gesamtunterbrechung von
 				{:else}
-					In Wien
+					{#if districtName}
+						In {districtName}
+					{:else}
+						In Wien
+					{/if}
+					haben {yearLabel}
+					<span class="text-red-600 dark:text-red-400">{totalCount.toLocaleString('de-AT')}</span>
+					Falschparker den {modeLabel} gestört, mit einer Gesamtunterbrechung von
 				{/if}
-				haben {yearLabel}
-				<span class="text-red-600 dark:text-red-400">{totalCount.toLocaleString('de-AT')}</span>
-				Falschparker den {modeLabel} gestört, mit einer Gesamtunterbrechung von
 				<span class="text-red-600 dark:text-red-400">{formatMinutesSmart(totalDisruptionMinutes)}</span>.
 				{#if selectedDistrict}
 					<button
