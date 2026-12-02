@@ -57,7 +57,8 @@
 			nose: 15,
 			joint: 'gap',
 			windows: 'single',
-			wheel: 2.1
+			wheel: 2.1,
+			roof: 'pantograph'
 		},
 		metro: { height: 22, lift: 4.5, car: 52, nose: 7, joint: 'gap', windows: 'single', wheel: 2 },
 		tram: {
@@ -145,6 +146,19 @@
 				const d = s.wheel * 2 + 0.6;
 				out.push(a + 4, a + 4 + d, b - 4 - d, b - 4);
 			}
+		}
+		return out;
+	})();
+
+	// a long train is several coupled multiple units, each with its own pantograph on its
+	// middle car (regional train: 3 cars per unit, tram: 5 sections per vehicle)
+	$: pantographs = (() => {
+		const perUnit = vehicle === 'tram' ? 5 : 3;
+		const out: number[] = [];
+		for (let first = 0; first < cars; first += perUnit) {
+			const c = Math.min(first + Math.floor(perUnit / 2), cars - 1);
+			const end = c === cars - 1 ? L - nose : (c + 1) * carLen;
+			out.push(c * carLen + (end - c * carLen) * 0.45);
 		}
 		return out;
 	})();
@@ -294,16 +308,17 @@
 	</g>
 {:else if L > 0}
 	<g aria-hidden="true">
-		<!-- roof equipment on the first car -->
+		<!-- roof equipment: one pantograph per multiple unit -->
 		{#if s.roof === 'pantograph' && L > 30}
-			{@const px = Math.min(carLen, L - nose) * 0.45}
-			<path
-				d="M{px},{top} L{px + 4},{top - 4.5} L{px + 1},{top - 7} M{px - 1},{top - 7} H{px + 3}"
-				fill="none"
-				class="stroke-gray-800 dark:stroke-gray-300"
-				stroke-width="0.9"
-				stroke-linejoin="round"
-			/>
+			{#each pantographs as px}
+				<path
+					d="M{px},{top} L{px + 4},{top - 4.5} L{px + 1},{top - 7} M{px - 1},{top - 7} H{px + 3}"
+					fill="none"
+					class="stroke-gray-800 dark:stroke-gray-300"
+					stroke-width="0.9"
+					stroke-linejoin="round"
+				/>
+			{/each}
 		{:else if s.roof === 'unit' && L > 24}
 			<rect
 				x={Math.max(2, L - nose - 16)}
