@@ -22,10 +22,8 @@ export { fetchData, getColor, type CarDensityData };
 // Constants
 // =============================================================================
 
-/** Football pitch: 105m x 68m = 7,140 sqm */
+/** Football pitch: 105m x 68m = 7,140 sqm (still used by the CMS heading's placeholders) */
 export const PITCH_AREA_SQM = 7140;
-export const PITCH_W = 105;
-export const PITCH_H = 68;
 export const SQM_PER_CAR = 11.5;
 
 /** Parking stall footprint: 2.3 m x 5 m = 11.5 m² (no aisles or driveways) */
@@ -39,8 +37,11 @@ export const APARTMENT_SOURCE = 'Umweltbundesamt (Wohnfläche je Wohnung 2023)';
 /** How many parking stalls fit into one average apartment (92.2 / 11.5 ≈ 8) */
 export const STALLS_PER_APARTMENT = Math.round(SQM_PER_APARTMENT / SQM_PER_CAR);
 
-/** Apartment count rounded to hundreds for headlines */
-export const roundApartments = (n: number) => Math.round(n / 100) * 100;
+/** Apartment count rounded for headlines: hundreds from 10,000, tens from 1,000, else whole */
+export const roundApartments = (n: number) => {
+	const step = n >= 10_000 ? 100 : n >= 1_000 ? 10 : 1;
+	return Math.round(n / step) * step;
+};
 
 // =============================================================================
 // Placeholders & Text Generation

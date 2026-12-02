@@ -26,6 +26,12 @@
 	export let rows: ShareRow[];
 	/** members without data: hatched, part of the region's contour */
 	export let missing: ShareRow[] = [];
+	/** districts of the same state outside the region: faded surroundings, not ranked */
+	export let surroundings: ShareRow[] = [];
+	/** e.g. "Bayern" (legend text for the surroundings) */
+	export let surroundingsLabel = '';
+	/** name of the aggregate region (tooltip of the surroundings) */
+	export let regionName = '';
 	/** id of the emphasised district ('' = none) */
 	export let selected = '';
 	/** the page region (outlined when it is a municipality) */
@@ -73,6 +79,10 @@
 	$: rankOf = (row: ShareRow) => ranked.indexOf(row) + 1;
 	$: byCode = new Map(rows.filter((r) => r.code).map((r) => [String(r.code), r]));
 	$: missingCodes = missing.map((m) => String(m.code ?? '')).filter(Boolean);
+	$: aroundByCode = new Map(
+		surroundings.filter((r) => r.code && !byCode.has(String(r.code))).map((r) => [String(r.code), r])
+	);
+	$: isMember = (row: ShareRow) => byCode.get(String(row.code)) === row;
 	$: emphasised = rows.find((r) => r.id === selected);
 	$: municipalityCode =
 		region?.layer === 'municipality' ? String(region.codeShort || region.code || '') : '';
@@ -251,7 +261,14 @@
 			// Neutral context without borders; the compared area stands out by its colours, its
 			// districts separated by clean gaps in the background colour
 			add('context', 'fill', {});
+			// Other districts of the state: same palette, faded, thin gaps
+			add('around', 'fill', {}, { filter: none });
+			add('around-border', 'line', { 'line-width': 0.5 }, { filter: none });
+			// Contour of the region: a wide line under the region's fills, so only its outer half
+			// (outside the region) stays visible – inner edges are covered by the fills
+			add('outline', 'line', { 'line-width': 4 }, { filter: none, layout: { 'line-join': 'round' } });
 			add('fill', 'fill', {}, { filter: none });
+			add('missing-base', 'fill', {}, { filter: none });
 			add('missing', 'fill', {}, { filter: none });
 			add('border', 'line', { 'line-width': 0.8 }, { filter: none, layout: { 'line-join': 'round' } });
 			add('hover', 'line', {
@@ -271,14 +288,17 @@
 				});
 			}
 
-			map.on('mousemove', 'fill', (e: any) => {
-				const f = e.features?.[0];
-				const row = f && byCode.get(String(f.id));
-				setHover(row ? String(f.id) : null);
-				if (map) map.getCanvas().style.cursor = row ? 'pointer' : '';
+			// One handler for the region and its surroundings, so moving between them can't race
+			map.on('mousemove', (e: any) => {
+				if (!map) return;
+				const f = map.queryRenderedFeatures(e.point, { layers: ['fill', 'around'] })[0];
+				const code = f ? String(f.id) : '';
+				const row = byCode.get(code) ?? aroundByCode.get(code);
+				setHover(row ? code : null);
+				map.getCanvas().style.cursor = row && byCode.has(code) ? 'pointer' : '';
 				tooltip = row ? { x: e.point.x, y: e.point.y, row } : null;
 			});
-			map.on('mouseleave', 'fill', () => {
+			map.on('mouseout', () => {
 				if (map) map.getCanvas().style.cursor = '';
 				setHover(null);
 				tooltip = null;
@@ -353,6 +373,8 @@
 		// Context: calm neutral outside the compared area, no borders
 		map.setPaintProperty('context', 'fill-color', isDark ? '#232327' : '#EDEDEF');
 		map.setFilter('border', inArea as any);
+		map.setFilter('outline', (aroundByCode.size ? inArea : ['==', ['get', 'AGS'], '']) as any);
+		map.setPaintProperty('outline', 'line-color', isDark ? '#E4E4E7' : '#3F3F46');
 
 		const fill: any[] = ['match', ['get', 'AGS']];
 		for (const [code, row] of byCode) fill.push(code, palette[classOf(row.share)]);
@@ -360,10 +382,21 @@
 		map.setFilter('fill', ['in', ['get', 'AGS'], ['literal', codes]] as any);
 		if (byCode.size) map.setPaintProperty('fill', 'fill-color', fill);
 
+		// Surroundings: neutral like the context (values only on hover), thin borders
+		const aroundFilter = ['in', ['get', 'AGS'], ['literal', [...aroundByCode.keys()]]];
+		map.setFilter('around', aroundFilter as any);
+		map.setFilter('around-border', aroundFilter as any);
+		map.setPaintProperty('around', 'fill-color', isDark ? '#2A2A2F' : '#E4E4E7');
+		map.setPaintProperty('around-border', 'line-color', line);
+
 		// Members without data: hatched
 		const image = isDark ? 'hatch-dark' : 'hatch-light';
 		if (!map.hasImage(image)) map.addImage(image, hatch(isDark ? '#71717A' : NO_DATA));
-		map.setFilter('missing', ['in', ['get', 'AGS'], ['literal', missingCodes]] as any);
+		const missingFilter = ['in', ['get', 'AGS'], ['literal', missingCodes]];
+		map.setFilter('missing', missingFilter as any);
+		// Solid base under the hatching, so the contour doesn't show through its gaps
+		map.setFilter('missing-base', missingFilter as any);
+		map.setPaintProperty('missing-base', 'fill-color', isDark ? '#27272A' : '#F4F4F5');
 		map.setPaintProperty('missing', 'fill-pattern', image);
 
 		map.setPaintProperty('border', 'line-color', line);
@@ -396,7 +429,7 @@
 		placeNote();
 	}
 
-	$: paint(byCode, missingCodes, emphasised, isDark, mapLoaded);
+	$: paint(byCode, aroundByCode, missingCodes, emphasised, isDark, mapLoaded);
 	$: if (width && mapContainer && !map) initMap();
 	$: if (map && height) {
 		map.resize();
@@ -499,10 +532,15 @@
 		>
 			<div class="flex items-baseline justify-between gap-2">
 				<span class="font-semibold text-gray-900 dark:text-gray-100">{tip.row.name}</span>
-				<span class="shrink-0 text-gray-500 dark:text-gray-400 tabular-nums"
-					>Platz {rankOf(tip.row)} / {rows.length}</span
-				>
+				{#if isMember(tip.row)}
+					<span class="shrink-0 text-gray-500 dark:text-gray-400 tabular-nums"
+						>Platz {rankOf(tip.row)} / {rows.length}</span
+					>
+				{/if}
 			</div>
+			{#if !isMember(tip.row) && regionName}
+				<div class="text-gray-500 dark:text-gray-400">außerhalb der {regionName}</div>
+			{/if}
 			<div class="mt-1 flex items-center gap-2">
 				<span
 					class="inline-block size-3 shrink-0 rounded-sm ring-1 ring-black/10 dark:ring-white/20"
@@ -542,6 +580,10 @@
 		<Legend items={legendItems} />
 		<p>
 			Anteil erneuerbarer Strom am Stromverbrauch je Kreis; ab {pct(100)} wird mehr erzeugt als verbraucht.
+			{#if aroundByCode.size}
+				Die Werte der übrigen Kreise{surroundingsLabel ? ` in ${surroundingsLabel}` : ''} erscheinen
+				beim Darüberfahren.
+			{/if}
 			Kreis anklicken oder auswählen, um ihn hervorzuheben.
 		</p>
 	</div>

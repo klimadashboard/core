@@ -110,6 +110,16 @@ export async function fetchData(
 			: (inputRegion.codeShort ?? inputRegion.code)
 		: null;
 
+	// German Bundesland / Deutschland: sum the Kreise directly
+	if (
+		countryCode === 'DE' &&
+		inputRegion &&
+		(inputRegion.layer === 'state' || inputRegion.layer === 'country')
+	) {
+		const summed = await fetchGermanDistrictSum(fetchFn, inputRegion);
+		if (summed) return summed;
+	}
+
 	// Build filter for mobility data - only fetch for specific region if provided
 	const mobilityFilter: any = {
 		country: { _eq: countryCode },
@@ -275,6 +285,75 @@ async function fetchAggregatedFromChildren(
 		return null;
 	}
 
+	// Population of the children per year (historic values from the population table)
+	const childSeries = await getPopulationSeries(
+		childMunicipalities.map((m) => m.id),
+		fetchFn
+	);
+	const populationAt = (year: number) =>
+		childMunicipalities.reduce(
+			(sum, m) =>
+				sum +
+				(populationInYear(childSeries.get(m.id ?? ''), year, { nearest: true }) ??
+					m.population ??
+					0),
+			0
+		);
+	const totalPopulation = childMunicipalities.reduce((sum, m) => sum + (m.population || 0), 0);
+	return buildAggregate(fetchFn, parentRegion, rawData, totalPopulation, countryCode, populationAt);
+}
+
+/**
+ * German Bundesland / Deutschland: no own rows in mobility_cars, so sum the Kreise
+ * (5-digit AGS; a Bundesland's Kreise start with its 2-digit code). Going through
+ * the Gemeinden instead would mean a query with thousands of codes.
+ */
+async function fetchGermanDistrictSum(
+	fetchFn: typeof fetch,
+	parentRegion: Region
+): Promise<CarDensityData | null> {
+	const directus = getDirectusInstance(fetchFn);
+	const filter: any = {
+		country: { _eq: 'DE' },
+		category: { _in: ['Privat', 'Firmen', 'Insgesamt'] }
+	};
+	if (parentRegion.layer === 'state') filter.region = { _starts_with: parentRegion.code };
+
+	const rawData = (
+		await directus.request(
+			readItems<RawMobilityRecord>('mobility_cars', {
+				filter,
+				fields: ['period', 'region', 'category', 'value', 'source'],
+				limit: -1
+			})
+		)
+	).filter((r) => /^\d{5}$/.test(r.region)); // Kreise only, no Gemeinde rows
+
+	if (rawData.length === 0) return null;
+	const series = await getRegionPopulationSeries(parentRegion.id, fetchFn);
+	const populationAt = (year: number) =>
+		populationInYear(series, year, { nearest: true }) ?? parentRegion.population ?? 0;
+	return buildAggregate(
+		fetchFn,
+		parentRegion,
+		rawData,
+		parentRegion.population ?? 0,
+		'DE',
+		populationAt
+	);
+}
+
+/** Sum records of several child regions into one region's time series */
+async function buildAggregate(
+	fetchFn: typeof fetch,
+	parentRegion: Region,
+	rawData: RawMobilityRecord[],
+	totalPopulation: number,
+	countryCode: string,
+	/** Population of a year; defaults to totalPopulation for every year */
+	populationAt: (year: number) => number = () => totalPopulation
+): Promise<CarDensityData> {
+
 	// Extract metadata
 	const sources = Array.from(new Set(rawData.map((d) => d.source).filter(Boolean)));
 	const source = sources.join(', ');
@@ -297,21 +376,6 @@ async function fetchAggregatedFromChildren(
 		dataByCode.get(record.region)!.push(record);
 	}
 
-	// Population of the children per year (historic values from the population table)
-	const childSeries = await getPopulationSeries(
-		childMunicipalities.map((m) => m.id),
-		fetchFn
-	);
-	const populationAt = (year: number) =>
-		childMunicipalities.reduce(
-			(sum, m) =>
-				sum +
-				(populationInYear(childSeries.get(m.id ?? ''), year, { nearest: true }) ??
-					m.population ??
-					0),
-			0
-		);
-	const totalPopulation = childMunicipalities.reduce((sum, m) => sum + (m.population || 0), 0);
 
 	// Aggregate data across all periods
 	const cars: TimeSeriesPoint[] = periods.map((p) => {

@@ -76,7 +76,7 @@
 	$: selectedEnergy = (config.energy as EnergyType) || 'solar';
 	$: initialView = (config.initialView as ViewMode) || 'yearly';
 	$: showViewSwitcher = config.showViewSwitcher !== false; // defaults to true
-	// Units "In Planung": wind by default, others via config `showPlanned: true`
+	// Units "In Planung" only via config `showPlanned: true` (wind has its own windPipeline chart)
 	$: withPlanned = showsPlanned(selectedEnergy, config);
 
 	// State

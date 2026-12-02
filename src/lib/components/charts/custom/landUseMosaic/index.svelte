@@ -28,7 +28,8 @@
 	export let onChartData: ((data: ChartData | null) => void) | undefined = undefined;
 
 	const R = 300; // mosaic radius in layout units
-	const MAX_H = 580; // px, height of the figure in the wide layout at most
+	const MAX_H = 460; // px, height of the figure in the wide layout at most
+	const MAX_RADII = 250; // px, both circles' radii together at most (wide layout), so a large target circle doesn't blow up the figure
 	const TARGET_COLOR = '#5C9A6C';
 	const TONES = [0.82, 1.0, 1.12, 0.92, 1.2, 1.05, 0.96, 1.16];
 	/** Hex colour with every channel scaled by `f` (like CSS brightness, but only on the fill) */
@@ -86,30 +87,54 @@
 	$: partsLabel = PART_LABELS[data?.parts[0]?.layer ?? ''] ?? 'Teilregionen';
 	// Target circle: same scale as the mosaic, so its area compares directly
 	// The mosaic stands for the net Flächeninanspruchnahme (the target's measure), not the wedge sum
-	// Target met (net at or below the target, or no net increase at all): no "x-mal" comparison, the
-	// target circle is then a fixed size instead of to scale
+	// Target met: the target circle is the larger one, up to MAX_R2. Beyond that, or with no net
+	// increase at all, it can't be to scale and the footnote says so
+	const MAX_R2 = R * 1.6;
 	$: met = !!data?.target2030 && data.net <= data.target2030;
-	$: r2 = data?.target2030
-		? met
-			? R * 0.6
-			: R * Math.sqrt(data.target2030 / data.net)
-		: 0;
+	// To scale; infinite without a net increase
+	$: r2Exact = data?.target2030 ? R * Math.sqrt(data.target2030 / Math.max(data.net, 0)) : 0;
+	$: r2 = met ? Math.min(r2Exact, MAX_R2) : r2Exact;
+	$: notToScale = met && r2Exact > MAX_R2;
+	// Wide: the taller of the two circles sets the height
+	$: RMAX = Math.max(R, r2);
 
 	// Wide: target circle to the right, group names around the circle. Narrow: target below.
 	$: wide = width >= 900; // below that the side labels would not fit at a readable size
-	$: LABEL = wide ? 320 : 24; // room around the circle for the labels on their leader lines
+	// Room left of the mosaic for the labels on their leader lines: at least 320, more when a
+	// left-hand label is wider (labels keep their screen size, so this depends on k too)
+	$: leftFor = (kk: number) =>
+		Math.max(320, ...placeLabels(kk).filter((l) => l.dir < 0).map((l) => -l.end - R + kk * 8));
+	$: LABEL = wide ? leftFor(k) : 24;
 	$: GAP = wide ? 250 : 150; // between the two rings
-	$: W = wide ? LABEL + 2 * R + GAP + 2 * r2 + 40 : 2 * (LABEL + R);
-	// Wide: drawn width capped so the figure stays at most MAX_H px high (H = 2R + 120 + HEAD)
-	$: figWidth = wide ? Math.min(width, ((MAX_H - 96) * W) / (2 * R + 120)) : width;
+	// Wide: room right of the target circle for its ring, or for half its headline when that is
+	// wider (small targets). The headline keeps its screen size, so its room depends on k = W / figWidth.
+	$: tHalf = data?.target2030
+		? (`Ziel: ${perDay(data.target2030)} Hektar pro Tag`.length * 22 * 0.55) / 2 + 12
+		: 0;
+	// Smallest k (largest drawing): the figure at most MAX_H high, the two circles at most MAX_RADII
+	$: kHeight = Math.max((2 * RMAX + 120) / (MAX_H - 96), (R + r2) / MAX_RADII);
+	// Extra room between the circles so the group labels on the right clear the target circle and
+	// its headline. Labels keep their screen size, so this depends on k, and k on W: iterate.
+	$: W = (() => {
+		if (!wide) return 2 * (24 + R); // narrow: LABEL is 24
+		const at = (kk: number) =>
+			leftFor(kk) +
+			Math.max(2 * R + GAP + 2 * r2 + 40, 2 * R + GAP + r2 + tHalf * kk) +
+			gapFor(kk);
+		let kk = kHeight;
+		for (let i = 0; i < 6; i++) kk = Math.max(at(kk) / width, kHeight);
+		return at(kk);
+	})();
+	// Wide: drawn width capped by those limits
+	$: figWidth = wide ? Math.min(width, W / kHeight) : width;
 	// SVG units per screen pixel, so text keeps a readable size at any card width
 	$: k = figWidth ? W / figWidth : 1;
 	$: px = (n: number) => n * k;
 	// Headline above each circle: actual increase on the left, the target on the right
 	$: HEAD = px(wide ? 96 : 76);
-	$: c1 = [LABEL + R, R + 18 + HEAD + 12] as Point;
-	$: c2 = (wide ? [c1[0] + R + GAP + r2, c1[1]] : [c1[0], c1[1] + R + GAP + r2]) as Point;
-	$: H = wide ? c1[1] + R + 90 : c2[1] + (r2 || 0) + 18 + px(76);
+	$: c1 = [LABEL + R, (wide ? RMAX : R) + 18 + HEAD + 12] as Point;
+	$: c2 = (wide ? [c1[0] + R + GAP + gx + r2, c1[1]] : [c1[0], c1[1] + R + GAP + r2]) as Point;
+	$: H = wide ? c1[1] + RMAX + 90 : c2[1] + (r2 || 0) + 18 + px(76);
 
 	/**
 	 * Polygon with rounded corners: each corner is cut at `radius` along both edges (at most a
@@ -142,13 +167,23 @@
 		return formatNumber(d, Math.abs(d) < 0.1 ? 2 : Math.abs(d) < 10 ? 1 : 0);
 	};
 	const pct = (v: number, of: number) => `${formatNumber((v / of) * 100, 1)} %`;
-	// Half the width of the headline over the mosaic (its widest line), estimated
-	$: headHalf = data
+	// Rendered width of each group label (name and share), in screen px, so its rule ends right after it
+	let labelPx: Record<string, number> = {};
+	// The further params only make Svelte call `update` (re-measure) when the text or scale changes
+	function measure(node: SVGTextElement, [key]: [string, ...unknown[]]) {
+		const run = () => {
+			const w = node.getBBox().width / k; // SVG units to screen px, unaffected by CSS transforms
+			if (w && Math.abs((labelPx[key] ?? 0) - w) > 0.5) labelPx = { ...labelPx, [key]: w };
+		};
+		requestAnimationFrame(run);
+		return { update: () => requestAnimationFrame(run) };
+	}
+
+	// Half the width of the headline over the mosaic (its widest line), estimated, in screen px
+	$: headHalfPx = data
 		? Math.max(
-				`${perDay(data.net)} Hektar pro Tag`.length * px(22) * 0.55,
-				`Neuinanspruchnahme in ${data.year}: ${formatNumber(data.net)} Hektar`.length *
-					px(14) *
-					0.5
+				`${perDay(data.net)} Hektar pro Tag`.length * 22 * 0.55,
+				`Neuinanspruchnahme in ${data.year}: ${formatNumber(data.net)} Hektar`.length * 14 * 0.5
 			) / 2
 		: 0;
 
@@ -188,6 +223,75 @@
 		return a;
 	};
 
+	/**
+	 * Group labels (wide layout), relative to the mosaic's centre, for a given k: a diagonal from
+	 * the arc to `elbow`, then a rule from `x0` to `end` with icon, name and share sitting on it.
+	 */
+	$: placeLabels = (kk: number) => {
+		if (!wide || !data) return [];
+		const p = (n: number) => n * kk;
+		const labels = wedges.map((w) => {
+			const a = labelAngle(w);
+			const share = pct(w.value, gross);
+			const textW = labelPx[w.key] ?? w.name.length * 10 + share.length * 7.5;
+			return {
+				key: w.key,
+				a,
+				dir: Math.cos(a) >= 0 ? 1 : -1,
+				share,
+				len: p(textW + 38), // with icon and gaps before the text
+				ry: (R + 52) * Math.sin(a),
+				dy: 0, // distance of the text block (above the rule) from the centre line
+				ex: 0,
+				x0: 0,
+				end: 0
+			};
+		});
+		// Labels on the same side and half that would sit on each other: the one nearer the
+		// equator moves further toward it
+		for (const dir of [1, -1])
+			for (const top of [true, false]) {
+				const g = labels
+					.filter((l) => l.dir === dir && l.ry < 0 === top)
+					.sort((x, y) => (top ? x.ry - y.ry : y.ry - x.ry));
+				for (let i = 1; i < g.length; i++) {
+					const lim = g[i - 1].ry + (top ? p(34) : -p(34));
+					if (top ? g[i].ry < lim : g[i].ry > lim) g[i].ry = lim;
+				}
+			}
+		for (const l of labels) {
+			// Elbow on the label's ray, or just outside the ring when stacking moved the rule
+			const onRay = Math.abs(Math.sin(l.a)) > 0.2 ? l.ry / Math.tan(l.a) : (R + 52) * Math.cos(l.a);
+			l.ex = l.dir * Math.max(Math.abs(onRay), Math.sqrt(Math.max(0, (R + 40) ** 2 - l.ry ** 2)));
+			// Text block clear of the ring, and beside the headline when above the circle
+			const yTop = l.ry - p(24);
+			l.dy = l.ry >= 0 && yTop <= 0 ? 0 : Math.min(Math.abs(l.ry), Math.abs(yTop));
+			const ring = Math.sqrt(Math.max(0, (R + 18 + p(6)) ** 2 - l.dy ** 2)) - p(10);
+			const head = l.ry < -R * 0.7 ? p(headHalfPx + 20) : 0;
+			l.x0 = l.dir * Math.max(Math.abs(l.ex), ring, head);
+			l.end = l.x0 + l.dir * l.len;
+		}
+		return labels;
+	};
+	/** Extra gap between the circles the right-hand labels need, for a given k */
+	$: gapFor = (kk: number) => {
+		if (!wide || !r2) return 0;
+		const p = (n: number) => n * kk;
+		const tTop = -(r2 + 18 + p(96)); // target headline, top to bottom
+		const tBottom = tTop + p(72);
+		let need = 0;
+		for (const l of placeLabels(kk)) {
+			if (l.dir < 0) continue;
+			// Distance left of the target's centre that must stay free at the label's height
+			let free = Math.sqrt(Math.max(0, (r2 + 18) ** 2 - l.dy ** 2));
+			if (l.ry - p(24) < tBottom && l.ry > tTop) free = Math.max(free, tHalf * kk);
+			if (free) need = Math.max(need, l.end + p(14) + free - (R + GAP + r2));
+		}
+		return need;
+	};
+	$: gx = gapFor(k);
+	$: labelMap = Object.fromEntries(placeLabels(k).map((l) => [l.key, l]));
+
 	function inside([x, y]: Point, poly: Point[]) {
 		let hit = false;
 		for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
@@ -200,14 +304,14 @@
 
 	/** Label lines and size for a cell, or null when the text block would not fit inside it */
 	$: cellLabel = (c: MosaicCell) => {
+		// Names only (values are in the tooltip and table). Municipalities: none, the names would
+		// mostly repeat the region's own
+		if (partsLabel === 'Gemeinden') return null;
 		const lines = cellLines(c.name);
-		const value = ha(c.value);
 		for (const size of [14, 11]) {
 			const fs = px(size);
-			const w =
-				Math.max(...lines.map((l) => l.length * fs * 0.56), value.length * fs * 0.85 * 0.52) +
-				px(6);
-			const h = (lines.length + 1) * fs * 1.1 + px(4);
+			const w = Math.max(...lines.map((l) => l.length * fs * 0.56)) + px(6);
+			const h = lines.length * fs * 1.1 + px(4);
 			const [cx, cy] = c.centroid;
 			const corners: Point[] = [
 				[cx - w / 2, cy - h / 2],
@@ -215,7 +319,7 @@
 				[cx - w / 2, cy + h / 2],
 				[cx + w / 2, cy + h / 2]
 			];
-			if (corners.every((p) => inside(p, c.polygon))) return { lines, fs, value };
+			if (corners.every((p) => inside(p, c.polygon))) return { lines, fs };
 		}
 		return null;
 	};
@@ -293,22 +397,23 @@
 	{#if (region && drillable) || years.length > 1}
 		<ChartSettings>
 			{#if years.length > 1}
-				<!-- Year, as in the ÖPNV-Angebot chart -->
-				<div class="w-full max-w-xs">
+				<!-- Year: narrow, below the region picker on small screens and beside it on wide ones -->
+				<div class="w-48">
 					<RangeSlider
 						label="Jahr"
 						bind:value={sliderYear}
 						min={Number(years[0])}
 						max={Number(years.at(-1))}
 						step={1}
+						ticks
 						format={(v) => String(v)}
 						on:input={(e) => (selectedYear = String(e.detail))}
 					/>
 				</div>
 			{/if}
 			{#if region && drillable}
-				<!-- Region: drill down to a Kreis / Gemeinde of the card's region (own row, after the chart's controls) -->
-				<div class="order-last flex w-full flex-wrap items-center gap-x-4 gap-y-2">
+				<!-- Region: drill down to a Kreis / Gemeinde of the card's region (own row above the year on small screens) -->
+				<div class="order-first flex w-full flex-wrap items-center gap-x-4 gap-y-2 md:w-auto">
 					<RegionDrilldown {region} activeId={activeRegion?.id ?? null} onSelect={selectRegion} />
 				</div>
 			{/if}
@@ -385,19 +490,13 @@
 							{@const label = Math.sqrt(c.area) / k >= 60 ? cellLabel(c) : null}
 							{#if label}
 								{@const fs = label.fs}
-								{@const top = c.centroid[1] - ((label.lines.length + 1) * fs * 1.1) / 2 + fs * 0.8}
+								{@const top = c.centroid[1] - (label.lines.length * fs * 1.1) / 2 + fs * 0.8}
 								<g class="pointer-events-none fill-white" text-anchor="middle">
 									{#each label.lines as line, i}
 										<text x={c.centroid[0]} y={top + i * fs * 1.1} font-size={fs} font-weight="600"
 											>{line}</text
 										>
 									{/each}
-									<text
-										x={c.centroid[0]}
-										y={top + label.lines.length * fs * 1.1}
-										font-size={fs * 0.85}
-										opacity="0.9">{label.value}</text
-									>
 								</g>
 							{/if}
 						{/each}
@@ -435,28 +534,14 @@
 					{#if wide}
 						<!-- Leader line from the arc: a short diagonal, then a horizontal rule with the
 						     name and share sitting on it, as in "Preventable causes of death | 44 %" -->
-						{@const a = labelAngle(w)}
-						{@const dir = Math.cos(a) >= 0 ? 1 : -1}
-						{@const start = polar(R + 22, a)}
-						{@const base = polar(R + 52, a)}
-						<!-- Above the circle on the right, the rule rises above the target's headline -->
-						{@const ruleY =
-							dir > 0 && r2 && base[1] < c1[1] - R * 0.7
-								? Math.min(base[1], c2[1] - r2 - 18 - HEAD - px(14))
-								: base[1]}
-						{@const elbow = ruleY === base[1] ? base : polar((ruleY - c1[1]) / Math.sin(a), a)}
-						{@const share = pct(w.value, gross)}
-						{@const textW = px(w.name.length * 10 + share.length * 7.5)}
+						{@const L = labelMap[w.key]}
+						{@const dir = L.dir}
+						{@const start = polar(R + 22, L.a)}
+						{@const elbow = [c1[0] + L.ex, c1[1] + L.ry]}
 						{@const iconSize = px(20)}
-						{@const len = textW + iconSize + px(28)}
-						<!-- Labels above the circle start beside the headline, not under it -->
-						{@const clear = elbow[1] < c1[1] - R * 0.7 ? headHalf + px(20) : 0}
-						{@const x0 =
-							dir > 0
-								? Math.max(elbow[0], c1[0] + clear)
-								: Math.min(elbow[0], c1[0] - clear)}
+						{@const x0 = c1[0] + L.x0}
 						{@const end = [
-							dir > 0 ? Math.min(W - px(8), x0 + len) : Math.max(px(8), x0 - len),
+							dir > 0 ? Math.min(W - px(8), c1[0] + L.end) : Math.max(px(8), c1[0] + L.end),
 							elbow[1]
 						]}
 						<path
@@ -481,9 +566,10 @@
 							x={iconX + iconSize + px(8)}
 							y={elbow[1] - px(8)}
 							font-size={px(18)}
+							use:measure={[w.key, L.share, k]}
 						>
 							<tspan font-weight="600" class="fill-gray-900 dark:fill-gray-100">{w.name}</tspan>
-							<tspan font-size={px(14)} class="fill-gray-500 dark:fill-gray-400"> | {share}</tspan>
+							<tspan font-size={px(14)} class="fill-gray-500 dark:fill-gray-400"> | {L.share}</tspan>
 						</text>
 					{/if}
 				{/each}
@@ -689,7 +775,7 @@
 					: 'Gemeinde'} und Nutzung, Rückgänge sind nicht dargestellt. Zusammen ergeben sie daher {ha(
 				gross
 			)} und nicht die {ha(data.net)} aus dem Titel.
-			{#if met}Ist der Nettozuwachs nicht größer als das Ziel, ist der Zielkreis nicht maßstäblich.{/if}
+			{#if notToScale}Der Zielkreis ist hier nicht maßstäblich, da er sonst zu groß würde.{/if}
 			Ohne Bergbau und Tagebau; Verkehrsflächen zählen zu den übrigen Nutzungen.
 			{#each data.notes as note}{' '}{note}{/each}
 		</p>

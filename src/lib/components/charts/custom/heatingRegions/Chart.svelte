@@ -9,9 +9,12 @@
 		type HeatingDataPoint,
 		type HeatingCategory
 	} from './config';
+	import OtherLine from './OtherLine.svelte';
 
 	export let data: HeatingDataPoint[];
 	export const categories: HeatingCategory[] = [];
+	/** Render the "Sonstige" line below the rings (the desktop layout places it itself) */
+	export let showOther = true;
 
 	$: processed = processChartData(data);
 
@@ -45,18 +48,11 @@
 		return 1 - Math.pow(1 - local, 3);
 	}
 
-	/** "Label (count; share%)" summed over the given entries */
-	function countAndShare(label: string, entries: HeatingDataPoint[]): string {
-		const count = entries.reduce((s, d) => s + d.value, 0);
-		const share = entries.reduce((s, d) => s + (d.percentage ?? 0), 0);
-		return `${label} (${formatNumber(count)}; ${formatNumber(share)}%)`;
-	}
-
 	// Unique gradient ids per chart instance
 	const uid = Math.random().toString(36).slice(2, 8);
 </script>
 
-<div class="grid grid-cols-2 min-[421px]:grid-cols-3 gap-x-3 gap-y-[18px]">
+<div class="grid grid-cols-2 min-[421px]:grid-cols-3 gap-x-3 gap-y-[18px] lg:gap-x-1 lg:gap-y-3">
 	{#each processed.visualised as datapoint, i}
 		{@const category = getCategoryConfig(datapoint.category)}
 		{@const color = category?.color ?? '#6B7280'}
@@ -92,7 +88,7 @@
 				<text x="55" y="72" text-anchor="middle" class="text-xs fill-gray-500 dark:fill-gray-400">Prozent</text>
 			</svg>
 			<figcaption>
-				<div class="mt-1.5 font-bold leading-tight" style="color: {color}">
+				<div class="mt-1.5 font-bold leading-tight hyphens-auto [overflow-wrap:anywhere]" style="color: {color}">
 					{category?.label || datapoint.category}
 				</div>
 				<div class="text-sm text-gray-500 dark:text-gray-400 tabular-nums">
@@ -103,9 +99,8 @@
 	{/each}
 </div>
 
-{#if processed.other.length > 0}
-	<p class="mt-4 pt-3 border-t border-gray-200 dark:border-gray-700 text-xs text-gray-500 dark:text-gray-400">
-		<span class="text-gray-900 dark:text-white">{countAndShare('Sonstige', processed.other)}:</span>
-		{processed.other.map((d) => countAndShare(getCategoryConfig(d.category)?.label || d.category, [d])).join(', ')}
-	</p>
+{#if showOther}
+	<div class="mt-4 pt-3 border-t border-gray-200 dark:border-gray-700">
+		<OtherLine {data} />
+	</div>
 {/if}
