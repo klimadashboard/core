@@ -27,6 +27,20 @@ export const PITCH_W = 105;
 export const PITCH_H = 68;
 export const SQM_PER_CAR = 11.5;
 
+/** Parking stall footprint: 2.3 m x 5 m = 11.5 m² (no aisles or driveways) */
+export const STALL_W = 2.3;
+export const STALL_D = 5;
+
+/** Average living space per dwelling in Germany 2023 (Umweltbundesamt) */
+export const SQM_PER_APARTMENT = 92.2;
+export const APARTMENT_SOURCE = 'Umweltbundesamt (Wohnfläche je Wohnung 2023)';
+
+/** How many parking stalls fit into one average apartment (92.2 / 11.5 ≈ 8) */
+export const STALLS_PER_APARTMENT = Math.round(SQM_PER_APARTMENT / SQM_PER_CAR);
+
+/** Apartment count rounded to hundreds for headlines */
+export const roundApartments = (n: number) => Math.round(n / 100) * 100;
+
 // =============================================================================
 // Placeholders & Text Generation
 // =============================================================================
@@ -42,6 +56,7 @@ export function getPlaceholders(
 	const totalCars = latest.cars ?? 0;
 	const parkingAreaSqm = totalCars * SQM_PER_CAR;
 	const footballPitches = parkingAreaSqm / PITCH_AREA_SQM;
+	const apartments = parkingAreaSqm / SQM_PER_APARTMENT;
 
 	const baseName = region?.name ?? regionData.name;
 	const layerLabel = (region as any)?.layer_label || '';
@@ -60,11 +75,16 @@ export function getPlaceholders(
 		footballFields: formatNumber(Math.round(footballPitches)),
 		footballPitches: formatNumber(Math.round(footballPitches)),
 		footballPitchesRaw: Math.round(footballPitches * 10) / 10,
+		apartments: formatNumber(roundApartments(apartments)),
+		apartmentsRaw: Math.round(apartments),
+		areaKm2: formatNumber(parkingAreaSqm / 1_000_000, 1),
+		sqmPerApartment: formatNumber(SQM_PER_APARTMENT, 1),
+		stallsPerApartment: STALLS_PER_APARTMENT,
 		latestPeriod: latest.period,
 		sqmPerCar: SQM_PER_CAR,
 		pitchAreaSqm: formatNumber(PITCH_AREA_SQM),
 		source: source || '',
-		title: `${formatNumber(totalCars)} Autos in ${regionName} verbrauchen eine Fläche von ${formatNumber(Math.round(footballPitches))} Fußballfeldern.`
+		title: `Die ${formatNumber(totalCars)} Autos in ${regionName} stehen auf so viel Fläche wie rund ${formatNumber(roundApartments(apartments))} Durchschnittswohnungen.`
 	};
 }
 
@@ -96,13 +116,14 @@ export function buildChartData(
 
 	const totalCars = latest.cars ?? 0;
 	const parkingAreaSqm = totalCars * SQM_PER_CAR;
-	const footballPitches = parkingAreaSqm / PITCH_AREA_SQM;
+	const apartments = parkingAreaSqm / SQM_PER_APARTMENT;
 
 	const tableRows = [
 		{ label: 'Autos gesamt (Stichtag)', value: formatNumber(totalCars) },
-		{ label: 'Parkplatzfläche (m²)', value: String(SQM_PER_CAR).replace('.', ',') },
+		{ label: 'Fläche je Stellplatz (m²)', value: formatNumber(SQM_PER_CAR, 1) },
 		{ label: 'Parkfläche gesamt (m²)', value: formatNumber(parkingAreaSqm) },
-		{ label: 'Fußballfelder (105 × 68 Meter)', value: formatNumber(Math.round(footballPitches)) }
+		{ label: 'Wohnfläche je Durchschnittswohnung (m²)', value: formatNumber(SQM_PER_APARTMENT, 1) },
+		{ label: 'Entspricht Durchschnittswohnungen', value: formatNumber(Math.round(apartments)) }
 	];
 
 	const latestPeriod = periods[periods.length - 1];
@@ -118,11 +139,11 @@ export function buildChartData(
 		placeholders,
 		meta: {
 			updateDate,
-			source,
+			source: source ? `${source}, ${APARTMENT_SOURCE}` : APARTMENT_SOURCE,
 			region: region ?? ({ name: regionData.name, id: regionData.code } as any),
 			note: hasPrivacySuppression ? privacyNote : undefined
 		},
-		hasData: totalCars > 0 && footballPitches >= 2,
+		hasData: totalCars > 0,
 		allowDataDownload: PUBLIC_VERSION !== 'at'
 	};
 }
