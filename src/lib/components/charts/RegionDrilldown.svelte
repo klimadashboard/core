@@ -29,7 +29,8 @@
 		onToggleCompare = null,
 		compareMax = Infinity,
 		compareHint = 'als Vergleichslinie in „Kumulativ“',
-		depth = 'all'
+		depth = 'all',
+		levelsAbove = false
 	}: {
 		/** The card's region: the root of the tree */
 		region: Region | null;
@@ -43,6 +44,8 @@
 		compareHint?: string;
 		/** 'districts': only Kreise, for charts without data per Gemeinde */
 		depth?: 'all' | 'districts';
+		/** Also offer the larger regions around the card's region (Bundesland, Deutschland, …) */
+		levelsAbove?: boolean;
 	} = $props();
 
 	const uid = Math.random().toString(36).slice(2, 8);
@@ -111,10 +114,30 @@
 		});
 	});
 
+	// Larger regions around the card's region (levelsAbove): selectable like the tree rows
+	let aboveLevels = $state<ContextRegion[]>([]);
+	let aboveFor: string | null = null;
+	$effect(() => {
+		const id = region?.id ?? null;
+		if (!levelsAbove || id === aboveFor) return;
+		aboveFor = id;
+		aboveLevels = [];
+		if (!id) return;
+		getRegionContext({ id }).then((c) => {
+			if (aboveFor === id) aboveLevels = (c?.levels ?? []).filter((l) => l.id !== id);
+		});
+	});
+	// Root row when the region has no tree to drill into (e.g. a Bundesland page)
+	const rootRegion = $derived(levelsAbove && region ? (region as unknown as ContextRegion) : null);
+	const visibleAbove = $derived(aboveLevels.filter((l) => !q || l.name.toLowerCase().includes(q)));
+
 	const currentId = $derived(activeId ?? tree?.root.id ?? region?.id ?? null);
 	const allNodes = $derived(tree ? tree.groups.flatMap((g) => g.nodes) : []);
 	const current = $derived.by(() => {
-		if (!tree || !currentId) return null;
+		if (!currentId) return null;
+		const above = aboveLevels.find((l) => l.id === currentId);
+		if (above) return above;
+		if (!tree) return rootRegion?.id === currentId ? rootRegion : null;
 		if (tree.root.id === currentId) return tree.root;
 		for (const n of allNodes) {
 			if (n.region.id === currentId) return n.region;
@@ -144,7 +167,7 @@
 		}
 	}
 	const listedIds = $derived.by(() => {
-		const ids = new Set<string>(levels.map((l) => l.id));
+		const ids = new Set<string>([...levels, ...aboveLevels].map((l) => l.id));
 		if (currentId) ids.add(currentId);
 		if (tree) {
 			ids.add(tree.root.id);
@@ -199,6 +222,7 @@
 	const resultCount = $derived(
 		visibleGroups.reduce((s, g) => s + g.nodes.reduce((t, n) => t + 1 + (n.forceOpen ? n.children.length : 0), 0), 0) +
 			visibleLevels.length +
+			visibleAbove.length +
 			moreResults.length
 	);
 
@@ -354,7 +378,7 @@
 	</div>
 {/snippet}
 
-{#if hasTree || (onToggleCompare && levels.length)}
+{#if hasTree || (onToggleCompare && levels.length) || (levelsAbove && aboveLevels.length)}
 	<div class="relative">
 		<button
 			bind:this={buttonEl}
@@ -367,8 +391,12 @@
 		>
 			<span class="text-gray-500 dark:text-gray-400">{@render icon('pin')}</span>
 			<span class="truncate font-semibold">{current?.name ?? region?.name}</span>
-			{#if !tree}
+			{#if !tree && onToggleCompare}
 				<span class="hidden text-xs text-gray-500 sm:inline dark:text-gray-400">vergleichen</span>
+			{:else if !tree}
+				<span class="hidden truncate text-xs text-gray-500 sm:inline dark:text-gray-400">
+					{current?.layer_label ?? ''}
+				</span>
 			{:else if current && current.id !== tree.root.id}
 				<span class="hidden truncate text-xs text-gray-500 sm:inline dark:text-gray-400">
 					{currentParent ? `in ${currentParent.name}` : (current.layer_label ?? '')}
@@ -428,6 +456,20 @@
 				<div bind:this={listEl} class="relative overflow-y-auto p-1.5">
 					{#if tree && !q}
 						{@render row(tree.root, 'gesamt', false)}
+					{:else if rootRegion && !q}
+						{@render row(rootRegion, rootRegion.layer_label ?? null, false)}
+					{/if}
+					{#if visibleAbove.length}
+						<p
+							class="mt-2 mb-0.5 px-2 text-xs font-semibold tracking-wide text-gray-500 uppercase dark:text-gray-400"
+						>
+							Größere Regionen
+						</p>
+						<ul class="space-y-0.5">
+							{#each visibleAbove as l (l.id)}
+								<li>{@render row(l, l.layer_label ?? null, false)}</li>
+							{/each}
+						</ul>
 					{/if}
 					{#if onToggleCompare && visibleLevels.length}
 						<p

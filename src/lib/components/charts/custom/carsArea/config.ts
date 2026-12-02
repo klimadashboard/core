@@ -21,10 +21,8 @@ export { fetchData, getColor, type CarDensityData };
 // Constants
 // =============================================================================
 
-/** Football pitch: 105m x 68m = 7,140 sqm */
+/** Football pitch: 105m x 68m = 7,140 sqm (still used by the CMS heading's placeholders) */
 export const PITCH_AREA_SQM = 7140;
-export const PITCH_W = 105;
-export const PITCH_H = 68;
 export const SQM_PER_CAR = 11.5;
 
 /** Parking stall footprint: 2.3 m x 5 m = 11.5 m² (no aisles or driveways) */
