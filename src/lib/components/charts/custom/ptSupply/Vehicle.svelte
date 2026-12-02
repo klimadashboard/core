@@ -15,7 +15,7 @@
 	// Buses don't grow into one endless bus: a long bar becomes a row of solo/articulated buses
 	// with small gaps; together they still span exactly `length`
 	const BUS_LENGTH = 90;
-	const BUS_GAP = 4;
+	const BUS_GAP = 9;
 	$: convoy =
 		vehicle === 'bus' && !single
 			? (() => {
@@ -40,11 +40,46 @@
 	};
 
 	const SPECS: Record<Vehicle, Spec> = {
-		train: { height: 26, lift: 4.5, car: 84, nose: 17, joint: 'gap', windows: 'band', wheel: 2.3, roof: 'pantograph' },
-		suburban_train: { height: 24, lift: 4.5, car: 66, nose: 15, joint: 'gap', windows: 'single', wheel: 2.1 },
+		train: {
+			height: 26,
+			lift: 4.5,
+			car: 84,
+			nose: 17,
+			joint: 'gap',
+			windows: 'band',
+			wheel: 2.3,
+			roof: 'pantograph'
+		},
+		suburban_train: {
+			height: 24,
+			lift: 4.5,
+			car: 66,
+			nose: 15,
+			joint: 'gap',
+			windows: 'single',
+			wheel: 2.1
+		},
 		metro: { height: 22, lift: 4.5, car: 52, nose: 7, joint: 'gap', windows: 'single', wheel: 2 },
-		tram: { height: 21, lift: 3, car: 44, nose: 10, joint: 'bellows', windows: 'band', wheel: 1.6, roof: 'pantograph' },
-		bus: { height: 21, lift: 5.5, car: 56, nose: 3, joint: 'bellows', windows: 'band', wheel: 3.6, roof: 'unit' }
+		tram: {
+			height: 21,
+			lift: 3,
+			car: 44,
+			nose: 10,
+			joint: 'bellows',
+			windows: 'band',
+			wheel: 1.6,
+			roof: 'pantograph'
+		},
+		bus: {
+			height: 21,
+			lift: 5,
+			car: 90,
+			nose: 3,
+			joint: 'gap',
+			windows: 'band',
+			wheel: 4,
+			roof: 'unit'
+		}
 	};
 
 	$: s = SPECS[vehicle] ?? SPECS.train;
@@ -116,6 +151,40 @@
 
 	$: windowY = top + s.height * 0.2;
 	$: windowH = s.height * (s.windows === 'single' ? 0.38 : 0.42);
+
+	// city bus in side view: three double doors, large panes, white band, wheel arches,
+	// destination display and mirror at the front (right)
+	const GLASS = '#8aa4cc';
+	$: bus = (() => {
+		if (vehicle !== 'bus') return null;
+		const winTop = top + 3;
+		const winH = s.height * 0.42;
+		const front = Math.min(4.2, L * 0.08); // windscreen
+		const dw = L * 0.11; // door width
+		const doors = [L * 0.07, L * 0.45, L - front - 0.6 - dw];
+		const segments = [
+			[1.6, doors[0]],
+			[doors[0] + dw, doors[1]],
+			[doors[1] + dw, doors[2]]
+		];
+		const panes: { x: number; w: number }[] = [];
+		for (const [a, b] of segments) {
+			const n = Math.max(1, Math.round((b - a) / (L * 0.15)));
+			const w = (b - a - 0.8 - 0.9 * (n - 1)) / n;
+			if (w <= 0.5) continue;
+			for (let i = 0; i < n; i++) panes.push({ x: a + 0.4 + i * (w + 0.9), w });
+		}
+		return {
+			winTop,
+			winH,
+			front,
+			dw,
+			doors,
+			panes,
+			axles: [L * 0.27, L * 0.77],
+			arch: s.wheel + 1.2
+		};
+	})();
 </script>
 
 {#if convoy && convoy.length > 1}
@@ -126,6 +195,103 @@
 			</g>
 		{/each}
 	</g>
+{:else if bus && L > 0}
+	<g aria-hidden="true">
+		{#if L > 30}
+			<!-- roof units -->
+			<rect x={L * 0.12} y={top - 1.4} width={L * 0.13} height="1.8" rx="0.5" fill={color} />
+			<rect x={L * 0.7} y={top - 1.4} width={L * 0.13} height="1.8" rx="0.5" fill={color} />
+		{/if}
+
+		<rect x="0" y={top} width={L} height={s.height} rx="1.5" fill={color} />
+		<!-- roof edge with light strip -->
+		<rect x="0" y={top} width={L} height="2.2" rx="1" fill={DARK} opacity="0.18" />
+		{#if L > 30}
+			<rect x="2" y={top + 0.8} width={L * 0.62} height="0.6" fill={LIGHT} opacity="0.9" />
+			<!-- destination display -->
+			<rect x={L * 0.72} y={top + 0.3} width={L * 0.11} height="1.9" rx="0.3" fill="#111827" />
+			<rect x={L * 0.72 + 0.6} y={top + 0.8} width={L * 0.025} height="0.9" fill="#facc15" />
+			<rect
+				x={L * 0.72 + 0.6 + L * 0.035}
+				y={top + 1}
+				width={L * 0.06}
+				height="0.5"
+				fill="#facc15"
+				opacity="0.8"
+			/>
+		{/if}
+
+		<!-- window band: dark frames, glass panes -->
+		<rect
+			x="1.2"
+			y={bus.winTop}
+			width={Math.max(0, L - bus.front - 1.8)}
+			height={bus.winH}
+			fill={DARK}
+		/>
+		{#each bus.panes as pane}
+			<rect x={pane.x} y={bus.winTop + 0.5} width={pane.w} height={bus.winH - 1} fill={GLASS} />
+		{/each}
+
+		<!-- light band, interrupted by the doors -->
+		<rect x="0" y={bottom - 4.8} width={L} height="1.4" fill={LIGHT} opacity="0.9" />
+		<rect x="0" y={bottom - 1} width={L} height="1" fill={DARK} opacity="0.2" />
+
+		<!-- double doors -->
+		{#if bus.dw > 3}
+			{#each bus.doors as d}
+				{@const leaf = (bus.dw - 1.6) / 2}
+				<rect x={d} y={bus.winTop} width={bus.dw} height={bottom - 0.8 - bus.winTop} fill={DARK} />
+				<rect
+					x={d + 0.5}
+					y={bus.winTop + 0.5}
+					width={leaf}
+					height={bottom - 2.6 - bus.winTop}
+					fill={GLASS}
+				/>
+				<rect
+					x={d + 1.1 + leaf}
+					y={bus.winTop + 0.5}
+					width={leaf}
+					height={bottom - 2.6 - bus.winTop}
+					fill={GLASS}
+				/>
+			{/each}
+		{/if}
+
+		<!-- windscreen, headlight, mirror -->
+		{#if bus.front >= 2}
+			<path
+				d="M{L - bus.front},{bus.winTop} H{L - 0.5} L{L - 0.2},{bottom - 6.5} H{L - bus.front} Z"
+				fill={DARK}
+			/>
+			<path
+				d="M{L - bus.front + 0.5},{bus.winTop + 0.5} H{L - 0.9} L{L - 0.7},{bottom - 7} H{L -
+					bus.front +
+					0.5} Z"
+				fill={GLASS}
+			/>
+			<rect x={L - 1.2} y={bottom - 4.6} width="1.2" height="1.6" rx="0.3" fill="#fde047" />
+			<path
+				d="M{L - 0.3},{top + 2.6} Q{L + 2.2},{top + 2.6} {L + 2.2},{top + 4.8} V{top + 7}"
+				fill="none"
+				class="stroke-gray-800 dark:stroke-gray-300"
+				stroke-width="0.8"
+				stroke-linecap="round"
+			/>
+		{/if}
+
+		<!-- wheel arches and wheels -->
+		{#each bus.axles as x}
+			<path
+				d="M{x - bus.arch},{bottom} A{bus.arch},{bus.arch} 0 0 1 {x + bus.arch},{bottom} Z"
+				fill={DARK}
+			/>
+			<circle cx={x} cy={-s.wheel} r={s.wheel} class="fill-gray-700 dark:fill-gray-500" />
+			<circle cx={x} cy={-s.wheel} r={s.wheel * 0.55} fill="#9ca3af" />
+			<circle cx={x} cy={-s.wheel} r={s.wheel * 0.22} fill="#e5e7eb" />
+		{/each}
+	</g>
 {:else if L > 0}
 	<g aria-hidden="true">
 		<!-- roof equipment on the first car -->
@@ -134,29 +300,68 @@
 			<path
 				d="M{px},{top} L{px + 4},{top - 4.5} L{px + 1},{top - 7} M{px - 1},{top - 7} H{px + 3}"
 				fill="none"
-				stroke={DARK}
+				class="stroke-gray-800 dark:stroke-gray-300"
 				stroke-width="0.9"
 				stroke-linejoin="round"
 			/>
 		{:else if s.roof === 'unit' && L > 24}
-			<rect x={Math.max(2, L - nose - 16)} y={top - 1.6} width="10" height="1.8" rx="0.6" fill="#9ca3af" />
+			<rect
+				x={Math.max(2, L - nose - 16)}
+				y={top - 1.6}
+				width="10"
+				height="1.8"
+				rx="0.6"
+				fill="#9ca3af"
+			/>
 		{/if}
 
 		<path d={body} fill={color} />
 
 		<!-- light stripe along the bottom -->
-		<rect x="0.5" y={bottom - s.height * 0.22} width={Math.max(0, L - nose)} height="1.4" fill={LIGHT} opacity="0.85" />
+		<rect
+			x="0.5"
+			y={bottom - s.height * 0.22}
+			width={Math.max(0, L - nose)}
+			height="1.4"
+			fill={LIGHT}
+			opacity="0.85"
+		/>
 
 		{#each windowRow as win}
 			{#if s.windows === 'single'}
-				<rect x={win.x} y={windowY} width={win.w} height={windowH} rx="0.8" fill={LIGHT} stroke={DARK} stroke-width="0.6" />
+				<rect
+					x={win.x}
+					y={windowY}
+					width={win.w}
+					height={windowH}
+					rx="0.8"
+					fill={LIGHT}
+					stroke={DARK}
+					stroke-width="0.6"
+				/>
 			{:else}
-				<rect x={win.x} y={windowY} width={win.w} height={windowH} rx="0.6" fill={DARK} opacity="0.85" />
+				<rect
+					x={win.x}
+					y={windowY}
+					width={win.w}
+					height={windowH}
+					rx="0.6"
+					fill={DARK}
+					opacity="0.85"
+				/>
 			{/if}
 		{/each}
 
 		{#each doors as x}
-			<rect x={x - 1.8} y={windowY - 0.5} width="3.6" height={bottom - windowY - 0.5} rx="0.4" fill={DARK} opacity="0.75" />
+			<rect
+				x={x - 1.8}
+				y={windowY - 0.5}
+				width="3.6"
+				height={bottom - windowY - 0.5}
+				rx="0.4"
+				fill={DARK}
+				opacity="0.75"
+			/>
 		{/each}
 
 		<!-- couplings between cars, bellows between sections -->
@@ -171,7 +376,8 @@
 		<!-- windscreen + headlight -->
 		{#if nose >= 3}
 			<path
-				d="M{L - nose + 0.5},{windowY} H{L - nose * 0.45} Q{L - 0.6},{windowY + windowH * 0.3} {L - 0.4},{windowY + windowH} H{L - nose + 0.5} Z"
+				d="M{L - nose + 0.5},{windowY} H{L - nose * 0.45} Q{L - 0.6},{windowY + windowH * 0.3} {L -
+					0.4},{windowY + windowH} H{L - nose + 0.5} Z"
 				fill={DARK}
 				opacity="0.9"
 			/>
@@ -179,7 +385,7 @@
 		{/if}
 
 		{#each wheels as x}
-			<circle cx={x} cy={-s.wheel} r={s.wheel} fill={DARK} />
+			<circle cx={x} cy={-s.wheel} r={s.wheel} class="fill-gray-800 dark:fill-gray-400" />
 			{#if vehicle === 'bus'}
 				<circle cx={x} cy={-s.wheel} r={s.wheel * 0.4} fill="#d1d5db" />
 			{/if}
