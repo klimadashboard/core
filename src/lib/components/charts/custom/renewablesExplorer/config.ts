@@ -148,8 +148,12 @@ const PLANNED_DATE_FIELD: Partial<Record<EnergyType, string>> = {
 	hydro: 'planned_commissioning_date'
 };
 
-/** Energies that show planned units unless the chart config sets `showPlanned` */
-const PLANNED_BY_DEFAULT: EnergyType[] = ['wind'];
+/**
+ * Energies that show planned units unless the chart config sets `showPlanned`.
+ * None: planned wind turbines have their own chart (windPipeline), so the Zubau
+ * chart only shows what is in operation.
+ */
+const PLANNED_BY_DEFAULT: EnergyType[] = [];
 
 /** Whether the chart shows planned units: chart config `showPlanned`, else the energy's default */
 export function showsPlanned(energy: EnergyType, config?: { showPlanned?: unknown } | null): boolean {
