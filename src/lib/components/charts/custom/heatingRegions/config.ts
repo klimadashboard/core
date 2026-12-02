@@ -31,15 +31,24 @@ export interface RegionWithDistance {
 	distance?: number;
 }
 
+const GAS_COLOR = '#118BD2';
+const OIL_COLOR = '#9C3A03';
+
+/** Gas and oil, the two heating types to replace: exchange cards, comparison rings, heading */
+export const FOSSIL_TYPES = [
+	{ key: 'gas', short: 'Gas', label: 'Gasheizungen', icon: 'flame', color: GAS_COLOR },
+	{ key: 'heating oil', short: 'Öl', label: 'Ölheizungen', icon: 'drop', color: OIL_COLOR }
+] as const;
+
 export const categories: HeatingCategory[] = [
-	{ key: 'gas', label: 'Gasheizungen', color: '#118BD2', featured: true },
+	{ key: 'gas', label: 'Gasheizungen', color: GAS_COLOR, featured: true },
 	{
 		key: 'district heating (various energy sources)',
 		label: 'Fernwärme',
 		color: '#BF1A5C',
 		featured: true
 	},
-	{ key: 'heating oil', label: 'Heizöl', color: '#9C3A03', featured: true },
+	{ key: 'heating oil', label: 'Heizöl', color: OIL_COLOR, featured: true },
 	{ key: 'electricity (without heat pump)', label: 'Strom', color: '#EA2643' },
 	{ key: 'wood, wood pellets', label: 'Holz', color: '#9F987A' },
 	{
@@ -89,6 +98,16 @@ export function formatExchangeRate(total: number, country?: string, baseDate?: D
 		return { value: Math.round(perMonth), unit: 'month' };
 	}
 	return { value: Math.round(perYear), unit: 'year' };
+}
+
+/** Props for the gas and oil ExchangeCards */
+export function getExchangeCards(data: HeatingDataPoint[], country?: string) {
+	return FOSSIL_TYPES.map(({ color, icon, label, key }) => ({
+		color,
+		icon,
+		label,
+		rate: formatExchangeRate(data.find((d) => d.category === key)?.value ?? 0, country)
+	}));
 }
 
 /** Get child municipalities for a district or an aggregate region (Metropolregion) */
@@ -396,6 +415,8 @@ function getDefaultComparisonsDE(
 	return regionsWithDistance.slice(0, 5);
 }
 
+const VISUALISED_COUNT = 6;
+
 /** Process data for chart display */
 export function processChartData(data: HeatingDataPoint[]): {
 	visualised: HeatingDataPoint[];
@@ -413,9 +434,10 @@ export function processChartData(data: HeatingDataPoint[]): {
 		}))
 		.sort((a, b) => (b.percentage ?? 0) - (a.percentage ?? 0));
 
+	// Always the six largest types as rings, so every region shows the same 2×3 / 3×2 grid
 	return {
-		visualised: processed.filter((d) => (d.percentage ?? 0) > 1),
-		other: processed.filter((d) => (d.percentage ?? 0) <= 1),
+		visualised: processed.slice(0, VISUALISED_COUNT),
+		other: processed.slice(VISUALISED_COUNT),
 		total
 	};
 }

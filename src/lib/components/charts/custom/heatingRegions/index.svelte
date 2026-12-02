@@ -8,7 +8,8 @@
 	import HeatingChart from './Chart.svelte';
 	import ExchangeRateCards from './PerDay.svelte';
 	import ExchangeCard from './ExchangeCard.svelte';
-	import RegionComparison from './RegionComparison.svelte';
+	import ComparisonDonuts from './ComparisonDonuts.svelte';
+	import OtherLine from './OtherLine.svelte';
 	import ChartSettings from '$lib/components/charts/ChartSettings.svelte';
 	import RegionDrilldown from '$lib/components/charts/RegionDrilldown.svelte';
 	import { fetchRegion } from '$lib/utils/getRegion';
@@ -17,10 +18,10 @@
 	import {
 		fetchHeatingData,
 		buildChartData,
-		buildRegionLabel,
 		getDataRegion,
 		categories,
-		formatExchangeRate,
+		FOSSIL_TYPES,
+		getExchangeCards,
 		getTargetYear,
 		type RegionWithDistance,
 		type HeatingDataPoint
@@ -60,12 +61,15 @@
 		loadRegions();
 	}
 
-	// Region shown in the chart: the card's region, or a Kreis picked in the RegionDrilldown
+	// Region shown in the chart: the card's region, a Kreis picked in the RegionDrilldown,
+	// or a region picked in the comparison (outside the card's region, so no drill-down there)
 	let switchedRegion: Region | null = null;
+	let viaComparison = false;
 	let switcherFor: string | null = null;
 	$: if (region?.id !== switcherFor) {
 		switcherFor = region?.id ?? null;
 		switchedRegion = null;
+		viaComparison = false;
 	}
 	$: selectedRegion = (switchedRegion ?? region) as RegionWithDistance | null;
 
@@ -73,9 +77,16 @@
 	let drillable = false;
 	$: hasDrilldown(region, 'districts').then((v) => (drillable = v));
 
-	async function selectRegion(r: ContextRegion) {
-		if (r.id === region?.id) switchedRegion = null;
-		else switchedRegion = (await fetchRegion(r.id)) ?? switchedRegion;
+	async function selectRegion(r: Pick<ContextRegion, 'id'>, fromComparison = false) {
+		if (r.id === region?.id) {
+			switchedRegion = null;
+			viaComparison = false;
+			return;
+		}
+		const next = await fetchRegion(r.id);
+		if (!next) return;
+		switchedRegion = next;
+		viaComparison = fromComparison;
 	}
 
 	// Use SSR snapshot for initial data if available and matching current region
@@ -126,27 +137,71 @@
 		}
 	}
 
-	$: regionLabel = buildRegionLabel(selectedRegion, allRegions);
 	$: dataRegion = regionsLoaded ? getDataRegion(selectedRegion, allRegions) : null;
 	$: showDataMismatchBanner = dataRegion && selectedRegion && dataRegion.id !== selectedRegion.id;
 	$: isAT = selectedRegion?.country === 'AT';
 	$: targetYear = getTargetYear(selectedRegion?.country);
 
+	// Shared column styles of the desktop layout
+	const COLUMN_HEADING = 'text-sm font-semibold text-gray-900 dark:text-white';
+	const COLUMN_FOOTER = 'pt-3 border-t border-gray-200 dark:border-gray-700';
+
 	// Exchange rate cards (mobile slider)
-	$: gasEntry = data.find((d) => d.category === 'gas');
-	$: oilEntry = data.find((d) => d.category === 'heating oil');
-	$: exchangeCards = [
-		{ color: '#118BD2', icon: 'flame', label: 'Gasheizungen', rate: formatExchangeRate(gasEntry?.value ?? 0, selectedRegion?.country) },
-		{ color: '#9C3A03', icon: 'drop', label: 'Ölheizungen', rate: formatExchangeRate(oilEntry?.value ?? 0, selectedRegion?.country) }
-	] as const;
+	$: exchangeCards = getExchangeCards(data, selectedRegion?.country);
+	const [GAS, OIL] = FOSSIL_TYPES;
 </script>
+
+{#snippet calculationNote()}
+	<p class="text-xs text-gray-500 dark:text-gray-400">
+		{#if isAT}
+			Berechnung basierend auf Mikrozensus-Daten bis zum Zieljahr {targetYear}.
+		{:else}
+			Berechnung basierend auf Zensus-Daten vom Mai 2022 bis zum Zieljahr {targetYear}.
+		{/if}
+	</p>
+{/snippet}
+
+{#snippet comparisonNote()}
+	<p class="text-xs text-gray-500 dark:text-gray-400">
+		Ring: Anteil <span style="color: {GAS.color}">{GAS.short}</span> und
+		<span style="color: {OIL.color}">{OIL.short}</span>, rechts beide zusammen. Antippen zeigt die Region.
+	</p>
+{/snippet}
+
+{#snippet comparison(base: Region, perPage = 0)}
+	<ComparisonDonuts
+		region={base as RegionWithDistance}
+		{allRegions}
+		{perPage}
+		activeId={viaComparison ? (selectedRegion?.id ?? null) : (region?.id ?? null)}
+		onSelect={(r) => selectRegion(r, true)}
+	/>
+{/snippet}
 
 <div class="heating-regions">
 	<!-- Spatial level; outside the loading state so focus stays on the dropdown while data reloads -->
-	{#if !regionLoading && region && drillable}
+	{#if !regionLoading && region && (drillable || (viaComparison && switchedRegion))}
 		<ChartSettings>
 			<div class="order-last flex w-full flex-wrap items-center gap-x-4 gap-y-2">
-				<RegionDrilldown {region} activeId={selectedRegion?.id ?? null} onSelect={selectRegion} depth="districts" />
+				{#if viaComparison && switchedRegion}
+					<!-- A comparison region lies outside the card's region: no drill-down, only the way back -->
+					<button
+						type="button"
+						class="inline-flex max-w-full cursor-pointer items-center gap-2 rounded-full border border-gray-300 bg-white py-1.5 pr-2.5 pl-3 text-sm text-gray-900 shadow-xs transition-colors hover:border-gray-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 dark:hover:border-gray-500"
+						title="Zurück zu {region.name}"
+						aria-label="{switchedRegion.name} wird zum Vergleich angezeigt. Zurück zu {region.name}"
+						on:click={() => selectRegion(region)}
+					>
+						<span class="text-xs text-gray-500 dark:text-gray-400">Vergleich</span>
+						<span class="truncate font-semibold">{switchedRegion.name}</span>
+						{#if switchedRegion.layer_label && switchedRegion.layer !== 'country'}
+							<span class="hidden truncate text-xs text-gray-500 sm:inline dark:text-gray-400">{switchedRegion.layer_label}</span>
+						{/if}
+						<svg aria-hidden="true" class="ml-0.5 h-4 w-4 shrink-0 text-gray-500 dark:text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+					</button>
+				{:else}
+					<RegionDrilldown {region} activeId={selectedRegion?.id ?? null} onSelect={selectRegion} depth="districts" />
+				{/if}
 			</div>
 		</ChartSettings>
 	{/if}
@@ -174,25 +229,27 @@
 					<HeatingChart {data} {categories} />
 				</div>
 			{:else}
-				<!-- Full view: Chart + PerDay cards + RegionComparison -->
-				<!-- Desktop: 2/3 Chart + 1/3 PerDay cards -->
-				<div class="hidden lg:grid lg:grid-cols-3 gap-8 mt-4">
-					<div class="lg:col-span-2">
-						<HeatingChart {data} {categories} />
-					</div>
-					<!-- Boxes stretch to the height of the rings -->
-					<div class="lg:col-span-1 flex flex-col">
-						<div class="flex-1">
-							<ExchangeRateCards {data} country={selectedRegion?.country} layout="stacked" />
-						</div>
-						<p class="mt-3 text-xs text-gray-500 dark:text-gray-400">
-							{#if isAT}
-								Berechnung basierend auf Mikrozensus-Daten bis zum Zieljahr {targetYear}.
-							{:else}
-								Berechnung basierend auf Zensus-Daten vom Mai 2022 bis zum Zieljahr {targetYear}.
-							{/if}
-						</p>
-					</div>
+				<!-- Full view: rings, exchange cards and comparison -->
+				<!-- Desktop: three columns sharing heading, content and footer rows (subgrid), so headings,
+				     boxes and footnotes line up across columns -->
+				<div class="hidden lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,3fr)_minmax(0,3fr)] lg:grid-rows-[auto_1fr_auto] gap-x-8 mt-4">
+					<section class="row-span-3 grid grid-rows-subgrid gap-y-3">
+						<h3 class={COLUMN_HEADING}>Heizungsarten</h3>
+						<HeatingChart {data} {categories} showOther={false} />
+						<div class={COLUMN_FOOTER}><OtherLine {data} /></div>
+					</section>
+					<section class="row-span-3 grid grid-rows-subgrid gap-y-3">
+						<h3 class={COLUMN_HEADING}>Austausch bis {targetYear}</h3>
+						<ExchangeRateCards {data} country={selectedRegion?.country} />
+						<div class={COLUMN_FOOTER}>{@render calculationNote()}</div>
+					</section>
+					{#if region}
+						<section class="row-span-3 grid grid-rows-subgrid gap-y-3">
+							<h3 class={COLUMN_HEADING}>Vergleich mit anderen Regionen</h3>
+							<div>{@render comparison(region)}</div>
+							<div class={COLUMN_FOOTER}>{@render comparisonNote()}</div>
+						</section>
+					{/if}
 				</div>
 
 				<!-- Mobile: Chart then PerDay slider -->
@@ -220,17 +277,17 @@
 							</SplideTrack>
 							<div class="splide__pagination mt-2"></div>
 						</Splide>
-						<p class="mt-3 text-xs text-gray-500 dark:text-gray-400">
-							{#if isAT}
-								Berechnung basierend auf Mikrozensus-Daten bis zum Zieljahr {targetYear}.
-							{:else}
-								Berechnung basierend auf Zensus-Daten vom Mai 2022 bis zum Zieljahr {targetYear}.
-							{/if}
-						</p>
+						<div class="mt-3">{@render calculationNote()}</div>
 					</div>
-				</div>
 
-				<RegionComparison {allRegions} {selectedRegion} {categories} />
+					{#if region}
+						<section class="mt-8">
+							<h3 class="{COLUMN_HEADING} mb-2">Vergleich mit anderen Regionen</h3>
+							{@render comparison(region, 2)}
+							<div class="mt-3">{@render comparisonNote()}</div>
+						</section>
+					{/if}
+				</div>
 			{/if}
 		{:else}
 			<div
