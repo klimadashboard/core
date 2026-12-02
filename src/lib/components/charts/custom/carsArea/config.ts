@@ -36,8 +36,11 @@ export const APARTMENT_SOURCE = 'Umweltbundesamt (Wohnfläche je Wohnung 2023)';
 /** How many parking stalls fit into one average apartment (92.2 / 11.5 ≈ 8) */
 export const STALLS_PER_APARTMENT = Math.round(SQM_PER_APARTMENT / SQM_PER_CAR);
 
-/** Apartment count rounded to hundreds for headlines */
-export const roundApartments = (n: number) => Math.round(n / 100) * 100;
+/** Apartment count rounded for headlines: hundreds from 10,000, tens from 1,000, else whole */
+export const roundApartments = (n: number) => {
+	const step = n >= 10_000 ? 100 : n >= 1_000 ? 10 : 1;
+	return Math.round(n / step) * step;
+};
 
 // =============================================================================
 // Placeholders & Text Generation

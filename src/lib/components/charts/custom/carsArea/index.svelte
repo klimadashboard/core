@@ -1,9 +1,8 @@
 <!-- $lib/components/charts/custom/carsArea/index.svelte -->
 <!--
-	Parking area vs. living space: 8 parking stalls (left) next to a furnished average
-	German apartment (right), both drawn in the same isometric projection and metric
-	scale (scene geometry: ./scene.ts). Below: the region's total parking area
-	expressed as average apartments.
+	Parking area vs. living space in three stages, from one stall to the whole region:
+	1 stall ≈ children's room · 8 stalls ≈ 1 apartment · all cars ≈ N apartments (tiles).
+	Isometric drawings: ./scene.ts. Wide card: three columns; narrow: stages stacked.
 -->
 <script lang="ts">
 	import { formatNumber } from '$lib/utils/formatters';
@@ -22,7 +21,7 @@
 		roundApartments,
 		type CarDensityData
 	} from './config';
-	import { buildScene } from './scene';
+	import { buildStages, tileUnit, KIDS_AREA } from './scene';
 	import { getLatestData } from '$lib/components/charts/custom/carsDensity/config';
 	import ChartSettings from '$lib/components/charts/ChartSettings.svelte';
 	import RegionDrilldown from '$lib/components/charts/RegionDrilldown.svelte';
@@ -95,10 +94,61 @@
 	$: parkingAreaSqm = totalCars * SQM_PER_CAR;
 	$: apartments = parkingAreaSqm / SQM_PER_APARTMENT;
 
-	// Isometric scene (layout, polygons, label positions) for the current width and theme
+	// ---------------------------------------------------------------------------
+	// Three stages: 1 stall ≈ children's room · 8 stalls ≈ 1 apartment · all cars ≈ N apartments
+	// Desktop/tablet window: three columns side by side (compact gutters and type when the
+	// card itself is narrow, e.g. in the two-column grid). Phone: the stages stacked,
+	// parking and living side by side.
+	// ---------------------------------------------------------------------------
+	let innerWidth = 1024;
 	let containerWidth = 600;
-	$: scene = buildScene(containerWidth, isDark, carsColor);
-	$: kidsArea = formatNumber(scene.kids.area);
+	$: wide = innerWidth >= 768;
+	$: compact = wide && containerWidth < 720;
+	$: gutter = compact ? 12 : 24;
+	$: boxW = wide ? Math.floor((containerWidth - 4 * gutter) / 3) : Math.floor((containerWidth - 12) / 2);
+	$: boxH = Math.round(boxW * (wide ? 0.6 : 0.74));
+
+	$: unit = tileUnit(apartments);
+	$: drawings = buildStages(boxW, boxH, isDark, carsColor, unit.tiles);
+
+	$: apts = formatNumber(roundApartments(apartments));
+	$: area =
+		parkingAreaSqm >= 1_000_000
+			? `${formatNumber(parkingAreaSqm / 1_000_000, 1)} km²`
+			: `${formatNumber(parkingAreaSqm / 10_000)} ha`;
+	$: stages = [
+		{
+			title: '1 Stellplatz ≈ 1 Kinderzimmer',
+			top: { value: `${formatNumber(SQM_PER_CAR, 1)} m²`, label: 'Stellplatz', aria: 'Ein Pkw-Stellplatz mit Auto' },
+			bottom: { value: `${formatNumber(KIDS_AREA)} m²`, label: 'Kinderzimmer', aria: 'Ein möbliertes Kinderzimmer' }
+		},
+		{
+			title: `${STALLS_PER_APARTMENT} Stellplätze ≈ 1 Wohnung`,
+			top: {
+				value: `${formatNumber(STALLS_PER_APARTMENT * SQM_PER_CAR)} m²`,
+				label: `${STALLS_PER_APARTMENT} Stellplätze`,
+				aria: `${STALLS_PER_APARTMENT} Pkw-Stellplätze mit Autos`
+			},
+			bottom: {
+				value: `${formatNumber(SQM_PER_APARTMENT, 1)} m²`,
+				label: wide && !compact ? 'Durchschnittswohnung' : 'Wohnung',
+				aria: 'Eine möblierte Durchschnittswohnung'
+			}
+		},
+		{
+			title: `${formatNumber(totalCars)} Stellplätze ≈ ${apts} Wohnungen`,
+			top: {
+				value: area,
+				label: 'Parkfläche',
+				aria: `Feld aus ${unit.tiles} Kacheln Parkfläche`
+			},
+			bottom: {
+				value: apts,
+				label: 'Wohnungen',
+				aria: `Feld aus ${unit.tiles} Kacheln Wohnungen`
+			}
+		}
+	];
 </script>
 
 <!-- Region: Kreise of the card's region plus Bundesland / Deutschland; outside the loading
@@ -117,6 +167,8 @@
 	</ChartSettings>
 {/if}
 
+<svelte:window bind:innerWidth />
+
 {#if loading || regionLoading}
 	<div class="h-48 bg-gray-100 dark:bg-gray-800 rounded animate-pulse"></div>
 {:else if error}
@@ -126,138 +178,75 @@
 		{t(page.data.translations, 'domain.transport.selectRegionArea')}
 	</p>
 {:else}
-	{@const sb = scene.scaleBar}
-	{@const { x: kx, y: ky } = scene.kids}
 	<div class="flex flex-col gap-4" bind:clientWidth={containerWidth}>
-		<svg
-			viewBox="0 0 {containerWidth} {scene.height}"
-			width={containerWidth}
-			height={scene.height}
-			class="w-full text-gray-900 dark:text-gray-100"
-			role="img"
-			aria-label="{STALLS_PER_APARTMENT} Pkw-Stellplätze mit zusammen {formatNumber(
-				STALLS_PER_APARTMENT * SQM_PER_CAR
-			)} m² neben einer möblierten Durchschnittswohnung mit {formatNumber(
-				SQM_PER_APARTMENT,
-				1
-			)} m² Wohnfläche, im gleichen Maßstab. Ein Stellplatz ist etwa so groß wie das Kinderzimmer mit {kidsArea} m²."
-		>
-			<!-- Block labels -->
-			<!-- Block labels -->
-			{#each [{ ...scene.parkLabel, title: `${STALLS_PER_APARTMENT} Stellplätze`, value: `${formatNumber(STALLS_PER_APARTMENT * SQM_PER_CAR)} m²`, color: carsColor }, { ...scene.aptLabel, title: '1 Wohnung', value: `${formatNumber(SQM_PER_APARTMENT, 1)} m²`, color: 'currentColor' }] as l}
-				<text x={l.x} y={l.y - 26} font-size="14" font-weight="600" fill={l.color}>{l.title}</text>
-				<text x={l.x} y={l.y - 10} font-size="12" class="fill-gray-500 dark:fill-gray-400">{l.value}</text>
-			{/each}
-
-			<!-- Parking lot + cars, then the apartment, back to front -->
-			{#each scene.faces as f}
-				<polygon
-					points={f.p}
-					fill={f.fill}
-					fill-opacity={f.opacity}
-					stroke={f.stroke}
-					stroke-width={f.sw}
-					stroke-linejoin="round"
-				/>
-			{/each}
-
-			<!-- Scale bar on the ground in front of the lot -->
-			<g class="stroke-gray-500 dark:stroke-gray-400" stroke-width="1">
-				<line x1={sb.a[0]} y1={sb.a[1]} x2={sb.b[0]} y2={sb.b[1]} />
-				<line x1={sb.a[0]} y1={sb.a[1] - 4} x2={sb.a[0]} y2={sb.a[1] + 4} />
-				<line x1={sb.b[0]} y1={sb.b[1] - 4} x2={sb.b[0]} y2={sb.b[1] + 4} />
-			</g>
-			<text x={sb.b[0] + 6} y={sb.b[1] + 8} font-size="11" class="fill-gray-500 dark:fill-gray-400">
-				{sb.m} m
-			</text>
-
-			{#if scene.approx}
-				<text
-					x={scene.approx.x}
-					y={scene.approx.y}
-					text-anchor="middle"
-					font-size="22"
-					class="fill-gray-400"
-					aria-hidden="true">≈</text
+		<div class={wide ? 'grid grid-cols-3' : 'flex flex-col gap-4'}>
+			{#each stages as stage, i}
+				<section
+					class="flex flex-col border-gray-200 dark:border-gray-700 {wide
+						? i > 0
+							? 'border-l'
+							: ''
+						: i > 0
+							? 'pt-4 border-t'
+							: ''}"
+					style={wide
+						? `padding-left: ${i > 0 ? gutter : 0}px; padding-right: ${i < 2 ? gutter : 0}px`
+						: undefined}
 				>
-			{/if}
-
-			<!-- Only the children's room is labelled: it is about one parking stall -->
-			<text
-				x={kx}
-				y={ky - 4}
-				text-anchor="middle"
-				font-size={scene.labelFont}
-				font-weight="600"
-				letter-spacing="0.06em"
-				fill={carsColor}
-				stroke-width="3"
-				stroke-linejoin="round"
-				paint-order="stroke"
-				class="stroke-white dark:stroke-gray-900"
-			>
-				KINDERZIMMER
-			</text>
-			<text
-				x={kx}
-				y={ky + scene.labelFont * 1.6}
-				text-anchor="middle"
-				font-size={scene.labelFont * 1.7}
-				font-weight="700"
-				fill={carsColor}
-				stroke-width="4"
-				stroke-linejoin="round"
-				paint-order="stroke"
-				class="stroke-white dark:stroke-gray-900"
-			>
-				{kidsArea} m²
-			</text>
-		</svg>
-
-		<!-- Legend-style key figures (same pattern as PKW-Antriebsarten) -->
-		<div class="flex flex-wrap gap-x-8 gap-y-3">
-			<div class="flex items-start gap-2">
-				<div class="mt-1 w-3 h-3 rounded-sm shrink-0" style="background-color: {carsColor}"></div>
-				<div class="flex flex-col leading-tight">
-					<span class="text-sm font-semibold" style="color: {carsColor}"
-						>{formatNumber(parkingAreaSqm / 1_000_000, 1)} km² Parkfläche</span
+					<!-- wide: fixed room for the title, so the drawings of all three columns line up -->
+					<h3
+						class="mb-2 font-semibold text-gray-900 dark:text-gray-100 {compact
+							? 'text-sm min-h-[3.75rem]'
+							: wide
+								? 'text-base min-h-12'
+								: 'text-base'}"
 					>
-					<span class="text-xs text-gray-500 dark:text-gray-400"
-						>{formatNumber(totalCars)} Autos × {formatNumber(SQM_PER_CAR, 1)} m²</span
-					>
-				</div>
-			</div>
-			<div class="flex items-start gap-2">
-				<div
-					class="mt-1 w-3 h-3 rounded-sm shrink-0 border-2 border-gray-900 dark:border-gray-100"
-				></div>
-				<div class="flex flex-col leading-tight">
-					<span class="text-sm font-semibold text-gray-900 dark:text-gray-100"
-						>≈ {formatNumber(roundApartments(apartments))} Wohnungen</span
-					>
-					<span class="text-xs text-gray-500 dark:text-gray-400"
-						>Ø {formatNumber(SQM_PER_APARTMENT, 1)} m² Wohnfläche</span
-					>
-				</div>
-			</div>
-			<div class="flex items-start gap-2">
-				<div
-					class="mt-1 w-3 h-3 rounded-sm shrink-0 opacity-40"
-					style="background-color: {carsColor}"
-				></div>
-				<div class="flex flex-col leading-tight">
-					<span class="text-sm font-semibold text-gray-900 dark:text-gray-100"
-						>1 Stellplatz ≈ 1 Kinderzimmer</span
-					>
-					<span class="text-xs text-gray-500 dark:text-gray-400"
-						>{formatNumber(SQM_PER_CAR, 1)} m² zu {kidsArea} m²</span
-					>
-				</div>
-			</div>
+						{stage.title}
+					</h3>
+					<!-- wide: parking above living; narrow: side by side (two columns) -->
+					<div class={wide ? 'flex flex-col' : 'grid grid-flow-col grid-rows-[auto_auto] gap-x-3'}>
+						{#each [{ side: stage.top, faces: drawings[i].top, park: true }, { side: stage.bottom, faces: drawings[i].bottom, park: false }] as item}
+							<svg
+								viewBox="0 0 {boxW} {boxH}"
+								width={boxW}
+								height={boxH}
+								class="w-full h-auto"
+								role="img"
+								aria-label={item.side.aria}
+							>
+								{#each item.faces as f}
+									<polygon
+										points={f.p}
+										fill={f.fill}
+										fill-opacity={f.opacity}
+										stroke={f.stroke}
+										stroke-width={f.sw}
+										stroke-linejoin="round"
+									/>
+								{/each}
+							</svg>
+							<p class="{compact ? 'text-xs' : 'text-sm'} {wide && item.park ? 'mb-4' : ''}">
+								<span
+									class="font-semibold {item.park ? '' : 'text-gray-900 dark:text-gray-100'}"
+									style={item.park ? `color: ${carsColor}` : undefined}>{item.side.value}</span
+								>
+								<span class="text-gray-500 dark:text-gray-400">{item.side.label}</span>
+							</p>
+						{/each}
+					</div>
+					{#if i === 2}
+						<p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+							1 Kachel = {formatNumber(unit.unit * STALLS_PER_APARTMENT)} Stellplätze bzw. {formatNumber(unit.unit)}
+							{unit.unit === 1 ? 'Wohnung' : 'Wohnungen'}
+						</p>
+					{/if}
+				</section>
+			{/each}
 		</div>
 
 		<p class="text-xs text-gray-500 dark:text-gray-400">
-			Reiner Flächenvergleich, keine Aussage über Bebaubarkeit. Stellplätze ohne Fahrgassen gerechnet.
+			{wide ? 'Links und Mitte' : 'Die ersten beiden Vergleiche'} maßstabsgetreu, {wide ? 'rechts' : 'der letzte'} in Kacheln.
+			Reiner Flächenvergleich, keine Aussage über Bebaubarkeit; Stellplätze ohne Fahrgassen gerechnet.
 		</p>
 	</div>
 {/if}
