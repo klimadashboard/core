@@ -68,7 +68,12 @@
 			const result = await fetchPipeline(target);
 			if (mine !== token) return;
 			data = result;
-			onChartData?.(result ? buildChartData(result, opts) : null);
+			const chartData = result ? buildChartData(result, opts) : null;
+			// The region page hides cards without data. That may only depend on the page's own
+			// region: a drilled-down region without turbines must not hide the card (and with it
+			// the region picker to go back).
+			if (chartData && target?.id !== region?.id) chartData.hasData = true;
+			onChartData?.(chartData);
 		} catch (e) {
 			if (mine !== token) return;
 			console.error('[windPipeline]', e);
@@ -133,6 +138,10 @@
 	{:else if !data}
 		<div class="flex h-48 items-center justify-center text-center text-gray-500">
 			Für {name} liegen keine Daten zu Windkraftanlagen vor.
+		</div>
+	{:else if data.operating.units + data.planned.units === 0}
+		<div class="flex h-48 items-center justify-center text-center text-gray-500">
+			In {name} gibt es keine Windräder an Land, und es sind auch keine geplant.
 		</div>
 	{:else}
 		<div class="bars text-sm" on:mouseleave={() => (hovered = null)} role="presentation">
