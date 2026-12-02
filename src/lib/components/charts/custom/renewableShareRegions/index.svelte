@@ -99,7 +99,11 @@
 			.map((d) => ({ value: d.id, label: d.name }))
 	];
 	$: missing = data.filter((d) => d.kind === 'missing');
-	$: max = Math.max(100, ...data.filter((d) => d.kind !== 'missing').map((d) => d.share));
+	$: surroundings = data.filter((d) => d.kind === 'context');
+	$: max = Math.max(
+		100,
+		...data.filter((d) => d.kind !== 'missing' && d.kind !== 'context').map((d) => d.share)
+	);
 	// Bars use the bar column minus room for the value after the longest bar
 	$: width = (v: number) => `calc((100% - 3rem) * ${Math.max(v, 0) / max})`;
 
@@ -293,6 +297,9 @@
 		<ShareMap
 			rows={pool}
 			{missing}
+			{surroundings}
+			surroundingsLabel={references.find((r) => r.kind === 'parent')?.name ?? ''}
+			regionName={members.length ? (region?.name ?? '') : ''}
 			bind:selected
 			{region}
 			label={t(translations, 'domain.energy.renewableShareOfConsumption') + groupText}

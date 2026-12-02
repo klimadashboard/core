@@ -50,9 +50,10 @@ export interface ShareRow {
 	/**
 	 * 'self' = the page region, 'parent' = a region it belongs to, 'member' = one of its members,
 	 * 'peer' = a district of the same state (only for regions without members),
-	 * 'missing' = a member the source has no row for (share NaN; only hatched on the map)
+	 * 'missing' = a member the source has no row for (share NaN; only hatched on the map),
+	 * 'context' = a district of the region's state(s) outside an aggregate region (map surroundings only)
 	 */
-	kind: 'self' | 'parent' | 'member' | 'peer' | 'missing';
+	kind: 'self' | 'parent' | 'member' | 'peer' | 'missing' | 'context';
 	/** the peer that stands for the page region: the district itself or a municipality's district */
 	focus?: boolean;
 	/** % of consumption, can be above 100 */
@@ -228,6 +229,26 @@ export async function fetchChartData({
 		center: m.center ?? null
 	}));
 
+	// Surroundings for the map: the other districts of the states an aggregate region lies in
+	const contextRows: ShareRow[] = members.length
+		? parents
+				.filter((p) => p.layer === 'state')
+				.flatMap((s) => membersOf(s.id))
+				.filter((r) => !covered.has(r.region.id) && r.region.layer === 'district')
+				.map((r) => ({
+					id: r.region.id,
+					name: label(r.region),
+					kind: 'context' as const,
+					share: r.share,
+					consumption: r.consumption_mwh,
+					population: r.region.population ?? null,
+					computed: false,
+					code: r.region.code,
+					center: r.region.center,
+					layerLabel: r.region.layer_label
+				}))
+		: [];
+
 	const sources = [...new Set(rows.map((r) => r.source).filter(Boolean))].join(', ');
 	const self = references.find((r) => r.kind === 'self');
 
@@ -267,7 +288,7 @@ export async function fetchChartData({
 	].filter(Boolean);
 
 	return {
-		raw: [...result, ...missingRows],
+		raw: [...result, ...missingRows, ...contextRows],
 		table: { columns, rows: tableRows, filename: 'renewable-share-regions' },
 		placeholders: {
 			year,
