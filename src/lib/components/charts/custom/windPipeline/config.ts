@@ -7,7 +7,7 @@
 import type { Region } from '$lib/utils/getRegion';
 import { withLayerLabel } from '$lib/utils/getRegion';
 import type { ChartData, TableColumn } from '$lib/components/charts/types';
-import { formatNumber, formatPower } from '$lib/utils/formatters';
+import { formatNumber } from '$lib/utils/formatters';
 import { getAggregateCodes } from '$lib/utils/regionAggregation';
 
 const UNITS_URL = 'https://base.klimadashboard.org/items/energy_wind_units';
@@ -27,7 +27,6 @@ export const PERSONS_PER_HOUSEHOLD = 2.0;
 /** Years from the current one shown as their own row; later ones are summed up */
 const YEARS_SHOWN = 3;
 
-export type Metric = 'power' | 'units' | 'households';
 export type RowGroup = 'operating' | 'approved' | 'pending';
 
 export interface Amount {
@@ -52,8 +51,8 @@ export interface PipelineData {
 	approved: Amount;
 	pending: Amount;
 	planned: Amount;
-	/** Commissioned in the last full year (incl. units shut down since) */
-	lastYear: Amount & { year: number };
+	/** Commissioned in the last 12 months (incl. units shut down since) */
+	lastYear: Amount;
 	region: Region | null;
 }
 
@@ -87,12 +86,6 @@ export function regionHouseholds(region: Region | null, opts: PipelineOptions): 
 	return population > 0 ? population / opts.personsPerHousehold : null;
 }
 
-export function metricValue(a: Amount, metric: Metric, opts: PipelineOptions): number {
-	if (metric === 'units') return a.units;
-	if (metric === 'households') return households(a.power_kw, opts);
-	return a.power_kw;
-}
-
 /** "32,8 Mio." / "412.000" / "3.100": households rounded so they don't look exact */
 export function formatHouseholds(n: number): string {
 	if (n >= 1_000_000) return `${formatNumber(n / 1_000_000, n >= 10_000_000 ? 1 : 2)} Mio.`;
@@ -101,10 +94,12 @@ export function formatHouseholds(n: number): string {
 	return formatNumber(Math.round(n / 10) * 10);
 }
 
-export function formatMetric(value: number, metric: Metric): string {
-	if (metric === 'units') return formatNumber(value);
-	if (metric === 'households') return formatHouseholds(value);
-	return formatPower(value, 'wind');
+/** Power with a German decimal comma: "1,43 GW", "155,7 MW", "800 kW" */
+export function formatPowerDe(kw: number): string {
+	const abs = Math.abs(kw);
+	if (abs >= 1_000_000) return `${formatNumber(kw / 1_000_000, abs >= 10_000_000 ? 1 : 2)}\u202FGW`;
+	if (abs >= 1_000) return `${formatNumber(kw / 1_000, abs >= 100_000 ? 0 : 1)}\u202FMW`;
+	return `${formatNumber(kw)}\u202FkW`;
 }
 
 // ============================================================================
@@ -170,7 +165,11 @@ export async function fetchPipeline(
 	if (!codes) return null;
 
 	const currentYear = new Date().getFullYear();
-	const lastYear = currentYear - 1;
+	// Last 12 months up to today: the current pace, also early in a year
+	const today = new Date();
+	const yearAgo = new Date(today);
+	yearAgo.setFullYear(today.getFullYear() - 1);
+	const isoDate = (d: Date) => d.toISOString().slice(0, 10);
 
 	const [operatingRows, approvedRows, pendingRows, lastYearRows] = await Promise.all([
 		aggregate(codes, { 'filter[status][_in]': STATUS_OPERATING }, null, fetchFn),
@@ -190,7 +189,7 @@ export async function fetchPipeline(
 			codes,
 			{
 				'filter[status][_in]': STATUS_EVER_BUILT,
-				'filter[commissioning_date][_between]': `${lastYear}-01-01,${lastYear}-12-31`
+				'filter[commissioning_date][_between]': `${isoDate(yearAgo)},${isoDate(today)}`
 			},
 			null,
 			fetchFn
@@ -258,7 +257,7 @@ export async function fetchPipeline(
 		approved,
 		pending,
 		planned: add(approved, pending),
-		lastYear: { year: lastYear, ...toAmount(lastYearRows[0]) },
+		lastYear: toAmount(lastYearRows[0]),
 		region
 	};
 }
@@ -275,7 +274,16 @@ export function regionLabel(region: Region | null): string {
 		: region.name;
 }
 
-/** Years the planned capacity would take at last year's pace */
+/** "Das entspricht 48 % der rund 1,82 Mio. Haushalte in …" / "… 6,3-mal so viele Haushalte, wie es in … gibt." */
+export function householdsComparison(planned: number, homes: number | null, regionName: string): string {
+	if (!homes || planned <= 0) return '';
+	const share = planned / homes;
+	return share >= 1.05
+		? `Das sind ${formatNumber(share, 1)}-mal so viele Haushalte, wie es in ${regionName} gibt (rund ${formatHouseholds(homes)}).`
+		: `Das entspricht ${formatNumber(share * 100)} % der rund ${formatHouseholds(homes)} Haushalte in ${regionName}.`;
+}
+
+/** Years the planned capacity would take at the pace of the last 12 months */
 export function yearsAtPace(data: PipelineData): number | null {
 	if (data.lastYear.power_kw <= 0 || data.planned.power_kw <= 0) return null;
 	return data.planned.power_kw / data.lastYear.power_kw;
@@ -291,28 +299,28 @@ export function getPlaceholders(
 	const pace = yearsAtPace(data);
 
 	const headline = data.planned.units
-		? `Die ${formatNumber(data.planned.units)} geplanten Windräder in ${regionName} könnten rund ${formatHouseholds(plannedHouseholds)} Haushalte mit Strom versorgen.`
+		? `Die ${formatNumber(data.planned.units)} geplanten Windräder in ${regionName} könnten mit ${formatPowerDe(data.planned.power_kw)} rund ${formatHouseholds(plannedHouseholds)} Haushalte mit Strom versorgen.`
 		: `In ${regionName} sind aktuell keine Windräder in Planung.`;
 
 	return {
 		regionName,
 		pipelineHeadline: headline,
 		operatingUnits: formatNumber(data.operating.units),
-		operatingPower: formatPower(data.operating.power_kw, 'wind'),
+		operatingPower: formatPowerDe(data.operating.power_kw),
 		plannedUnits: formatNumber(data.planned.units),
 		plannedUnitsRaw: data.planned.units,
-		plannedPower: formatPower(data.planned.power_kw, 'wind'),
+		plannedPower: formatPowerDe(data.planned.power_kw),
 		plannedPowerRaw: data.planned.power_kw,
 		plannedHouseholds: formatHouseholds(plannedHouseholds),
 		plannedHouseholdsRaw: Math.round(plannedHouseholds),
 		approvedUnits: formatNumber(data.approved.units),
-		approvedPower: formatPower(data.approved.power_kw, 'wind'),
+		approvedPower: formatPowerDe(data.approved.power_kw),
 		pendingUnits: formatNumber(data.pending.units),
-		pendingPower: formatPower(data.pending.power_kw, 'wind'),
+		pendingPower: formatPowerDe(data.pending.power_kw),
 		regionHouseholds: homes ? formatHouseholds(homes) : '',
 		plannedHouseholdsShare: homes ? formatNumber((plannedHouseholds / homes) * 100) : '',
-		lastYear: data.lastYear.year,
-		lastYearPower: formatPower(data.lastYear.power_kw, 'wind'),
+		householdsComparison: householdsComparison(plannedHouseholds, homes, regionName),
+		lastYearPower: formatPowerDe(data.lastYear.power_kw),
 		yearsAtPace: pace ? formatNumber(pace, 1) : '',
 		householdsPerMw: formatNumber(opts.householdsPerMw),
 		householdsPerTurbine: formatNumber(opts.householdsPerMw * 5)
@@ -339,8 +347,7 @@ export function buildChartData(data: PipelineData, opts: PipelineOptions): Chart
 		placeholders: getPlaceholders(data, opts),
 		meta: {
 			source: 'Marktstammdatenregister der Bundesnetzagentur, Goal100',
-			region: data.region,
-			note: `Nur Anlagen an Land. Haushalte rechnerisch: ${formatNumber(opts.householdsPerMw)} Haushalte je MW (ein 5-MW-Windrad ≈ ${formatNumber(opts.householdsPerMw * 5)} Haushalte).`
+			region: data.region
 		},
 		hasData: data.operating.units + data.planned.units > 0
 	};
