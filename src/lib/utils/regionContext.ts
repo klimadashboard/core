@@ -19,6 +19,7 @@
  */
 import { readItems } from '@directus/sdk';
 import getDirectusInstance from '$lib/utils/directus';
+import { withPopulation } from '$lib/utils/population';
 import { withLayerLabel } from '$lib/utils/getRegion';
 import { AGGREGATE_LAYERS, getAggregateMembers, isAggregateRegion } from '$lib/utils/regionAggregation';
 
@@ -62,7 +63,6 @@ const FIELDS = [
 	'layer_label',
 	'country',
 	'area',
-	'population',
 	'parents'
 ];
 const LEVEL_ORDER = ['municipality', 'district', ...AGGREGATE_LAYERS, 'state', 'country'];
@@ -130,9 +130,11 @@ function groupByLabel(regions: ContextRegion[], split: boolean, label: string): 
 async function loadContext(region: ContextRegion): Promise<RegionContext | null> {
 	const directus = getDirectusInstance();
 	const request = (query: Record<string, unknown>) =>
-		directus.request(readItems('regions', { fields: FIELDS, limit: -1, ...query })) as Promise<
-			ContextRegion[]
-		>;
+		(
+			directus.request(readItems('regions', { fields: FIELDS, limit: -1, ...query })) as Promise<
+				ContextRegion[]
+			>
+		).then((rows) => withPopulation(rows));
 
 	// Fresh copy of the region itself (page regions lack code_short/area under these names)
 	const [self] = await request({ filter: { id: { _eq: region.id } } });

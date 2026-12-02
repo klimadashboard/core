@@ -6,6 +6,7 @@ import { PUBLIC_VERSION } from '$env/static/public';
 import { getRegionConfigWithFallback } from '$lib/utils/getRegionConfig';
 import { getChartSnapshots } from '$lib/utils/chartDataService';
 import { buildRegionDescription, buildRegionIntro, buildRegionTitle } from '$lib/utils/regionSeo';
+import { getRegionPopulation } from '$lib/utils/population';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const REGION_FIELDS = ['*', 'parents.id', 'parents.name', 'parents.layer', 'parents.layer_label'];
@@ -78,6 +79,11 @@ export async function load({ fetch, params, url, parent }) {
 		}
 
 		const regionId = page.id;
+
+		// Population from the population table (regions.population is deprecated)
+		const population = await getRegionPopulation(regionId, fetch);
+		page.population = population?.value ?? null;
+		page.populationYear = population?.year ?? null;
 
 		// Enrich parent regions with name and layer_label
 		// (parents is a JSON field storing only {id, layer}, so we fetch full details)

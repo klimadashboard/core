@@ -118,6 +118,18 @@ import { Toggle, Select, RadioGroup, RangeSlider } from '$lib/components/ui';
 
 ---
 
+## Population
+
+Never read `regions.population` (deprecated, will be dropped). Use `$lib/utils/population` — it reads the Directus `population` table (one row per region and Stichtag, history since 1990/2002):
+
+- `withPopulation(regions, fetch)` / `withRegionPopulation(region, fetch)` — sets `population` + `populationYear` (latest value)
+- `getLatestPopulation(ids, fetch)` → `Map<id, {year, period, value}>`
+- `getPopulationSeries(ids, fetch)` → `Map<id, PopulationPoint[]>`; `populationInYear(series, year, { nearest })` for per-capita time series
+
+A row counts for the calendar year of its Stichtag (DE 31.12., AT 1.1.). Data is imported with `klimadashboard-flow/manual/import-population.py`.
+
+---
+
 ## Formatters
 
 Always use `$lib/utils/formatters` — never hand-roll number formatting.

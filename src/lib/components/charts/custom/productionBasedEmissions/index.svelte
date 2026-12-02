@@ -3,7 +3,7 @@
 	import getDirectusInstance from '$lib/utils/directus';
 	import { readItems } from '@directus/sdk';
 	import { PUBLIC_VERSION } from '$env/static/public';
-	import { getYearlyPopulationByRegionID } from '$lib/utils/directus.helper';
+	import { getPopulationSeries } from '$lib/utils/population';
 	import Papa from 'papaparse';
 	import Switch from '$lib/components/Switch.svelte';
 	import Select from '$lib/components/ui/Select.svelte';
@@ -217,10 +217,7 @@
 						// AT: divide by population
 						const regionId = entry.region_id;
 						const regionPops = pops[regionId];
-					const pop =
-						regionPops?.find(
-							(p) => year === parseInt(String(p.period).slice(0, 4), 10)
-						) ?? regionPops?.at(-1);
+						const pop = regionPops?.find((p) => p.year === year) ?? regionPops?.at(-1);
 						if (pop?.value) value /= pop.value;
 					}
 				}
@@ -367,11 +364,7 @@
 
 		// Fetch population data
 		const regionIds = [...new Set(flatData.map((d) => d.region_id))];
-		const temp_populations = {};
-		for (const id of regionIds) {
-			temp_populations[id] = await getYearlyPopulationByRegionID(id);
-		}
-		populations = temp_populations;
+		populations = Object.fromEntries(await getPopulationSeries(regionIds, fetch));
 
 		// Fetch international flight emissions
 		try {

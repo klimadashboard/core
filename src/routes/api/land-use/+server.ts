@@ -12,6 +12,7 @@ import {
 	UUID,
 	type Index
 } from '$lib/server/landUse';
+import { getLatestPopulation, type PopulationPoint } from '$lib/utils/population';
 
 // Siedlungs- und Verkehrsfläche (Destatis Flächenerhebung) of one region per year, in ha.
 // Response: { region, series: [{ period, settlement, transport, mining, suv, total }], notes, germany, source }
@@ -24,23 +25,20 @@ export const GET: RequestHandler = async ({ url, fetch }) => {
 	if (!UUID.test(regionId)) throw error(400, 'Invalid region');
 
 	let data: Index;
+	let population: Map<string, PopulationPoint>;
 	let region: {
 		id: string;
 		name: string;
 		layer: string;
 		country: string | null;
-		population: number | null;
 	};
-	let germany: { population: number | null };
 	try {
 		const directus = getDirectusInstance(fetch);
-		const fields = ['id', 'name', 'layer', 'country', 'population'];
-		[data, region, germany] = await Promise.all([
+		const fields = ['id', 'name', 'layer', 'country'];
+		[data, region, population] = await Promise.all([
 			getIndex(fetch),
 			directus.request(readItem('regions', regionId, { fields })) as Promise<typeof region>,
-			directus.request(readItem('regions', COUNTRY_DE, { fields: ['population'] })) as Promise<
-				typeof germany
-			>
+			getLatestPopulation([regionId, COUNTRY_DE], fetch)
 		]);
 	} catch {
 		throw error(503, 'Data backend unavailable — please try again shortly');
@@ -57,10 +55,10 @@ export const GET: RequestHandler = async ({ url, fetch }) => {
 
 	return json(
 		{
-			region: { id: region.id, name: region.name, population: region.population },
+			region: { id: region.id, name: region.name, population: population.get(region.id)?.value ?? null },
 			series: sumSeries(data, ids),
 			notes: correctionNotes(ids, region.id),
-			germany: { population: germany?.population ?? null },
+			germany: { population: population.get(COUNTRY_DE)?.value ?? null },
 			source: SOURCE
 		},
 		{ headers: { 'Cache-Control': 'public, max-age=3600' } }

@@ -2,6 +2,7 @@ import type { ChartFetchParams, ChartData, TableColumn } from '../../types';
 import { readItems } from '@directus/sdk';
 import getDirectusInstance from '$lib/utils/directus';
 import { PUBLIC_VERSION } from '$env/static/public';
+import { getLatestPopulation } from '$lib/utils/population';
 
 const SOURCE = 'BLI 2025 (1990-2023)';
 
@@ -71,24 +72,9 @@ export async function fetchChartData({
 	const regionIds = [...new Set(rows.map((d) => d.region_id))];
 	let populationByRegion: Record<string, number> = {};
 
-	try {
-		const popData = (await directus.request(
-			readItems('population', {
-				filter: { region: { _in: regionIds } },
-				sort: ['-period'],
-				limit: -1
-			})
-		)) as any[];
-
-		// Get latest population per region
-		for (const pop of popData) {
-			if (!populationByRegion[pop.region]) {
-				populationByRegion[pop.region] = pop.value;
-			}
-		}
-	} catch {
-		// Population data is optional
-	}
+	// Latest population per region (optional context)
+	const latestPopulation = await getLatestPopulation(regionIds, fetchFn);
+	for (const [id, point] of latestPopulation) populationByRegion[id] = point.value;
 
 	// Build table: latest year, regions × sector totals + per-capita total
 	const activeSectors = SECTORS.filter((s) => availableSectors.includes(s.key));

@@ -4,7 +4,7 @@
 	import getDirectusInstance from '$lib/utils/directus';
 	import { readItems } from '@directus/sdk';
 	import { pivot_multikey } from '$lib/utils/data';
-	import { getYearlyPopulationByRegionID } from '$lib/utils/directus.helper';
+	import { getPopulationSeries } from '$lib/utils/population';
 
 	export const chart = undefined;
 	export let v;
@@ -77,21 +77,16 @@
 
 			// fetch population data
 			const regions = [...new Set(data?.map((row) => row.region_id))];
-			const temp_populations = {};
-			for (const i in regions) {
-				temp_populations[regions[i]] = await getYearlyPopulationByRegionID(regions[i]);
-			}
+			const temp_populations = await getPopulationSeries(regions, fetch);
 
 			// add percapita data
 			dataset = pivot_table.map((row) => {
-				const pop = temp_populations[row.region_id].find(
-					(pop_row) => row.year === new Date(pop_row.period).getFullYear()
-				);
+				const pop = temp_populations.get(row.region_id)?.find((p) => p.year === row.year);
 				const new_row = { ...row };
 
 				for (const key in sektors) {
 					const sektor = sektors[key];
-					new_row[sektor + '_percapita'] = row[sektor] / pop?.value;
+					new_row[sektor + '_percapita'] = row[sektor] / (pop?.value ?? NaN);
 				}
 				new_row['population'] = pop?.value;
 				return new_row;

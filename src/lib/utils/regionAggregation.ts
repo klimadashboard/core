@@ -11,6 +11,7 @@
  *   with `getFallbackParentIds` (emissions)
  */
 import getDirectusInstance from '$lib/utils/directus';
+import { withPopulation } from '$lib/utils/population';
 import { readItem, readItems } from '@directus/sdk';
 import { withLayerLabel } from '$lib/utils/getRegion';
 
@@ -40,7 +41,6 @@ const MEMBER_FIELDS = [
 	'layer',
 	'layer_label',
 	'country',
-	'population',
 	'area',
 	'parents'
 ];
@@ -159,7 +159,10 @@ export async function getAggregateMembers(
 	const all = (await directus.request(
 		readItems('regions', { filter, fields: MEMBER_FIELDS, limit: -1 })
 	)) as AggregateMember[];
-	const members = all.filter((r) => r.parents?.some((p) => p.id === region.id));
+	const members = await withPopulation(
+		all.filter((r) => r.parents?.some((p) => p.id === region.id)),
+		fetch
+	);
 
 	memberCache.set(cacheKey, { data: members, expires: Date.now() + CACHE_TTL });
 	return members;

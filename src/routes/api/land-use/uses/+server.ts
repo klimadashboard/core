@@ -14,6 +14,7 @@ import {
 	type Index,
 	type LandUseRegion
 } from '$lib/server/landUse';
+import { getLatestPopulation, type PopulationPoint } from '$lib/utils/population';
 
 // Increase of the Siedlungs- und Verkehrsfläche in one year, per part of a region and per use:
 // Deutschland → Bundesländer, Bundesland → Kreise, Metropolregion → Kreise, Kreis → Gemeinden.
@@ -26,18 +27,16 @@ export const GET: RequestHandler = async ({ url, fetch }) => {
 	if (!UUID.test(regionId)) throw error(400, 'Invalid region');
 	const askedYear = url.searchParams.get('year');
 
-	let core: Index, uses: Index, region: LandUseRegion, germany: { population: number | null };
+	let core: Index, uses: Index, region: LandUseRegion, population: Map<string, PopulationPoint>;
 	try {
 		const directus = getDirectusInstance(fetch);
-		[core, uses, region, germany] = await Promise.all([
+		[core, uses, region, population] = await Promise.all([
 			getIndex(fetch, 'core'),
 			getIndex(fetch, 'uses'),
 			directus.request(
 				readItem('regions', regionId, { fields: REGION_FIELDS })
 			) as Promise<LandUseRegion>,
-			directus.request(readItem('regions', COUNTRY_DE, { fields: ['population'] })) as Promise<
-				typeof germany
-			>
+			getLatestPopulation([regionId, COUNTRY_DE], fetch)
 		]);
 	} catch {
 		throw error(503, 'Data backend unavailable — please try again shortly');
@@ -85,14 +84,14 @@ export const GET: RequestHandler = async ({ url, fetch }) => {
 				id: region.id,
 				name: region.name,
 				layer: region.layer,
-				population: region.population
+				population: population.get(region.id)?.value ?? null
 			},
 			year,
 			previousYear: prev,
 			// Years that can be shown (their previous year has data too), for a year selector
 			years: years.filter((y) => years.includes(String(+y - 1))),
 			days: (Date.UTC(+year, 11, 31) - Date.UTC(+prev, 11, 31)) / 86_400_000,
-			germany: { population: germany?.population ?? null },
+			germany: { population: population.get(COUNTRY_DE)?.value ?? null },
 			children: parts,
 			// Corrections only matter when one of the two years was corrected
 			notes: correctionNotes(

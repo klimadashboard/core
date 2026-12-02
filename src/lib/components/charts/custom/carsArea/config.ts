@@ -13,6 +13,7 @@ import {
 	getColor,
 	type CarDensityData
 } from '$lib/components/charts/custom/carsDensity/config';
+import { withRegionPopulation } from '$lib/utils/population';
 
 // Re-export shared utilities
 export { fetchData, getColor, type CarDensityData };
@@ -158,9 +159,10 @@ export async function fetchChartData({
 		const directus = getDirectusInstance(fetchFn);
 		region = (await directus.request(
 			readItem('regions', regionId, {
-				fields: ['id', 'code', 'name', 'layer', 'layer_label', 'center', 'population']
+				fields: ['id', 'code', 'name', 'layer', 'layer_label', 'center']
 			})
 		)) as Region;
+		region = await withRegionPopulation(region, fetchFn);
 	}
 
 	const data = await fetchData(fetchFn, region);

@@ -167,7 +167,6 @@ export interface LandUseRegion {
 	layer: string;
 	layer_label: string | null;
 	country: string | null;
-	population: number | null;
 	parents: Array<{ id: string; layer: string }> | null;
 }
 export const REGION_FIELDS = [
@@ -177,7 +176,6 @@ export const REGION_FIELDS = [
 	'layer',
 	'layer_label',
 	'country',
-	'population',
 	'parents'
 ];
 

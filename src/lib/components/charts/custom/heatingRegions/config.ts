@@ -4,6 +4,7 @@ import { aggregate, readItems } from '@directus/sdk';
 import type { Region } from '$lib/utils/getRegion';
 import type { ChartData, TableColumn, ChartFetchParams } from '$lib/components/charts/types';
 import { isAggregateRegion } from '$lib/utils/regionAggregation';
+import { withPopulation } from '$lib/utils/population';
 
 export interface HeatingCategory {
 	key: string;
@@ -566,14 +567,17 @@ export async function fetchChartData({
 
 	const directus = getDirectusInstance(fetchFn);
 
-	const allRegions = (await directus.request(
+	const allRegions = (await withPopulation(
+		(await directus.request(
 		readItems('regions', {
-			fields: ['id', 'code', 'name', 'layer', 'layer_label', 'country', 'center', 'population', 'parents'],
+			fields: ['id', 'code', 'name', 'layer', 'layer_label', 'country', 'center', 'parents'],
 			// Include the requested region even if hidden (e.g. a Metropolregion not yet public)
 			filter: { _or: [{ visible: { _eq: true } }, { id: { _eq: regionId } }] },
 			limit: -1
 		})
-	)) as (RegionWithDistance & { layer_label?: string })[];
+		)) as { id: string }[],
+		fetchFn
+	)) as unknown as (RegionWithDistance & { layer_label?: string })[];
 
 	const region = allRegions.find((r) => r.id === regionId) as RegionWithDistance | undefined;
 	if (!region) return null;

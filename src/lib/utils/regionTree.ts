@@ -11,6 +11,7 @@
  */
 import { readItems } from '@directus/sdk';
 import getDirectusInstance from '$lib/utils/directus';
+import { withPopulation } from '$lib/utils/population';
 import { isAggregateRegion } from '$lib/utils/regionAggregation';
 import { getRegionContext, type ContextRegion } from '$lib/utils/regionContext';
 
@@ -30,7 +31,7 @@ export interface RegionTree {
 	groups: RegionTreeGroup[];
 }
 
-const FIELDS = ['id', 'name', 'code', 'code_short', 'layer', 'layer_label', 'country', 'area', 'population', 'parents'];
+const FIELDS = ['id', 'name', 'code', 'code_short', 'layer', 'layer_label', 'country', 'area', 'parents'];
 const CACHE_TTL = 60 * 60 * 1000;
 const cache = new Map<string, { data: Promise<RegionTree | null>; expires: number }>();
 
@@ -52,7 +53,7 @@ async function municipalitiesOf(districts: ContextRegion[]): Promise<Map<string,
 		} as never)
 	)) as ContextRegion[];
 
-	for (const r of rows) {
+	for (const r of await withPopulation(rows)) {
 		const parent = r.parents?.find((p) => byDistrict.has(p.id));
 		if (parent) byDistrict.get(parent.id)!.push(r);
 	}

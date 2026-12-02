@@ -3,10 +3,11 @@ import { error } from '@sveltejs/kit';
 import getDirectusInstance from '$lib/utils/directus';
 import { readItems } from '@directus/sdk';
 import { PUBLIC_VERSION } from '$env/static/public';
+import { withPopulation } from '$lib/utils/population';
 export async function load({ fetch, params }) {
 	try {
 		const directus = getDirectusInstance(fetch);
-		const regions = await directus.request(
+		const rawRegions = await directus.request(
 			readItems('regions', {
 				fields: [
 					'id',
@@ -15,7 +16,6 @@ export async function load({ fetch, params }) {
 					'center',
 					'layer',
 					'layer_label',
-					'population',
 					'area',
 					'parents'
 				],
@@ -41,6 +41,8 @@ export async function load({ fetch, params }) {
 				limit: -1
 			})
 		);
+
+		const regions = await withPopulation(rawRegions, fetch);
 
 		return {
 			content: {

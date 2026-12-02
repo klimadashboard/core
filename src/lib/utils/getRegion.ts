@@ -1,5 +1,6 @@
 import { page } from '$app/state';
 import { browser } from '$app/environment';
+import { getRegionPopulation } from '$lib/utils/population';
 
 export interface Region {
 	id: string;
@@ -11,7 +12,9 @@ export interface Region {
 	country?: string;
 	center: [string, string];
 	area_km2?: number;
-	population?: number;
+	population?: number | null;
+	/** Year of the population figure (Stichtag) */
+	populationYear?: number | null;
 	parents?: Array<{ id: string; layer: string; name?: string; layer_label?: string }>;
 }
 
@@ -84,6 +87,7 @@ export function getRegionFromPage(): Region | null {
 			center: pageRegion.center,
 			area_km2: pageRegion.area_km2,
 			population: pageRegion.population,
+			populationYear: pageRegion.populationYear,
 			parents: pageRegion.parents
 		};
 	}
@@ -168,6 +172,8 @@ async function fetchRegionUncached(regionId: string): Promise<Region | null> {
 			}
 		}
 
+		const population = await getRegionPopulation(data.id);
+
 		const region: Region = {
 			id: data.id,
 			code: data.code,
@@ -178,7 +184,8 @@ async function fetchRegionUncached(regionId: string): Promise<Region | null> {
 			country: data.country,
 			center: data.center,
 			area_km2: data.area_km2,
-			population: data.population,
+			population: population?.value ?? null,
+			populationYear: population?.year ?? null,
 			parents: enrichedParents
 		};
 

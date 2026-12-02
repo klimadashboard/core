@@ -21,6 +21,7 @@ import {
 import { formatNumber, formatPercent } from '$lib/utils/formatters';
 import { t } from '$lib/utils/t';
 import type { ChartData, ChartFetchParams, TableColumn } from '$lib/components/charts/types';
+import { getLatestPopulation } from '$lib/utils/population';
 
 const COLLECTION = 'energy_renewable_share_regions';
 
@@ -31,7 +32,6 @@ interface RegionRef {
 	center: [string, string] | null;
 	layer: string;
 	layer_label: string | null;
-	population: number | null;
 	parents: Array<{ id: string; layer: string }> | null;
 }
 
@@ -70,7 +70,7 @@ export interface ShareRow {
 	layerLabel?: string | null;
 }
 
-const REGION_FIELDS = ['id', 'name', 'code', 'center', 'layer', 'layer_label', 'population', 'parents'];
+const REGION_FIELDS = ['id', 'name', 'code', 'center', 'layer', 'layer_label', 'parents'];
 
 /** Σ share·consumption / Σ consumption over rows with a consumption */
 function weighted(rows: DbRow[]): { share: number; consumption: number } | null {
@@ -114,6 +114,17 @@ export async function fetchChartData({
 	const rows = all.filter((r) => r.year === year && r.region);
 	const membersOf = (id: string) => rows.filter((r) => r.region.parents?.some((p) => p.id === id));
 
+	// Parents: the region's own (without countries), or for aggregates the states of their members
+	const ownParentIds = (region.parents ?? []).filter((p) => p.layer !== 'country').map((p) => p.id);
+	const parentIds = await getFallbackParentIds(region.id, ownParentIds, fetch);
+
+	// Latest population of every region that can show up (population table)
+	const latestPopulation = await getLatestPopulation(
+		[region.id, ...parentIds, ...rows.map((r) => r.region.id)],
+		fetch
+	);
+	const popOf = (id: string) => latestPopulation.get(id)?.value ?? null;
+
 	// Districts are labelled "(LK)" / "(Stadt)"; other duplicate names get their layer label
 	const nameCount = new Map<string, number>();
 	for (const r of rows) nameCount.set(r.region.name, (nameCount.get(r.region.name) ?? 0) + 1);
@@ -129,19 +140,16 @@ export async function fetchChartData({
 				kind,
 				share: own.share,
 				consumption: own.consumption_mwh,
-				population: r.population ?? null,
+				population: popOf(r.id),
 				computed: false
 			};
 		if (r.layer === 'country') return null;
 		const agg = weighted(membersOf(r.id));
 		return agg
-			? { id: r.id, name: r.name, kind, ...agg, population: r.population ?? null, computed: true }
+			? { id: r.id, name: r.name, kind, ...agg, population: popOf(r.id), computed: true }
 			: null;
 	}
 
-	// Parents: the region's own (without countries), or for aggregates the states of their members
-	const ownParentIds = (region.parents ?? []).filter((p) => p.layer !== 'country').map((p) => p.id);
-	const parentIds = await getFallbackParentIds(region.id, ownParentIds, fetch);
 	const parents = parentIds.length
 		? ((await directus.request(
 				readItems('regions', {
@@ -166,7 +174,7 @@ export async function fetchChartData({
 			kind: 'member' as const,
 			share: r.share,
 			consumption: r.consumption_mwh,
-			population: r.region.population ?? null,
+			population: popOf(r.region.id),
 			computed: false,
 			code: r.region.code,
 			center: r.region.center,
@@ -195,7 +203,7 @@ export async function fetchChartData({
 					focus: r.region.id === district.region.id,
 					share: r.share,
 					consumption: r.consumption_mwh,
-					population: r.region.population ?? null,
+					population: popOf(r.region.id),
 					computed: false,
 					code: r.region.code,
 					center: r.region.center,

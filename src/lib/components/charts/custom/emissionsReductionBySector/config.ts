@@ -12,6 +12,7 @@ import {
 } from '$lib/utils/regionAggregation';
 import { formatPeriodDate } from '$lib/utils/formatters';
 import { sectorLabel } from '../emissionsRegion/sectorLabels';
+import { withPopulation } from '$lib/utils/population';
 
 // ============================================================================
 // TYPES
@@ -168,11 +169,14 @@ export async function fetchEmissionsData(
 	);
 
 	// Fetch region metadata
-	const regions = await directus.request(
-		readItems('regions', {
-			filter: { id: { _in: regionCandidates } },
-			fields: ['id', 'name', 'layer', 'layer_label', 'population', 'visible']
-		})
+	const regions: any[] = await withPopulation(
+		(await directus.request(
+			readItems('regions', {
+				filter: { id: { _in: regionCandidates } },
+				fields: ['id', 'name', 'layer', 'layer_label', 'visible']
+			})
+		)) as { id: string }[],
+		fetchFn
 	);
 
 	// Fetch category metadata
@@ -212,7 +216,7 @@ export async function fetchEmissionsData(
 					name: region.name,
 					data: regionData,
 					categoryOrder,
-					population: region.population,
+					population: region.population ?? undefined,
 					id: region.id
 				};
 			}

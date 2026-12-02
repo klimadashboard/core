@@ -10,6 +10,14 @@ import { getRegions } from '$lib/utils/regions';
 import { PUBLIC_VERSION } from '$env/static/public';
 import { PRIVACY_THRESHOLD } from '$lib/components/charts/utils/privacyFilter';
 import { getAggregateMembers } from '$lib/utils/regionAggregation';
+import {
+	getPopulationSeries,
+	getRegionPopulationSeries,
+	populationInYear,
+	withPopulation,
+	withRegionPopulation,
+	type PopulationPoint
+} from '$lib/utils/population';
 
 // =============================================================================
 // Types
@@ -151,7 +159,13 @@ export async function fetchData(
 		const privacyTracker = { hasPrivacySuppression: false };
 
 		// Build region data from the filtered results
-		const regionWithData = buildRegionWithDataFromRaw(inputRegion, rawData, privacyTracker);
+		const popSeries = await getRegionPopulationSeries(inputRegion.id, fetchFn);
+		const regionWithData = buildRegionWithDataFromRaw(
+			inputRegion,
+			rawData,
+			privacyTracker,
+			popSeries
+		);
 
 		// For national comparison, we need to fetch national stats separately
 		// Use a lightweight approach - just get the country-level data if available
@@ -196,7 +210,7 @@ async function fetchChildMunicipalities(
 				layer: { _eq: 'municipality' },
 				country: { _eq: countryCode }
 			},
-			fields: ['id', 'code', 'code_short', 'name', 'layer', 'country', 'population', 'parents'],
+			fields: ['id', 'code', 'code_short', 'name', 'layer', 'country', 'parents'],
 			limit: -1
 		})
 	) as RegionShape[];
@@ -205,7 +219,7 @@ async function fetchChildMunicipalities(
 	// IMPORTANT: Exclude municipalities with the same name as the parent
 	// (to avoid including aggregate entries like Wien 90001)
 	const parentNameLower = parentRegion.name?.toLowerCase() || '';
-	return allMunicipalities.filter((m) => {
+	const children = allMunicipalities.filter((m) => {
 		const muniNameLower = m.name?.toLowerCase() || '';
 		// Exclude same-name municipalities
 		if (parentNameLower && muniNameLower === parentNameLower) {
@@ -217,6 +231,9 @@ async function fetchChildMunicipalities(
 			m.parents.some((p: any) => p.id === parentRegion.id)
 		);
 	});
+	return (await withPopulation(children as (RegionShape & { id: string })[], fetchFn)).map(
+		(m) => ({ ...m, population: m.population ?? 0 })
+	);
 }
 
 /** Fetch and aggregate data from child municipalities when no direct data exists */
@@ -280,7 +297,20 @@ async function fetchAggregatedFromChildren(
 		dataByCode.get(record.region)!.push(record);
 	}
 
-	// Calculate total population from child municipalities
+	// Population of the children per year (historic values from the population table)
+	const childSeries = await getPopulationSeries(
+		childMunicipalities.map((m) => m.id),
+		fetchFn
+	);
+	const populationAt = (year: number) =>
+		childMunicipalities.reduce(
+			(sum, m) =>
+				sum +
+				(populationInYear(childSeries.get(m.id ?? ''), year, { nearest: true }) ??
+					m.population ??
+					0),
+			0
+		);
 	const totalPopulation = childMunicipalities.reduce((sum, m) => sum + (m.population || 0), 0);
 
 	// Aggregate data across all periods
@@ -295,9 +325,10 @@ async function fetchAggregatedFromChildren(
 
 	const carsPer1000Inhabitants: TimeSeriesPoint[] = periods.map((p) => {
 		const total = cars.find((c) => c.period === p)?.value ?? 0;
+		const population = populationAt(Number(p));
 		return {
 			period: p,
-			value: totalPopulation > 0 ? Math.round((total / totalPopulation) * 1000) : null
+			value: population > 0 ? Math.round((total / population) * 1000) : null
 		};
 	});
 
@@ -374,7 +405,8 @@ async function fetchAggregatedFromChildren(
 function buildRegionWithDataFromRaw(
 	inputRegion: Region,
 	rawData: RawMobilityRecord[],
-	privacyTracker?: { hasPrivacySuppression: boolean }
+	privacyTracker?: { hasPrivacySuppression: boolean },
+	popSeries?: PopulationPoint[]
 ): RegionWithData {
 	const periods = Array.from(new Set(rawData.map((d) => d.period))).sort(
 		(a, b) => Number(a) - Number(b)
@@ -398,11 +430,13 @@ function buildRegionWithDataFromRaw(
 
 	const population = inputRegion.population ?? 0;
 
+	// Population of the year of each period, falling back to the latest figure
 	const carsPer1000Inhabitants = periods.map((p) => {
 		const total = cars.find((c) => c.period === p)?.value ?? null;
+		const pop = populationInYear(popSeries, Number(p), { nearest: true }) ?? population;
 		return {
 			period: p,
-			value: total != null && population > 0 ? Math.round((total / population) * 1000) : null
+			value: total != null && pop > 0 ? Math.round((total / pop) * 1000) : null
 		};
 	});
 
@@ -1047,9 +1081,10 @@ export async function fetchChartData({
 		const directus = getDirectusInstance(fetchFn);
 		region = (await directus.request(
 			readItem('regions', regionId, {
-				fields: ['id', 'code', 'name', 'layer', 'layer_label', 'center', 'population']
+				fields: ['id', 'code', 'name', 'layer', 'layer_label', 'center']
 			})
 		)) as Region;
+		region = await withRegionPopulation(region, fetchFn);
 	}
 
 	const data = await fetchData(fetchFn, region);
