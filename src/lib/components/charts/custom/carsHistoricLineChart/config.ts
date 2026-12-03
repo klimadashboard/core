@@ -191,7 +191,11 @@ export async function fetchBestandData(
 		source = result.source || result.meta?.source || '';
 	}
 
-	const periods = Object.keys(yearData).sort();
+	// Only periods with drive types: Stuttgart's yearly KBA rows hold just "Insgesamt" between
+	// its monthly series (Statistisches Amt Stuttgart) and would drop every line to 0 %
+	const periods = Object.keys(yearData)
+		.filter((p) => Object.keys(yearData[p]).some((cat) => !excludedCategories.includes(cat)))
+		.sort();
 
 	if (periods.length === 0) {
 		return { data: [], categories: [], updateDate: new Date().toISOString(), source: '' };
@@ -294,12 +298,14 @@ export async function fetchNeuzulassungenData(
 	region: Region | null
 ): Promise<{ data: VehicleRawData[]; categories: string[]; updateDate: string; source: string; regionName?: string; hasPrivacySuppression?: boolean }> {
 	const country = getCountryCode();
-	const isCountryLevel = !region || region.layer === 'country';
 
-	// Build Directus API URL - omit region filter for country-level aggregation
-	const url = isCountryLevel
-		? `https://base.klimadashboard.org/items/mobility_cars_registrations?filter[country][_eq]=${country}&sort=period&limit=-1`
-		: `https://base.klimadashboard.org/items/mobility_cars_registrations?filter[region][_eq]=${region?.id || country}&filter[country][_eq]=${country}&sort=period&limit=-1`;
+	// Only rows for the region itself: the table holds single regions (e.g. Stuttgart), so
+	// summing all rows of a country would pass those regions off as the whole country.
+	// Without a region id (bare country code) there is nothing to look up: `region` is a UUID field
+	if (!region?.id || region.id === country) {
+		return { data: [], categories: [], updateDate: new Date().toISOString(), source: '', regionName: region?.name };
+	}
+	const url = `https://base.klimadashboard.org/items/mobility_cars_registrations?filter[region][_eq]=${region.id}&filter[country][_eq]=${country}&sort=period&limit=-1`;
 
 	const response = await fetch(url);
 	if (!response.ok) {
@@ -307,7 +313,7 @@ export async function fetchNeuzulassungenData(
 	}
 
 	const result = await response.json();
-	let records = (result.data || []) as Array<{
+	const records = (result.data || []) as Array<{
 		region: string;
 		country: string;
 		period: string;
@@ -318,27 +324,6 @@ export async function fetchNeuzulassungenData(
 
 	if (records.length === 0) {
 		return { data: [], categories: [], updateDate: new Date().toISOString(), source: '', regionName: region?.name };
-	}
-
-	// For country-level, aggregate records across all regions by period+category
-	if (isCountryLevel) {
-		const aggregated = new Map<string, Map<string, number>>();
-		for (const record of records) {
-			if (!aggregated.has(record.period)) aggregated.set(record.period, new Map());
-			const periodMap = aggregated.get(record.period)!;
-			periodMap.set(record.category, (periodMap.get(record.category) || 0) + record.value);
-		}
-		const firstSource = records[0]?.source;
-		records = [...aggregated.entries()].flatMap(([period, categories]) =>
-			[...categories.entries()].map(([category, value]) => ({
-				region: country,
-				country,
-				period,
-				category,
-				value,
-				source: firstSource
-			}))
-		);
 	}
 
 	// Get unique periods and categories
@@ -555,19 +540,16 @@ export function getPlaceholders(
 		}
 	}
 
-	// Calculate Elektro share change over last 5 years
+	// Elektro share change: Bestand over the last 5 years, Neuzulassungen since the first value
 	const lastYear = lastRow?.date instanceof Date ? lastRow.date.getFullYear() : currentYear;
-	const preferredStartYear = lastYear - 5;
-
-	// Find the data point closest to 5 years ago. Series that don't reach back
-	// that far (e.g. Stuttgart's monthly Neuzulassungen, which start in 2023)
-	// fall back to their earliest point, so the heading stays truthful instead
-	// of rendering an em dash for the start value.
 	const startRow =
-		data.find((d) => d.date instanceof Date && d.date.getFullYear() === preferredStartYear) ??
-		data[0];
+		mode === 'neuzulassungen'
+			? data.find((d) => d.date instanceof Date && typeof d.Elektro === 'number')
+			: data.find((d) => d.date instanceof Date && d.date.getFullYear() === lastYear - 5);
 	const targetYear =
-		startRow?.date instanceof Date ? startRow.date.getFullYear() : preferredStartYear;
+		mode === 'neuzulassungen' && startRow?.date instanceof Date
+			? startRow.date.getFullYear()
+			: lastYear - 5;
 	const elektroStart = typeof startRow?.Elektro === 'number' ? startRow.Elektro : null;
 	const elektroEnd = typeof lastRow?.Elektro === 'number' ? lastRow.Elektro : null;
 

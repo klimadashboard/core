@@ -157,8 +157,18 @@ async function fetchBestandData(
 			}
 
 			for (const [year, categories] of Object.entries(dData)) {
+				// Only yearly stocks (1 January) are comparable across districts; some districts
+				// (Stuttgart) add monthly values like "2026-10-31", which would otherwise become
+				// the "latest" period and stand in for the whole sum
+				if (!/^\d{4}$/.test(year)) continue;
+				// Stuttgart's yearly KBA rows hold only "Insgesamt"; its drive types come from its
+				// own monthly series (Statistisches Amt Stuttgart): use the stock on 31.12. before
+				const hasDriveTypes = Object.keys(categories as Record<string, number>).some(
+					(cat) => !['Insgesamt', 'Privat', 'Firmen'].includes(cat)
+				);
+				const values = hasDriveTypes ? categories : (dData[`${+year - 1}-12-31`] ?? categories);
 				if (!yearData[year]) yearData[year] = {};
-				for (const [cat, val] of Object.entries(categories as Record<string, number>)) {
+				for (const [cat, val] of Object.entries(values as Record<string, number>)) {
 					yearData[year][cat] = (yearData[year][cat] || 0) + ((val as number) || 0);
 				}
 			}
@@ -268,14 +278,16 @@ async function fetchNeuzulassungenData(
 	hasPrivacySuppression?: boolean;
 } | null> {
 	const country = getCountryCode();
-	const isCountryLevel = !region || region.layer === 'country';
 	const defaultRegionName =
 		country === 'DE' ? 'Deutschland' : country === 'AT' ? 'Österreich' : country;
 
-	// Build Directus API URL - omit region filter for country-level aggregation
-	const url = isCountryLevel
-		? `https://base.klimadashboard.org/items/mobility_cars_registrations?filter[country][_eq]=${country}&sort=-period&limit=-1`
-		: `https://base.klimadashboard.org/items/mobility_cars_registrations?filter[region][_eq]=${region?.id || country}&filter[country][_eq]=${country}&sort=-period&limit=-1`;
+	// Only rows for the region itself: the table holds single regions (e.g. Stuttgart), so
+	// summing all rows of a country would pass those regions off as the whole country.
+	// Without a region id (bare country code) there is nothing to look up: `region` is a UUID field
+	if (!region?.id || region.id === country) {
+		return null;
+	}
+	const url = `https://base.klimadashboard.org/items/mobility_cars_registrations?filter[region][_eq]=${region.id}&filter[country][_eq]=${country}&sort=-period&limit=-1`;
 
 	const response = await fetch(url);
 	if (!response.ok) {
@@ -283,7 +295,7 @@ async function fetchNeuzulassungenData(
 	}
 
 	const result = await response.json();
-	let records = (result.data || []) as Array<{
+	const records = (result.data || []) as Array<{
 		region: string;
 		country: string;
 		period: string;
@@ -294,27 +306,6 @@ async function fetchNeuzulassungenData(
 
 	if (records.length === 0) {
 		return null;
-	}
-
-	// For country-level, aggregate records across all regions by period+category
-	if (isCountryLevel) {
-		const aggregated = new Map<string, Map<string, number>>();
-		for (const record of records) {
-			if (!aggregated.has(record.period)) aggregated.set(record.period, new Map());
-			const periodMap = aggregated.get(record.period)!;
-			periodMap.set(record.category, (periodMap.get(record.category) || 0) + record.value);
-		}
-		const firstSource = records[0]?.source;
-		records = [...aggregated.entries()].flatMap(([period, categories]) =>
-			[...categories.entries()].map(([category, value]) => ({
-				region: country,
-				country,
-				period,
-				category,
-				value,
-				source: firstSource
-			}))
-		);
 	}
 
 	// Get the latest period
