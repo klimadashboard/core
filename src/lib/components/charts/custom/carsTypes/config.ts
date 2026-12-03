@@ -7,7 +7,7 @@ import type {
 	ChartFetchParams,
 	EmbedOptionDeclaration
 } from '$lib/components/charts/types';
-import { formatNumber, formatPeriodDate } from '$lib/utils/formatters';
+import { formatDate, formatNumber, formatPeriodDate } from '$lib/utils/formatters';
 import { PUBLIC_VERSION } from '$env/static/public';
 import { filterCategoryValues } from '$lib/components/charts/utils/privacyFilter';
 import { readItems } from '@directus/sdk';
@@ -113,6 +113,14 @@ export const categoryConfig: Record<string, { label: string; color: string; orde
 // Fallback colors (work in both light and dark modes)
 export const fallbackColors = ['#10B981', '#3B82F6', '#94A3B8', '#EF4444', '#F59E0B'];
 
+/** AGS code of a region (e.g. "09" for Bayern), null if it has none */
+async function getRegionCode(id: string): Promise<string | null> {
+	const resp = await fetch(`https://base.klimadashboard.org/items/regions/${id}?fields=code`);
+	if (!resp.ok) return null;
+	const code = (await resp.json())?.data?.code;
+	return code ? String(code) : null;
+}
+
 /** Fetch Bestand data from the mobility cars endpoint */
 async function fetchBestandData(
 	region: Region | null
@@ -129,13 +137,24 @@ async function fetchBestandData(
 	// Aggregate regions (Metropolregion): sum their member districts like the country branch
 	const members = await getAggregateMembers(region);
 	const memberIds = members ? new Set(members.map((m) => m.id)) : null;
+	// DE Bundesländer: the endpoint only has Privat/Firmen for them, so sum their districts,
+	// matched by AGS prefix (Bayern "09" → Kreise "09…")
+	const stateCode = !memberIds && region?.layer === 'state' && country === 'DE'
+		? await getRegionCode(region.id)
+		: null;
+	type District = { region?: { id?: string; code?: string } };
+	const inRegion: (d: District) => boolean = memberIds
+		? (d) => memberIds.has(d.region?.id ?? '')
+		: stateCode
+			? (d) => !!d.region?.code?.startsWith(stateCode)
+			: () => true;
 
 	let yearData: Record<string, Record<string, number>>;
 	let regionName: string;
 	let source: string;
 
-	if (isCountryLevel || memberIds) {
-		// Country-level: fetch all districts and aggregate
+	if (isCountryLevel || memberIds || stateCode) {
+		// Country, aggregate region or DE Bundesland: fetch all districts and sum those inside
 		const url = `https://base.klimadashboard.org/get-mobility-cars?layer=district&country=${country}&includeMeta=true`;
 		const resp = await fetch(url);
 		if (!resp.ok) return null;
@@ -144,19 +163,26 @@ async function fetchBestandData(
 		if (!Array.isArray(districts) || districts.length === 0) return null;
 
 		yearData = {};
-		const allSourceParts = new Set<string>();
+		// How many summed districts name each source part
+		const sourceCounts = new Map<string, number>();
+		let districtCount = 0;
 
 		for (const district of districts) {
-			if (memberIds && !memberIds.has(district.region?.id)) continue;
+			if (!inRegion(district)) continue;
+			districtCount++;
 			const dData = district.data || {};
 			if (district.source) {
-				for (const part of String(district.source).split(',')) {
-					const trimmed = part.trim();
-					if (trimmed) allSourceParts.add(trimmed);
+				const parts = new Set(String(district.source).split(',').map((p) => p.trim()));
+				for (const part of parts) {
+					if (part) sourceCounts.set(part, (sourceCounts.get(part) || 0) + 1);
 				}
 			}
 
 			for (const [year, categories] of Object.entries(dData)) {
+				// Only yearly stocks (1 January) are comparable across districts; some districts
+				// (Stuttgart) add monthly values like "2026-10-31", which would otherwise become
+				// the "latest" period and stand in for the whole sum
+				if (!/^\d{4}$/.test(year)) continue;
 				if (!yearData[year]) yearData[year] = {};
 				for (const [cat, val] of Object.entries(categories as Record<string, number>)) {
 					yearData[year][cat] = (yearData[year][cat] || 0) + ((val as number) || 0);
@@ -164,11 +190,15 @@ async function fetchBestandData(
 			}
 		}
 
-		regionName = memberIds
+		regionName = memberIds || stateCode
 			? region!.name
 			: country === 'DE' ? 'Deutschland' : country === 'AT' ? 'Österreich' : country;
-		// Keep raw source parts — will be filtered by displayed year later
-		source = [...allSourceParts].join(', ');
+		// Source parts named by at least half the districts (drops sources of single districts'
+		// extra data); raw parts — filtered by displayed year later
+		source = [...sourceCounts]
+			.filter(([, count]) => count * 2 >= districtCount)
+			.map(([part]) => part)
+			.join(', ');
 	} else {
 		// Single-region: use the region-specific endpoint
 		const regionKey = region?.id || (country === 'DE' ? 'DE' : country);
@@ -268,14 +298,12 @@ async function fetchNeuzulassungenData(
 	hasPrivacySuppression?: boolean;
 } | null> {
 	const country = getCountryCode();
-	const isCountryLevel = !region || region.layer === 'country';
 	const defaultRegionName =
 		country === 'DE' ? 'Deutschland' : country === 'AT' ? 'Österreich' : country;
 
-	// Build Directus API URL - omit region filter for country-level aggregation
-	const url = isCountryLevel
-		? `https://base.klimadashboard.org/items/mobility_cars_registrations?filter[country][_eq]=${country}&sort=-period&limit=-1`
-		: `https://base.klimadashboard.org/items/mobility_cars_registrations?filter[region][_eq]=${region?.id || country}&filter[country][_eq]=${country}&sort=-period&limit=-1`;
+	// Only rows for the region itself: the table holds single regions (e.g. Stuttgart), so
+	// summing all rows of a country would pass those regions off as the whole country
+	const url = `https://base.klimadashboard.org/items/mobility_cars_registrations?filter[region][_eq]=${region?.id || country}&filter[country][_eq]=${country}&sort=-period&limit=-1`;
 
 	const response = await fetch(url);
 	if (!response.ok) {
@@ -283,7 +311,7 @@ async function fetchNeuzulassungenData(
 	}
 
 	const result = await response.json();
-	let records = (result.data || []) as Array<{
+	const records = (result.data || []) as Array<{
 		region: string;
 		country: string;
 		period: string;
@@ -294,27 +322,6 @@ async function fetchNeuzulassungenData(
 
 	if (records.length === 0) {
 		return null;
-	}
-
-	// For country-level, aggregate records across all regions by period+category
-	if (isCountryLevel) {
-		const aggregated = new Map<string, Map<string, number>>();
-		for (const record of records) {
-			if (!aggregated.has(record.period)) aggregated.set(record.period, new Map());
-			const periodMap = aggregated.get(record.period)!;
-			periodMap.set(record.category, (periodMap.get(record.category) || 0) + record.value);
-		}
-		const firstSource = records[0]?.source;
-		records = [...aggregated.entries()].flatMap(([period, categories]) =>
-			[...categories.entries()].map(([category, value]) => ({
-				region: country,
-				country,
-				period,
-				category,
-				value,
-				source: firstSource
-			}))
-		);
 	}
 
 	// Get the latest period
@@ -629,7 +636,12 @@ export function getPlaceholders(
 	layerLabel?: string,
 	updateDate?: string
 ): Record<string, string | number> {
-	const lastUpdateDate = updateDate ? formatPeriodDate(updateDate) : '';
+	// Bestand in DE is a stock on a fixed Stichtag (1 January): show the exact date
+	const lastUpdateDate = !updateDate
+		? ''
+		: mode === 'bestand' && PUBLIC_VERSION === 'de'
+			? formatDate(updateDate)
+			: formatPeriodDate(updateDate);
 	const placeholders: Record<string, string | number> = {
 		year: data.year,
 		total: formatNumber(data.total, 0),
