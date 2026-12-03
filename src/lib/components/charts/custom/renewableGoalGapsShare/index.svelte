@@ -23,6 +23,9 @@
 	/** Höhe der Achse unter jedem Balken */
 	const AXIS_H = 24;
 
+	// unique per instance, so clip paths and patterns don't collide when the chart is on a page twice
+	const uid = Math.random().toString(36).slice(2, 8);
+
 	const fmt = (v: number) => formatNumber(v, 1);
 	const pct = (v: number) => formatNumber(v * 100, 0);
 
@@ -196,7 +199,7 @@
 								)} % des nationalen {scenarioLabel}-Ziels von {formatNumber(target, 0)} TWh ab."
 							>
 								<defs>
-									<clipPath id="clip-{tech.key}">
+									<clipPath id="clip-{uid}-{tech.key}">
 										<rect
 											y={PAD_Y}
 											width={Math.max(scale(tech.sum, target), targetX)}
@@ -205,7 +208,7 @@
 										/>
 									</clipPath>
 									<pattern
-										id="hatch-{tech.key}"
+										id="hatch-{uid}-{tech.key}"
 										width="6"
 										height="6"
 										patternUnits="userSpaceOnUse"
@@ -236,7 +239,7 @@
 										class="fill-gray-200 dark:fill-gray-700"
 									/>
 
-									<g clip-path="url(#clip-{tech.key})">
+									<g clip-path="url(#clip-{uid}-{tech.key})">
 										{#each tech.states as state (state.name)}
 											{@const sx = scale(state.offset, target)}
 											{@const sw = scale(state.value, target)}
@@ -259,7 +262,7 @@
 													y={PAD_Y}
 													width={sw}
 													height={BAR_H}
-													fill={state.hasGoal ? tech.color : `url(#hatch-${tech.key})`}
+													fill={state.hasGoal ? tech.color : `url(#hatch-${uid}-${tech.key})`}
 													stroke-width="1.5"
 													class="stroke-white dark:stroke-gray-900 transition-opacity {tip?.tech.key ===
 														tech.key && tip.state !== state
