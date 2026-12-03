@@ -18,7 +18,6 @@
 		SQM_PER_CAR,
 		SQM_PER_APARTMENT,
 		STALLS_PER_APARTMENT,
-		roundApartments,
 		type CarDensityData
 	} from './config';
 	import { buildStages, tileUnit, KIDS_AREA } from './scene';
@@ -111,7 +110,7 @@
 	$: unit = tileUnit(apartments);
 	$: drawings = buildStages(boxW, boxH, isDark, carsColor, unit.tiles);
 
-	$: apts = formatNumber(roundApartments(apartments));
+	$: apts = formatNumber(Math.round(apartments));
 	$: area =
 		parkingAreaSqm >= 1_000_000
 			? `${formatNumber(parkingAreaSqm / 1_000_000, 1)} km²`
