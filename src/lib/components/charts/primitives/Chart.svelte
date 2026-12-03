@@ -17,6 +17,8 @@
 	export let yMin: number | null = null;
 	export let yMax: number | null = null;
 	export let padding: number = 0.2;
+	/** Round the y-domain to nice values (for axes); turn off when values are labelled directly */
+	export let nice: boolean = true;
 
 	// State
 	let containerEl: HTMLElement;
@@ -54,7 +56,12 @@
 				: scaleLinear().domain(xDomain).range([0, innerWidth])
 			: null;
 
-	$: yScale = innerHeight > 0 ? scaleLinear().domain(yDomain).range([innerHeight, 0]).nice() : null;
+	$: yScale =
+		innerHeight > 0
+			? nice
+				? scaleLinear().domain(yDomain).range([innerHeight, 0]).nice()
+				: scaleLinear().domain(yDomain).range([innerHeight, 0])
+			: null;
 
 	$: bandwidth =
 		xScale && xType === 'band'

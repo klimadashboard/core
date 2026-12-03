@@ -401,6 +401,11 @@
 				<span class="hidden truncate text-xs text-gray-500 sm:inline dark:text-gray-400">
 					{currentParent ? `in ${currentParent.name}` : (current.layer_label ?? '')}
 				</span>
+			{:else if allNodes.length === 0 && !gemeindenCount}
+				<!-- Nothing to drill into (a Kreis with only the larger regions above): no "0 Kreise" -->
+				<span class="hidden truncate text-xs text-gray-500 sm:inline dark:text-gray-400">
+					{current?.layer_label ?? ''}
+				</span>
 			{:else}
 				<span class="hidden text-xs text-gray-500 sm:inline dark:text-gray-400">
 					gesamt · {allNodes.length} Kreise{gemeindenCount ? ` · ${gemeindenCount} Gemeinden` : ''}

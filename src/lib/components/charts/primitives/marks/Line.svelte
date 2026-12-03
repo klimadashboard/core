@@ -26,14 +26,17 @@
 		return v != null && v !== '' && !isNaN(Number(v));
 	}
 
-	function getX(d: any): number {
+	// Reactive (not a plain function), so the dots, which call it from the template, move
+	// along when xScale changes, e.g. after a resize; a plain function would keep them at
+	// their old x positions while the path is redrawn
+	$: getX = (d: any): number => {
 		if (!xScale) return 0;
 		const val = xScale(d[x]) ?? 0;
 		if ('bandwidth' in xScale) {
 			return val + xScale.bandwidth() / 2;
 		}
 		return val;
-	}
+	};
 
 	$: lineGenerator = d3Line<any>()
 		.x((d) => getX(d))
