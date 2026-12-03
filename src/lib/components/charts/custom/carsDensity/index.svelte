@@ -14,7 +14,6 @@
 	import RegionDrilldown from '$lib/components/charts/RegionDrilldown.svelte';
 	import { fetchRegion } from '$lib/utils/getRegion';
 	import type { ContextRegion } from '$lib/utils/regionContext';
-	import { hasDrilldown } from '$lib/utils/regionTree';
 	import {
 		fetchData,
 		getPlaceholders,
@@ -75,8 +74,8 @@
 	$: privateColor = getColor('private', isDark);
 	$: companyColor = getColor('company', isDark);
 
-	// Region shown in the chart: the card's region, or a Kreis picked in the RegionDrilldown
-	// (same drill-down as modalSplit)
+	// Region shown in the chart: the card's region, a Kreis inside it or a larger region
+	// around it (Bundesland, Deutschland), picked in the RegionDrilldown (as in carsArea)
 	let switchedRegion: Region | null = null;
 	let switchedFor: string | null = null;
 	$: if (region?.id !== switchedFor) {
@@ -84,10 +83,6 @@
 		switchedRegion = null;
 	}
 	$: activeRegion = switchedRegion ?? region;
-
-	// Only offer the dropdown (and its settings row) where there is something to drill into
-	let drillable = false;
-	$: hasDrilldown(region, 'districts').then((v) => (drillable = v));
 
 	async function selectRegion(r: ContextRegion) {
 		if (r.id === region?.id) switchedRegion = null;
@@ -222,9 +217,9 @@
 	items={tooltipItems}
 />
 
-<!-- Region: drill down to a Kreis of the card's region; outside the loading state so focus
-     stays on the dropdown while data reloads -->
-{#if !regionLoading && region && drillable}
+<!-- Region: Kreise of the card's region plus Bundesland / Deutschland (as in carsArea);
+     outside the loading state so focus stays on the dropdown while data reloads -->
+{#if !regionLoading && region && region.layer !== 'country'}
 	<ChartSettings>
 		<div class="order-last flex w-full flex-wrap items-center gap-x-4 gap-y-2">
 			<RegionDrilldown
@@ -232,6 +227,7 @@
 				activeId={activeRegion?.id ?? null}
 				onSelect={selectRegion}
 				depth="districts"
+				levelsAbove
 			/>
 		</div>
 	</ChartSettings>
