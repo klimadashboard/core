@@ -9,6 +9,8 @@
 	export let label: string = '';
 	export let forceTicks: number[] = []; // Ticks that must be shown
 	export let rotate: number = 0; // Rotation angle for tick labels (degrees)
+	/** Tailwind classes for the tick labels, e.g. darker greys for AAA contrast */
+	export let tickClass: string = 'fill-gray-500 dark:fill-gray-400';
 
 	$: isBandScale = xScale && 'bandwidth' in xScale;
 
@@ -131,7 +133,7 @@
 					y="18"
 					text-anchor={rotate ? 'end' : 'middle'}
 					transform={rotate ? `rotate(${rotate}, 0, 18)` : undefined}
-					class="text-xs fill-gray-500 dark:fill-gray-400"
+					class="text-xs {tickClass}"
 				>
 					{format(tick)}
 				</text>

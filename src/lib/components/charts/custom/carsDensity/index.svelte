@@ -69,7 +69,8 @@
 	// (also dashed, so the two lines differ by more than color)
 	$: isDark = $theme === 'dark';
 	$: carsColor = getColor('cars', isDark);
-	$: nationalColor = isDark ? '#9CA3AF' : '#6B7280';
+	// Text colors reach WCAG AAA (≥ 7:1) on white and on the dark card (#1F1F23)
+	$: nationalColor = isDark ? '#AEB3BC' : '#4B5563';
 
 	// Region shown in the chart: the card's region, a Kreis inside it or a larger region
 	// around it (Bundesland, Deutschland), picked in the RegionDrilldown (as in carsArea)
@@ -221,12 +222,12 @@
 	// Country average, labelled with the average sign as in print charts ("⌀ Bund")
 	const nationalLabel = PUBLIC_VERSION === 'at' ? '⌀ Österreich' : '⌀ Bund';
 
-	// Left margin fits the "⌀ Bund 570" label at the start of the country line
+	// Left margin fits the start values; "⌀ Bund" sits under the country's number
 	$: chartMargin = {
 		top: 14,
 		right: isMobile ? 50 : 62,
 		bottom: 24,
-		left: showNational ? (PUBLIC_VERSION === 'at' ? 104 : 72) : isMobile ? 34 : 40
+		left: showNational ? (PUBLIC_VERSION === 'at' ? 74 : 48) : isMobile ? 34 : 40
 	};
 
 	// Background behind the emphasized end points (ring that separates them from the line)
@@ -242,10 +243,7 @@
 		: [];
 
 	// Unit of the line chart (its heading "Historische Entwicklung" does not name it)
-	const unitLabel =
-		PUBLIC_VERSION === 'de'
-			? 'Pkw pro 1.000 Einwohner:innen · Stand jeweils 01.01.'
-			: 'Pkw pro 1.000 Einwohner:innen';
+	const unitLabel = 'Pkw pro 1.000 Einwohner:innen';
 </script>
 
 <!-- One pictogram row: one car per 100 cars per 1,000 inhabitants (= per 10 people), the last
@@ -321,15 +319,8 @@
 		<!-- Pictogram: people vs. cars in the latest year -->
 		<section class="flex flex-col gap-1 @2xl:w-auto @2xl:max-w-sm @2xl:shrink-0">
 			<!-- Same heading structure as the line chart, so both read as two views of one number -->
-			<div class="mb-1">
-				<h3 class="text-sm font-semibold text-gray-900 dark:text-gray-100">Aktuell</h3>
-				{#if regionLast?.year}
-					<p class="text-xs text-gray-500 dark:text-gray-400">
-						{PUBLIC_VERSION === 'de' ? 'Stand' : 'Jahr'}
-						{stichtag(regionLast.year)}
-					</p>
-				{/if}
-			</div>
+			<!-- The date of the figures is part of the source line under the card -->
+			<h3 class="mb-1 text-sm font-semibold text-gray-900 dark:text-gray-100">Aktuell</h3>
 			<!-- Row 1: People (alternating man/woman) -->
 			<div class="flex items-center gap-2">
 				<div class="flex items-center shrink-0">
@@ -365,7 +356,7 @@
 			>
 				<div>
 					<h3 class="text-sm font-semibold text-gray-900 dark:text-gray-100">Historische Entwicklung</h3>
-					<p class="text-xs text-gray-500 dark:text-gray-400">{unitLabel}</p>
+					<p class="text-xs text-gray-600 dark:text-gray-300">{unitLabel}</p>
 				</div>
 
 				<Chart
@@ -394,6 +385,7 @@
 							format={formatYear}
 							tickCount={years.length}
 							forceTicks={[xDomain[0], xDomain[1]]}
+							tickClass="fill-gray-600 dark:fill-gray-300"
 						/>
 
 						<!-- Gap between region and country average, behind the lines -->
@@ -470,11 +462,16 @@
 						<!-- Values at the line ends instead of a y-axis -->
 						{#if regionFirst?.value != null && regionLast?.value != null}
 							{@const showNat = showNational && nationalFirst?.value != null && nationalLast?.value != null}
+							<!-- The country start value carries its label on a second line ("574" / "⌀ Bund"),
+							     so it needs more room when the region value sits right below it -->
+							{@const regionBelowNational = showNat && regionFirst.value < nationalFirst.value}
 							{@const [yRegionStart, yNationalStart] = apart(
 								yScale(regionFirst.value),
 								showNat ? yScale(nationalFirst.value) : -999,
-								14
+								regionBelowNational ? 26 : 14
 							)}
+							<!-- Label under the number, above it when the plot ends right below -->
+							{@const nationalLabelDy = yNationalStart + 14 > innerHeight + 4 ? -12 : 12}
 							{@const [yRegionEnd, yNationalEnd] = apart(
 								yScale(regionLast.value),
 								showNat ? yScale(nationalLast.value) : -999,
@@ -505,8 +502,11 @@
 										text-anchor="end"
 										dominant-baseline="middle"
 										font-size="11"
-										fill={nationalColor}>{nationalLabel} {formatNumber(nationalFirst.value)}</text
+										fill={nationalColor}
 									>
+										<tspan x={xStart}>{formatNumber(nationalFirst.value)}</tspan>
+										<tspan x={xStart} dy={nationalLabelDy} font-size="10">{nationalLabel}</tspan>
+									</text>
 								{/if}
 
 								<!-- Latest value of the region, big, with the change since the start -->
@@ -525,7 +525,7 @@
 									font-size="10"
 								>
 									<tspan x={xEnd} fill={carsColor} font-weight="600">{changeLabel}</tspan>
-									<tspan x={xEnd} dy="11" fill="currentColor" opacity="0.6"
+									<tspan x={xEnd} dy="11" fill="currentColor" opacity="0.75"
 										>seit {regionFirst.year}</tspan
 									>
 								</text>
@@ -600,7 +600,7 @@
 				</Chart>
 
 				<!-- Small legend below the chart; line markers match the marks (solid / dashed) -->
-				<div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-600 dark:text-gray-400">
+				<div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-600 dark:text-gray-300">
 					{#each legendItems as item (item.key)}
 						<span class="inline-flex items-center gap-1.5">
 							<svg width="16" height="4" aria-hidden="true">

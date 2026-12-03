@@ -85,7 +85,7 @@ export interface CarDensityData {
 
 /** Colors with light/dark mode variants for accessibility */
 export const colors = {
-	cars: { light: '#84112E', dark: '#E85A7A' },
+	cars: { light: '#84112E', dark: '#FF8595' },
 	carsLight: { light: '#B5173F', dark: '#F08CA3' },
 	private: { light: '#B04C21', dark: '#E8844D' },
 	privateLight: { light: '#D75D28', dark: '#F5A86A' },
@@ -1285,9 +1285,12 @@ export function buildChartData(data: CarDensityData, region?: Region | null, pri
 
 	const tableRows = buildTableRows(regionData, periods);
 
-	// Use latest period as update date (format: "YYYY" -> "YYYY-12-31")
+	// Stock date of the latest period (DE: 1 January), also shown after the source
 	const latestPeriod = periods[periods.length - 1];
-	const updateDate = latestPeriod ? `${latestPeriod}-12-31` : new Date().toISOString();
+	const updateDate = latestPeriod ? `${latestPeriod}-01-01` : new Date().toISOString();
+	const stand = latestPeriod
+		? ` (Stand: ${PUBLIC_VERSION === 'de' ? `01.01.${latestPeriod}` : latestPeriod})`
+		: '';
 
 	return {
 		raw: tableRows,
@@ -1301,7 +1304,7 @@ export function buildChartData(data: CarDensityData, region?: Region | null, pri
 		placeholders,
 		meta: {
 			updateDate,
-			source,
+			source: source ? `${source}${stand}` : source,
 			region: region ?? ({ name: regionData.name, id: regionData.code } as any),
 			note: hasPrivacySuppression ? privacyNote : undefined
 		},
