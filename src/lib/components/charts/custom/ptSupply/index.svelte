@@ -125,12 +125,15 @@
 {:else}
 	{#if years.length > 1}
 		<ChartSettings>
-			<div class="w-full max-w-xs">
+			<div class="w-48">
 				<RangeSlider
 					label={t(translations, 'ui.time.year')}
 					bind:value={year}
 					min={years[0]}
 					max={years[years.length - 1]}
+					step={1}
+					ticks
+					format={(v) => String(v)}
 				/>
 			</div>
 		</ChartSettings>
