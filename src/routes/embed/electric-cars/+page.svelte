@@ -35,9 +35,13 @@
 		if (category === 'Insgesamt') shareByRegion[region].gesamt += value;
 	}
 
+	// Elektro rows seen per region: regions without any (e.g. the national total 'de', or a Kreis
+	// whose fuel types are filed elsewhere) get no share instead of a false 0 %
+	const hasElektro = new Set(data.cars.filter((e) => e.category === 'Elektro').map((e) => e.region));
+
 	for (const region in shareByRegion) {
 		const { elektro, gesamt } = shareByRegion[region];
-		if (gesamt > 0) {
+		if (gesamt > 0 && hasElektro.has(region)) {
 			const percent = (elektro / gesamt) * 100;
 			shareByRegion[region].percent = percent;
 			shareValues.push(percent);
