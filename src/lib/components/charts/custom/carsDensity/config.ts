@@ -8,6 +8,7 @@ import { readItems } from '@directus/sdk';
 import getDirectusInstance from '$lib/utils/directus';
 import { getRegions } from '$lib/utils/regions';
 import { PUBLIC_VERSION } from '$env/static/public';
+import { formatNumber as formatInt } from '$lib/utils/formatters';
 import { PRIVACY_THRESHOLD } from '$lib/components/charts/utils/privacyFilter';
 import { getAggregateMembers } from '$lib/utils/regionAggregation';
 import {
@@ -425,7 +426,7 @@ async function buildAggregate(
 		const population = populationSeries[i].value;
 		return {
 			period: p,
-			value: population ? Math.round((total / population) * 1000) : null
+			value: population ? (total / population) * 1000 : null
 		};
 	});
 
@@ -538,7 +539,7 @@ function buildRegionWithDataFromRaw(
 		const pop = populationSeries[i].value;
 		return {
 			period: p,
-			value: total != null && pop ? Math.round((total / pop) * 1000) : null
+			value: total != null && pop ? (total / pop) * 1000 : null
 		};
 	});
 
@@ -632,7 +633,7 @@ async function fetchNationalData(
 					const population = populationInYear(series, populationYearFor(p), { nearest: true });
 					return {
 						period: p,
-						value: cars != null && population ? Math.round((cars / population) * 1000) : null
+						value: cars != null && population ? (cars / population) * 1000 : null
 					};
 				}),
 				carsPrivateShare: periods.map((p) => ({ period: p, value: null })),
@@ -742,7 +743,7 @@ function enrichRegionWithData(shape: RegionShape, regionData: RawMobilityRecord[
 		return {
 			period: p,
 			value:
-				total != null && shape.population ? Math.round((total / shape.population) * 1000) : null
+				total != null && shape.population ? (total / shape.population) * 1000 : null
 		};
 	});
 
@@ -781,7 +782,7 @@ function aggregateRegion(
 		const total = cars.find((d) => d.period === p)?.value ?? 0;
 		return {
 			period: p,
-			value: popSum > 0 ? Math.round((total / popSum) * 1000) : null
+			value: popSum > 0 ? (total / popSum) * 1000 : null
 		};
 	});
 
@@ -873,7 +874,7 @@ function getRegionData(
 			}, 0);
 			return {
 				period: p,
-				value: country.population > 0 ? Math.round((totalCars / country.population) * 1000) : null
+				value: country.population > 0 ? (totalCars / country.population) * 1000 : null
 			};
 		}),
 
@@ -1056,7 +1057,8 @@ export function getTableColumns(withShares = true): TableColumn[] {
 			key: 'carsPer1000',
 			label: 'Pkw pro 1.000 EW',
 			align: 'right',
-			format: (v) => (typeof v === 'number' ? v.toLocaleString('de-DE') : '–')
+			// unrounded in the data, whole cars as in the chart
+			format: (v) => (typeof v === 'number' ? formatInt(v) : '–')
 		},
 		{
 			key: 'privateShare',
@@ -1144,7 +1146,8 @@ export function getPlaceholders(
 	const vsNationalPercent = nationalPer1000 > 0 ? (per1000 / nationalPer1000 - 1) * 100 : 0;
 
 	// Format numbers for display in text templates
-	const formatNumber = (n: number) => n.toLocaleString('de-DE');
+	// Densities are unrounded in the data; texts show whole cars
+	const formatNumber = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 0 });
 	const formatPercent = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 	const baseName = region?.name ?? regionData.name;
@@ -1157,9 +1160,9 @@ export function getPlaceholders(
 	const nationalCarsPerTen = nationalPer1000 / 100;
 
 	// ---- Texts of the density view (heading / text in Directus), German and English ----
-	// Change since the first year with a value and gap to the country average, both rounded to
-	// one decimal as in the chart ("+2,7 % seit 2020"); the sign of the rounded value picks the
-	// wording. The comparison is empty for the country itself, so the templates read well there.
+	// Change since the first year with a value and gap to the country average, computed from the
+	// unrounded densities and rounded to one decimal as in the chart ("+2,7 % seit 2020"); the sign
+	// of the rounded value picks the wording. The comparison is empty for the country itself, so the templates read well there.
 	const round1 = (v: number) => Math.round(v * 10) / 10;
 	const densityFirst = regionData.carsPer1000Inhabitants.find(
 		(d): d is { period: string; value: number } => d.value != null
@@ -1215,13 +1218,13 @@ export function getPlaceholders(
 		latestPeriod: latest.period,
 		totalCars: formatNumber(latest.cars ?? 0),
 		totalCarsRaw: latest.cars ?? 0,
-		carsPer1000: per1000,
+		carsPer1000: Math.round(per1000),
 		carsPerTen: Math.round(carsPerTen * 10) / 10,
 		privateShare: latest.privateShare ?? 0,
 		companyShare: latest.companyShare ?? 0,
 		privateShareFormatted: formatPercent(latest.privateShare ?? 0),
 		companyShareFormatted: formatPercent(latest.companyShare ?? 0),
-		nationalCarsPer1000: nationalPer1000,
+		nationalCarsPer1000: Math.round(nationalPer1000),
 		nationalCarsPerTen: Math.round(nationalCarsPerTen * 10) / 10,
 		nationalPrivateShare: nationalLatest.privateShare ?? 0,
 		nationalCompanyShare: nationalLatest.companyShare ?? 0,
