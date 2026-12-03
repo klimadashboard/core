@@ -191,7 +191,11 @@ export async function fetchBestandData(
 		source = result.source || result.meta?.source || '';
 	}
 
-	const periods = Object.keys(yearData).sort();
+	// Only periods with drive types: Stuttgart's yearly KBA rows hold just "Insgesamt" between
+	// its monthly series (Statistisches Amt Stuttgart) and would drop every line to 0 %
+	const periods = Object.keys(yearData)
+		.filter((p) => Object.keys(yearData[p]).some((cat) => !excludedCategories.includes(cat)))
+		.sort();
 
 	if (periods.length === 0) {
 		return { data: [], categories: [], updateDate: new Date().toISOString(), source: '' };
@@ -555,12 +559,16 @@ export function getPlaceholders(
 		}
 	}
 
-	// Calculate Elektro share change over last 5 years
+	// Elektro share change: Bestand over the last 5 years, Neuzulassungen since the first value
 	const lastYear = lastRow?.date instanceof Date ? lastRow.date.getFullYear() : currentYear;
-	const targetYear = lastYear - 5;
-
-	// Find the data point closest to 5 years ago
-	const startRow = data.find((d) => d.date instanceof Date && d.date.getFullYear() === targetYear);
+	const startRow =
+		mode === 'neuzulassungen'
+			? data.find((d) => d.date instanceof Date && typeof d.Elektro === 'number')
+			: data.find((d) => d.date instanceof Date && d.date.getFullYear() === lastYear - 5);
+	const targetYear =
+		mode === 'neuzulassungen' && startRow?.date instanceof Date
+			? startRow.date.getFullYear()
+			: lastYear - 5;
 	const elektroStart = typeof startRow?.Elektro === 'number' ? startRow.Elektro : null;
 	const elektroEnd = typeof lastRow?.Elektro === 'number' ? lastRow.Elektro : null;
 

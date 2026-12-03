@@ -163,18 +163,15 @@ async function fetchBestandData(
 		if (!Array.isArray(districts) || districts.length === 0) return null;
 
 		yearData = {};
-		// How many summed districts name each source part
-		const sourceCounts = new Map<string, number>();
-		let districtCount = 0;
+		const allSourceParts = new Set<string>();
 
 		for (const district of districts) {
 			if (!inRegion(district)) continue;
-			districtCount++;
 			const dData = district.data || {};
 			if (district.source) {
-				const parts = new Set(String(district.source).split(',').map((p) => p.trim()));
-				for (const part of parts) {
-					if (part) sourceCounts.set(part, (sourceCounts.get(part) || 0) + 1);
+				for (const part of String(district.source).split(',')) {
+					const trimmed = part.trim();
+					if (trimmed) allSourceParts.add(trimmed);
 				}
 			}
 
@@ -183,8 +180,14 @@ async function fetchBestandData(
 				// (Stuttgart) add monthly values like "2026-10-31", which would otherwise become
 				// the "latest" period and stand in for the whole sum
 				if (!/^\d{4}$/.test(year)) continue;
+				// Stuttgart's yearly KBA rows hold only "Insgesamt"; its drive types come from its
+				// own monthly series (Statistisches Amt Stuttgart): use the stock on 31.12. before
+				const hasDriveTypes = Object.keys(categories as Record<string, number>).some(
+					(cat) => !['Insgesamt', 'Privat', 'Firmen'].includes(cat)
+				);
+				const values = hasDriveTypes ? categories : (dData[`${+year - 1}-12-31`] ?? categories);
 				if (!yearData[year]) yearData[year] = {};
-				for (const [cat, val] of Object.entries(categories as Record<string, number>)) {
+				for (const [cat, val] of Object.entries(values as Record<string, number>)) {
 					yearData[year][cat] = (yearData[year][cat] || 0) + ((val as number) || 0);
 				}
 			}
@@ -193,12 +196,8 @@ async function fetchBestandData(
 		regionName = memberIds || stateCode
 			? region!.name
 			: country === 'DE' ? 'Deutschland' : country === 'AT' ? 'Österreich' : country;
-		// Source parts named by at least half the districts (drops sources of single districts'
-		// extra data); raw parts — filtered by displayed year later
-		source = [...sourceCounts]
-			.filter(([, count]) => count * 2 >= districtCount)
-			.map(([part]) => part)
-			.join(', ');
+		// Keep raw source parts — will be filtered by displayed year later
+		source = [...allSourceParts].join(', ');
 	} else {
 		// Single-region: use the region-specific endpoint
 		const regionKey = region?.id || (country === 'DE' ? 'DE' : country);
