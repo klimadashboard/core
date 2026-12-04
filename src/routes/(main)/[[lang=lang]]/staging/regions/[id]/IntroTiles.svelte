@@ -106,9 +106,12 @@
 				<article
 					class="relative grid grid-rows-subgrid row-span-5 gap-y-0 min-w-0 [&>*]:min-w-0 px-3 sm:px-4 py-2 -my-2 rounded-sm transition-colors has-[a:hover]:bg-[#f3f6f4] dark:has-[a:hover]:bg-white/5! has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-[#28a889] border-[#d9dfdc] dark:border-gray-700! max-lg:[&:nth-child(even)]:border-l lg:[&:not(:nth-child(3n+1))]:border-l {ink}"
 				>
-					<!-- Head: title and the place the number is for -->
-					<div class="flex flex-col items-start gap-1">
-						<h3 class="m-0 text-[13px] sm:text-sm leading-snug font-bold">
+					<!--
+						Head: the place as a small kicker above the title (shown reversed; the title stays
+						first for screen readers), left-aligned with the title and the number below
+					-->
+					<div class="flex flex-col-reverse items-start gap-0.5">
+						<h3 class="m-0 text-sm sm:text-[15px] leading-snug font-bold">
 							{#if chartHref(tile.chart)}
 								<!-- The link covers the tile (after: overlay); its name is the title -->
 								<a
@@ -125,14 +128,14 @@
 						</h3>
 						{#if tile.place}
 							<span
-								class="inline-flex min-w-0 max-w-full items-center gap-1 rounded-full bg-[#eef2f0] dark:bg-gray-800! px-[7px] sm:px-2 py-0.5 text-[11px] sm:text-xs leading-snug font-semibold text-[#3d4a44] dark:text-gray-300! whitespace-nowrap"
+								class="inline-flex min-w-0 max-w-full items-center gap-1 text-[11px] sm:text-xs leading-snug font-medium whitespace-nowrap {muted}"
 								title={tile.place}>{@html pin}<span class="truncate">{tile.place}</span></span
 							>
 						{/if}
 					</div>
 
 					<!-- Number with icon and unit -->
-					<div class="mt-1.5">
+					<div class="mt-2">
 						<div class="flex items-center gap-2">
 							<span
 								class="flex items-center justify-center shrink-0 w-6 h-6 rounded-full bg-[#eef2f0] dark:bg-gray-800! [&>svg]:w-[15px] [&>svg]:h-[15px] {ICON_CLASS[
@@ -255,14 +258,28 @@
 									>
 								</div>
 							{/if}
-							<!-- Colour key of the stripes -->
-							<div
-								aria-hidden="true"
-								class="h-1.5 mt-1 rounded-full"
-								style="background: linear-gradient(to right, {TEMP_STOPS.map(
-									([o, c]) => `${c} ${Number(o) * 100}%`
-								).join(', ')})"
-							></div>
+							<!-- Colour key of the stripes, with a marker at this summer (as in the draft) -->
+							{@const at =
+								((Math.max(-s.max, Math.min(s.max, s.anomaly)) + s.max) / (2 * s.max)) * 100}
+							<div aria-hidden="true" class="relative mt-3">
+								<div
+									class="h-2 rounded-full"
+									style="background: linear-gradient(to right, {TEMP_STOPS.map(
+										([o, c]) => `${c} ${Number(o) * 100}%`
+									).join(', ')})"
+								></div>
+								<div
+									class="absolute -top-2 -bottom-1 flex flex-col items-center -translate-x-1/2"
+									style="left: {at}%"
+								>
+									<span
+										class="w-0 h-0 border-x-[5px] border-x-transparent border-t-[6px] border-t-[#1a1a1a] dark:border-t-gray-100!"
+									></span>
+									<span
+										class="flex-1 w-[2px] bg-[#1a1a1a] dark:bg-gray-100! outline outline-2 outline-white dark:outline-gray-900!"
+									></span>
+								</div>
+							</div>
 							<div aria-hidden="true" class="flex justify-between mt-0.5 text-[11px] {muted}">
 								<span>−{s.max}&nbsp;°C</span><span>Ø 1961–1990</span><span>+{s.max}&nbsp;°C</span>
 							</div>

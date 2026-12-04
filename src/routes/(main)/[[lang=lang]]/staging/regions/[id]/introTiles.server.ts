@@ -158,6 +158,7 @@ function solarTile(d: ChartData | null | undefined, regionName: string) {
 	const p = d?.placeholders as Row | undefined;
 	const rows = ((d?.raw || []) as Row[]).filter((r) => r.year >= 2000);
 	if (!p?.currentYearUnits || !rows.length) return null;
+	// Bars show what the number counts: new systems per year
 	const max = Math.max(...rows.map((r) => r.added_units || 0));
 	const at = (fraction: number) => rows[Math.round((rows.length - 1) * fraction)].year;
 	return {
@@ -200,6 +201,7 @@ function carsTile(
 		place: regionName,
 		number: pct((latest.shares?.Elektro ?? 0) * 100),
 		unit: 'E-Autos',
+		caption: 'Anteil am Pkw-Bestand',
 		lines: {
 			firstYear: yearOf(first),
 			lastYear: yearOf(last),
@@ -219,8 +221,8 @@ const MODES = [
 	{ key: 'on_foot', label: 'Zu Fuß', color: '#046a9e', group: 'eco' },
 	{ key: 'bicycle', label: 'Fahrrad', color: '#0e90b5', group: 'eco' },
 	{ key: 'public_transport', label: 'ÖPNV', color: '#c88700', group: 'eco' },
-	{ key: 'car_passenger', label: 'Mitfahrer', color: '#7c3aed', group: 'car' },
-	{ key: 'car_driver', label: 'Fahrer', color: '#bd1757', group: 'car' }
+	{ key: 'car_passenger', label: 'Mitfahrer:in', color: '#7c3aed', group: 'car' },
+	{ key: 'car_driver', label: 'Fahrer:in', color: '#bd1757', group: 'car' }
 ];
 
 function modalTile(d: ChartData | null | undefined, regionName: string) {
@@ -242,6 +244,7 @@ function modalTile(d: ChartData | null | undefined, regionName: string) {
 		place: regionName,
 		number: pct(ecoShare),
 		unit: 'ohne Auto',
+		caption: `Verkehrsmittel ${p.isPassengerKm ? 'nach Kilometern' : 'nach Wegen'}, ${year}`,
 		segments: segments.map((m) => ({ ...m, share: total ? m.value / total : 0 })),
 		ecoShare,
 		source: `Mobilität in Deutschland · ${year}`
@@ -267,6 +270,7 @@ function heatTile(summary: Row | null, source: string) {
 		place: stationOf(summary),
 		number: String(count),
 		unit: `Tage ≥ 30 °C in ${year}`,
+		caption: 'Ein Punkt je Hitzetag',
 		dots: { base: Math.min(avg, count), extra, avg, year },
 		source
 	};

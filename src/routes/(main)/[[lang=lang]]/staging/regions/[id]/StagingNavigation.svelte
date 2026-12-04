@@ -6,7 +6,7 @@
 	The map button opens the same map overlay as on the live page.
 -->
 <script>
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { slide } from 'svelte/transition';
 	import { page } from '$app/state';
 	import MapOverlay from '../../../regions/[id]/MapOverlay.svelte';
@@ -16,13 +16,58 @@
 	/** Called with a chart item when it is picked in the menu */
 	export let onChart = (item) => {};
 
+	// "Intro" entry: the top of the page (welcome card and intro tiles), in view until the first section
+	const INTRO_ID = 'intro';
+	const introIcon =
+		'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M5 12l-2 0l9 -9l9 9l-2 0"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7"/><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6"/></svg>';
+	$: navSections = [{ id: INTRO_ID, title: 'Intro', icon: introIcon, items: [] }, ...sections];
+
+	/** @param {MouseEvent} e @param {string} id */
+	function goTo(e, id) {
+		if (id !== INTRO_ID) return;
+		e.preventDefault();
+		window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+	}
+
 	let mapOverlayOpen = false;
 	let showSidebar = false;
 	/** Section in view: the last one whose top has passed 40% of the viewport height */
-	let activeId = null;
+	let activeId = INTRO_ID;
 	/** Chart row in view, by the same rule */
 	let activeAnchor = null;
 	let reduceMotion = false;
+	/** @type {HTMLUListElement | null} */
+	let mobileBar = null;
+
+	/** Green indicator of the bottom bar (as in ChartSwitch): slides to the section in view */
+	/** @type {{ left: number, width: number } | null} */
+	let indicator = null;
+
+	/** @param {string | null} id */
+	async function showActive(id) {
+		// Measure after the update: the selected label turns bold and gets wider
+		await tick();
+		const pill = /** @type {HTMLElement | null} */ (
+			id ? mobileBar?.querySelector(`[data-section="${id}"]`) : null
+		);
+		if (!mobileBar || !pill || !pill.offsetWidth) {
+			indicator = null;
+			return;
+		}
+		indicator = { left: pill.offsetLeft, width: pill.offsetWidth };
+		// Keep it visible: scroll the bar itself (not the page) so the pill is centred
+		const left = pill.offsetLeft - (mobileBar.clientWidth - pill.offsetWidth) / 2;
+		mobileBar.scrollTo({ left, behavior: reduceMotion ? 'auto' : 'smooth' });
+	}
+
+	$: if (mobileBar) showActive(activeId);
+
+	onMount(() => {
+		// Label widths change when the web font loads or the window is resized
+		const observer = new ResizeObserver(() => showActive(activeId));
+		if (mobileBar) observer.observe(mobileBar);
+		return () => observer.disconnect();
+	});
 
 	onMount(() => {
 		const update = () => {
@@ -36,7 +81,7 @@
 				const el = document.getElementById(s.id);
 				if (el && el.getBoundingClientRect().top <= line) current = s.id;
 			}
-			activeId = current;
+			activeId = current ?? INTRO_ID;
 			let row = null;
 			for (const item of sections.find((s) => s.id === current)?.items || []) {
 				const el = document.getElementById(item.anchor);
@@ -75,11 +120,12 @@
 	<ul
 		class="flex flex-col gap-0.5 border-l border-gray-200 dark:border-gray-800 max-h-[85vh] overflow-y-auto no-scrollbar"
 	>
-		{#each sections as section}
+		{#each navSections as section}
 			{@const active = section.id === activeId}
 			<li>
 				<a
 					href="#{section.id}"
+					onclick={(e) => goTo(e, section.id)}
 					aria-current={active ? 'location' : undefined}
 					class="-ml-px flex items-center gap-2 border-l-2 pl-3 pr-2 py-1.5 text-sm leading-snug transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#28a889] rounded-r {active
 						? 'border-[#1d7a64] text-gray-900 font-semibold dark:border-[#a3d58a]! dark:text-white!'
@@ -143,17 +189,26 @@
 	class="xl:hidden fixed left-1/2 -translate-x-1/2 bottom-4 z-50 flex items-center text-sm md:text-base font-medium"
 >
 	<ul
-		class="max-w-[60vw] overflow-scroll no-scrollbar px-2 py-1 rounded-full border border-current/10 bg-white/80 dark:bg-black/60 backdrop-blur shadow-sm flex items-center"
+		bind:this={mobileBar}
+		class="relative isolate max-w-[60vw] overflow-scroll no-scrollbar px-2 py-1 rounded-full border border-current/10 bg-white/80 dark:bg-black/60 backdrop-blur shadow-sm flex items-center"
 	>
-		{#each sections as section}
-			<li>
+		{#if indicator}
+			<li
+				aria-hidden="true"
+				class="absolute top-1 bottom-1 left-0 -z-10 rounded-full bg-[#1d7a64] transition-[transform,width] duration-[350ms] ease-[cubic-bezier(0.3,1.1,0.6,1)] motion-reduce:duration-150 motion-reduce:ease-out"
+				style="width: {indicator.width}px; transform: translateX({indicator.left}px);"
+			></li>
+		{/if}
+		{#each navSections as section}
+			<li data-section={section.id}>
 				<a
 					href="#{section.id}"
+					onclick={(e) => goTo(e, section.id)}
 					aria-current={section.id === activeId ? 'location' : undefined}
-					class="flex gap-1 items-center px-3 py-1 rounded-full transition hover:bg-black hover:text-white dark:hover:text-black dark:hover:bg-white {section.id ===
+					class="flex gap-1 items-center px-3 py-1 rounded-full transition-colors duration-300 motion-reduce:duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#28a889] {section.id ===
 					activeId
-						? 'bg-black text-white dark:bg-white dark:text-black'
-						: ''}"
+						? `text-white font-semibold dark:text-white! ${indicator ? '' : 'bg-[#1d7a64]'}`
+						: 'text-gray-700 hover:text-black dark:text-gray-300! dark:hover:text-white!'}"
 				>
 					{@html section.icon}
 					<span class="whitespace-nowrap">{section.title}</span>
