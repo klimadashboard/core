@@ -28,7 +28,9 @@
 		period: string;
 		value: number | null;
 	};
-	type VehicleClass = 'truck_n1' | 'truck_n2' | 'truck_n3' | 'semi_trailer_tractor' | 'bus_m2_m3';
+	type VehicleClass = 'truck_n1' | 'truck_n2' | 'truck_n3' | 'semi_trailer_tractor' | 'bus_m2_m3' | 'truck_all';
+	// "truck_all" is not in the data: it is the sum of the four truck classes, computed below
+	const TRUCK_PARTS: VehicleClass[] = ['truck_n1', 'truck_n2', 'truck_n3', 'semi_trailer_tractor'];
 
 	export let chart: any = undefined;
 	export let region: Region | null = null;
@@ -59,7 +61,8 @@
 		{ key: 'truck_n1', label: 'Lieferwagen', sub: 'Klasse N1 · bis 3,5 t', short: 'Lieferwagen' },
 		{ key: 'truck_n2', label: 'Leichte Lkw', sub: 'Klasse N2 · 3,5 bis 12 t', short: 'leichten Lkw' },
 		{ key: 'truck_n3', label: 'Schwere Lkw', sub: 'Klasse N3 · über 12 t', short: 'schweren Lkw' },
-		{ key: 'semi_trailer_tractor', label: 'Sattelzugmaschinen', sub: 'für Sattelauflieger', short: 'Sattelzugmaschinen' }
+		{ key: 'semi_trailer_tractor', label: 'Sattelzugmaschinen', sub: 'für Sattelauflieger', short: 'Sattelzugmaschinen' },
+		{ key: 'truck_all', label: 'Alle Lkw', sub: 'Summe der 4 Klassen', short: 'Lkw insgesamt' }
 	];
 	const BUS_CLASSES: VehicleClassInfo[] = [{ key: 'bus_m2_m3', label: 'Busse', sub: 'Klasse M2 und M3', short: 'Busse' }];
 	$: CLASSES = mode === 'bus' ? BUS_CLASSES : TRUCK_CLASSES;
@@ -129,7 +132,7 @@
 				data = (await directus.request(
 					// collection documented in docs/data-sources-mobility.md
 					readItems('vehicle_registrations', {
-						filter: { vehicle_class: { _in: CLASSES.map((c) => c.key) as string[] } },
+						filter: { vehicle_class: { _in: CLASSES.map((c) => c.key).filter((k) => k !== 'truck_all') as string[] } },
 						fields: ['region', 'year', 'month', 'vehicle_class', 'fuel_type', 'period', 'value'],
 						limit: -1
 					})
@@ -158,6 +161,19 @@
 			const k = `${r.vehicle_class}|${r.year}|${r.month}|${r.period}`;
 			if (!m.has(k)) m.set(k, {});
 			m.get(k)![r.fuel_type] = r.value ?? 0;
+		}
+		// "Alle Lkw": add up the four truck classes per period and fuel type
+		if (mode === 'truck') {
+			const sums = new Map<string, Record<string, number>>();
+			for (const [k, values] of m) {
+				const [vc, ...rest] = k.split('|');
+				if (!TRUCK_PARTS.includes(vc as VehicleClass)) continue;
+				const key = `truck_all|${rest.join('|')}`;
+				const acc = sums.get(key) ?? {};
+				for (const [fuel, v] of Object.entries(values)) acc[fuel] = (acc[fuel] ?? 0) + v;
+				sums.set(key, acc);
+			}
+			for (const [k, v] of sums) m.set(k, v);
 		}
 		return m;
 	})();
@@ -297,7 +313,7 @@
 		<!-- vehicle class tiles (trucks only) -->
 		{#if CLASSES.length > 1}
 		<!-- same look as the Pkw / Lkw / Busse switch: one track, the selected class as a raised white segment -->
-		<div role="radiogroup" aria-label="Fahrzeugklasse" class="grid grid-cols-2 md:grid-cols-4 gap-1 rounded-xl bg-gray-100 p-1 dark:bg-gray-800">
+		<div role="radiogroup" aria-label="Fahrzeugklasse" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1 rounded-xl bg-gray-100 p-1 dark:bg-gray-800">
 			{#each CLASSES as c (c.key)}
 				{@const active = c.key === vehicleClass}
 				{@const stat = tileStats[c.key]}
@@ -308,13 +324,19 @@
 					on:click={() => (vehicleClass = c.key)}
 					title={stat ? `${formatNumber(stat.share, 1)} % elektrisch ${stat.month === 12 ? stat.year : `${stat.year} (Jänner bis ${MONTHS[stat.month - 1]})`}` : undefined}
 					class="flex items-center gap-3 rounded-lg px-3 py-2 text-left transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500
+						{c.key === 'truck_all' ? 'col-span-2 sm:col-span-1' : ''}
 						{active
 						? 'bg-white text-gray-900 shadow-sm ring-1 ring-black/5 dark:bg-gray-950 dark:text-white dark:ring-white/10'
 						: 'text-gray-500 hover:bg-white/60 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-900/60 dark:hover:text-white'}"
 				>
 					<!-- same box for every icon so the four vehicles look balanced -->
 					<span class="flex h-7 w-11 shrink-0 items-center justify-center">
-						<TruckIcon type={c.key as Exclude<VehicleClass, 'bus_m2_m3'>} size={22} />
+						{#if c.key === 'truck_all'}
+							<!-- sum of all classes: small van and heavy truck side by side -->
+							<span class="flex items-end -space-x-1"><TruckIcon type="truck_n1" size={14} /><TruckIcon type="truck_n3" size={18} /></span>
+						{:else}
+							<TruckIcon type={c.key as Exclude<VehicleClass, 'bus_m2_m3' | 'truck_all'>} size={22} />
+						{/if}
 					</span>
 					<span class="flex min-w-0 flex-col">
 						<span class="truncate text-sm font-semibold leading-tight">{c.label}</span>
