@@ -30,7 +30,7 @@
 			<h1 class="font-bold leading-none mb-4 hyphens-auto text-3xl md:text-4xl">
 				Klimadashboard {name}
 			</h1>
-			<p class="leading-snug mb-auto" class:text-base={true} class:xl:text-lg={isDesktop}>
+			<p class="leading-snug mb-auto text-base" class:xl:text-lg={isDesktop}>
 				{introText}
 			</p>
 			{#if outline && !isDesktop}

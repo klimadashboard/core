@@ -5,11 +5,10 @@
 	- It shows and hides content, so it is a tab list (role=tablist/tab/tabpanel), not a radio group.
 	- Roving tabindex: Tab enters the control once; arrow keys, Home and End move between charts
 	  and select at once (automatic activation; the charts are already rendered).
-	- Equal-width segments, compact and flat (36 px, min. 10rem on sm+); on phones the control spans the
-	  width and labels may wrap instead of scrolling.
+	- Equal-width segments, 36 px high (above the 24 px minimum target of WCAG 2.5.8, AA), min. 10rem
+	  on sm+; on phones the control spans the width and labels may wrap instead of scrolling.
 	- Selected state is shown by a raised, filled segment, not by colour alone.
-	- Pills 36 px high, inside the 24 px minimum target of WCAG 2.5.8 (AA).
-	- Equal-width segments; the green segment slides to the chosen option with a slight spring
+	- The green segment slides to the chosen option with a slight spring
 	  (450 ms). With reduced motion it is a short plain slide (150 ms): small, user-triggered and
 	  confined to the control (WCAG 2.3.3 is AAA, so this stays within AA).
 	- Visible focus ring for keyboard users only (focus-visible).

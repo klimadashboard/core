@@ -57,6 +57,7 @@
 		`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 
 	// Colours of the summer scale (blue = colder, red = warmer), shared by the stripes
+	/** @type {Array<[number, string]>} */
 	const TEMP_STOPS = [
 		[0, '#14284f'],
 		[0.22, '#5b7fae'],
@@ -66,18 +67,21 @@
 		[0.78, '#a8323f'],
 		[1, '#5a0b17']
 	];
+	/** Position of an anomaly on the scale −max … +max, from 0 to 1 */
+	/** @type {(anomaly: number, max: number) => number} */
+	const scalePos = (anomaly, max) => (Math.max(-max, Math.min(max, anomaly)) + max) / (2 * max);
 	/** @type {(anomaly: number, max: number) => string} */
 	const tempColor = (anomaly, max) => {
-		const t = (Math.max(-max, Math.min(max, anomaly)) + max) / (2 * max);
+		const t = scalePos(anomaly, max);
 		const i = Math.max(
 			1,
 			TEMP_STOPS.findIndex(([o]) => o >= t)
 		);
 		const [o0, c0] = TEMP_STOPS[i - 1];
 		const [o1, c1] = TEMP_STOPS[i];
-		const f = (t - Number(o0)) / (Number(o1) - Number(o0) || 1);
-		const ch = (/** @type {any} */ c, /** @type {number} */ k) =>
-			parseInt(String(c).slice(1 + 2 * k, 3 + 2 * k), 16);
+		const f = (t - o0) / (o1 - o0 || 1);
+		/** @type {(c: string, k: number) => number} */
+		const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
 		return `rgb(${[0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f)).join(',')})`;
 	};
 
@@ -138,10 +142,10 @@
 					<div class="mt-2">
 						<div class="flex items-center gap-2">
 							<span
-								class="flex items-center justify-center shrink-0 w-6 h-6 rounded-full bg-[#eef2f0] dark:bg-gray-800! [&>svg]:w-[15px] [&>svg]:h-[15px] {ICON_CLASS[
+								class="flex items-center justify-center shrink-0 w-6 h-6 rounded-full bg-[#eef2f0] dark:bg-gray-800! {ICON_CLASS[
 									tile.kind
 								]}"
-								aria-hidden="true">{@html svg(ICONS[tile.kind], 18, 2)}</span
+								aria-hidden="true">{@html svg(ICONS[tile.kind], 15, 2)}</span
 							>
 							<!-- Number and unit in one line; the unit wraps below only when the column is too narrow -->
 							<p class="min-w-0 m-0 flex flex-wrap items-baseline gap-x-1.5 leading-none">
@@ -227,7 +231,7 @@
 									><span
 										aria-hidden="true"
 										class="shrink-0 w-2.5 h-2.5 rounded-full bg-[#444] dark:bg-gray-300!"
-									></span><span>Ø 1961–1990: {d.avg}</span></span
+									></span><span>Ø {d.reference}: {d.avg}</span></span
 								>
 								{#if d.extra > 0}
 									<span class="flex items-center gap-2"
@@ -259,13 +263,12 @@
 								</div>
 							{/if}
 							<!-- Colour key of the stripes, with a marker at this summer (as in the draft) -->
-							{@const at =
-								((Math.max(-s.max, Math.min(s.max, s.anomaly)) + s.max) / (2 * s.max)) * 100}
+							{@const at = scalePos(s.anomaly, s.max) * 100}
 							<div aria-hidden="true" class="relative mt-3">
 								<div
 									class="h-2 rounded-full"
 									style="background: linear-gradient(to right, {TEMP_STOPS.map(
-										([o, c]) => `${c} ${Number(o) * 100}%`
+										([o, c]) => `${c} ${o * 100}%`
 									).join(', ')})"
 								></div>
 								<div
@@ -281,7 +284,9 @@
 								</div>
 							</div>
 							<div aria-hidden="true" class="flex justify-between mt-0.5 text-[11px] {muted}">
-								<span>−{s.max}&nbsp;°C</span><span>Ø 1961–1990</span><span>+{s.max}&nbsp;°C</span>
+								<span>−{s.max}&nbsp;°C</span><span>Ø {s.reference}</span><span
+									>+{s.max}&nbsp;°C</span
+								>
 							</div>
 						{:else if tile.kind === 'solar'}
 							<div
@@ -374,7 +379,8 @@
 						{/if}
 					</div>
 
-					<!-- Source behind an "i": shown on hover and on focus (tap); above the tile link -->
+					<!-- Source behind an "i": shown on hover and on focus (tap); above the tile link. The
+						     text is visual only (aria-hidden): the button carries it as its name -->
 					<div class="group/source relative z-10 self-start justify-self-start mt-2">
 						<button
 							type="button"
@@ -384,7 +390,6 @@
 							i
 						</button>
 						<span
-							role="tooltip"
 							class="absolute bottom-full left-0 mb-1 hidden group-hover/source:block group-focus-within/source:block w-max max-w-[220px] rounded px-2 py-1 text-[11px] leading-snug text-white bg-[#1a1a1a] dark:bg-gray-100! dark:text-gray-900! shadow"
 							aria-hidden="true">Quelle: {tile.source}</span
 						>

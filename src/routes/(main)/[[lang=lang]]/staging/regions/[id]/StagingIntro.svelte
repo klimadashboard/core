@@ -126,8 +126,7 @@
 	}
 
 	@media (min-width: 1024px) {
-		:global(.reg-card),
-		:global(.reg-card-half) {
+		:global(.reg-card) {
 			@apply w-full max-w-full;
 			height: max(60vh, 600px);
 		}

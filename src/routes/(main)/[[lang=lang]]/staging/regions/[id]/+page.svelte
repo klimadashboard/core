@@ -131,7 +131,9 @@
 	// Selected chart per group (key → chart id)
 	let activeChart = {};
 
-	const rowAnchor = (row) => `row-${row.key.split('|')[0]}`;
+	/** Id of a row: its first chart */
+	const rowId = (row) => row.key.split('|')[0];
+	const rowAnchor = (row) => `row-${rowId(row)}`;
 
 	// Staging: chart titles per section for the left menu, including the ones behind
 	// "Mehr einblenden" (picking one expands the section). Charts without data are left out.
@@ -176,9 +178,10 @@
 	$: chartItem = (/** @type {string} */ id) =>
 		navSections.flatMap((s) => s.items).find((item) => item.id === id);
 
-	let index, offset, progress;
+	/** Index of the section in view (from the Scroller) */
+	let index;
 
-	// Get sections from regionConfig, apply {regionName} placeholder
+	$: lang = $page.data.language?.code || 'de';
 	$: regionDisplayName = data.page.layer_label
 		? `${data.page.name} (${data.page.layer_label})`
 		: data.page.name;
@@ -271,14 +274,14 @@
 		return result.filter((s) => !emptied.has(s.id));
 	}
 
+	// Sections from regionConfig, rearranged as above, with the {regionName} placeholder filled in
 	$: sections = splitSections(
-		moveCharts(mergeSections(data.regionConfig?.sections || [], $page.data.language?.code || 'de')),
-		$page.data.language?.code || 'de'
-	).map((section, i) => ({
+		moveCharts(mergeSections(data.regionConfig?.sections || [], lang)),
+		lang
+	).map((section) => ({
 		...section,
 		icon: SECTION_ICONS[section.id] || section.icon,
-		description: section.description?.replace('{regionName}', regionDisplayName) || '',
-		active: i === index
+		description: section.description?.replace('{regionName}', regionDisplayName) || ''
 	}));
 
 	$: currentSection = sections[index];
@@ -293,7 +296,7 @@
 	}
 
 	// JSON-LD: Place schema for the region
-	$: langPrefix = $page.data.language?.code === 'de' ? '' : `/${$page.data.language?.code}`;
+	$: langPrefix = lang === 'de' ? '' : `/${lang}`;
 	$: placeLD = {
 		'@context': 'https://schema.org',
 		'@type': 'Place',
@@ -360,7 +363,7 @@
 									url: `${$page.url.origin}${langPrefix}/charts/${c.id}?region=${data.page.id}`,
 									spatialCoverage: data.page.name,
 									isAccessibleForFree: true,
-									inLanguage: $page.data.language?.code || 'de',
+									inLanguage: lang,
 									creator: {
 										'@type': 'Organization',
 										name: 'Klimadashboard'
@@ -392,7 +395,7 @@
 	{/if}
 </svelte:head>
 
-<main class="">
+<main>
 	{#if !stagingBannerDismissed}
 		<div
 			class="sticky top-0 z-50 bg-yellow-400 dark:bg-yellow-500 text-black text-sm font-medium text-center py-2 px-4 flex items-center justify-center gap-3"
@@ -410,7 +413,7 @@
 			>
 		</div>
 	{/if}
-	<Scroller bind:index bind:offset bind:progress>
+	<Scroller bind:index>
 		<div slot="background"></div>
 		<div slot="foreground">
 			<Intro {data} />
@@ -421,7 +424,7 @@
 				onChart={(id) => chartItem(id) && goToChart(chartItem(id))}
 			/>
 
-			<SectionQuestions {sections} lang={$page.data.language?.code || 'de'} />
+			<SectionQuestions {sections} {lang} />
 
 			<Navigation sections={navSections} onChart={goToChart} />
 
@@ -490,7 +493,7 @@
 													label={shown.map((c) => chartTitle(c.id)).join(' / ')}
 													items={shown.map((c) => ({ key: c.id, label: chartTitle(c.id) }))}
 													active={active.id}
-													idPrefix="switch-{row.key.split('|')[0]}"
+													idPrefix="switch-{rowId(row)}"
 													onSelect={(key) => (activeChart[row.key] = key)}
 												/>
 											</div>
@@ -501,12 +504,10 @@
 												{@const inGroup = shown.length > 1}
 												<div
 													class={chart.id === active?.id ? 'block' : 'hidden'}
-													id={inGroup
-														? `switch-${row.key.split('|')[0]}-panel-${chart.id}`
-														: undefined}
+													id={inGroup ? `switch-${rowId(row)}-panel-${chart.id}` : undefined}
 													role={inGroup ? 'tabpanel' : undefined}
 													aria-labelledby={inGroup
-														? `switch-${row.key.split('|')[0]}-tab-${chart.id}`
+														? `switch-${rowId(row)}-tab-${chart.id}`
 														: undefined}
 												>
 													<Chart

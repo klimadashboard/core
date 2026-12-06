@@ -193,7 +193,6 @@ function carsTile(
 	const first = rows[0];
 	const last = rows[rows.length - 1];
 	const yearOf = (r: Row) => new Date(r.date).getFullYear();
-	const count = (n: number) => (n >= 1e6 ? `${formatNumber(n / 1e6, 1)} Mio.` : formatNumber(n, 0));
 	return {
 		kind: 'cars',
 		chart: TILE_CHARTS.carsHistory,
@@ -251,10 +250,13 @@ function modalTile(d: ChartData | null | undefined, regionName: string) {
 	};
 }
 
+/** "Hitzetage" panel of the region summary: heat-day counts and the DWD station they come from */
+const heatPanel = (summary: Row | null): Row | undefined =>
+	summary?.panels?.find((p: Row) => p.title === 'Hitzetage');
+
 /** Heat days (≥ 30 °C) so far this year vs. the 1961–1990 average, from the region summary */
 function heatTile(summary: Row | null, source: string) {
-	const panel = summary?.panels?.find((p: Row) => p.title === 'Hitzetage');
-	const list: Row[] = panel?.list || [];
+	const list: Row[] = heatPanel(summary)?.list || [];
 	const avg = parseInt(list.find((i) => /Durchschnitt/.test(i.text))?.text);
 	const now = list
 		.find((i) => /bisher in \d{4}/.test(i.text))
@@ -271,15 +273,14 @@ function heatTile(summary: Row | null, source: string) {
 		number: String(count),
 		unit: `Tage ≥ 30 °C in ${year}`,
 		caption: 'Ein Punkt je Hitzetag',
-		dots: { base: Math.min(avg, count), extra, avg, year },
+		dots: { base: Math.min(avg, count), extra, avg, year, reference: REFERENCE },
 		source
 	};
 }
 
 /** Name of the DWD station the region summary uses ("Möhrendorf-Kleinseebach | 20km entfernt") */
 function stationOf(summary: Row | null): string {
-	const panel = summary?.panels?.find((p: Row) => p.title === 'Hitzetage');
-	return (panel?.source || '').split('|')[0].trim();
+	return (heatPanel(summary)?.source || '').split('|')[0].trim();
 }
 
 /** Summer (June–August) mean temperature of the last complete summer vs. 1961–1990 */
@@ -318,7 +319,7 @@ async function summerTile(station: string, fetch: Fetch) {
 		number: label,
 		unit: `Sommer ${last.year}`,
 		caption: `Juni–August ggü. ${REFERENCE}`,
-		scale: { anomaly, label, max: 6 },
+		scale: { anomaly, max: 6, reference: REFERENCE },
 		// One stripe per summer (warming stripes), coloured by its anomaly
 		stripes: rows.map((r) => ({ year: r.year, anomaly: r.avg - refAvg })),
 		source: `DWD · ${stand(latest?.[0]?.date)}`
