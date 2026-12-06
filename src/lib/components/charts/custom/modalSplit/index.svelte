@@ -37,6 +37,12 @@
 	// Get categoryMeta reactively based on page translations
 	$: categoryMeta = getCategoryMeta(page.data.translations);
 
+	// Short definition of passenger km; German fallback until the Directus key exists
+	const PASSENGER_KM_HINT_KEY = 'domain.transport.passengerKmExplanation';
+	$: passengerKmHint =
+		page.data.translations?.[PASSENGER_KM_HINT_KEY] ??
+		'Personenkilometer = Anzahl der Personen × zurückgelegte Strecke. Wer 10 km fährt, legt 10 Personenkilometer zurück, lange Wege zählen also stärker als kurze.';
+
 	export let region: Region | null = null;
 	export let regionLoading: boolean = false;
 	export let onChartData: ((data: ChartData | null) => void) | undefined = undefined;
@@ -542,9 +548,9 @@
 	{:else if !ready || width === 0}
 		<div class="h-72 bg-gray-100 dark:bg-gray-800 rounded animate-pulse"></div>
 	{:else}
-		<div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 mb-4">
-			<!-- Historic toggle checkbox (only when historical data exists) -->
-			{#if olderYears.length > 0}
+		<!-- Historic toggle checkbox (only when historical data exists) -->
+		{#if olderYears.length > 0}
+			<div class="flex flex-wrap items-center gap-x-6 gap-y-2 mb-4">
 				<label
 					class="flex items-center gap-2 cursor-pointer text-sm text-gray-600 dark:text-gray-400"
 				>
@@ -555,13 +561,8 @@
 					/>
 					<span>{t(page.data.translations, 'ui.renewable.showHistoric')}</span>
 				</label>
-			{/if}
-
-			<!-- Measurement basis -->
-			<span class="text-sm text-gray-500 dark:text-gray-400">
-				{getTypeLabel(selectedType, page.data.translations)}
-			</span>
-		</div>
+			</div>
+		{/if}
 
 		<div class="flex flex-col">
 			<!-- Historic years (small bars) -->
@@ -639,6 +640,10 @@
 				categoryOrder.filter((c) => !sustainableCategories.includes(c) && categoriesInData.has(c))
 			)}
 		</div>
+
+		{#if selectedType === 'passenger_km'}
+			<p class="mt-3 text-xs text-gray-500 dark:text-gray-400">{passengerKmHint}</p>
+		{/if}
 
 		<!-- Tooltip -->
 		{#if tooltipData}
