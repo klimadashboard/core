@@ -10,6 +10,7 @@
 
 	// Question per section id: [before, keyword (bold), after]. Sections without an entry
 	// (or other languages) show their title in bold.
+	/** @type {Record<string, [string, string, string]>} */
 	const QUESTIONS_DE = {
 		emissions: ['Wie viele ', 'Treibhausgase', ' stoßen wir aus?'],
 		energy: ['Wie schnell wachsen die ', 'Erneuerbaren', '?'],

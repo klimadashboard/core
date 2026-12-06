@@ -18,13 +18,14 @@
 
 	/** @type {Array<{ key: string, label: string }>} */
 	export let items = [];
+	/** @type {string} */
 	export let active;
 	/** Accessible name of the whole control */
 	export let label = '';
 	/** Prefix for tab and panel ids: tabs are `${idPrefix}-tab-${key}`, panels `${idPrefix}-panel-${key}` */
 	export let idPrefix = 'chart-switch';
 	/** Called with the key of the newly selected item */
-	export let onSelect = (key) => {};
+	export let onSelect = (/** @type {string} */ key) => {};
 
 	/** @type {HTMLButtonElement[]} */
 	let buttons = [];
@@ -57,6 +58,7 @@
 		return () => observer.disconnect();
 	});
 
+	/** @param {number} index @param {boolean} [focus] */
 	async function select(index, focus = false) {
 		const item = items[index];
 		if (!item) return;
@@ -67,16 +69,19 @@
 		}
 	}
 
+	/** @param {KeyboardEvent} event @param {number} index */
 	function onKeydown(event, index) {
 		const last = items.length - 1;
-		const next = {
+		/** @type {Record<string, number>} */
+		const keys = {
 			ArrowRight: index === last ? 0 : index + 1,
 			ArrowDown: index === last ? 0 : index + 1,
 			ArrowLeft: index === 0 ? last : index - 1,
 			ArrowUp: index === 0 ? last : index - 1,
 			Home: 0,
 			End: last
-		}[event.key];
+		};
+		const next = keys[event.key];
 		if (next === undefined) return;
 		event.preventDefault();
 		select(next, true);

@@ -1,7 +1,9 @@
 <!--
 	Staging navigation.
 	- Desktop (xl and up, where it fits next to the charts): menu on the left with all section headings, the current one highlighted.
-	  Shown once the first section is reached, so it does not cover the intro tiles.
+	  Shown on the whole page; at the end the footer pushes it up, so it never covers the footer.
+	  Centred in the viewport, but never above the intro tiles (#intro-tiles), so at the top of the
+	  page it sits below the welcome card instead of covering it.
 	- Smaller screens: the floating bar at the bottom, as on the live page.
 	The map button opens the same map overlay as on the live page.
 -->
@@ -11,29 +13,116 @@
 	import { page } from '$app/state';
 	import MapOverlay from '../../../regions/[id]/MapOverlay.svelte';
 
-	/** @type {Array<{ id: string, title: string, icon: string | null, items?: Array<{ id: string, anchor: string, title: string, shown: boolean }> }>} */
+	/** @typedef {{ id: string, anchor: string, title: string, shown: boolean, closed?: boolean }} NavItem */
+	/** @type {Array<{ id: string, title: string, icon: string | null, items?: NavItem[] }>} */
 	export let sections = [];
-	/** Called with a chart item when it is picked in the menu */
-	export let onChart = (item) => {};
+	/** Called with a chart item (as given in sections) when it is picked in the menu */
+	export let onChart = (/** @type {any} */ item) => {};
 
 	// "Intro" entry: the top of the page (welcome card and intro tiles), in view until the first section
 	const INTRO_ID = 'intro';
 	const introIcon =
 		'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M5 12l-2 0l9 -9l9 9l-2 0"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7"/><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6"/></svg>';
-	$: navSections = [{ id: INTRO_ID, title: 'Intro', icon: introIcon, items: [] }, ...sections];
+
+	// Entries after the topics: credits and related regions (#credits, #regions on this page) and
+	// the FAQ of the shared footer, which has no id: it is found by its heading. Tabler icons.
+	$: faqTitle = page.data.translations?.questionsAndAnswers || 'Fragen und Antworten';
+	$: endSections = [
+		{
+			id: 'credits',
+			title: 'Credits',
+			icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M5 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0"/><path d="M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><path d="M21 21v-2a4 4 0 0 0 -3 -3.85"/></svg>'
+		},
+		{
+			id: 'regions',
+			title: 'Entdecke weitere Regionen',
+			icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M8 16l2 -6l6 -2l-2 6l-6 2"/><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/></svg>'
+		},
+		...(page.data.site?.content?.faq?.length
+			? [
+					{
+						id: 'faq',
+						title: faqTitle,
+						icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/><path d="M12 16v.01"/><path d="M12 13a2 2 0 0 0 .914 -3.782a1.98 1.98 0 0 0 -2.414 .483"/></svg>'
+					}
+				]
+			: [])
+	].map((s) => ({ ...s, items: [], end: true }));
+	$: navSections = [
+		{ id: INTRO_ID, title: 'Intro', icon: introIcon, items: [], end: false },
+		...sections.map((s) => ({ ...s, end: false })),
+		...endSections
+	];
+
+	/** Element an end entry jumps to @param {string} id @returns {HTMLElement | null} */
+	function endTarget(id) {
+		if (id !== 'faq') return document.getElementById(id);
+		const heading = [...document.querySelectorAll('footer h2')].find(
+			(h) => h.textContent?.trim() === faqTitle
+		);
+		return heading?.parentElement ?? null;
+	}
+
+	/** Space for the sticky header and staging banner above an end entry it jumps to */
+	const END_OFFSET = 96;
+	/** End entry picked in the menu: stays marked while the page scrolls there */
+	/** @type {string | null} */
+	let pinnedId = null;
 
 	/** @param {MouseEvent} e @param {string} id */
-	function goTo(e, id) {
-		if (id !== INTRO_ID) return;
+	async function goTo(e, id) {
+		const behavior = reduceMotion ? 'auto' : 'smooth';
+		if (id === INTRO_ID) {
+			e.preventDefault();
+			window.scrollTo({ top: 0, behavior });
+			return;
+		}
+		if (!endSections.some((s) => s.id === id)) return;
+		const el = endTarget(id);
+		if (!el) return;
 		e.preventDefault();
-		window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+		// The picked entry stays marked until the reader scrolls on their own (see update)
+		pinnedId = id;
+		activeId = id;
+		const OFFSET = END_OFFSET;
+		window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - OFFSET, behavior });
+		// Charts above load while the page scrolls and push the target down: once the page has
+		// settled, jump to its final position. Up to ~8 s, as charts keep loading on the way down;
+		// done once it stays in place twice in a row, or when the reader scrolls themself.
+		let settled = 0;
+		for (let i = 0; i < 13 && settled < 2; i++) {
+			await new Promise((resolve) => setTimeout(resolve, i === 0 ? 900 : 600));
+			if (pinnedId !== id) break;
+			const top = el.getBoundingClientRect().top;
+			if (Math.abs(top - OFFSET) < 8) {
+				settled++;
+				continue;
+			}
+			settled = 0;
+			window.scrollTo({ top: top + window.scrollY - OFFSET, behavior: 'auto' });
+		}
 	}
 
 	let mapOverlayOpen = false;
-	let showSidebar = false;
+	/** @type {number | null} */
+	let tilesTop = null;
+	let sidebarHeight = 0;
+	/** @type {HTMLElement | null} */
+	let sidebar = null;
+	let innerHeight = 0;
+	/** Top of the page footer in the viewport */
+	let footerTop = Infinity;
+	$: sidebarTop =
+		tilesTop === null
+			? null
+			: Math.min(
+					Math.max((innerHeight - sidebarHeight) / 2, tilesTop),
+					footerTop - sidebarHeight - 24
+				);
 	/** Section in view: the last one whose top has passed 40% of the viewport height */
 	let activeId = INTRO_ID;
 	/** Chart row in view, by the same rule */
+	/** @type {string | null} */
 	let activeAnchor = null;
 	let reduceMotion = false;
 	/** @type {HTMLUListElement | null} */
@@ -71,17 +160,29 @@
 
 	onMount(() => {
 		const update = () => {
-			const first = sections[0] && document.getElementById(sections[0].id);
-			// Shown from the first section down to the end of the page (credits and regions are as
-			// narrow as the charts on staging, so the menu does not cover them)
-			showSidebar = !!first && first.getBoundingClientRect().top < window.innerHeight * 0.6;
+			const tiles = document.getElementById('intro-tiles');
+			tilesTop = tiles ? tiles.getBoundingClientRect().top : 0;
+			footerTop = document.querySelector('footer')?.getBoundingClientRect().top ?? Infinity;
+			// Height changes when the section in view unfolds its charts: measure after that update
+			tick().then(() => (sidebarHeight = sidebar?.offsetHeight || 0));
 			const line = window.innerHeight * 0.4;
 			let current = null;
 			for (const s of sections) {
 				const el = document.getElementById(s.id);
 				if (el && el.getBoundingClientRect().top <= line) current = s.id;
 			}
-			activeId = current ?? INTRO_ID;
+			// The entries after the topics are short (credits): they count once their top reaches the
+			// header, not the 40% line, else the next one is marked while the previous fills the view.
+			// At the very bottom, where the last one cannot scroll up that far, the last one counts.
+			for (const s of endSections) {
+				const el = endTarget(s.id);
+				if (el && el.getBoundingClientRect().top <= END_OFFSET + 24) current = s.id;
+			}
+			const atBottom =
+				window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+			if (atBottom && endSections.length) current = endSections[endSections.length - 1].id;
+			activeId = pinnedId ?? current ?? INTRO_ID;
+			/** @type {string | null} */
 			let row = null;
 			for (const item of sections.find((s) => s.id === current)?.items || []) {
 				const el = document.getElementById(item.anchor);
@@ -91,13 +192,22 @@
 			}
 			activeAnchor = row;
 		};
+		// Scrolling by the reader (not by a jump from the menu) ends the pinned entry
+		const unpin = () => {
+			if (pinnedId === null) return;
+			pinnedId = null;
+			update();
+		};
+		const USER_SCROLL = ['wheel', 'touchstart', 'keydown', 'mousedown'];
 		reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 		update();
 		window.addEventListener('scroll', update, { passive: true });
 		window.addEventListener('resize', update);
+		for (const type of USER_SCROLL) window.addEventListener(type, unpin, { passive: true });
 		return () => {
 			window.removeEventListener('scroll', update);
 			window.removeEventListener('resize', update);
+			for (const type of USER_SCROLL) window.removeEventListener(type, unpin);
 		};
 	});
 
@@ -105,13 +215,17 @@
 		'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z" /><path d="M9 3v15" /><path d="M15 6v15" /></svg>';
 </script>
 
+<svelte:window bind:innerHeight />
+
 <!-- Desktop: left menu -->
 <nav
 	aria-label="Abschnitte"
-	class="hidden xl:block fixed left-8 top-1/2 -translate-y-1/2 z-40 w-56 transition-opacity duration-300 motion-reduce:transition-none {showSidebar
-		? 'opacity-100'
-		: 'opacity-0 pointer-events-none'}"
-	inert={!showSidebar}
+	bind:this={sidebar}
+	bind:clientHeight={sidebarHeight}
+	class="hidden xl:block fixed left-8 z-40 w-56 {sidebarTop === null
+		? 'top-1/2 -translate-y-1/2'
+		: ''}"
+	style={sidebarTop === null ? undefined : `top: ${sidebarTop}px`}
 >
 	<!--
 		One accent colour: the Klimadashboard green marks where you are (bar, icon, current chart);
@@ -120,9 +234,10 @@
 	<ul
 		class="flex flex-col gap-0.5 border-l border-gray-200 dark:border-gray-800 max-h-[85vh] overflow-y-auto no-scrollbar"
 	>
-		{#each navSections as section}
+		{#each navSections as section, i}
 			{@const active = section.id === activeId}
-			<li>
+			<!-- A little space between the topics and the entries after them -->
+			<li class={section.end && !navSections[i - 1]?.end ? 'mt-3' : ''}>
 				<a
 					href="#{section.id}"
 					onclick={(e) => goTo(e, section.id)}

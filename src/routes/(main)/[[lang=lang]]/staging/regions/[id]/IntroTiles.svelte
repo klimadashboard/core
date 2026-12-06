@@ -97,7 +97,11 @@
 	Compact, like a data monitor: no cards, three columns of about 250 px, separated by thin rules;
 	the icon sits in a small circle in front of the number.
 -->
-<section class="max-w-[780px] mx-auto px-2 md:px-4 mt-8 md:mt-10" aria-label="Kennzahlen">
+<section
+	id="intro-tiles"
+	class="max-w-[780px] mx-auto px-2 md:px-4 mt-8 md:mt-10"
+	aria-label="Kennzahlen"
+>
 	<div class="grid grid-cols-2 lg:grid-cols-3 gap-y-5 sm:gap-y-6">
 		{#await tiles}
 			{#each Array(6) as _}
@@ -170,7 +174,11 @@
 					<div class="flex flex-col justify-end min-w-0">
 						{#if tile.kind === 'emissions'}
 							{@const b = tile.bars}
-							<div aria-hidden="true" class="flex items-end gap-3 mt-1.5">
+							<div aria-hidden="true" class="relative flex items-end gap-3 mt-1.5">
+								<!-- x-axis: baseline under the bars (they are h-20 = 80 px high), as in the solar tile -->
+								<div
+									class="absolute inset-x-0 top-20 border-t border-[#c4cacd] dark:border-gray-600!"
+								></div>
 								<div class="flex-1 flex flex-col items-center min-w-0">
 									<div class="flex flex-col justify-end items-center w-full h-20">
 										<div

@@ -1,7 +1,7 @@
 <!--
 	Staging intro, adapted from ../../../regions/[id]/Intro.svelte.
-	- Desktop: the welcome tile over the full row (320 px high); a region with a matching
-	  illustration shows it on the right, a third of the width.
+	- Desktop: the welcome tile centred, 70 % wide (a bit wider than the charts at 7/12), at least 320 px high; a
+	  region with a matching illustration shows it on the right, a third of that width.
 	- Mobile: the welcome tile over the full width; illustrations in a slider below.
 	No data map tile and no statistics tiles: the key figures are in IntroTiles below.
 -->
@@ -56,38 +56,40 @@
 	};
 </script>
 
-<!-- Desktop Layout -->
-<div
-	class="hidden lg:grid gap-1 p-1 [&>*]:h-[320px]! {noIllustration
-		? 'lg:grid-cols-1'
-		: 'lg:grid-cols-3 [&>*:first-child]:col-span-2'}"
->
-	<IntroWelcome name={data.page.name} {introText} outline={data.page.outline} isDesktop />
+<!-- Desktop Layout: 70 % wide and centred, so it frames the narrower chart column below -->
+<div class="hidden lg:block m-1">
+	<div
+		class="grid w-[70%] mx-auto gap-1 [&>*]:min-h-[320px] {noIllustration
+			? 'grid-cols-1'
+			: 'grid-cols-3 [&>*:first-child]:col-span-2'}"
+	>
+		<IntroWelcome name={data.page.name} {introText} outline={data.page.outline} isDesktop />
 
-	{#if !noIllustration}
-		<div class="rounded-xl overflow-hidden relative">
-			{#if illustrations.length > 0}
-				<Splide
-					bind:this={illustrationsSlider}
-					hasTrack={false}
-					class="splide--desktop"
-					options={{ ...desktopSliderOptions, interval: 7500 }}
-				>
-					<SplideTrack class="h-full">
-						{#each illustrations as illustration}
-							<SplideSlide class="h-full">
-								<IntroIllustration
-									data={illustration}
-									howWouldItBeBetterLabel={regionConfig.how_would_it_be_better_label}
-								/>
-							</SplideSlide>
-						{/each}
-					</SplideTrack>
-					<div class="splide__pagination splide__pagination--custom"></div>
-				</Splide>
-			{/if}
-		</div>
-	{/if}
+		{#if !noIllustration}
+			<div class="rounded-xl overflow-hidden relative">
+				{#if illustrations.length > 0}
+					<Splide
+						bind:this={illustrationsSlider}
+						hasTrack={false}
+						class="splide--desktop"
+						options={{ ...desktopSliderOptions, interval: 7500 }}
+					>
+						<SplideTrack class="h-full">
+							{#each illustrations as illustration}
+								<SplideSlide class="h-full">
+									<IntroIllustration
+										data={illustration}
+										howWouldItBeBetterLabel={regionConfig.how_would_it_be_better_label}
+									/>
+								</SplideSlide>
+							{/each}
+						</SplideTrack>
+						<div class="splide__pagination splide__pagination--custom"></div>
+					</Splide>
+				{/if}
+			</div>
+		{/if}
+	</div>
 </div>
 
 <!-- Mobile Layout: the welcome tile over the full width, illustrations (if any) in a slider below -->

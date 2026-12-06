@@ -23,17 +23,24 @@
 
 	export let data;
 
+	/** @typedef {{ id: string }} SectionChart */
+	/** @typedef {{ key: string, charts: SectionChart[], collapsed?: boolean }} ChartRow */
+	/** @typedef {{ id: string, title: string, description?: string, icon?: string | null, block?: string | null, charts?: SectionChart[] }} SectionConfig */
+
 	let stagingBannerDismissed = false;
 
 	// Map block names to components
+	/** @type {Record<string, any>} */
 	const blockComponents = {
 		policies: Policies
 	};
 
 	// Track which charts have data available
 	// undefined = not yet loaded, true = has data, false = no data
+	/** @type {Record<string, boolean | undefined>} */
 	let chartVisibility = {};
 
+	/** @param {string} chartId @param {CustomEvent<{ hasData: boolean }>} event */
 	function handleDataAvailable(chartId, event) {
 		chartVisibility[chartId] = event.detail.hasData;
 	}
@@ -50,11 +57,13 @@
 	];
 
 	// Staging: shorter chart names for the navigation only (left menu, switch); the chart cards keep their titles
+	/** @type {Record<string, string>} */
 	const NAV_TITLES = {
 		'4c15342e-c329-4ab2-9748-205f35613a7e': 'Solar-Ausbau', // was PV-Ausbau
 		'5987865b-488b-44ed-87fe-b9fe54d965b8': 'Solar-Anlagearten' // was PV-Arten
 	};
-	const chartTitle = (id) => NAV_TITLES[id] || data.chartSnapshots?.[id]?.title || id;
+	const chartTitle = (/** @type {string} */ id) =>
+		NAV_TITLES[id] || data.chartSnapshots?.[id]?.title || id;
 
 	// Staging: charts hidden behind "Mehr einblenden" at the end of their section
 	const COLLAPSED_CHARTS = [
@@ -82,14 +91,15 @@
 		'd9f6b8a7-36b0-4be2-95b1-d5d3cfedf7ae' // Regionale Wertschöpfung (moved to Energie)
 	];
 
+	/** @param {ChartRow[]} rows */
 	function orderRows(rows) {
-		const rank = (row) =>
+		const rank = (/** @type {ChartRow} */ row) =>
 			Math.min(...row.charts.map((c) => CHART_ORDER.indexOf(c.id)).filter((i) => i >= 0));
 		const slots = rows.map((r, i) => (isFinite(rank(r)) ? i : -1)).filter((i) => i >= 0);
 		const sorted = slots.map((i) => rows[i]).sort((a, b) => rank(a) - rank(b));
 		const result = [...rows];
 		slots.forEach((slot, k) => (result[slot] = sorted[k]));
-		const lastRank = (row) =>
+		const lastRank = (/** @type {ChartRow} */ row) =>
 			Math.min(...row.charts.map((c) => CHARTS_LAST.indexOf(c.id)).filter((i) => i >= 0));
 		const last = result
 			.filter((r) => isFinite(lastRank(r)))
@@ -98,14 +108,17 @@
 	}
 
 	// Sections whose collapsed charts are shown (section id → true)
+	/** @type {Record<string, boolean>} */
 	let expanded = {};
 
 	/**
 	 * Turn a section's charts into rows: a single chart, or a group at the place of its first member.
 	 * Rows made only of collapsed charts go to the end and get `collapsed: true`.
 	 */
+	/** @param {SectionChart[]} charts */
 	function chartRows(charts) {
 		const ids = new Set(charts.map((c) => c.id));
+		/** @type {ChartRow[]} */
 		const rows = [];
 		const done = new Set();
 		for (const chart of charts) {
@@ -116,7 +129,7 @@
 				members.forEach((id) => done.add(id));
 				rows.push({
 					key: members.join('|'),
-					charts: members.map((id) => charts.find((c) => c.id === id))
+					charts: members.map((id) => /** @type {SectionChart} */ (charts.find((c) => c.id === id)))
 				});
 			} else {
 				rows.push({ key: chart.id, charts: [chart] });
@@ -129,11 +142,12 @@
 	}
 
 	// Selected chart per group (key → chart id)
+	/** @type {Record<string, string>} */
 	let activeChart = {};
 
 	/** Id of a row: its first chart */
-	const rowId = (row) => row.key.split('|')[0];
-	const rowAnchor = (row) => `row-${rowId(row)}`;
+	const rowId = (/** @type {ChartRow} */ row) => row.key.split('|')[0];
+	const rowAnchor = (/** @type {ChartRow} */ row) => `row-${rowId(row)}`;
 
 	// Staging: chart titles per section for the left menu, including the ones behind
 	// "Mehr einblenden" (picking one expands the section). Charts without data are left out.
@@ -156,6 +170,7 @@
 	}));
 
 	/** From the menu: select the chart in its group and scroll to its row */
+	/** @param {{ id: string, rowKey: string, sectionId: string, collapsed?: boolean, anchor: string }} item */
 	async function goToChart(item) {
 		if (item.rowKey.includes('|')) activeChart[item.rowKey] = item.id;
 		if (item.collapsed) expanded[item.sectionId] = true;
@@ -179,6 +194,7 @@
 		navSections.flatMap((s) => s.items).find((item) => item.id === id);
 
 	/** Index of the section in view (from the Scroller) */
+	/** @type {number} */
 	let index;
 
 	$: lang = $page.data.language?.code || 'de';
@@ -187,6 +203,7 @@
 		: data.page.name;
 	// Staging: merge topics into one section here, without touching the Directus config.
 	// The merged section takes the place, icon and block of its first member.
+	/** @type {Array<{ id: string, members: string[], title: Record<string, string> }>} */
 	const MERGED_SECTIONS = [
 		{
 			id: 'climate',
@@ -195,6 +212,7 @@
 		}
 	];
 
+	/** @param {SectionConfig[]} list @param {string} lang @returns {SectionConfig[]} */
 	function mergeSections(list, lang) {
 		let result = [...list];
 		for (const merge of MERGED_SECTIONS) {
@@ -218,6 +236,10 @@
 	}
 
 	// Staging: new sections made of charts taken out of another section; placed right after it.
+	/**
+	 * @type {Array<{ id: string, from: string, charts: string[], title: Record<string, string>,
+	 *   description: Record<string, string>, icon: string }>}
+	 */
 	const SPLIT_SECTIONS = [
 		{
 			id: 'land',
@@ -232,13 +254,17 @@
 		}
 	];
 
+	/** @param {SectionConfig[]} list @param {string} lang @returns {SectionConfig[]} */
 	function splitSections(list, lang) {
 		let result = [...list];
 		for (const split of SPLIT_SECTIONS) {
 			const source = result.find((s) => s.id === split.from);
 			const charts = (source?.charts || []).filter((c) => split.charts.includes(c.id));
 			if (!source || !charts.length) continue;
-			const rest = { ...source, charts: source.charts.filter((c) => !split.charts.includes(c.id)) };
+			const rest = {
+				...source,
+				charts: (source.charts || []).filter((c) => !split.charts.includes(c.id))
+			};
 			const created = {
 				id: split.id,
 				title: split.title[lang] || split.title.de,
@@ -259,15 +285,16 @@
 		{ chart: 'd9f6b8a7-36b0-4be2-95b1-d5d3cfedf7ae', to: 'energy' } // Regionale Wertschöpfung → Energie
 	];
 
+	/** @param {SectionConfig[]} list @returns {SectionConfig[]} */
 	function moveCharts(list) {
-		let result = list.map((s) => ({ ...s, charts: [...(s.charts || [])] }));
+		const result = list.map((s) => ({ ...s, charts: [...(s.charts || [])] }));
 		const emptied = new Set();
 		for (const move of MOVED_CHARTS) {
 			const target = result.find((s) => s.id === move.to);
 			const source = result.find((s) => s !== target && s.charts.some((c) => c.id === move.chart));
-			if (!target || !source) continue;
-			const chart = source.charts.find((c) => c.id === move.chart);
-			source.charts = source.charts.filter((c) => c.id !== move.chart);
+			const chart = source?.charts.find((c) => c.id === move.chart);
+			if (!target || !source || !chart) continue;
+			source.charts = source.charts.filter((c) => c !== chart);
 			target.charts.push(chart);
 			if (!source.charts.length && !source.block) emptied.add(source.id);
 		}
@@ -280,7 +307,7 @@
 		lang
 	).map((section) => ({
 		...section,
-		icon: SECTION_ICONS[section.id] || section.icon,
+		icon: SECTION_ICONS[section.id] || section.icon || null,
 		description: section.description?.replace('{regionName}', regionDisplayName) || ''
 	}));
 
@@ -289,7 +316,7 @@
 	$: {
 		if (currentSection && browser) {
 			// Update the URL hash without scrolling
-			const url = new URL(window.location);
+			const url = new URL(window.location.href);
 			url.hash = currentSection.id;
 			history.replaceState(null, '', url.toString());
 		}
@@ -420,8 +447,14 @@
 
 			<IntroTiles
 				tiles={data.introTiles}
-				chartHref={(id) => (chartItem(id) ? `#${chartItem(id).anchor}` : null)}
-				onChart={(id) => chartItem(id) && goToChart(chartItem(id))}
+				chartHref={(id) => {
+					const item = chartItem(id);
+					return item ? `#${item.anchor}` : null;
+				}}
+				onChart={(id) => {
+					const item = chartItem(id);
+					if (item) goToChart(item);
+				}}
 			/>
 
 			<SectionQuestions {sections} {lang} />
@@ -479,7 +512,7 @@
 									.filter((c) => chartVisibility[c.id] !== false).length}
 								{@const hasMore = hiddenCount > 0}
 								<!-- One visualisation per row, centred, 7/12 of the page width on desktop (wider, so charts are less tall); span from the config is ignored -->
-								{#snippet chartRow(row)}
+								{#snippet chartRow(/** @type {ChartRow} */ row)}
 									{@const shown = row.charts.filter((c) => chartVisibility[c.id] !== false)}
 									{@const active = shown.find((c) => c.id === activeChart[row.key]) || shown[0]}
 									<!-- Rows with a switch get extra room above it, so it reads as the head of its chart, not the foot of the one above -->
@@ -620,7 +653,7 @@
 	<div
 		class="m-1 md:w-7/12 md:mx-auto [&_.container]:px-0 [&_.container]:max-w-none md:[&_.grid]:grid-cols-3 md:[&_.grid_h3]:text-2xl"
 	>
-		<Credits />
-		<RelatedRegions {data} />
+		<div id="credits"><Credits /></div>
+		<div id="regions"><RelatedRegions {data} /></div>
 	</div>
 </main>
