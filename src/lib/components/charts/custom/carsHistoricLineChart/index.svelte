@@ -11,6 +11,10 @@
 	import Tooltip from '$lib/components/charts/primitives/Tooltip.svelte';
 	import Switch from '$lib/components/Switch.svelte';
 	import { t } from '$lib/utils/t';
+	import RegionDrilldown from '$lib/components/charts/RegionDrilldown.svelte';
+	import { fetchRegion } from '$lib/utils/getRegion';
+	import type { ContextRegion } from '$lib/utils/regionContext';
+	import { PUBLIC_VERSION } from '$env/static/public';
 	import {
 		fetchDataWithFallback,
 		buildChartData,
@@ -67,13 +71,37 @@
 	// Mode switch
 	let activeMode: DataMode = 'neuzulassungen';
 
-	// Build region candidates from current region + parents (for fallback)
+	// Region shown in the chart: the card's region, a Kreis (AT: also Gemeinde) inside it or a
+	// larger region around it, picked in the RegionDrilldown (as in carsArea / carsTypes)
+	let switchedRegion: Region | null = null;
+	let switchedFor: string | null = null;
+	$: if (region?.id !== switchedFor) {
+		switchedFor = region?.id ?? null;
+		switchedRegion = null;
+	}
+	$: activeRegion = switchedRegion ?? region;
+
+	async function selectRegion(r: ContextRegion) {
+		if (r.id === region?.id) switchedRegion = null;
+		else switchedRegion = (await fetchRegion(r.id)) ?? switchedRegion;
+	}
+
+	// Drive types exist per Kreis in DE (Gemeinden only have Privat/Firmen), per Gemeinde in AT
+	const drilldownDepth: 'all' | 'districts' = PUBLIC_VERSION === 'at' ? 'all' : 'districts';
+	$: showDrilldown = !regionLoading && !!region?.layer && region.layer !== 'country';
+
+	// Build region candidates from the shown region + parents (for fallback)
 	// The API accepts region IDs directly, so we just pass the IDs
 	// Only treat as region if it has a valid layer (page content items from RegionProvider don't)
-	$: regionCandidates = region?.layer
+	$: regionCandidates = activeRegion?.layer
 		? [
-				{ id: region.id, name: region.name, layer: region.layer, layer_label: region.layer_label },
-				...(region.parents?.map((p: any) => ({
+				{
+					id: activeRegion.id,
+					name: activeRegion.name,
+					layer: activeRegion.layer,
+					layer_label: activeRegion.layer_label
+				},
+				...(activeRegion.parents?.map((p: any) => ({
 					id: p.id,
 					name: p.name || 'Parent region',
 					layer: p.layer,
@@ -227,7 +255,7 @@
 				data = [];
 				categories = [];
 				seriesConfigs = [];
-				const emptyChartData = buildChartData([], [], new Date().toISOString(), region, 'neuzulassungen', false);
+				const emptyChartData = buildChartData([], [], new Date().toISOString(), activeRegion, 'neuzulassungen', false);
 				onChartData?.(emptyChartData);
 				loading = false;
 				return;
@@ -273,7 +301,7 @@
 				categories = [];
 				seriesConfigs = [];
 				currentDataRegion = null;
-				const emptyChartData = buildChartData([], [], new Date().toISOString(), region, activeMode, false);
+				const emptyChartData = buildChartData([], [], new Date().toISOString(), activeRegion, activeMode, false);
 				onChartData?.(emptyChartData);
 				loading = false;
 				return;
@@ -293,13 +321,13 @@
 			} as Region;
 
 			// Build fallback info if showing data from a different region (compare IDs, not names)
-			const fallbackInfo = region?.layer && result.regionId !== region.id
+			const fallbackInfo = activeRegion?.layer && result.regionId !== activeRegion.id
 				? {
-						originalRegionName: region.name,
+						originalRegionName: activeRegion.name,
 						dataRegionName: result.regionName,
-						originalLayerLabel: region.layer_label || '',
+						originalLayerLabel: activeRegion.layer_label || '',
 						dataLayerLabel: result.regionLayerLabel || '',
-						originalLayer: region.layer,
+						originalLayer: activeRegion.layer,
 						dataLayer: regionCandidates.find((c) => c.id === result.regionId)?.layer || ''
 					}
 				: undefined;
@@ -332,17 +360,31 @@
 </script>
 
 <div bind:this={containerEl} bind:clientWidth={containerWidth} class="vehicle-registrations">
-	<!-- Mode Switch (only show if both modes are available) -->
-	{#if showSwitch}
+	<!-- Settings: mode switch (only when both modes have data) and region drilldown; outside
+	     the loading state so focus stays on the dropdown while data reloads -->
+	{#if showSwitch || showDrilldown}
 		<ChartSettings>
-			<Switch
-				type="small"
-				views={modeViews}
-				activeView={activeMode}
-				on:itemClick={(event) => {
-					activeMode = event.detail;
-				}}
-			/>
+			{#if showSwitch}
+				<Switch
+					type="small"
+					views={modeViews}
+					activeView={activeMode}
+					on:itemClick={(event) => {
+						activeMode = event.detail;
+					}}
+				/>
+			{/if}
+			{#if showDrilldown}
+				<div class="order-last flex w-full flex-wrap items-center gap-x-4 gap-y-2">
+					<RegionDrilldown
+						{region}
+						activeId={activeRegion?.id ?? null}
+						onSelect={selectRegion}
+						depth={drilldownDepth}
+						levelsAbove
+					/>
+				</div>
+			{/if}
 		</ChartSettings>
 	{/if}
 
