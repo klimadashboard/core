@@ -86,6 +86,16 @@ function sum(ds: District[]): Series {
 }
 const membersOf = (all: District[], id: string) => all.filter((d) => d.parents.some((p) => p.id === id));
 
+/** values of any region picked in the drilldown: a Kreis itself, otherwise the sum of its Kreise */
+export function valuesOf(data: ValueAddedData, id: string): Series | null {
+	const district = data.all.find((d) => d.id === id);
+	if (district) return district.values;
+	const ref = [...data.references, ...data.states].find((r) => r.id === id);
+	if (ref) return ref.values;
+	const ds = membersOf(data.all, id);
+	return ds.length ? sum(ds) : null;
+}
+
 /** rank of every district in the country (1 = highest total) for one period and scenario */
 export function ranks(all: District[], period: number, scenario: Scenario): Map<string, number> {
 	const k = key(period, scenario);
