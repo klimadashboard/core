@@ -633,8 +633,34 @@ export function getPlaceholders(
 		worstSectorContribution:
 			worstSector?.contributionPercent.toLocaleString('de-DE', { maximumFractionDigits: 1 }) ?? '0',
 		negativeSectorCount: negativeSectors.length,
-		negativeSectorNames: negativeSectors.map((s) => s.label).join(', ') || '–'
+		negativeSectorNames: negativeSectors.map((s) => s.label).join(', ') || '–',
+		...sectorHeadline(sectors, totalChange)
 	};
+}
+
+/**
+ * Heading parts: the sector with the largest absolute reduction (only while total emissions
+ * fell), then the sector that fell least in percent, or the ones that rose. Main does not set
+ * these, so its heading falls back to the overall change.
+ */
+function sectorHeadline(sectors: SectorProgress[], totalChange: number): Record<string, string> {
+	const byAbsolute = [...sectors].sort((a, b) => b.reduction - a.reduction);
+	const largest = totalChange < 0 && byAbsolute[0]?.reduction > 0 ? byAbsolute[0] : null;
+	const rising = sectors.filter((s) => s.reductionPercent < 0);
+	const fmt = (v: number) => v.toLocaleString('de-DE', { maximumFractionDigits: 1 });
+	let least = '';
+	if (rising.length) {
+		const names = rising.map((s) => s.label);
+		least =
+			names.length === 1
+				? `Gestiegen sind die Emissionen im Sektor ${names[0]}.`
+				: `Gestiegen sind die Emissionen in den Sektoren ${names.slice(0, -1).join(', ')} und ${names.at(-1)}.`;
+	} else if (sectors.length > 1) {
+		const weakest = [...sectors].sort((a, b) => a.reductionPercent - b.reductionPercent)[0];
+		if (weakest && weakest !== largest)
+			least = `Am wenigsten gesunken sind die Emissionen im Sektor ${weakest.label} (−${fmt(weakest.reductionPercent)} %).`;
+	}
+	return { largestReductionSector: largest?.label ?? '', leastReductionSentence: least };
 }
 
 /** Build ChartData for Card integration */

@@ -307,6 +307,8 @@ export function getPlaceholders(
 		pipelineHeadline: headline,
 		operatingUnits: formatNumber(data.operating.units),
 		operatingPower: formatPowerDe(data.operating.power_kw),
+		// heading: ", in Betrieb sind …" only where turbines are planned and some run already
+		plannedAndOperating: data.planned.units > 0 && data.operating.power_kw > 0,
 		plannedUnits: formatNumber(data.planned.units),
 		plannedUnitsRaw: data.planned.units,
 		plannedPower: formatPowerDe(data.planned.power_kw),

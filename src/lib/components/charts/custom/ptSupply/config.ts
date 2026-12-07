@@ -204,6 +204,17 @@ export function buildChartData(
 	const gains = modes.map((m) => ({ m, gain: (m.values[n] ?? 0) - (m.values[0] ?? 0) }));
 	const top = [...gains].sort((a, b) => b.gain - a.gain)[0];
 	const totalGain = totals[n] - totals[0];
+	// heading: "ausgebaut, besonders bei Bus und Regionalbahn": the top mode, plus the runner-up
+	// when the top one has less than three quarters of the gain and the runner-up at least a fifth;
+	// only when the supply grew
+	const ranked = [...gains].sort((a, b) => b.gain - a.gain);
+	const shareOfGain = (g: { gain: number }) => (totalGain > 0 ? g.gain / totalGain : 0);
+	const leaders = ranked.filter(
+		(g, i) =>
+			g.gain > 0 &&
+			(i === 0 || (i === 1 && shareOfGain(ranked[0]) < 0.75 && shareOfGain(g) >= 0.2))
+	);
+	const topGainModes = totalGain > 0 ? leaders.map((g) => g.m.label).join(' und ') : '';
 
 	const columns: TableColumn[] = [
 		{ key: 'year', label: t(translations, 'ui.time.year'), align: 'left' },
@@ -230,8 +241,12 @@ export function buildChartData(
 			totalLast: fmt(totals[n]),
 			totalGain: fmt(totalGain),
 			totalChange: signedPercent(pct(totals[0], totals[n])),
+			supplyVerb: totalGain > 0 ? 'ausgebaut' : totalGain < 0 ? 'reduziert' : 'gehalten',
+			topGainModes,
 			unit,
 			operator: data.operator,
+			// for the VGN explanation in the info text (the server-side resolver has no `==`)
+			isVGN: data.operator === 'VGN',
 			dataRegion: data.region?.name ?? null,
 			topGainMode: top?.m.label ?? null,
 			topGainChange: top ? signedPercent(pct(top.m.values[0], top.m.values[n])) : null,

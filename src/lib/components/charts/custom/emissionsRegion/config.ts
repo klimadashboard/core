@@ -13,6 +13,7 @@ import {
 import { t } from '$lib/utils/t';
 import { formatPeriodDate } from '$lib/utils/formatters';
 import { sectorLabel } from './sectorLabels';
+import { computeTrend } from './trend';
 import { getPopulationSeries, populationByYear as populationByYearLookup, withPopulation } from '$lib/utils/population';
 
 export type Translations = Record<string, string>;
@@ -572,6 +573,69 @@ export function computeInfoTextPlaceholders(
 	};
 }
 
+/** Climate-neutrality year by law: Klimaschutzgesetz (DE) 2045, Regierungsprogramm (AT) 2040 */
+const NEUTRALITY_YEAR: Record<string, number> = { DE: 2045, AT: 2040 };
+
+/**
+ * Headline placeholders from the shown region's own data (raw tons, so per capita and Mt do not
+ * change them). The Directus heading switches on `headlineV2`; main does not set it and keeps
+ * its old heading. Several years: change since the first year plus, where the 5-year trend
+ * does not reach zero by the national neutrality year, `trendSentence`. One year: the largest sector.
+ */
+export function headlinePlaceholders(data: EmissionsRawData[]): Record<string, string | boolean> {
+	const sectors = data.filter((d) => d.source !== 'climate-target' && d.category !== 'total');
+	const totals = new Map<number, number>();
+	for (const d of sectors) totals.set(d.year, (totals.get(d.year) ?? 0) + d.value);
+	const years = [...totals.keys()].sort((a, b) => a - b);
+	if (!years.length) return { headlineV2: true, hasClimateTarget: false };
+
+	const first = years[0];
+	const last = years[years.length - 1];
+	const pct = (v: number) =>
+		v.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+	if (years.length === 1) {
+		const largest = [...sectors].sort((a, b) => b.value - a.value)[0];
+		const total = totals.get(last) ?? 0;
+		return {
+			headlineV2: true,
+			// the old heading's neutrality sentence is not part of the new one
+			hasClimateTarget: false,
+			singleDataYear: true,
+			dataYear: String(last),
+			largestSector: largest?.category_label ?? largest?.category ?? '',
+			largestSectorShare: total > 0 ? `${pct((largest.value / total) * 100)} %` : ''
+		};
+	}
+
+	const firstTotal = totals.get(first) ?? 0;
+	const lastTotal = totals.get(last) ?? 0;
+	const change = firstTotal > 0 ? ((lastTotal - firstTotal) / firstTotal) * 100 : 0;
+
+	const country = (data.find((d) => (d as any).country) as any)?.country as string | undefined;
+	const neutralityYear = NEUTRALITY_YEAR[country ?? 'DE'];
+	const trend = computeTrend(
+		years.map((year) => ({ year, total: totals.get(year) ?? 0 })),
+		last,
+		2100,
+		'5'
+	);
+	const trendLate = !!trend && neutralityYear && (trend.zeroYear === null || trend.zeroYear > neutralityYear);
+
+	return {
+		headlineV2: true,
+		hasClimateTarget: false,
+		multiYear: true,
+		sinceYear: String(first),
+		dataYear: String(last),
+		changeSince: pct(Math.abs(change)),
+		changeDirection: change > 0 ? 'über' : 'unter',
+		trendSentence: trendLate
+			? `Setzt sich der Trend der letzten fünf Jahre fort, würde Klimaneutralität allerdings erst nach ${neutralityYear} erreicht.`
+			: ''
+	};
+}
+
 /** Build ChartData for Card integration */
 export function buildChartData(
 	data: EmissionsRawData[],
@@ -647,10 +711,14 @@ export function buildChartData(
 	// Calculate change statistics
 	const changeStats = calculateChangeStats(tableData, translations);
 
-	// Build regionName with layer_label suffix for disambiguation (e.g., "Salzburg (Bundesland)")
-	const regionName = region.layer_label && region.key !== 'country'
-		? `${region.name} (${region.layer_label})`
-		: region.name;
+	// Build regionName with layer_label suffix for disambiguation (e.g., "Salzburg (Bundesland)"),
+	// but not when the name already says it ("Metropolregion Nürnberg", not "… (Metropolregion)")
+	const regionName =
+		region.layer_label &&
+		region.key !== 'country' &&
+		!region.name.toLowerCase().includes(region.layer_label.toLowerCase())
+			? `${region.name} (${region.layer_label})`
+			: region.name;
 
 	return {
 		raw: data,
@@ -676,7 +744,8 @@ export function buildChartData(
 			singleYear: singleYear?.toString() ?? '',
 			source: dataSource,
 			lastUpdateDate: formatPeriodDate(updateDate),
-			...infoTextPlaceholders
+			...infoTextPlaceholders,
+			...headlinePlaceholders(region.data)
 		},
 		meta: {
 			updateDate,

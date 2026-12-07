@@ -1,0 +1,164 @@
+{
+  "saved_at": "2026-12-07",
+  "reason": "EMN Kernaussagen (Termin 23.11.2026): texts before and after the update. 'before' is what Directus held; 'after' is what was written. The 'after' headings for 416 (emissionsRegion), 380 (emissionsReductionBySector) and 372 (modalSplit) are guarded: on main the new placeholders are missing and the old wording shows. 459, 477, 453, 461, 457 are charts that exist only on feat/regions. 411 and 413 changed in the info text only.",
+  "needs_feat_regions_placeholders": {
+    "416": [
+      "headlineV2",
+      "multiYear",
+      "singleDataYear",
+      "dataYear",
+      "changeSince",
+      "changeDirection",
+      "sinceYear",
+      "largestSector",
+      "largestSectorShare",
+      "trendSentence"
+    ],
+    "380": [
+      "largestReductionSector",
+      "leastReductionSentence"
+    ],
+    "477": [
+      "plannedAndOperating"
+    ],
+    "453": [
+      "stateName",
+      "stateShare"
+    ],
+    "461": [
+      "supplyVerb",
+      "topGainModes",
+      "isVGN"
+    ],
+    "459": [
+      "fossilShare"
+    ]
+  },
+  "charts_translations": [
+    {
+      "id": 372,
+      "title": "Modal Split",
+      "before": {
+        "heading": "Aktuell werden {{sustainablePercent}}% der {{#if isPassengerKm}}Personenkilometer{{/if}}{{#if not isPassengerKm}}Wege{{/if}} in {{regionName}} ohne Auto zurückgelegt. {{#if hasGoal}}Bis {{targetYear}} sollen es {{targetPercent}}% sein.{{/if}}"
+      },
+      "after": {
+        "heading": "Aktuell werden {{sustainablePercent}} % der {{#if isPassengerKm}}Personenkilometer{{/if}}{{#if not isPassengerKm}}Wege{{/if}} in {{regionName}} ohne Auto zurückgelegt{{#if hasHistoricalData}} ({{firstYear}}: {{firstYearEcoShare}} %){{/if}}.{{#if hasGoal}} Bis {{targetYear}} sollen es {{targetPercent}} % sein.{{/if}}"
+      }
+    },
+    {
+      "id": 380,
+      "title": "Emissionsreduktionen nach Sektor",
+      "before": {
+        "heading": "Der Weg hin zur Klimaneutralität: In {{regionName}} sind die Emissionen von {{baseYear}} bis {{lastYear}} um {{changePercentage}} {{changeVerb}}. "
+      },
+      "after": {
+        "heading": "{{#if largestReductionSector}}Den größten Beitrag zur Reduktion seit {{baseYear}} leistete in {{regionName}} der Sektor {{largestReductionSector}}.{{/if}}{{#if not largestReductionSector}}Der Weg hin zur Klimaneutralität: In {{regionName}} sind die Emissionen von {{baseYear}} bis {{lastYear}} um {{changePercentage}} {{changeVerb}}.{{/if}}{{#if leastReductionSentence}} {{leastReductionSentence}}{{/if}}"
+      }
+    },
+    {
+      "id": 382,
+      "title": "PV-Ausbau",
+      "before": {
+        "heading": "Seit Jahresbeginn wurden in {{regionName}} {{currentYearUnits}} PV-Anlagen ({{currentYearPower}}) installiert."
+      },
+      "after": {
+        "heading": "{{#if totalUnitsRaw}}In {{regionName}} sind {{totalUnits}} PV-Anlagen mit zusammen {{totalInstalled}} installiert{{/if}}{{#if currentYearUnitsRaw}}, seit Jahresbeginn kamen {{currentYearUnits}} Anlagen ({{currentYearPower}}) hinzu{{/if}}{{#if totalUnitsRaw}}.{{/if}}"
+      }
+    },
+    {
+      "id": 411,
+      "title": "PKW-Flächenverbrauch",
+      "before": {
+        "text": "<p>Autos brauchen Platz, auch wenn sie nicht fahren. In {{regionName}} sind {{totalCars}} Pkw zugelassen. Allein für je einen Stellplatz benötigen sie {{totalArea}} m² – das entspricht rund {{footballPitches}} Fußballfeldern.</p><p>Der tatsächliche Platzbedarf ist noch größer: Für viele Autos gibt es mehrere Stellplätze – am Wohnort, am Arbeitsplatz, vor dem Supermarkt –, und Fahrgassen und Zufahrten sind nicht eingerechnet. Dabei stehen Autos im Schnitt 23 Stunden am Tag still (Umweltbundesamt, 2024). Auf einem einzigen Pkw-Stellplatz ließen sich zehn Fahrräder abstellen (Agora Verkehrswende, 2022). Weniger Autos würden also nicht nur Emissionen senken, sondern auch Platz schaffen – für Grün, breitere Gehwege oder Radwege.</p>"
+      },
+      "after": {
+        "text": "<p>Autos brauchen Platz, auch wenn sie nicht fahren. In {{regionName}} sind {{totalCars}} Pkw zugelassen. {{#if apartments}}Allein für je einen Stellplatz benötigen sie {{totalArea}} m² – so viel wie rund {{apartments}} durchschnittliche Wohnungen mit je {{sqmPerApartment}} m².{{/if}}{{#if not apartments}}Allein für je einen Stellplatz benötigen sie {{totalArea}} m² – das entspricht rund {{footballPitches}} Fußballfeldern.{{/if}}</p><p>Der tatsächliche Platzbedarf ist noch größer: Für viele Autos gibt es mehrere Stellplätze – am Wohnort, am Arbeitsplatz, vor dem Supermarkt –, und Fahrgassen und Zufahrten sind nicht eingerechnet. Dabei stehen Autos im Schnitt 23 Stunden am Tag still (Umweltbundesamt, 2024). Auf einem einzigen Pkw-Stellplatz ließen sich zehn Fahrräder abstellen (Agora Verkehrswende, 2022). Weniger Autos würden also nicht nur Emissionen senken, sondern auch Platz schaffen – für Grün, breitere Gehwege oder Radwege.</p>"
+      }
+    },
+    {
+      "id": 413,
+      "title": "Batteriespeicher-Ausbau",
+      "before": {
+        "text": "<p>In der Visualisierung k&ouml;nnen zwei Entwicklungen angezeigt werden: der monatliche Zubau an Batteriespeichersystemen sowie die kumulierte Gesamtkapazit&auml;t in {{regionName}}. Insgesamt stieg die installierte Kapazit&auml;t seit Anfang 2020 von {{startCapacity}} auf {{totalCumulativeCapacity}}. Das st&auml;rkste Ausbaujahr war bislang {{bestYear}} mit einem Zubau von {{bestYearCapacity}}.</p>"
+      },
+      "after": {
+        "text": "<p>In der Visualisierung k&ouml;nnen zwei Entwicklungen angezeigt werden: der j&auml;hrliche Zubau an Batteriespeichersystemen sowie die kumulierte Gesamtkapazit&auml;t in {{regionName}}. Insgesamt stieg die installierte Kapazit&auml;t seit Anfang 2020 von {{startCapacity}} auf {{totalCumulativeCapacity}}. Das st&auml;rkste Ausbaujahr war bislang {{bestYear}} mit einem Zubau von {{bestYearCapacity}}.</p>"
+      }
+    },
+    {
+      "id": 416,
+      "title": "Emissionen",
+      "before": {
+        "heading": "Die Gesamtemissionen in {{regionName}} {{changeVerb}} {{lastYear}} um {{changePercentage}} im Vergleich zum Vorjahr.{{#if hasClimateTarget}} {{climateNeutrality}}{{/if}}"
+      },
+      "after": {
+        "heading": "{{#if not headlineV2}}Die Gesamtemissionen in {{regionName}} {{changeVerb}} {{lastYear}} um {{changePercentage}} im Vergleich zum Vorjahr.{{/if}}{{#if hasClimateTarget}} {{climateNeutrality}}{{/if}}{{#if multiYear}}{{dataYear}} lagen die Treibhausgasemissionen in {{regionName}} {{changeSince}} % {{changeDirection}} dem Wert von {{sinceYear}}.{{/if}}{{#if singleDataYear}}Den größten Anteil an den Emissionen in {{regionName}} hatte {{dataYear}} der Sektor {{largestSector}} ({{largestSectorShare}}).{{/if}}{{#if trendSentence}} {{trendSentence}}{{/if}}"
+      }
+    },
+    {
+      "id": 453,
+      "title": "Anteil erneuerbarer Strom am Stromverbrauch",
+      "before": {
+        "heading": "Rechnerisch {{share}} des Stromverbrauchs in {{regionName}} werden durch erneuerbaren Strom aus der Region gedeckt."
+      },
+      "after": {
+        "heading": "{{#if share}}Rechnerisch {{share}} des Stromverbrauchs in {{regionName}} werden durch erneuerbaren Strom aus der Region gedeckt{{/if}}{{#if stateShare}} ({{stateName}}: {{stateShare}}){{/if}}{{#if share}}.{{/if}}"
+      }
+    },
+    {
+      "id": 457,
+      "title": "Regionale Wertschöpfung durch erneuerbare Energien",
+      "before": {
+        "text": "<p>&lt;p&gt;Die Grafik zeigt, wie viel regionale Wertschöpfung Planung, Bau und Betrieb von Wind- und Solaranlagen in einer Region erzeugen – im Jahr 2023 und in einer Abschätzung für 2033. Betrachtet werden Windkraft, Photovoltaik auf Dächern und Photovoltaik auf Freiflächen.&lt;/p&gt;</p><p>&lt;p&gt;Der &lt;strong&gt;Mindestwert&lt;/strong&gt; zeigt die Wertschöpfung, die mit hoher Wahrscheinlichkeit in der Region bleibt, das &lt;strong&gt;Potenzial&lt;/strong&gt;, wie viel dort insgesamt bleiben kann.&lt;/p&gt;</p><p>&lt;p&gt;Die Daten stammen aus einem Gutachten von BI, IÖW und IW Consult (2026) zu regionaler Wertschöpfung und Beschäftigung durch erneuerbare Energien. Es untersucht außerdem anhand von fünf Beispielgemeinden, wie Einnahmen in den Regionen bleiben, und gibt Empfehlungen, wie diese Potenziale besser erschlossen werden können.&lt;/p&gt;</p>"
+      },
+      "after": {
+        "text": "<p>Die Grafik zeigt, wie viel regionale Wertschöpfung Planung, Bau und Betrieb von Wind- und Solaranlagen in einer Region erzeugen – im Jahr 2023 und in einer Abschätzung für 2033. Betrachtet werden Windkraft, Photovoltaik auf Dächern und Photovoltaik auf Freiflächen.</p><p>Der <strong>Mindestwert</strong> zeigt die Wertschöpfung, die mit hoher Wahrscheinlichkeit in der Region bleibt, das <strong>Potenzial</strong>, wie viel dort insgesamt bleiben kann.</p><p>Die Daten stammen aus einem Gutachten von BI, IÖW und IW Consult (2026) zu regionaler Wertschöpfung und Beschäftigung durch erneuerbare Energien. Es untersucht außerdem anhand von fünf Beispielgemeinden, wie Einnahmen in den Regionen bleiben, und gibt Empfehlungen, wie diese Potenziale besser erschlossen werden können.</p>"
+      }
+    },
+    {
+      "id": 459,
+      "title": "Endenergieverbrauch",
+      "before": {
+        "heading": "{{regionName}} verbrauchte {{lastYear}} {{lastTotalTWh}} TWh Endenergie, {{changePercent}} gegenüber {{firstYear}}."
+      },
+      "after": {
+        "heading": "{{regionName}} verbrauchte {{lastYear}} {{lastTotalTWh}} TWh Endenergie, {{changePercent}} gegenüber {{firstYear}}. {{fossilShare}} davon stammten aus fossilen Energieträgern."
+      }
+    },
+    {
+      "id": 461,
+      "title": "ÖPNV-Angebot: Platzkilometer{{#if operator}} im {{operator}}{{/if}}",
+      "before": {
+        "heading": "{{totalLast}} {{unit}} im Jahr {{lastYear}} – das ÖPNV-Angebot hat sich seit {{firstYear}} um {{totalChange}} verändert.",
+        "text": "<p>Platzkilometer messen das Angebot im öffentlichen Verkehr: angebotene Plätze (Sitz- und Stehplätze) mal gefahrene Kilometer. {{#if operator}}Im {{operator}}{{/if}} lagen sie {{firstYear}} bei {{totalFirst}} {{unit}}, {{lastYear}} bei {{totalLast}} {{unit}}.</p><p>Den größten Zuwachs hatte die {{topGainMode}} ({{topGainChange}}){{#if topGainShareOfTotal}}, auf sie entfallen {{topGainShareOfTotal}} % des gesamten Zuwachses{{/if}}.</p><p>Jeder Balken ist ein Fahrzeug: Je länger Zug, Straßenbahn oder Bus, desto mehr Platzkilometer bietet das Verkehrsmittel im gewählten Jahr.</p>"
+      },
+      "after": {
+        "heading": "Das ÖPNV-Angebot{{#if operator}} im {{operator}}{{/if}} wurde seit {{firstYear}} {{supplyVerb}} ({{totalChange}}){{#if topGainModes}}, besonders bei {{topGainModes}}{{/if}}.",
+        "text": "<p>Platzkilometer messen das Angebot im öffentlichen Verkehr: angebotene Plätze (Sitz- und Stehplätze) mal gefahrene Kilometer. {{#if operator}}Im {{operator}}{{/if}} lagen sie {{firstYear}} bei {{totalFirst}} {{unit}}, {{lastYear}} bei {{totalLast}} {{unit}}.</p><p>Den größten Zuwachs hatte die {{topGainMode}} ({{topGainChange}}){{#if topGainShareOfTotal}}, auf sie entfallen {{topGainShareOfTotal}} % des gesamten Zuwachses{{/if}}.</p><p>Jeder Balken ist ein Fahrzeug: Je länger Zug, Straßenbahn oder Bus, desto mehr Platzkilometer bietet das Verkehrsmittel im gewählten Jahr.</p>{{#if isVGN}}<p>VGN steht für „Verkehrsverbund Großraum Nürnberg“ und ist der Verkehrs- und Tarifverbund für den öffentlichen Nahverkehr. Das VGN-Gebiet ist nahezu deckungsgleich mit dem Gebiet der Metropolregion Nürnberg.</p>{{/if}}"
+      }
+    },
+    {
+      "id": 477,
+      "title": "Windkraft-Pipeline",
+      "before": {
+        "heading": "{{pipelineHeadline}}"
+      },
+      "after": {
+        "heading": "{{#if plannedUnitsRaw}}In {{regionName}} sind {{plannedPower}} Windkraft in Planung{{/if}}{{#if plannedAndOperating}}, in Betrieb sind {{operatingPower}}{{/if}}{{#if plannedUnitsRaw}}. Die geplanten Anlagen könnten rund {{plannedHouseholds}} Haushalte versorgen.{{/if}}{{#if not plannedUnitsRaw}}{{pipelineHeadline}}{{/if}}"
+      }
+    }
+  ],
+  "regions_config_sections_translations": [
+    {
+      "id": 41,
+      "region_config": "EMN 4894b9e5-1482-4b1d-a3e0-d1823e486eca",
+      "section": "economy",
+      "before": {
+        "description": "Wie stark richtet sich der Arbeitsmarkt in {regionName} schon auf Klima- und Umweltschutz aus?"
+      },
+      "after": {
+        "description": "Wie viel Wertschöpfung bringen Wind- und Solaranlagen nach {regionName}?"
+      }
+    }
+  ]
+}

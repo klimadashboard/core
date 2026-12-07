@@ -22,6 +22,7 @@ import { formatNumber, formatPercent } from '$lib/utils/formatters';
 import { t } from '$lib/utils/t';
 import type { ChartData, ChartFetchParams, TableColumn } from '$lib/components/charts/types';
 import { getLatestPopulation } from '$lib/utils/population';
+import { withLayerLabel } from '$lib/utils/getRegion';
 
 const COLLECTION = 'energy_renewable_share_regions';
 
@@ -259,6 +260,15 @@ export async function fetchChartData({
 
 	const sources = [...new Set(rows.map((r) => r.source).filter(Boolean))].join(', ');
 	const self = references.find((r) => r.kind === 'self');
+	// The region's federal state for the heading ("Bayern: 52,3 %"), none for states themselves.
+	// parentIds lists an aggregate's states by member count, so the EMN gets Bayern, not Thüringen.
+	const state = self
+		? parentIds
+				.map((id) => parents.find((p) => p.id === id))
+				.filter((p) => p?.layer === 'state' && p.id !== region.id)
+				.map((p) => references.find((r) => r.kind === 'parent' && r.id === p!.id))
+				.find(Boolean)
+		: undefined;
 
 	const columns: TableColumn[] = [
 		{ key: 'name', label: t(translations, 'table.region'), align: 'left' },
@@ -301,7 +311,9 @@ export async function fetchChartData({
 		placeholders: {
 			year,
 			share: self ? formatPercent(self.share, 1) : null,
-			regionName: region.name,
+			stateName: state?.name ?? '',
+			stateShare: state ? formatPercent(state.share, 1) : '',
+			regionName: withLayerLabel(region.name, region.layer_label),
 			peerGroup
 		},
 		meta: {

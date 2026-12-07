@@ -692,13 +692,9 @@ export function getTableRows(data: ModalSplitRawData[]): any[] {
 	});
 }
 
-/** Format a percentage: strip unnecessary decimals, use comma as decimal separator */
+/** Format a share for the texts: whole percent (survey data, decimals suggest false precision) */
 function formatPercent(value: number): string {
-	const rounded = Math.round(value * 100) / 100; // max 2 decimal places
-	if (Number.isInteger(rounded)) {
-		return String(rounded);
-	}
-	return String(rounded).replace('.', ',');
+	return String(Math.round(value));
 }
 
 /** Generate placeholders */
@@ -732,8 +728,8 @@ export function getPlaceholders(
 		.reduce((sum, d) => sum + d.value, 0);
 	const lastYearEcoShareRaw = lastYearTotal ? (lastYearSustainable / lastYearTotal) * 100 : 0;
 
-	// Calculate change in eco share (rounded to 2 decimals for consistency)
-	const ecoShareChangeRaw = Math.round((lastYearEcoShareRaw - firstYearEcoShareRaw) * 100) / 100;
+	// Change in eco share between the whole-percent values the texts show, so the numbers add up
+	const ecoShareChangeRaw = Math.round(lastYearEcoShareRaw) - Math.round(firstYearEcoShareRaw);
 	const ecoShareChangeDirection = ecoShareChangeRaw >= 0 ? 'Zuwachs' : 'Rückgang';
 	const ecoShareChangeAbs = Math.abs(ecoShareChangeRaw);
 	const yearSpan = lastYear - firstYear;
@@ -742,7 +738,7 @@ export function getPlaceholders(
 	const hasGoal = !!goalConfig;
 	const goalYear = goalConfig?.endYear || 0;
 	const goalEcoShareRaw = goalConfig?.targetSustainablePercent || 0;
-	const goalChangeAbs = hasGoal ? Math.round(Math.abs(goalEcoShareRaw - lastYearEcoShareRaw) * 100) / 100 : 0;
+	const goalChangeAbs = hasGoal ? Math.abs(Math.round(goalEcoShareRaw) - Math.round(lastYearEcoShareRaw)) : 0;
 	const goalYearSpan = hasGoal ? goalYear - lastYear : 0;
 
 	// Check if we have historical data (more than one year)
@@ -761,7 +757,7 @@ export function getPlaceholders(
 		layerLabel,
 		latestYear: lastYear,
 		sustainablePercent: formatPercent(lastYearEcoShareRaw),
-		motorizedPercent: formatPercent(Math.round((100 - lastYearEcoShareRaw) * 100) / 100),
+		motorizedPercent: formatPercent(100 - Math.round(lastYearEcoShareRaw)),
 		targetYear: goalConfig?.endYear || '',
 		targetPercent: goalConfig?.targetSustainablePercent ? formatPercent(goalConfig.targetSustainablePercent) : '',
 		dataYearStart: firstYear || '',

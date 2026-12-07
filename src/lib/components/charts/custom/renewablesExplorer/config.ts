@@ -348,7 +348,11 @@ export async function fetchData(
 	gridOperatorCheckedRatio: number | null;
 }> {
 	const { energy } = params;
-	const regionCode = (await getAggregateCodes(region)) ?? (region?.codeShort ? region?.codeShort : region?.code);
+	// Germany as a whole is the unfiltered endpoint: `region=de` matches no Gemeindeschlüssel and returns zeros
+	const isGermany = region?.layer === 'country' && region.code?.toLowerCase() === 'de';
+	const regionCode = isGermany
+		? null
+		: ((await getAggregateCodes(region)) ?? (region?.codeShort ? region?.codeShort : region?.code));
 
 	const baseUrl = `https://base.klimadashboard.org/get-renewables-growth?table=energy_${energy}_units&group=year`;
 	const url = regionCode ? `${baseUrl}&region=${regionCode}` : baseUrl;
@@ -767,13 +771,15 @@ export function getPlaceholders(
 			// No wind turbines in operation
 			titleWind = `In ${regionName} ist aktuell kein Windrad in Betrieb.`;
 		} else {
-			// Find the most recent year with new installations
-			const lastYearWithInstallation = [...data].reverse().find((d) => (d.added_units || 0) > 0);
-			if (lastYearWithInstallation) {
-				titleWind = `Zuletzt wurde im Jahr ${lastYearWithInstallation.year} ein Windrad in ${regionName} in Betrieb genommen.`;
-			} else {
-				// Has cumulative but no yearly data - fallback
-				titleWind = `In ${regionName} sind Windräder in Betrieb.`;
+			// Stock first, then the year with the most net additions (completed years only)
+			const units = formatNumber(totalCumulativeUnits);
+			const power = formatPower(lastEntry?.cumulative_power_kw || 0, energy);
+			titleWind =
+				totalCumulativeUnits === 1
+					? `In ${regionName} ist 1 Windrad mit ${power} in Betrieb.`
+					: `In ${regionName} sind ${units} Windräder mit ${power} in Betrieb.`;
+			if (strongestYearData && strongestYearData.net_power_kw > 0) {
+				titleWind += ` Am meisten wurde ${strongestYearData.year} zugebaut (${formatPower(strongestYearData.net_power_kw, energy)}).`;
 			}
 		}
 	}

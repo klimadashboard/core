@@ -21,11 +21,12 @@ export function formatPower(valueKw: number, energy?: string): string {
 	const abs = Math.abs(valueKw);
 	const suffix = energy === 'solar' ? 'p' : '';
 
+	// German decimal comma, like every other formatter here ("31,9 GWp", not "31.9 GWp")
 	if (abs >= 1_000_000)
-		return `${sign}${(abs / 1_000_000).toFixed(abs >= 10_000_000 ? 1 : 2)}\u202FGW${suffix}`;
+		return `${sign}${formatNumber(abs / 1_000_000, abs >= 10_000_000 ? 1 : 2)}\u202FGW${suffix}`;
 	if (abs >= 1_000)
-		return `${sign}${(abs / 1_000).toFixed(abs >= 10_000 ? 1 : 2)}\u202FMW${suffix}`;
-	if (abs > 0) return `${sign}${abs.toFixed(abs >= 10 ? 0 : 1)}\u202FkW${suffix}`;
+		return `${sign}${formatNumber(abs / 1_000, abs >= 10_000 ? 1 : 2)}\u202FMW${suffix}`;
+	if (abs > 0) return `${sign}${formatNumber(abs, abs >= 10 ? 0 : 1)}\u202FkW${suffix}`;
 	return `0\u202FkW${suffix}`;
 }
 

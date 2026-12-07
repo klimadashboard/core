@@ -213,7 +213,7 @@ export function buildChartData(data: FinalEnergyData, region: Region | null): Ch
 			lastYear: last,
 			firstTotalTWh: formatNumber(firstTotal / 1e6, 1),
 			lastTotalTWh: formatNumber(lastTotal / 1e6, 1),
-			changePercent: `${change > 0 ? '+' : ''}${formatPercent(change, 0)}`,
+			changePercent: `${change > 0 ? '+' : change < 0 ? '−' : ''}${formatPercent(Math.abs(change), 0)}`,
 			fossilShare: lastTotal ? formatPercent((fossilTotal / lastTotal) * 100, 0) : '',
 			fossilTWh: formatNumber(fossilTotal / 1e6, 1),
 			largestCategory: largest?.label ?? '',
