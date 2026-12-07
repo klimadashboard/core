@@ -1,77 +1,39 @@
-<script>
-	import getDirectusInstance from '$lib/utils/directus';
-	import { readItems, readItem } from '@directus/sdk';
-	import Wrapper from './Wrapper.svelte';
-	import StationPicker from '$lib/components/charts/custom/stationPicker/index.svelte';
-	import Loader from '$lib/components/Loader.svelte';
-	import { PUBLIC_VERSION } from '$env/static/public';
+<!--
+	Legacy "temperature" chart: the station picker and all temperature charts in one card.
+	Kept so existing placements keep working. New pages should place the single charts
+	(temperatureDays, temperatureDaysHistory, temperatureAnomaly, temperatureAnnual, temperatureRecords, …) and the
+	weatherStationPicker (chart block with "hide wrapper") instead.
+-->
+<script lang="ts">
+	import type { Region } from '$lib/utils/getRegion';
+	import type { ChartData } from '$lib/components/charts/types';
+	import StationPicker from '$lib/components/weather/StationPicker.svelte';
+	import TemperatureDays from '../temperatureDays/index.svelte';
+	import TemperatureDaysHistory from '../temperatureDaysHistory/index.svelte';
+	import TemperatureAnomaly from '../temperatureAnomaly/index.svelte';
+	import TemperatureRecords from '../temperatureRecords/index.svelte';
 
-	export let chart;
-
-	let selectedStation;
-
-	let tableName = PUBLIC_VERSION == 'de' ? 'de_dwd_data' : 'at_geosphere_data';
-
-	async function getData() {
-		const directus = getDirectusInstance(fetch);
-		if (selectedStation) {
-			const data = await directus.request(
-				readItems(tableName, {
-					filter: {
-						_and: [
-							{
-								station: {
-									id: {
-										_eq: selectedStation.id
-									}
-								}
-							},
-							{
-								date: {
-									_gte: '1900-01-01'
-								}
-							}
-						]
-					},
-					limit: -1,
-					sort: ['date']
-				})
-			);
-			return data;
-		} else {
-			return false;
-		}
-	}
-
-	$: promise = getData();
-
-	$: if (selectedStation) {
-		promise = getData();
-	}
+	export let region: Region | null = null;
+	export let regionLoading = false;
+	export let onChartData: ((data: ChartData | null) => void) | undefined = undefined;
 </script>
 
-<div>
-	<StationPicker bind:selectedStation {chart} />
-
-	{#if !selectedStation}
-		<div class="opacity-70">
-			<p class="text-center max-w-2xl mx-auto mb-2">
-				Wähle ein Station aus, um mehr zur Temperaturentwicklung in deiner Region zu erfahren. Es
-				werden nur Stationen angezeigt, die seit zumindest 1990 durchgehend Daten aufzeichnen.
-			</p>
-			<div class="grid gap-2 grid-cols-3 animate-pulse">
-				<div class="bg-gray-100 dark:bg-gray-800 h-16 rounded-2xl"></div>
-				<div class="bg-gray-100 dark:bg-gray-800 h-16 rounded-2xl"></div>
-				<div class="bg-gray-100 dark:bg-gray-800 h-16 rounded-2xl"></div>
-			</div>
-		</div>
-	{/if}
-
-	{#await promise}
-		<Loader showText={true} />
-	{:then data}
-		<Wrapper {data} {selectedStation} />
-	{:catch error}
-		{error}
-	{/await}
+<div class="space-y-10">
+	<StationPicker center={region?.center ?? null} />
+	<section>
+		<h3 class="text-xl md:text-2xl mb-3">Kenntage</h3>
+		<TemperatureDays {region} {regionLoading} {onChartData} />
+	</section>
+	<section>
+		<h3 class="text-xl md:text-2xl mb-3">Kenntage pro Jahr</h3>
+		<TemperatureDaysHistory {region} {regionLoading} />
+	</section>
+	<section>
+		<h3 class="text-xl md:text-2xl mb-3">Abweichung vom langjährigen Mittel</h3>
+		<TemperatureAnomaly {region} {regionLoading} />
+	</section>
+	<section>
+		<h3 class="text-xl md:text-2xl mb-3">Rekorde</h3>
+		<TemperatureRecords {region} {regionLoading} />
+	</section>
 </div>

@@ -8,6 +8,7 @@
 	import { page } from '$app/stores';
 	import Intro from './Intro.svelte';
 	import Policies from '$lib/components/blocks/Policies.svelte';
+	import StationPicker from '$lib/components/weather/StationPicker.svelte';
 	import { PUBLIC_VERSION } from '$env/static/public';
 	import Navigation from './Navigation.svelte';
 	import SectionQuestions from './SectionQuestions.svelte';
@@ -29,6 +30,11 @@
 	/** @type {Record<string, any>} */
 	const blockComponents = {
 		policies: Policies
+	};
+	// Blocks rendered above the section's charts, because they control them
+	/** @type {Record<string, any>} */
+	const leadingBlockComponents = {
+		weatherStation: StationPicker
 	};
 
 	// Track which charts have data available
@@ -281,6 +287,13 @@
 						</p>
 					{/if}
 				</div>
+
+				{#if section.block && leadingBlockComponents[section.block]}
+					<!-- Controls for the section's charts (e.g. the weather station) sit above them -->
+					<div class="{COLUMN} px-4 mb-6">
+						<svelte:component this={leadingBlockComponents[section.block]} />
+					</div>
+				{/if}
 
 				{#if section.charts && section.charts.length > 0}
 					{@const visibleCharts = section.charts.filter((c) => chartVisibility[c.id] !== false)}
