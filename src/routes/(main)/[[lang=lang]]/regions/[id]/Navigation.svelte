@@ -20,7 +20,7 @@
 	export let sections = [];
 	/** Called with a chart item (as given in sections) when it is picked in the menu */
 	export let onChart = (/** @type {any} */ item) => {};
-	/** Called with the id of the entry in view (a section, 'intro' or an end entry) when it changes */
+	/** Called with the id of the entry in view (a section, 'intro' or a picked chart row) when it changes */
 	export let onSection = (/** @type {string} */ id) => {};
 
 	// "Intro" entry: the top of the page (welcome card and intro tiles), in view until the first section
@@ -28,48 +28,12 @@
 	const introIcon =
 		'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M5 12l-2 0l9 -9l9 9l-2 0"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7"/><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6"/></svg>';
 
-	// Entries after the topics: credits and related regions (#credits, #regions on this page) and
-	// the FAQ of the shared footer, which has no id: it is found by its heading. Tabler icons.
 	$: tr = page.data.translations;
-	$: faqTitle = tr?.questionsAndAnswers || 'Fragen und Antworten';
-	$: endSections = [
-		{
-			id: 'credits',
-			title: t(tr, 'ui.region.credits'),
-			icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M5 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0"/><path d="M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><path d="M21 21v-2a4 4 0 0 0 -3 -3.85"/></svg>'
-		},
-		{
-			id: 'regions',
-			title: t(tr, 'ui.region.moreRegions'),
-			icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M8 16l2 -6l6 -2l-2 6l-6 2"/><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/></svg>'
-		},
-		...(page.data.site?.content?.faq?.length
-			? [
-					{
-						id: 'faq',
-						title: faqTitle,
-						icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/><path d="M12 16v.01"/><path d="M12 13a2 2 0 0 0 .914 -3.782a1.98 1.98 0 0 0 -2.414 .483"/></svg>'
-					}
-				]
-			: [])
-	].map((s) => ({ ...s, items: [], end: true }));
 	$: navSections = [
-		{ id: INTRO_ID, title: t(tr, 'ui.region.navIntro'), icon: introIcon, items: [], end: false },
-		...sections.map((s) => ({ ...s, end: false })),
-		...endSections
+		{ id: INTRO_ID, title: t(tr, 'ui.region.navIntro'), icon: introIcon, items: [] },
+		...sections
 	];
 
-	/** Element an end entry jumps to @param {string} id @returns {HTMLElement | null} */
-	function endTarget(id) {
-		if (id !== 'faq') return document.getElementById(id);
-		const heading = [...document.querySelectorAll('footer h2')].find(
-			(h) => h.textContent?.trim() === faqTitle
-		);
-		return heading?.parentElement ?? null;
-	}
-
-	/** Space for the sticky header above an end entry it jumps to */
-	const END_OFFSET = 96;
 	/**
 	 * Entry picked in the menu (section, and chart row if a chart was picked): stays marked while
 	 * the page scrolls there and charts load on the way, until the reader scrolls themself
@@ -110,14 +74,10 @@
 
 	/** Mark a section in the menu and scroll to it; false if it is not on the page @param {string} id */
 	function jumpTo(id) {
-		const end = endSections.some((s) => s.id === id);
-		const el = end ? endTarget(id) : document.getElementById(id);
+		const el = document.getElementById(id);
 		if (!el) return false;
 		pin(id);
-		scrollToSettled(el, {
-			offset: end ? END_OFFSET : undefined,
-			cancelled: () => pinnedId !== id || pinnedAnchor !== null
-		});
+		scrollToSettled(el, { cancelled: () => pinnedId !== id || pinnedAnchor !== null });
 		return true;
 	}
 
@@ -195,16 +155,6 @@
 				const el = document.getElementById(s.id);
 				if (el && el.getBoundingClientRect().top <= line) current = s.id;
 			}
-			// The entries after the topics are short (credits): they count once their top reaches the
-			// header, not the 40% line, else the next one is marked while the previous fills the view.
-			// At the very bottom, where the last one cannot scroll up that far, the last one counts.
-			for (const s of endSections) {
-				const el = endTarget(s.id);
-				if (el && el.getBoundingClientRect().top <= END_OFFSET + 24) current = s.id;
-			}
-			const atBottom =
-				window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
-			if (atBottom && endSections.length) current = endSections[endSections.length - 1].id;
 			activeId = pinnedId ?? current ?? INTRO_ID;
 			/** @type {string | null} */
 			let row = null;
@@ -275,14 +225,9 @@
 		class="p-1.5 rounded-3xl border border-current/10 bg-white/80 dark:bg-black/60 backdrop-blur shadow-sm"
 	>
 		<ul class="flex flex-col gap-0.5 max-h-[75vh] overflow-y-auto no-scrollbar text-sm font-medium">
-			{#each navSections as section, i}
+			{#each navSections as section}
 				{@const active = section.id === activeId}
-				<!-- A rule between the topics and the entries after them -->
-				<li
-					class={section.end && !navSections[i - 1]?.end
-						? 'mt-1 pt-1 border-t border-gray-200 dark:border-gray-800'
-						: ''}
-				>
+				<li>
 					<a
 						href="#{section.id}"
 						onclick={(e) => goTo(e, section.id)}
