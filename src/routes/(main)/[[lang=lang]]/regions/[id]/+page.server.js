@@ -4,7 +4,8 @@ import getDirectusInstance from '$lib/utils/directus';
 import { readItem, readItems } from '@directus/sdk';
 import { PUBLIC_VERSION } from '$env/static/public';
 import { getRegionConfigWithFallback } from '$lib/utils/getRegionConfig';
-import { getChartSnapshots } from '$lib/utils/chartDataService';
+import { loadIntroTiles } from './introTiles.server';
+import { createCachedFetch, getChartSnapshots } from '$lib/utils/chartDataService';
 import { buildRegionDescription, buildRegionIntro, buildRegionTitle } from '$lib/utils/regionSeo';
 import { getRegionPopulation } from '$lib/utils/population';
 
@@ -129,10 +130,46 @@ export async function load({ fetch, params, url, parent }) {
 		const metaTitle = buildRegionTitle(page, lang);
 		const seoIntro = buildRegionIntro(page, sections, lang);
 
+		// Illustrations whose attributes (city, countryside, …) match the region's; loaded here so
+		// the intro grid knows from the start whether it has an illustration column
+		const attributes = page.attributes || [];
+		const illustrations = attributes.length
+			? await getDirectusInstance(createCachedFetch(fetch))
+					.request(
+						readItems('illustrations', {
+							fields: ['files.*', 'translations.*', 'attributes'],
+							limit: -1
+						})
+					)
+					.then((all) =>
+						all.filter((/** @type {any} */ i) =>
+							i.attributes?.some((/** @type {string} */ a) => attributes.includes(a))
+						)
+					)
+					.catch(() => [])
+			: [];
+
+		// Key figures at the top of the page (from page_layout.intro_tiles), streamed so they do
+		// not hold up the page
+		const introTiles = loadIntroTiles({
+			tiles: regionConfig.intro_tiles || [],
+			regionId: page.id,
+			parentIds: snapshotParentIds,
+			regionName: page.name,
+			lang,
+			translations: parentData.translations || {},
+			fetch
+		}).catch((e) => {
+			console.warn('[regions] intro tiles failed:', e?.message || e);
+			return [];
+		});
+
 		return {
 			page,
 			regionConfig,
 			chartSnapshots,
+			introTiles,
+			illustrations,
 			content: {
 				title: page.name,
 				metaTitle,

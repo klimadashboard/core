@@ -1,17 +1,32 @@
+<!--
+	Intro of the region page: one grid for the top of the page, with as little empty space as possible.
+	The welcome tile is two cells wide and one row high; the illustration slider (if the region has
+	matching illustrations) and the key-figure tiles (IntroTiles) fill the other cells.
+	The illustrations are portrait 2:3 (2000 × 3000). From md the illustration is a column on the
+	right, two rows high, whose width follows the height of those rows (fitIllustration), so the
+	pictures are not cropped. Columns (with illustration / without):
+	- below 768 px: 2 / 2: welcome tile, tiles two by two, the illustration last, full width (2:3)
+	- 768–1023 px: 1 + illustration / 2: welcome tile over the full width, then tiles beside it
+	- 1024–1199 px: 2 + illustration / 2
+	- 1200–1399 px: 3 + illustration / 3
+	- from 1400 px: 4 + illustration / 4: with six tiles exactly two rows
+	An incomplete last row is closed by widening its tiles (computed per breakpoint).
+-->
 <script>
 	import { Splide, SplideSlide, SplideTrack } from '@splidejs/svelte-splide';
-	import { onMount, tick } from 'svelte';
+	import { onMount } from 'svelte';
 	import '@splidejs/svelte-splide/css/core';
-	import MapOverlay from './MapOverlay.svelte';
-	import getDirectusInstance from '@/lib/utils/directus';
-	import { readItems } from '@directus/sdk';
-	import { page } from '$app/stores';
-	import IntroPanel from './IntroPanel.svelte';
 	import IntroIllustration from './IntroIllustration.svelte';
 	import IntroWelcome from './IntroWelcome.svelte';
-	import IntroMapCard from './IntroMapCard.svelte';
+	import IntroTiles from './IntroTiles.svelte';
+	import { t } from '$lib/utils/t';
 
 	export let data;
+	/** Key figures (streamed) and their links to the charts, passed on to IntroTiles */
+	/** @type {Promise<any[]> | any[]} */
+	export let tiles = [];
+	export let chartHref = (/** @type {string} */ id) => /** @type {string | null} */ (null);
+	export let onChart = (/** @type {string} */ id) => {};
 
 	$: regionConfig = data.regionConfig;
 	$: displayName = data.page.layer_label
@@ -19,169 +34,122 @@
 		: data.page.name;
 	$: introText = regionConfig.intro_text.replace('{regionName}', displayName);
 
-	let panels = [];
-	let illustrationsSlider;
-	let statisticsSliderTop;
-	let statisticsSliderBottom;
-	let mobileSlider;
+	/** Illustrations matching the region (from the page load) */
+	$: illustrations = data.illustrations || [];
+	// A region without a matching illustration gets no column for it
+	$: noIllustration = illustrations.length === 0;
 
-	function handleSliderClick(event, slider) {
-		if (!slider?.splide) return;
-		const rect = event.currentTarget.getBoundingClientRect();
-		const clickX = event.clientX - rect.left;
-		if (clickX < rect.width * 0.2) {
-			slider.splide.go('<');
-		} else {
-			slider.splide.go('>');
+	// Tailwind needs literal class names: spans per breakpoint (768, 1024, 1200, 1400 px). All as min-[…]:
+	// Tailwind sorts arbitrary breakpoints before md:, so a md: class would win over them
+	/** @type {Record<string, Record<number, string>>} */
+	const SPAN = {
+		base: { 1: 'col-span-1', 2: 'col-span-2' },
+		md: { 1: 'min-[768px]:col-span-1', 2: 'min-[768px]:col-span-2' },
+		lg: {
+			1: 'min-[1024px]:col-span-1',
+			2: 'min-[1024px]:col-span-2',
+			3: 'min-[1024px]:col-span-3'
+		},
+		l: {
+			1: 'min-[1200px]:col-span-1',
+			2: 'min-[1200px]:col-span-2',
+			3: 'min-[1200px]:col-span-3',
+			4: 'min-[1200px]:col-span-4'
+		},
+		xl: {
+			1: 'min-[1400px]:col-span-1',
+			2: 'min-[1400px]:col-span-2',
+			3: 'min-[1400px]:col-span-3',
+			4: 'min-[1400px]:col-span-4',
+			5: 'min-[1400px]:col-span-5'
 		}
-	}
+	};
 
-	let illustrations = [];
-	let combinedSlides = new Array(10).fill({ type: 'loading' });
-	let showMapOverlay = false;
-	let mounted = false;
-
-	async function fetchPanels(lang) {
-		const res = await fetch(
-			`https://base.klimadashboard.org/get-region-summary?region=${data.page.id}&lang=${lang}`
-		);
-		const result = await res.json();
-		return (result.panels ?? []).map(currentYearFirst);
-	}
-
-	// Weather panels arrive with last year's count as headline and the current year's
-	// running count ("N bisher in YYYY") in the list. Show the current year on top and
-	// last year in the bottom row instead.
-	function currentYearFirst(panel) {
-		const list = panel?.list ?? [];
-		const idx = list.findIndex((item) => /^\s*-?\d+\s+bisher in \d{4}\s*$/.test(item?.text ?? ''));
-		if (idx === -1 || !/im letzten Jahr/.test(panel.subtitle ?? '')) return panel;
-
-		const [, count, year] = list[idx].text.match(/(-?\d+)\s+bisher in (\d{4})/);
-		const previousYear = parseInt(year) - 1;
-		const newList = [...list];
-		newList.splice(idx, 1);
-		newList.push({ text: `${panel.number} im Jahr ${previousYear}` });
-
-		return {
-			...panel,
-			number: parseInt(count),
-			subtitle: panel.subtitle.replace('im letzten Jahr', `bisher in ${year}`),
-			list: newList
+	/**
+	 * Grid placement of tile i of n. The first `beside` tiles fill the cells next to the welcome
+	 * tile and the illustration; below the illustration the rows have `cols` columns. The tiles of
+	 * an incomplete last row share it: each spans cols / left, the last one the rest.
+	 * @param {number} i @param {number} n
+	 */
+	function tileCell(i, n) {
+		const ill = !noIllustration;
+		/** @param {number} beside @param {number} cols */
+		const span = (beside, cols) => {
+			const rest = n - beside;
+			const left = rest > 0 ? rest % cols : 0;
+			if (!left || i < n - left) return 1;
+			const each = Math.floor(cols / left);
+			return i === n - 1 ? cols - each * (left - 1) : each;
 		};
-	}
-
-	async function updateCombinedSlides() {
-		if (illustrations.length || panels.length) {
-			const max = Math.max(illustrations.length, panels.length);
-			let newSlides = [];
-			for (let i = 0; i < max; i++) {
-				if (illustrations[i]) newSlides.push({ type: 'illustration', data: illustrations[i] });
-				if (panels[i]) newSlides.push({ type: 'panel', data: panels[i] });
-			}
-			combinedSlides = newSlides.slice(0, 9);
+		// beside: free cells in the rows that hold the welcome tile and the illustration
+		const spans = ill
+			? { base: span(0, 2), md: span(2, 2), lg: span(2, 3), l: span(4, 4), xl: span(6, 5) }
+			: { base: span(0, 2), md: span(0, 2), lg: span(0, 2), l: span(1, 3), xl: span(2, 4) };
+		/** @type {string[]} */
+		const classes = [];
+		let previous = 1;
+		for (const [bp, value] of Object.entries(spans)) {
+			if (value !== previous) classes.push(SPAN[bp][value]);
+			previous = value;
 		}
-		await tick();
-		illustrationsSlider?.splide?.refresh();
-		statisticsSliderTop?.splide?.refresh();
-		statisticsSliderBottom?.splide?.refresh();
-		mobileSlider?.splide?.refresh();
+		return classes.join(' ');
 	}
 
-	$: currentLang = $page.data?.language?.code || 'de';
-	$: if (mounted) {
-		fetchPanels(currentLang).then(async (result) => {
-			panels = result;
-			await updateCombinedSlides();
-		});
+	/** @type {HTMLElement | undefined} */
+	let grid;
+	/** @type {HTMLElement | undefined} */
+	let illustrationCell;
+
+	/**
+	 * md and up: the illustration column is as wide as 2/3 of the height of its two rows, so the
+	 * 2:3 pictures are not cropped. Its width changes the other columns and with them the row
+	 * height, so this runs again on resize until the change is below a few pixels.
+	 */
+	function fitIllustration() {
+		if (!grid || !illustrationCell || window.innerWidth < 768) return;
+		const width = Math.round((illustrationCell.getBoundingClientRect().height * 2) / 3);
+		const current = parseFloat(grid.style.getPropertyValue('--ill-w')) || 0;
+		if (width > 0 && Math.abs(width - current) > 3) grid.style.setProperty('--ill-w', `${width}px`);
 	}
 
-	onMount(async () => {
-		const directus = getDirectusInstance();
-		illustrations = await directus.request(
-			readItems('illustrations', {
-				fields: ['files.*', 'translations.*', 'attributes']
-			})
-		);
-		illustrations = illustrations.filter((i) =>
-			i.attributes?.some((attr) => data.page.attributes?.includes(attr))
-		);
-
-		panels = await fetchPanels($page.data?.language?.code || 'de');
-		await updateCombinedSlides();
-		mounted = true;
+	onMount(() => {
+		const observer = new ResizeObserver(() => requestAnimationFrame(fitIllustration));
+		// The illustration cell is only there when the region has illustrations
+		if (grid) observer.observe(grid);
+		if (illustrationCell) observer.observe(illustrationCell);
+		return () => observer.disconnect();
 	});
 
-	function openMapOverlay() {
-		showMapOverlay = true;
-	}
-
-	function closeMapOverlay() {
-		showMapOverlay = false;
-	}
-
-	function handleScrollToChart(event) {
-		showMapOverlay = false;
-		setTimeout(() => {
-			const chartElement = document.querySelector(`[data-chart-id="${event.detail.chartId}"]`);
-			if (chartElement) {
-				chartElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
-				chartElement.classList.add('ring-2', 'ring-blue-500', 'ring-offset-2');
-				setTimeout(() => {
-					chartElement.classList.remove('ring-2', 'ring-blue-500', 'ring-offset-2');
-				}, 2000);
-			}
-		}, 400);
-	}
-
-	const desktopSliderOptions = {
+	const sliderOptions = {
 		type: 'loop',
 		height: '100%',
 		autoplay: true,
 		pagination: true,
 		arrows: false,
-		pauseOnHover: true
+		pauseOnHover: true,
+		interval: 7500
 	};
 </script>
 
-<!-- Desktop Layout -->
-<div class="hidden lg:grid lg:grid-cols-4 lg:grid-rows-2 gap-1 p-1">
-	<IntroWelcome name={data.page.name} {introText} outline={data.page.outline} isDesktop />
-
-	<!-- Statistics Slider Top -->
-	<div
-		class="reg-card-quarter rounded-xl overflow-hidden relative cursor-pointer"
-		role="button"
-		tabindex="0"
-		on:click={(e) => handleSliderClick(e, statisticsSliderTop)}
-		on:keydown={(e) => e.key === 'Enter' && handleSliderClick(e, statisticsSliderTop)}
-	>
-		{#if panels.slice(0, Math.ceil(panels.length / 2)).length > 0}
-			<Splide
-				bind:this={statisticsSliderTop}
-				hasTrack={false}
-				class="splide--desktop"
-				options={{ ...desktopSliderOptions, interval: 7000 }}
-			>
-				<SplideTrack class="h-full">
-					{#each panels.slice(0, Math.ceil(panels.length / 2)) as panel}
-						<SplideSlide class="h-full"><IntroPanel data={panel} /></SplideSlide>
-					{/each}
-				</SplideTrack>
-				<div class="splide__pagination splide__pagination--custom"></div>
-			</Splide>
-		{/if}
+<div
+	id="intro-grid"
+	bind:this={grid}
+	class="grid grid-cols-2 {noIllustration
+		? 'min-[1200px]:grid-cols-3 min-[1400px]:grid-cols-4'
+		: 'min-[768px]:grid-cols-[minmax(0,1fr)_var(--ill-w,40%)] min-[1024px]:grid-cols-[repeat(2,minmax(0,1fr))_var(--ill-w,40%)] min-[1200px]:grid-cols-[repeat(3,minmax(0,1fr))_var(--ill-w,1.4fr)] min-[1400px]:grid-cols-[repeat(4,minmax(0,1fr))_var(--ill-w,1.4fr)]'} md:auto-rows-fr gap-1 p-1"
+>
+	<!-- Welcome tile: two cells wide, one row high; outline beside the text from md, below it on phones -->
+	<div class="col-span-2">
+		<IntroWelcome name={data.page.name} {introText} outline={data.page.outline} />
 	</div>
 
-	<!-- Illustrations Slider -->
-	<div class="reg-card-half rounded-xl overflow-hidden relative row-span-2">
-		{#if illustrations.length > 0}
-			<Splide
-				bind:this={illustrationsSlider}
-				hasTrack={false}
-				class="splide--desktop"
-				options={{ ...desktopSliderOptions, interval: 7500 }}
-			>
+	{#if !noIllustration}
+		<!-- One slider for all sizes: last and full width (2:3) on phones, the right column, two rows high, from md -->
+		<div
+			bind:this={illustrationCell}
+			class="intro-illustration order-last min-[768px]:order-none col-span-2 aspect-[2/3] min-[768px]:aspect-auto min-[768px]:col-span-1 min-[768px]:col-start-2 min-[768px]:row-start-2 min-[768px]:row-span-2 min-[1024px]:col-start-3 min-[1024px]:row-start-1 min-[1200px]:col-start-4 min-[1200px]:row-start-1 min-[1400px]:col-start-5 min-h-0 rounded-xl overflow-hidden relative bg-gray-100 dark:bg-gray-800"
+		>
+			<Splide hasTrack={false} options={sliderOptions}>
 				<SplideTrack class="h-full">
 					{#each illustrations as illustration}
 						<SplideSlide class="h-full">
@@ -192,170 +160,38 @@
 						</SplideSlide>
 					{/each}
 				</SplideTrack>
-				<div class="splide__pagination splide__pagination--custom"></div>
+				<div class="splide__pagination"></div>
 			</Splide>
-		{/if}
-	</div>
+		</div>
+	{/if}
 
-	<IntroMapCard
-		center={data.page.center}
-		population={data.page.population}
-		outline={data.page.outline}
-		exploreMapLabel={regionConfig.explore_map_label}
-		isDesktop
-		on:openMap={openMapOverlay}
-	/>
-
-	<!-- Statistics Slider Bottom -->
-	<div
-		class="reg-card-quarter rounded-xl overflow-hidden relative cursor-pointer"
-		role="button"
-		tabindex="0"
-		on:click={(e) => handleSliderClick(e, statisticsSliderBottom)}
-		on:keydown={(e) => e.key === 'Enter' && handleSliderClick(e, statisticsSliderBottom)}
-	>
-		{#if panels.slice(Math.ceil(panels.length / 2)).length > 0}
-			<Splide
-				bind:this={statisticsSliderBottom}
-				hasTrack={false}
-				class="splide--desktop"
-				options={{ ...desktopSliderOptions, interval: 7200 }}
-			>
-				<SplideTrack class="h-full">
-					{#each panels.slice(Math.ceil(panels.length / 2)) as panel}
-						<SplideSlide class="h-full"><IntroPanel data={panel} /></SplideSlide>
-					{/each}
-				</SplideTrack>
-				<div class="splide__pagination splide__pagination--custom"></div>
-			</Splide>
-		{/if}
-	</div>
+	<!-- Key figures: cells of this grid (display: contents keeps the region for screen readers) -->
+	<section class="contents" aria-label={t(data.translations, 'ui.region.keyFigures')}>
+		<IntroTiles {tiles} {chartHref} {onChart} regionName={data.page.name} cellClass={tileCell} />
+	</section>
 </div>
-
-<!-- Mobile Layout -->
-<div class="lg:hidden">
-	<Splide
-		bind:this={mobileSlider}
-		hasTrack={false}
-		options={{ autoWidth: true, pagination: true, arrows: false }}
-	>
-		<SplideTrack>
-			<SplideSlide>
-				<IntroWelcome name={data.page.name} {introText} outline={data.page.outline} />
-			</SplideSlide>
-
-			{#if illustrations[0]}
-				<SplideSlide>
-					<div class="reg-card rounded-xl overflow-hidden">
-						<IntroIllustration
-							data={illustrations[0]}
-							howWouldItBeBetterLabel={regionConfig.how_would_it_be_better_label}
-						/>
-					</div>
-				</SplideSlide>
-			{/if}
-
-			{#if panels[0]}
-				<SplideSlide>
-					<div class="reg-card rounded-xl overflow-hidden">
-						<IntroPanel data={panels[0]} />
-					</div>
-				</SplideSlide>
-			{/if}
-
-			<SplideSlide>
-				<IntroMapCard
-					center={data.page.center}
-					population={data.page.population}
-					outline={data.page.outline}
-					exploreMapLabel={regionConfig.explore_map_label}
-					on:openMap={openMapOverlay}
-				/>
-			</SplideSlide>
-
-			{#each combinedSlides.slice(2) as item}
-				{#if item.type === 'loading'}
-					<SplideSlide>
-						<div
-							class="reg-card rounded-xl animate-pulse flex flex-col border-l border-white dark:border-dark-950 bg-gray-50 dark:bg-gray-900 space-y-2 p-4"
-						>
-							<div class="bg-current/80 w-24 h-4 rounded"></div>
-							<div class="mt-auto bg-current/80 w-24 h-32 rounded"></div>
-							<div class="bg-current/80 w-2/3 h-16 rounded"></div>
-							<div class="bg-current/80 w-1/3 h-8 rounded"></div>
-						</div>
-					</SplideSlide>
-				{:else if item.type === 'illustration'}
-					<SplideSlide>
-						<div class="reg-card rounded-xl overflow-hidden">
-							<IntroIllustration
-								data={item.data}
-								howWouldItBeBetterLabel={regionConfig.how_would_it_be_better_label}
-							/>
-						</div>
-					</SplideSlide>
-				{:else if item.type === 'panel'}
-					<SplideSlide>
-						<div class="reg-card rounded-xl overflow-hidden">
-							<IntroPanel data={item.data} />
-						</div>
-					</SplideSlide>
-				{/if}
-			{/each}
-		</SplideTrack>
-		<div class="splide__pagination px-3 pb-3"></div>
-	</Splide>
-</div>
-
-{#if showMapOverlay}
-	<MapOverlay
-		regionId={data.page.id}
-		regionName={data.page.name}
-		regionCode={data.page.code}
-		regionCodeShort={data.page.code_short}
-		regionLayer={data.page.layer}
-		on:close={closeMapOverlay}
-		on:scrollToChart={handleScrollToChart}
-	/>
-{/if}
 
 <style>
-	@reference "tailwindcss/theme";
-
-	:global(.reg-card) {
-		@apply w-[90vw] max-w-[50vh] h-[70vh] shrink-0;
-	}
-
-	@media (min-width: 1024px) {
-		:global(.reg-card),
-		:global(.reg-card-half) {
-			@apply w-full max-w-full;
-			height: max(60vh, 600px);
-		}
-		:global(.reg-card-quarter) {
-			@apply w-full max-w-full;
-			height: max(calc(30vh - 0.125rem), calc(300px - 0.125rem));
-		}
-	}
-
-	:global(.splide--desktop),
-	:global(.splide--desktop .splide__track),
-	:global(.splide--desktop .splide__list),
-	:global(.splide--desktop .splide__slide) {
+	/* Slider of the illustration cell: fills the cell, page dots at the bottom right */
+	.intro-illustration :global(.reg-card),
+	.intro-illustration :global(.splide),
+	.intro-illustration :global(.splide__track),
+	.intro-illustration :global(.splide__list),
+	.intro-illustration :global(.splide__slide) {
+		width: 100%;
 		height: 100%;
 	}
 
-	:global(.splide__pagination--custom) {
+	.intro-illustration :global(.splide__pagination) {
 		position: absolute;
 		right: 1rem;
 		bottom: 0;
 		display: flex;
 		gap: 0.5rem;
-		width: auto;
-		padding: 0;
+		padding: 1rem 0;
 	}
 
-	:global(.splide__pagination--custom .splide__pagination__page) {
+	.intro-illustration :global(.splide__pagination__page) {
 		width: 8px;
 		height: 8px;
 		border-radius: 50%;
@@ -367,41 +203,9 @@
 		cursor: pointer;
 	}
 
-	:global(.splide__pagination--custom .splide__pagination__page.is-active) {
-		background: rgba(255, 255, 255, 1);
+	.intro-illustration :global(.splide__pagination__page.is-active) {
+		background: white;
 		width: 24px;
 		border-radius: 4px;
-	}
-
-	:global(.splide__pagination) {
-		display: flex;
-		justify-content: center;
-		gap: 0.5rem;
-		padding: 1rem 0;
-	}
-
-	:global(.splide__pagination__page) {
-		width: 8px;
-		height: 8px;
-		border-radius: 50%;
-		background: rgba(0, 0, 0, 0.3);
-		border: none;
-		padding: 0;
-		transition: all 0.3s;
-		cursor: pointer;
-	}
-
-	:global(.dark .splide__pagination__page) {
-		background: rgba(255, 255, 255, 0.3);
-	}
-
-	:global(.splide__pagination__page.is-active) {
-		background: rgba(0, 0, 0, 0.8);
-		width: 24px;
-		border-radius: 4px;
-	}
-
-	:global(.dark .splide__pagination__page.is-active) {
-		background: rgba(255, 255, 255, 0.9);
 	}
 </style>

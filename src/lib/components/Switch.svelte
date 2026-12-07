@@ -5,6 +5,10 @@
 	Item fields: key, label, optional iconComponent / icon (always shown, tinted by color),
 	activeIcon (component shown only while the item is selected), disabled.
 
+	Optional `accent` (a hex colour): the track is tinted with it and the selected item is filled
+	with it in white text. Pick a colour with at least 4.5:1 against white (e.g. #1d7a64). Without
+	it the switch stays neutral (grey track, white indicator).
+
 	Usage:
 		<Switch
 			views={[{ key: 'chart', label: 'Chart' }, { key: 'map', label: 'Map' }]}
@@ -27,6 +31,8 @@
 	 * only truncates it when the row would not fit otherwise.
 	 */
 	export let compact = false;
+	/** Accent colour (hex) for the track and the selected item; empty = neutral */
+	export let accent = '';
 
 	const dispatch = createEventDispatcher();
 
@@ -157,13 +163,19 @@
 		on:wheel|nonpassive={handleWheel}
 		role="tablist"
 		aria-label={label || undefined}
-		class="relative inline-flex rounded-full overflow-x-auto max-w-full scrollbar-none
-			bg-gray-100 dark:bg-gray-800 p-0.5 border border-gray-200 dark:border-gray-700"
+		class="relative inline-flex rounded-full overflow-x-auto max-w-full scrollbar-none p-0.5 border {accent
+			? ''
+			: 'bg-gray-100 dark:bg-gray-800 border-gray-200 dark:border-gray-700'}"
+		style={accent
+			? `background-color: color-mix(in srgb, ${accent} 12%, transparent); border-color: color-mix(in srgb, ${accent} 35%, transparent);`
+			: undefined}
 	>
 		<!-- Sliding indicator -->
 		<div
-			class="absolute inset-y-0.5 left-0 rounded-full z-0 bg-white dark:bg-gray-900 transition-[transform,width] duration-300 ease-out"
-			style={indicatorStyle}
+			class="absolute inset-y-0.5 left-0 rounded-full z-0 transition-[transform,width] duration-300 ease-out {accent
+				? 'shadow-sm'
+				: 'bg-white dark:bg-gray-900'}"
+			style={indicatorStyle + (accent ? `background-color: ${accent};` : '')}
 			on:transitionend={updateScrollIndicators}
 			aria-hidden="true"
 		></div>
@@ -191,8 +203,12 @@
 					transition-colors duration-200 disabled:opacity-40 disabled:cursor-not-allowed
 					focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500
 					{isActive
-					? 'text-black dark:text-white'
-					: 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'}"
+					? accent && indicatorStyle
+						? 'text-white'
+						: 'text-black dark:text-white'
+					: accent
+						? 'text-gray-700 dark:text-gray-300 hover:text-gray-950 dark:hover:text-white'
+						: 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'}"
 			>
 				{#if view.activeIcon && isActive}
 				<!-- Icon that only marks the selected item (e.g. a map pin on the chosen region);

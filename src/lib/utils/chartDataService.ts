@@ -104,7 +104,7 @@ const httpInflight = new Map<string, Promise<string>>();
  * Only caches GET requests to base.klimadashboard.org.
  * Chart configs receive this transparently via ChartFetchParams.fetch.
  */
-function createCachedFetch(baseFetch: typeof globalThis.fetch): typeof globalThis.fetch {
+export function createCachedFetch(baseFetch: typeof globalThis.fetch): typeof globalThis.fetch {
 	return (async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
 		const method = (init?.method || 'GET').toUpperCase();
 		if (method !== 'GET') return baseFetch(input, init);

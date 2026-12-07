@@ -45,12 +45,47 @@ export interface Section {
 	charts: SectionChart[];
 }
 
+/** Text per language code ({ de: '…', en: '…' }) */
+export type LocalizedText = Record<string, string | undefined>;
+
+/**
+ * Column `page_layout` (JSON) of regions_config: the region page as it is shown, with sections,
+ * rows of charts (several charts in one row are switched between) and charts that fold out.
+ * When it is empty, the page is built from the older `sections` relation.
+ */
+export interface PageLayout {
+	version?: number;
+	/** Key figures at the top; `kind` picks how the tile is computed, `chart` the chart it links to */
+	intro_tiles?: Array<{ kind: string; chart: string; types_chart?: string }>;
+	/** Shorter chart names for the menu and the switches */
+	chart_labels?: Record<string, LocalizedText>;
+	sections?: Array<{
+		id: string;
+		icon?: string | null;
+		block?: string | null;
+		title?: LocalizedText;
+		description?: LocalizedText;
+		/** Question in the topic overview; the keyword in **bold** */
+		question?: LocalizedText | null;
+		rows?: Array<{ charts: string[]; collapsed?: boolean }>;
+	}>;
+}
+
 export interface RegionPageConfig {
 	id: string;
 	region: string;
 	layout: RegionPageConfigLayout;
 	translations: RegionPageConfigTranslation[];
 	sections?: Section[];
+	page_layout?: PageLayout | null;
+}
+
+export interface ResolvedRow {
+	/** Chart ids joined with '|'; unique within the page */
+	key: string;
+	charts: Array<{ id: string; span: number }>;
+	/** Shown folded, as a card that opens the chart */
+	collapsed: boolean;
 }
 
 export interface ResolvedSection {
@@ -59,7 +94,17 @@ export interface ResolvedSection {
 	description: string;
 	icon: string | null;
 	block: string | null;
+	/** All charts of the section, in page order (also for older consumers) */
 	charts: Array<{ id: string; span: number }>;
+	rows: ResolvedRow[];
+	/** Question for the topic overview, keyword in **bold**; empty without one */
+	question: string;
+}
+
+export interface ResolvedIntroTile {
+	kind: string;
+	chart: string;
+	types_chart?: string;
 }
 
 export interface ResolvedRegionConfig {
@@ -69,6 +114,9 @@ export interface ResolvedRegionConfig {
 	how_would_it_be_better_label: string;
 	layout: RegionPageConfigLayout;
 	sections: ResolvedSection[];
+	intro_tiles: ResolvedIntroTile[];
+	/** Shorter chart names for the menu and switches, in the page language */
+	chart_labels: Record<string, string>;
 	/** The region ID where the config was found (for debugging) */
 	source_region: string;
 }
@@ -79,6 +127,41 @@ export interface ResolvedRegionConfig {
 // ---------------------------------------------------------------------------
 const configCache = new Map<string, { data: ResolvedRegionConfig | null; expires: number }>();
 const CONFIG_TTL = 30 * 60 * 1000; // 30 minutes
+
+/** Text in `lang`, else German, else any */
+function pick(text: LocalizedText | null | undefined, lang: string): string {
+	if (!text) return '';
+	return text[lang] || text.de || Object.values(text).find(Boolean) || '';
+}
+
+/** Sections, tiles and chart labels from the `page_layout` column */
+function resolvePageLayout(layout: PageLayout, lang: string) {
+	const sections: ResolvedSection[] = (layout.sections || []).map((section) => {
+		const rows: ResolvedRow[] = (section.rows || [])
+			.filter((row) => row.charts?.length)
+			.map((row) => ({
+				key: row.charts.join('|'),
+				charts: row.charts.map((id) => ({ id, span: 12 })),
+				collapsed: !!row.collapsed
+			}));
+		return {
+			id: section.id,
+			title: pick(section.title, lang) || section.id,
+			description: pick(section.description, lang),
+			icon: section.icon || null,
+			block: section.block || null,
+			charts: rows.flatMap((row) => row.charts),
+			rows,
+			question: pick(section.question, lang)
+		};
+	});
+	const chart_labels = Object.fromEntries(
+		Object.entries(layout.chart_labels || {})
+			.map(([id, text]) => [id, pick(text, lang)])
+			.filter(([, label]) => label)
+	);
+	return { sections, intro_tiles: layout.intro_tiles || [], chart_labels };
+}
 
 /**
  * Get the region page config for a given region, walking up the hierarchy if needed
@@ -128,7 +211,8 @@ export async function getRegionConfig(
 						'sections.translations.*',
 						'sections.charts.charts_id',
 						'sections.charts.span',
-						'sections.charts.sort'
+						'sections.charts.sort',
+						'page_layout'
 					],
 					limit: 1,
 					deep: {
@@ -166,9 +250,16 @@ export async function getRegionConfig(
 						description: sectionTrans?.description || '',
 						icon: section.icon,
 						block: section.block,
-						charts: sortedCharts
+						charts: sortedCharts,
+						// One chart per row, none folded
+						rows: sortedCharts.map((c) => ({ key: c.id, charts: [c], collapsed: false })),
+						question: ''
 					};
 				});
+				// The newer `page_layout` column replaces the sections relation when it is filled
+				const pageLayout = config.page_layout?.sections?.length
+					? resolvePageLayout(config.page_layout, lang)
+					: null;
 
 				if (translation) {
 					const result: ResolvedRegionConfig = {
@@ -177,7 +268,9 @@ export async function getRegionConfig(
 						scroll_for_more_label: translation.scroll_for_more_label || '',
 						how_would_it_be_better_label: translation.how_would_it_be_better_label || '',
 						layout: config.layout || {},
-						sections: resolvedSections,
+						sections: pageLayout?.sections || resolvedSections,
+						intro_tiles: pageLayout?.intro_tiles || [],
+						chart_labels: pageLayout?.chart_labels || {},
 						source_region: currentRegionId
 					};
 					configCache.set(cacheKey, { data: result, expires: Date.now() + CONFIG_TTL });
@@ -259,6 +352,8 @@ export function getDefaultConfig(lang: string = 'de'): ResolvedRegionConfig {
 				show_statistics: true
 			},
 			sections: [],
+			intro_tiles: [],
+			chart_labels: {},
 			source_region: 'default'
 		};
 	}
@@ -276,6 +371,8 @@ export function getDefaultConfig(lang: string = 'de'): ResolvedRegionConfig {
 			show_statistics: true
 		},
 		sections: [],
+		intro_tiles: [],
+		chart_labels: {},
 		source_region: 'default'
 	};
 }
