@@ -70,9 +70,33 @@
 
 	/** Space for the sticky header above an end entry it jumps to */
 	const END_OFFSET = 96;
-	/** End entry picked in the menu: stays marked while the page scrolls there */
+	/**
+	 * Entry picked in the menu (section, and chart row if a chart was picked): stays marked while
+	 * the page scrolls there and charts load on the way, until the reader scrolls themself
+	 */
 	/** @type {string | null} */
 	let pinnedId = null;
+	/** @type {string | null} */
+	let pinnedAnchor = null;
+
+	/** Entry last reported to the page (onSection), for the URL hash */
+	let reported = INTRO_ID;
+	/** @param {string} id */
+	function report(id) {
+		if (id === reported) return;
+		reported = id;
+		onSection(id);
+	}
+
+	/** @param {string} id @param {string | null} [anchor] */
+	function pin(id, anchor = null) {
+		pinnedId = id;
+		pinnedAnchor = anchor;
+		activeId = id;
+		activeAnchor = anchor;
+		// A picked chart gets its own hash, so the address leads back to it
+		report(anchor ?? id);
+	}
 
 	/** @param {MouseEvent} e @param {string} id */
 	function goTo(e, id) {
@@ -81,14 +105,26 @@
 			window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
 			return;
 		}
-		if (!endSections.some((s) => s.id === id)) return;
-		const el = endTarget(id);
-		if (!el) return;
-		e.preventDefault();
-		// The picked entry stays marked until the reader scrolls on their own (see update)
-		pinnedId = id;
-		activeId = id;
-		scrollToSettled(el, { offset: END_OFFSET, cancelled: () => pinnedId !== id });
+		if (jumpTo(id)) e.preventDefault();
+	}
+
+	/** Mark a section in the menu and scroll to it; false if it is not on the page @param {string} id */
+	function jumpTo(id) {
+		const end = endSections.some((s) => s.id === id);
+		const el = end ? endTarget(id) : document.getElementById(id);
+		if (!el) return false;
+		pin(id);
+		scrollToSettled(el, {
+			offset: end ? END_OFFSET : undefined,
+			cancelled: () => pinnedId !== id || pinnedAnchor !== null
+		});
+		return true;
+	}
+
+	/** Chart picked in the menu: the page opens and scrolls to it (onChart) @param {string} sectionId @param {any} item */
+	function goToItem(sectionId, item) {
+		pin(sectionId, item.anchor);
+		onChart(item);
 	}
 
 	let mapOverlayOpen = false;
@@ -178,28 +214,35 @@
 				if (!item.closed && el && el.offsetParent && el.getBoundingClientRect().top <= line)
 					row = item.anchor;
 			}
-			activeAnchor = row;
+			activeAnchor = pinnedAnchor ?? row;
 		};
 		// Scrolling by the reader (not by a jump from the menu) ends the pinned entry
 		const unpin = () => {
 			if (pinnedId === null) return;
 			pinnedId = null;
+			pinnedAnchor = null;
 			update();
+			report(activeId);
 		};
 		const USER_SCROLL = ['wheel', 'touchstart', 'keydown', 'mousedown'];
 		reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 		update();
-		// Report the entry in view when the page scrolls (not on load, which would undo a #hash
-		// before the router has scrolled to it)
-		let reported = activeId;
+		// Report the entry in view when it changes by scrolling or by charts loading above it (not
+		// on load: the intro counts as reported, else a #hash would be undone before the router
+		// has scrolled to it)
+		reported = activeId;
+		// Opened with a #hash: the router's jump would end up too high once the charts above the
+		// target load, so take it over like a pick in the menu
+		const hash = decodeURIComponent(window.location.hash.slice(1));
+		const owner = sections.find((s) => s.items?.some((item) => item.anchor === hash));
+		if (owner) goToItem(owner.id, owner.items.find((item) => item.anchor === hash));
+		else if (hash && hash !== INTRO_ID) jumpTo(hash);
 		const onScroll = () => {
 			update();
-			if (activeId === reported) return;
-			reported = activeId;
-			onSection(activeId);
+			report(pinnedAnchor ?? activeId);
 		};
 		// The intro grid grows when its tiles arrive (streamed) and charts load: measure again then
-		const resize = new ResizeObserver(() => update());
+		const resize = new ResizeObserver(() => onScroll());
 		resize.observe(document.body);
 		window.addEventListener('scroll', onScroll, { passive: true });
 		window.addEventListener('resize', update);
@@ -272,7 +315,7 @@
 											: 'font-normal text-gray-600 hover:bg-gray-100 hover:text-black dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white'}"
 										onclick={(e) => {
 											e.preventDefault();
-											onChart(item);
+											goToItem(section.id, item);
 										}}
 									>
 										{item.title}
