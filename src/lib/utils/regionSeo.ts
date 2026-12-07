@@ -60,7 +60,10 @@ export function getCategories(sections: SectionLike[] | null | undefined): strin
 
 /** "Stadt in Bayern" / "city in Bavaria" — the locating phrase. */
 function locationPhrase(region: RegionLike, lang: string): string {
-	const typeLabel = (region?.layer_label ?? '').trim();
+	const label = (region?.layer_label ?? '').trim();
+	// no "(Metropolregion)" after "Metropolregion Nürnberg"
+	const typeLabel =
+		label && (region?.name ?? '').toLowerCase().includes(label.toLowerCase()) ? '' : label;
 	const state = getStateName(region);
 	const inWord = lang === 'en' ? 'in' : 'in';
 	if (typeLabel && state) return `${typeLabel} ${inWord} ${state}`;

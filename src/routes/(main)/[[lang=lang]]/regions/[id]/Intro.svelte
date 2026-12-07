@@ -13,6 +13,7 @@
 	An incomplete last row is closed by widening its tiles (computed per breakpoint).
 -->
 <script>
+	import { withLayerLabel } from '$lib/utils/getRegion';
 	import { Splide, SplideSlide, SplideTrack } from '@splidejs/svelte-splide';
 	import { onMount } from 'svelte';
 	import '@splidejs/svelte-splide/css/core';
@@ -29,9 +30,7 @@
 	export let onChart = (/** @type {string} */ id) => {};
 
 	$: regionConfig = data.regionConfig;
-	$: displayName = data.page.layer_label
-		? `${data.page.name} (${data.page.layer_label})`
-		: data.page.name;
+	$: displayName = withLayerLabel(data.page.name, data.page.layer_label);
 	$: introText = regionConfig.intro_text.replace('{regionName}', displayName);
 
 	/** Illustrations matching the region (from the page load) */

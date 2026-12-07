@@ -4,6 +4,7 @@
 	(see getRegionConfig.ts); configs without it fall back to the sections relation.
 -->
 <script>
+	import { withLayerLabel } from '$lib/utils/getRegion';
 	import { tick } from 'svelte';
 	import { page } from '$app/stores';
 	import Intro from './Intro.svelte';
@@ -120,9 +121,7 @@
 		navSections.flatMap((s) => s.items).find((item) => item.id === id);
 
 	$: lang = $page.data.language?.code || 'de';
-	$: regionDisplayName = data.page.layer_label
-		? `${data.page.name} (${data.page.layer_label})`
-		: data.page.name;
+	$: regionDisplayName = withLayerLabel(data.page.name, data.page.layer_label);
 
 	// Sections from the region config (page_layout), with the {regionName} placeholder filled in
 	/** @type {SectionConfig[]} */
