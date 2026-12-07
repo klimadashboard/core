@@ -742,7 +742,7 @@
 							<div class="relative download-menu">
 								<button
 									on:click={toggleDownloadMenu}
-									class="cursor-pointer p-1.5 text-gray-500 hover:text-gray-900 dark:hover:text-white rounded hover:bg-gray-200 dark:hover:bg-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 flex items-center gap-0.5"
+									class="cursor-pointer p-1.5 text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white rounded hover:bg-gray-200 dark:hover:bg-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 flex items-center gap-0.5"
 									aria-label={t(page.data.translations, 'action.downloadData')}
 									aria-expanded={showDownloadMenu}
 									aria-haspopup="true"
@@ -810,7 +810,7 @@
 
 						<a
 							href="/charts/{chart.id}{currentRegionId ? `?region=${currentRegionId}` : ''}"
-							class="cursor-pointer p-1.5 text-gray-500 hover:text-gray-900 dark:hover:text-white rounded hover:bg-gray-200 dark:hover:bg-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+							class="cursor-pointer p-1.5 text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white rounded hover:bg-gray-200 dark:hover:bg-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
 							on:click={(e) => e.stopPropagation()}
 							aria-label={t(page.data.translations, 'ui.card.permalink')}
 							title={t(page.data.translations, 'ui.card.permalink')}
@@ -832,7 +832,7 @@
 
 						<button
 							on:click={openEmbedModal}
-							class="cursor-pointer p-1.5 text-gray-500 hover:text-gray-900 dark:hover:text-white rounded hover:bg-gray-200 dark:hover:bg-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+							class="cursor-pointer p-1.5 text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white rounded hover:bg-gray-200 dark:hover:bg-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
 							aria-label={t(page.data.translations, 'ui.embed.code')}
 							title={t(page.data.translations, 'action.embed')}
 						>
@@ -885,7 +885,7 @@
 					</div>
 
 					<!-- 4. Source -->
-					<div class="text-xs text-gray-500 mt-4 flex">
+					<div class="text-xs text-gray-500 dark:text-gray-400 mt-4 flex">
 						{#if source || note}
 							<div>
 								{#if source}
@@ -951,7 +951,7 @@
 							{/if}
 						{/if}
 						{#if source}
-							<p class="text-xs text-gray-500 mt-4">
+							<p class="text-xs text-gray-500 dark:text-gray-400 mt-4">
 								{page.data.translations?.source}:
 								{@html source}
 							</p>

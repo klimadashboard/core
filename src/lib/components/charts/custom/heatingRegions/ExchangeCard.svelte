@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { CENSUS_DATE_DE, formatNumber } from './config';
+	import { textColorVars } from '$lib/utils/themedColor';
 
 	export let color: string;
 	export let icon: 'flame' | 'drop';
@@ -41,7 +42,7 @@
 			{/if}
 		</svg>
 	</div>
-	<p class="self-center flex flex-wrap items-baseline gap-x-2 gap-y-0.5 leading-none font-semibold" style="color: {color};">
+	<p class="self-center flex flex-wrap items-baseline gap-x-2 gap-y-0.5 leading-none font-semibold text-[color:var(--text-color)] dark:text-[color:var(--text-color-dark)]" style={textColorVars(color)}>
 		<span class="text-[34px] tabular-nums">{formatNumber(rate.value)}</span>
 		<span class="text-[15px]">{label} pro {unitLabel}</span>
 	</p>

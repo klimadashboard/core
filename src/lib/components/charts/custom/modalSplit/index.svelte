@@ -334,7 +334,7 @@
 						? t(page.data.translations, 'domain.transport.sustainable')
 						: t(page.data.translations, 'domain.transport.motorized'),
 				value: `${(typeof s.value === 'number' ? s.value : Number(s.value) || 0).toFixed(1)}%`,
-				color: s.category === 'umweltverbund' ? '#059669' : '#475569'
+				color: s.category === 'umweltverbund' ? '#047857' : '#475569'
 			}));
 
 			return {
@@ -432,7 +432,7 @@
 	{#each segments as segment}
 		{@const segmentWidth = xScale(segment.value)}
 		{@const segmentX = xScale(segment.x0)}
-		{@const bgColor = segment.category === 'umweltverbund' ? '#059669' : '#475569'}
+		{@const bgColor = segment.category === 'umweltverbund' ? '#047857' : '#475569'}
 		{@const label =
 			segment.category === 'umweltverbund'
 				? t(page.data.translations, 'domain.transport.sustainable')
@@ -465,7 +465,7 @@
 	{@const w = xScale(total)}
 	<div class="flex {below ? 'items-start mt-1' : 'items-end mb-1'}">
 		<div class="flex-shrink-0" style="width: {labelWidth}px;"></div>
-		<div class="flex {below ? 'flex-col-reverse' : 'flex-col'} items-start text-[#059669]">
+		<div class="flex {below ? 'flex-col-reverse' : 'flex-col'} items-start text-[#047857] dark:text-[#34d399]">
 			<span class="text-sm font-medium {below ? 'mt-0.5' : 'mb-0.5'}">
 				{formatPercent(total)}
 				{t(page.data.translations, 'domain.transport.sustainable')}
@@ -499,7 +499,7 @@
 		<svg class="flex-1 rounded-lg overflow-hidden" style="width: {chartWidth}px; height: {CONNECTOR_HEIGHT}px;">
 			<polygon
 				points="{fromSustainable[0]},0 {fromSustainable[1]},0 {toSustainable[1]},{CONNECTOR_HEIGHT} {toSustainable[0]},{CONNECTOR_HEIGHT}"
-				fill="#059669"
+				fill="#047857"
 				opacity="0.25"
 			/>
 			<polygon
@@ -616,7 +616,7 @@
 				<!-- Goal year (LARGE bar) -->
 				<div class="flex items-stretch" style="height: {LARGE_BAR_HEIGHT}px;">
 					<div
-						class="flex-shrink-0 flex flex-col justify-center pr-4 text-[#059669]"
+						class="flex-shrink-0 flex flex-col justify-center pr-4 text-[#047857] dark:text-[#34d399]"
 						style="width: {labelWidth}px;"
 					>
 						<span class="text-xl font-bold">{goalConfig.endYear}</span>

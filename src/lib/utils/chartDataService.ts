@@ -607,11 +607,20 @@ function resolveChartPlaceholders(
 	const result: Record<string, string> = {};
 	for (const [field, value] of Object.entries(text)) {
 		let resolved = value;
-		// Resolve conditional blocks: {{#if key}}...{{/if}} and {{#if not key}}...{{/if}}
+		// Resolve conditional blocks: {{#if key}}, {{#if not key}} and {{#if key == "value"}}
+		// (as in Card.svelte; rich text editors encode the quotes as &quot;)
 		resolved = resolved.replace(
-			/\{\{#if\s+(not\s+)?(\w+)\}\}([\s\S]*?)\{\{\/if\}\}/g,
-			(_: string, negation: string | undefined, key: string, content: string) => {
-				const val = placeholders[key];
+			/\{\{#if\s+(?:(not\s+)?(\w+)|(\w+)\s*==\s*(?:"|&quot;)(.*?)(?:"|&quot;))\}\}([\s\S]*?)\{\{\/if\}\}/g,
+			(
+				_: string,
+				negation: string | undefined,
+				key: string | undefined,
+				eqKey: string | undefined,
+				eqVal: string | undefined,
+				content: string
+			) => {
+				if (eqKey !== undefined) return String(placeholders[eqKey] ?? '') === eqVal ? content : '';
+				const val = placeholders[key!];
 				const show = negation ? !val : !!val;
 				return show ? content : '';
 			}
@@ -628,7 +637,8 @@ function resolveChartPlaceholders(
 
 /** Strip unresolved {{placeholder}} patterns from text */
 function stripUnresolved(text: string): string {
-	let result = text.replace(/\{\{#if\s+(not\s+)?\w+\}\}[\s\S]*?\{\{\/if\}\}/g, '');
+	// any conditional block, also {{#if key == "value"}}
+	let result = text.replace(/\{\{#if\s[^}]*\}\}[\s\S]*?\{\{\/if\}\}/g, '');
 	result = result.replace(/\{\{\w+\}\}/g, '');
 	return result.trim();
 }

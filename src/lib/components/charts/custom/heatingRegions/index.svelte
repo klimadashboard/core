@@ -2,6 +2,7 @@
 	import { page } from '$app/state';
 	import { Splide, SplideSlide, SplideTrack } from '@splidejs/svelte-splide';
 	import '@splidejs/svelte-splide/css/core';
+	import { textColorVars } from '$lib/utils/themedColor';
 	import { getRegions } from '$lib/utils/regions';
 	import type { Region } from '$lib/utils/getRegion';
 	import type { ChartData } from '$lib/components/charts/types';
@@ -163,8 +164,8 @@
 
 {#snippet comparisonNote()}
 	<p class="text-xs text-gray-500 dark:text-gray-400">
-		Ring: Anteil <span style="color: {GAS.color}">{GAS.short}</span> und
-		<span style="color: {OIL.color}">{OIL.short}</span>, rechts beide zusammen. Antippen zeigt die Region.
+		Ring: Anteil <span class="text-[color:var(--text-color)] dark:text-[color:var(--text-color-dark)]" style={textColorVars(GAS.color)}>{GAS.short}</span> und
+		<span class="text-[color:var(--text-color)] dark:text-[color:var(--text-color-dark)]" style={textColorVars(OIL.color)}>{OIL.short}</span>, rechts beide zusammen. Antippen zeigt die Region.
 	</p>
 {/snippet}
 

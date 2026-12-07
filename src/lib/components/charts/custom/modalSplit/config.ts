@@ -155,14 +155,14 @@ export function getCategoryMeta(
 // Motorized: orange, rose/pink, violet - distinctly different hues
 export const categoryColors: Record<string, { main: string; light: string; dark: string }> = {
 	on_foot: { main: '#0369a1', light: '#e0f2fe', dark: '#075985' }, // Sky-700 - contrast 5.14:1
-	bicycle: { main: '#0891b2', light: '#cffafe', dark: '#0e7490' }, // Cyan-600 - contrast 4.51:1
-	e_bike: { main: '#0891b2', light: '#cffafe', dark: '#0e7490' }, // Cyan-600 - same as bicycle
-	public_transport: { main: '#ca8a04', light: '#fef3c7', dark: '#a16207' }, // Yellow-600 - contrast 5.37:1
+	bicycle: { main: '#0e7490', light: '#cffafe', dark: '#155e75' }, // Cyan-700 - contrast 5.36:1
+	e_bike: { main: '#0e7490', light: '#cffafe', dark: '#155e75' }, // Cyan-700 - same as bicycle
+	public_transport: { main: '#a16207', light: '#fef3c7', dark: '#854d0e' }, // Yellow-700 - contrast 4.92:1
 	motorbike: { main: '#92400e', light: '#fef3c7', dark: '#78350f' }, // Amber-800 - contrast 7.8:1
 	car_driver: { main: '#be185d', light: '#fce7f3', dark: '#9d174d' }, // Pink-700 - contrast 5.64:1
-	car_passenger: { main: '#7c3aed', light: '#f3e8ff', dark: '#6d28d9' }, // Violet-600 - contrast 4.75:1
+	car_passenger: { main: '#7c3aed', light: '#f3e8ff', dark: '#6d28d9' }, // Violet-600 - contrast 5.70:1
 	car: { main: '#be185d', light: '#fce7f3', dark: '#9d174d' }, // Pink-700 - same as car_driver
-	other: { main: '#6b7280', light: '#f3f4f6', dark: '#4b5563' } // Gray-500 - contrast 4.64:1
+	other: { main: '#6b7280', light: '#f3f4f6', dark: '#4b5563' } // Gray-500 - contrast 4.83:1
 };
 
 // ============================================================================

@@ -684,7 +684,7 @@
 			<label
 				class="flex gap-2 text-sm items-center cursor-pointer {showPerCapita
 					? 'text-gray-700 dark:text-gray-300'
-					: 'text-gray-400'}"
+					: 'text-gray-600 dark:text-gray-400'}"
 				transition:fade
 			>
 				<svg

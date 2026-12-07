@@ -361,7 +361,33 @@
 		const r = figEl.getBoundingClientRect();
 		tip = { wedge, cell, x: clientX - r.left, y: clientY - r.top };
 	}
+	// Roving focus: the mosaic is one Tab stop (the first cell, or the last one focused);
+	// arrow keys move through the cells in wedge order, Home/End jump to the ends.
+	let focusedCell: string | null = null;
+	$: cellOrder = wedges.flatMap((w) => w.cells.map((c) => `${w.key}:${c.id}`));
+	$: tabCell = focusedCell && cellOrder.includes(focusedCell) ? focusedCell : cellOrder[0];
+
+	function cellKeydown(e: KeyboardEvent) {
+		const i = cellOrder.indexOf(focusedCell ?? '');
+		if (i < 0) return;
+		let next = -1;
+		if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = (i + 1) % cellOrder.length;
+		else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp')
+			next = (i - 1 + cellOrder.length) % cellOrder.length;
+		else if (e.key === 'Home') next = 0;
+		else if (e.key === 'End') next = cellOrder.length - 1;
+		else if (e.key === 'Escape') {
+			tip = null;
+			return;
+		}
+		if (next < 0) return;
+		e.preventDefault();
+		const svg = (e.currentTarget as SVGElement).ownerSVGElement;
+		svg?.querySelector<SVGElement>(`[data-cell="${CSS.escape(cellOrder[next])}"]`)?.focus();
+	}
+
 	function focusTip(e: FocusEvent, wedge: MosaicWedge, cell: MosaicCell) {
+		focusedCell = `${wedge.key}:${cell.id}`;
 		const el = e.currentTarget as SVGGraphicsElement;
 		const m = el.getScreenCTM();
 		if (!m) return;
@@ -452,7 +478,7 @@
 			<svg
 				viewBox="0 0 {W} {H}"
 				class="block w-full h-auto"
-				role="img"
+				role="group"
 				aria-label="Zuwachs der Siedlungs- und Verkehrsfläche {data.year} in {data.regionName} nach Nutzung, aufgeteilt auf {partsLabel}"
 			>
 				{#if band}
@@ -480,18 +506,20 @@
 				<g transform="translate({c1[0] - R},{c1[1] - R})">
 					{#each wedges as w (w.key)}
 						{#each w.cells as c (c.id)}
-							<!-- Focusable on purpose: keyboard users reach each cell's tooltip with Tab -->
-							<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+							<!-- Focusable on purpose: keyboard users reach each cell's tooltip; one Tab stop,
+							     arrow keys move between cells (roving tabindex) -->
+							<!-- svelte-ignore a11y_no_noninteractive_tabindex a11y_no_noninteractive_element_interactions -->
 							<path
 								d={roundedPath(c.polygon, px(10))}
 								fill={shade(COLOR[w.key], c.rank === 1 ? 0.82 : TONES[c.rank % TONES.length])}
-								class="stroke-white dark:stroke-gray-900 outline-none hover:opacity-80 focus:opacity-80 cursor-default"
+								class="stroke-white dark:stroke-gray-900 outline-none hover:opacity-80 focus:opacity-80 focus-visible:stroke-gray-900 dark:focus-visible:stroke-white cursor-default"
 								stroke-width={px(3)}
 								stroke-linejoin="round"
-								tabindex="0"
+								tabindex={`${w.key}:${c.id}` === tabCell ? 0 : -1}
 								role="graphics-symbol"
 								aria-label="{w.name}: {c.name}, plus {formatNumber(c.value)} Hektar"
-								data-cell
+								data-cell="{w.key}:{c.id}"
+								on:keydown={cellKeydown}
 								on:pointerenter={(e) => showTip(w, c, e.clientX, e.clientY)}
 								on:pointermove={(e) => showTip(w, c, e.clientX, e.clientY)}
 								on:pointerleave={(e) => {

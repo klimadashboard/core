@@ -46,3 +46,70 @@ export function themedColorVars(color: string | null | undefined): string {
 	if (!color) return '';
 	return `--themed-color: ${color}; --themed-color-dark: ${darkModeColor(color)};`;
 }
+
+// ---- Text in a data colour ----
+// A series colour that works as a fill (e.g. amber #F59E0B) is often too light for text on white,
+// or too dark on the dark background. These keep the hue and move the lightness just far enough
+// for WCAG AA (4.5:1) against the card background in each mode.
+
+function hexToRgb(color: string): [number, number, number] | null {
+	const match = /^#([0-9a-f]{6})$/i.exec(color);
+	if (!match) return null;
+	const n = parseInt(match[1], 16);
+	return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function relativeLuminance([r, g, b]: number[]): number {
+	const [lr, lg, lb] = [r, g, b].map((c) => {
+		const s = c / 255;
+		return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+	});
+	return 0.2126 * lr + 0.7152 * lg + 0.0722 * lb;
+}
+
+function contrast(a: number, b: number): number {
+	return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+}
+
+function hslToRgb(h: number, s: number, l: number): [number, number, number] {
+	const k = (n: number) => (n + h / 30) % 12;
+	const a = s * Math.min(l, 1 - l);
+	const f = (n: number) => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+	return [f(0) * 255, f(8) * 255, f(4) * 255];
+}
+
+/**
+ * Backgrounds to read against: the lighter end of what text sits on in each mode, so the colour
+ * also works on tinted or raised surfaces (light: gray-100 #f4f4f5; dark: gray-800 #27272a,
+ * which covers the gray-900/950 card and page backgrounds as well)
+ */
+const LIGHT_BG = relativeLuminance([244, 244, 245]);
+const DARK_BG = relativeLuminance([39, 39, 42]);
+
+/** `color` with its lightness moved until it reads on the given background (4.5:1) */
+export function readableTextColor(color: string, mode: 'light' | 'dark' = 'light'): string {
+	const rgb = hexToRgb(color);
+	if (!rgb) return color;
+	const bg = mode === 'light' ? LIGHT_BG : DARK_BG;
+	if (contrast(relativeLuminance(rgb), bg) >= 4.5) return color;
+	const [h, s, l0] = rgbToHsl(rgb[0], rgb[1], rgb[2]);
+	const step = mode === 'light' ? -0.01 : 0.01;
+	for (let l = l0; l >= 0 && l <= 1; l += step) {
+		const c = hslToRgb(h, s, l);
+		if (contrast(relativeLuminance(c), bg) >= 4.5) {
+			// round away from the background so the rounded colour still passes
+			const pct = mode === 'light' ? Math.floor(l * 100) : Math.ceil(l * 100);
+			return `hsl(${Math.round(h)} ${Math.round(s * 100)}% ${pct}%)`;
+		}
+	}
+	return mode === 'light' ? '#000000' : '#ffffff';
+}
+
+/**
+ * CSS custom properties `--text-color` and `--text-color-dark` for an inline style; use with
+ * `text-[color:var(--text-color)] dark:text-[color:var(--text-color-dark)]`.
+ */
+export function textColorVars(color: string | null | undefined): string {
+	if (!color) return '';
+	return `--text-color: ${readableTextColor(color, 'light')}; --text-color-dark: ${readableTextColor(color, 'dark')};`;
+}

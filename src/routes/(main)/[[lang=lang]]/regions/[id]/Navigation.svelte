@@ -322,7 +322,7 @@
 		{/each}
 	</ul>
 	<button
-		class="bg-blue-600 hover:bg-blue-700 text-white rounded-full flex items-center px-3 py-2 ml-2 gap-1 shadow-sm"
+		class="bg-blue-700 hover:bg-blue-800 text-white rounded-full flex items-center px-3 py-2 ml-2 gap-1 shadow-sm"
 		onclick={() => (mapOverlayOpen = true)}
 		aria-label={t(tr, 'ui.region.openMap')}
 	>

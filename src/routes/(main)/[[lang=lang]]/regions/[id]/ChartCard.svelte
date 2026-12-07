@@ -93,7 +93,7 @@
 			<!-- Map -->
 			{#if mapLayerId}
 				<button
-					class="map-button absolute bottom-2 right-2 z-10 bg-blue-600 hover:bg-blue-700 text-white rounded-full p-2 shadow-md transition-all duration-200 opacity-0 group-hover:opacity-100"
+					class="map-button absolute bottom-2 right-2 z-10 bg-blue-700 hover:bg-blue-800 text-white rounded-full p-2 shadow-md transition-all duration-200 opacity-0 group-hover:opacity-100"
 					on:click={handleMapClick}
 					aria-label="Auf Karte anzeigen"
 					title="Auf Karte anzeigen"

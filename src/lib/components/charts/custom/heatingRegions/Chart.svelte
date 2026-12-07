@@ -10,6 +10,7 @@
 		type HeatingCategory
 	} from './config';
 	import OtherLine from './OtherLine.svelte';
+	import { textColorVars } from '$lib/utils/themedColor';
 
 	export let data: HeatingDataPoint[];
 	export const categories: HeatingCategory[] = [];
@@ -88,7 +89,7 @@
 				<text x="55" y="72" text-anchor="middle" class="text-xs fill-gray-500 dark:fill-gray-400">Prozent</text>
 			</svg>
 			<figcaption>
-				<div class="mt-1.5 font-bold leading-tight hyphens-auto [overflow-wrap:anywhere]" style="color: {color}">
+				<div class="mt-1.5 font-bold leading-tight hyphens-auto [overflow-wrap:anywhere] text-[color:var(--text-color)] dark:text-[color:var(--text-color-dark)]" style={textColorVars(color)}>
 					{category?.label || datapoint.category}
 				</div>
 				<div class="text-sm text-gray-500 dark:text-gray-400 tabular-nums">

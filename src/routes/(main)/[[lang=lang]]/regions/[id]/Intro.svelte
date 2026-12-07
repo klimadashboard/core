@@ -121,14 +121,32 @@
 		return () => observer.disconnect();
 	});
 
-	const sliderOptions = {
+	// German labels for the slider's buttons and live region (Splide's own are English)
+	const SLIDER_I18N_DE = {
+		prev: 'Vorherige Illustration',
+		next: 'Nächste Illustration',
+		first: 'Zur ersten Illustration',
+		last: 'Zur letzten Illustration',
+		slideX: 'Zu Illustration %s',
+		pageX: 'Zu Illustration %s',
+		play: 'Automatisches Weiterblättern starten',
+		pause: 'Automatisches Weiterblättern anhalten',
+		carousel: 'Illustrationen',
+		select: 'Illustration auswählen',
+		slide: 'Illustration',
+		slideLabel: '%s von %s'
+	};
+
+	$: sliderOptions = {
 		type: 'loop',
 		height: '100%',
 		autoplay: true,
 		pagination: true,
 		arrows: false,
 		pauseOnHover: true,
-		interval: 7500
+		pauseOnFocus: true,
+		interval: 7500,
+		...((data.language?.code || 'de').startsWith('de') ? { i18n: SLIDER_I18N_DE } : {})
 	};
 </script>
 
@@ -161,6 +179,14 @@
 						</SplideSlide>
 					{/each}
 				</SplideTrack>
+				<!-- Pause/play for the autoplay (WCAG 2.2.2); Splide sets its label and state -->
+				<button
+					type="button"
+					class="splide__toggle absolute left-3 bottom-2.5 z-10 flex items-center justify-center w-7 h-7 rounded-full bg-black/60 text-white hover:bg-black/80 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+				>
+					<svg class="splide__toggle__play" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13 -8z" /></svg>
+					<svg class="splide__toggle__pause" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h4v14h-4z M14 5h4v14h-4z" /></svg>
+				</button>
 				<div class="splide__pagination"></div>
 			</Splide>
 		</div>
@@ -185,28 +211,45 @@
 
 	.intro-illustration :global(.splide__pagination) {
 		position: absolute;
-		right: 1rem;
+		right: 0.5rem;
 		bottom: 0;
 		display: flex;
-		gap: 0.5rem;
 		padding: 1rem 0;
 	}
 
+	/* 8 px dots with an invisible 24 px hit area (padding outside the painted content box) */
 	.intro-illustration :global(.splide__pagination__page) {
+		box-sizing: content-box;
 		width: 8px;
 		height: 8px;
 		border-radius: 50%;
 		background: rgba(255, 255, 255, 0.5);
+		background-clip: content-box;
 		border: none;
-		padding: 0;
-		margin: 0;
+		padding: 8px;
+		margin: -8px 0;
 		transition: all 0.3s;
 		cursor: pointer;
 	}
 
 	.intro-illustration :global(.splide__pagination__page.is-active) {
 		background: white;
+		background-clip: content-box;
 		width: 24px;
-		border-radius: 4px;
+		border-radius: 12px;
+	}
+
+	.intro-illustration :global(.splide__pagination__page:focus-visible) {
+		outline: 2px solid white;
+		outline-offset: -4px;
+	}
+
+	/* Play icon while paused, pause icon while playing */
+	.intro-illustration :global(.splide__toggle .splide__toggle__pause),
+	.intro-illustration :global(.splide__toggle.is-active .splide__toggle__play) {
+		display: none;
+	}
+	.intro-illustration :global(.splide__toggle.is-active .splide__toggle__pause) {
+		display: block;
 	}
 </style>
