@@ -103,7 +103,8 @@
 		<div class="splide__pagination mt-2"></div>
 	</Splide>
 {:else}
-	<ul class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-1">
+	<!-- Columns by the width of the chart card: one in the narrow third column of the wide layout -->
+	<ul class="grid grid-cols-1 @2xl:grid-cols-2 @4xl:grid-cols-3 @5xl:grid-cols-1 gap-1">
 		{#each regions as r (r.id)}
 			<li class="min-w-0">{@render row(r)}</li>
 		{/each}

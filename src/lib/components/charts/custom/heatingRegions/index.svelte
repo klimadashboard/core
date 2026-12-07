@@ -230,9 +230,14 @@
 				</div>
 			{:else}
 				<!-- Full view: rings, exchange cards and comparison -->
-				<!-- Desktop: three columns sharing heading, content and footer rows (subgrid), so headings,
-				     boxes and footnotes line up across columns -->
-				<div class="hidden lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,3fr)_minmax(0,3fr)] lg:grid-rows-[auto_1fr_auto] gap-x-8 mt-4">
+				<!-- By the width of the card (container queries), not of the window, as the card can be
+				     narrower than the page:
+				     - from 64rem: three columns sharing heading, content and footer rows (subgrid), so
+				       headings, boxes and footnotes line up across columns
+				     - 42–64rem: heating types and exchange side by side, the comparison below them
+				       over the full width
+				     - below 42rem: the stacked view further down -->
+				<div class="hidden @2xl:grid @2xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] @5xl:grid-cols-[minmax(0,5fr)_minmax(0,3fr)_minmax(0,3fr)] grid-rows-[auto_1fr_auto] gap-x-8 mt-4">
 					<section class="row-span-3 grid grid-rows-subgrid gap-y-3">
 						<h3 class={COLUMN_HEADING}>Heizungsarten</h3>
 						<HeatingChart {data} {categories} showOther={false} />
@@ -244,7 +249,7 @@
 						<div class={COLUMN_FOOTER}>{@render calculationNote()}</div>
 					</section>
 					{#if region}
-						<section class="row-span-3 grid grid-rows-subgrid gap-y-3">
+						<section class="row-span-3 grid grid-rows-subgrid gap-y-3 col-span-2 mt-8 @5xl:col-span-1 @5xl:mt-0">
 							<h3 class={COLUMN_HEADING}>Vergleich mit anderen Regionen</h3>
 							<div>{@render comparison(region)}</div>
 							<div class={COLUMN_FOOTER}>{@render comparisonNote()}</div>
@@ -252,8 +257,8 @@
 					{/if}
 				</div>
 
-				<!-- Mobile: Chart then PerDay slider -->
-				<div class="lg:hidden mt-4">
+				<!-- Narrow cards: chart, then the exchange cards as a slider, then the comparison -->
+				<div class="@2xl:hidden mt-4">
 					<HeatingChart {data} {categories} />
 
 					<!-- Mobile slider for PerDay cards -->

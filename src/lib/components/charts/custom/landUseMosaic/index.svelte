@@ -99,7 +99,9 @@
 	$: RMAX = Math.max(R, r2);
 
 	// Wide: target circle to the right, group names around the circle. Narrow: target below.
-	$: wide = width >= 900; // below that the side labels would not fit at a readable size
+	// 820: still side by side in the 56rem (896 px) chart column of the region pages; below that
+	// the side labels would not fit at a readable size
+	$: wide = width >= 820;
 	// Room left of the mosaic for the labels on their leader lines: at least 320, more when a
 	// left-hand label is wider (labels keep their screen size, so this depends on k too)
 	$: leftFor = (kk: number) =>
@@ -287,6 +289,9 @@
 			if (l.ry - p(24) < tBottom && l.ry > tTop) free = Math.max(free, tHalf * kk);
 			if (free) need = Math.max(need, l.end + p(14) + free - (R + GAP + r2));
 		}
+		// The "x-mal" text between the rings keeps its screen size: its wider line ("so viel wie
+		// das Ziel") needs about 150 px between the two rings (each ring is 18 outside its circle)
+		need = Math.max(need, p(150) - (GAP - 36));
 		return need;
 	};
 	$: gx = gapFor(k);

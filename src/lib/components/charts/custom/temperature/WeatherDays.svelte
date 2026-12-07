@@ -184,7 +184,8 @@
 {/if}
 
 {#if selectedYear == dayjs().year() || daysAvailableInSelectedYear > 350}
-	<div class="grid gap-2 md:grid-cols-2 lg:grid-cols-3">
+	<!-- Columns by the width of the chart card (container queries), as it can be narrower than the page -->
+	<div class="grid gap-2 @xl:grid-cols-2 @5xl:grid-cols-3">
 		{#each $types as type}
 			<WeatherDaysCard
 				{type}
