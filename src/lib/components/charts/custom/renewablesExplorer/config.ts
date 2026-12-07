@@ -860,9 +860,11 @@ export function buildChartData(
 	planned?: PlannedData | null
 ): ChartData {
 	const formattedDate = formatUpdateDateForSource(updateDate);
-	const source = formattedDate
+	// Wind units carry Goal100's location corrections (energy_wind_units), as in the wind pipeline
+	const mastr = formattedDate
 		? `Marktstammdatenregister der Bundesnetzagentur (Stand: ${formattedDate})`
 		: 'Marktstammdatenregister der Bundesnetzagentur';
+	const source = params.energy === 'wind' ? `${mastr}, Goal100` : mastr;
 
 	return {
 		raw: data,

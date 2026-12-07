@@ -17,22 +17,25 @@
 	import { tick, type Snippet } from 'svelte';
 	import { Button, Select } from '$lib/components/ui';
 	import ShareMap from './ShareMap.svelte';
+	import { COLORS, DARK_COLORS, classOf } from './shareClasses';
 	import { grow } from '$lib/components/charts/primitives/motion';
 	import { fetchChartData, type ShareRow } from './config';
 
 	export let region: Region | null = null;
 	export let onChartData: ((data: ChartData | null) => void) | undefined = undefined;
 
-	// Ranking: every district in one green (position, not colour, says high or low); the region
-	// itself (bold, stronger blue) and its parents (lighter blue) as comparison rows
+	// Ranking: districts in the colour of their class in the map (shareClasses.ts), so both views
+	// read the same; the region itself (bold, dark gray) and its parents (light gray) as comparison
+	// rows, neutral so they don't look like a class
 	const barClass = {
-		district: 'bg-green-500 dark:bg-green-700',
-		self: 'bg-blue-600 dark:bg-blue-500',
-		parent: 'bg-blue-400 dark:bg-blue-700'
+		district: 'bg-[var(--c)] dark:bg-[var(--cd)]',
+		self: 'bg-gray-800 dark:bg-gray-200',
+		parent: 'bg-gray-400 dark:bg-gray-500'
 	};
 	type BarStyle = keyof typeof barClass;
-	/** Part of a district bar beyond 100 %: the surplus the district produces over its consumption */
-	const surplusClass = 'bg-green-700 dark:bg-green-500';
+	/** Class colours of a row (light, dark) as CSS variables for the district bars */
+	const classColors = (share: number) =>
+		`--c: ${COLORS[classOf(share)]}; --cd: ${DARK_COLORS[classOf(share)]}`;
 	const SHOWN = 3;
 	/**
 	 * Districts from 10 % on without decimals, below with one; comparison rows (region, parents)
@@ -147,24 +150,11 @@
 		<span class="text-right tabular-nums text-gray-500 dark:text-gray-400">{rank ?? ''}</span>
 		<span class="truncate" title={row.name}>{row.name}{row.computed ? '*' : ''}</span>
 		<span class="flex min-w-0 items-center">
-			<!-- Districts above 100 %: the surplus beyond the line in a darker green -->
-			{#if style === 'district' && row.share > 100}
-				<span
-					class="flex h-4 shrink-0 origin-left"
-					style:width={width(row.share)}
-					in:grow|global={{ axis: 'x' }}
-				>
-					<span class="rounded-l-sm {barClass.district}" style:width="{(100 / row.share) * 100}%"
-					></span>
-					<span class="flex-1 rounded-r-sm {surplusClass}"></span>
-				</span>
-			{:else}
-				<span
-					class="h-4 shrink-0 rounded-sm origin-left {barClass[style]}"
-					style:width={width(row.share)}
-					in:grow|global={{ axis: 'x' }}
-				></span>
-			{/if}
+			<span
+				class="h-4 shrink-0 rounded-sm origin-left {barClass[style]}"
+				style="width: {width(row.share)}; {style === 'district' ? classColors(row.share) : ''}"
+				in:grow|global={{ axis: 'x' }}
+			></span>
 			<span class="pl-1.5 tabular-nums">{formatShare(row.share, style)}</span>
 		</span>
 	</li>
@@ -205,10 +195,15 @@
 			bind:this={scroller}
 			class={expanded ? 'max-h-[28rem] overflow-y-auto overscroll-contain' : ''}
 		>
-			{@render barColumn(
-				'sticky top-0 z-10 h-5 bg-white pb-1 dark:bg-gray-900',
-				lineLabel
-			)}
+			<!-- Header: "Ranking" over the places, the label of the 100 % line over the bars -->
+			<div
+				class="sticky top-0 z-10 grid h-5 gap-x-2 bg-white pb-1 dark:bg-gray-900"
+				style:grid-template-columns={columns}
+				aria-hidden="true"
+			>
+				<span class="col-span-2 text-xs text-gray-600 dark:text-gray-400">Ranking</span>
+				<div class="relative">{@render lineLabel()}</div>
+			</div>
 			<div class="relative">
 				{#if expanded}
 					<ol

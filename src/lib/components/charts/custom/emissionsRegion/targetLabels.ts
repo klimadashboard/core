@@ -2,7 +2,9 @@
 // Data-driven: a climate-target row opts in by naming its reference year in `scenario`,
 // e.g. scenario = 'reduction-vs-1990'. Rows without it keep the plain target bars.
 
-import { isNetZeroTarget, type EmissionsRawData } from './config';
+import { isNetZeroTarget, NEUTRALITY_YEAR, type EmissionsRawData } from './config';
+
+const COUNTRY_NAMES: Record<string, string> = { DE: 'Deutschland', AT: 'Österreich' };
 
 const REFERENCE_PATTERN = /^reduction-vs-(\d{4})$/;
 
@@ -13,6 +15,10 @@ export interface TargetLabel {
 	reductionPercent: number | null;
 	baseYear: number | null;
 	netZero: boolean;
+	/** Caption instead of "Klimaneutralität": the row's `label`, or the national target's name */
+	text?: string | null;
+	/** A national target shown beside the region's own (e.g. Germany 2045 after a region's 2040) */
+	national?: boolean;
 }
 
 /** Label with a computed reduction (target declares a reference year that has data). */
@@ -38,20 +44,29 @@ export function getTargetLabels(data: EmissionsRawData[]): TargetLabel[] {
 		totals.set(d.year, (totals.get(d.year) ?? 0) + d.value);
 	}
 
-	return data
-		.filter((d) => d.source === 'climate-target' && d.type !== 'base-year')
+	const targets = data.filter((d) => d.source === 'climate-target' && d.type !== 'base-year');
+	const firstNetZero = firstNetZeroYear(targets);
+	return targets
 		.map((d): TargetLabel | null => {
 			const baseYear = referenceYear(d);
 			const baseTotal = baseYear !== null ? totals.get(baseYear) : undefined;
 			const netZero = isNetZeroTarget(d);
+			const national = isNationalTarget(d, firstNetZero);
+			const text =
+				d.label?.trim() ||
+				(national ? `Klimaneutralität ${COUNTRY_NAMES[d.country!]}-Ziel` : null);
 			if (baseYear === null || !baseTotal) {
-				return netZero ? { year: d.year, reductionPercent: null, baseYear: null, netZero } : null;
+				return netZero
+					? { year: d.year, reductionPercent: null, baseYear: null, netZero, text, national }
+					: null;
 			}
 			return {
 				year: d.year,
 				reductionPercent: Math.round((1 - d.value / baseTotal) * 100),
 				baseYear,
-				netZero
+				netZero,
+				text,
+				national
 			};
 		})
 		.filter((l): l is TargetLabel => l !== null)
@@ -67,4 +82,25 @@ export function getTargetNote(labels: TargetLabel[]): string | null {
 
 export function formatReduction(label: ReductionLabel): string {
 	return `−${label.reductionPercent} % ggü. ${label.baseYear}`;
+}
+
+/** Year of the first climate-neutrality target: the region's own, the target path ends there */
+export function firstNetZeroYear(targets: EmissionsRawData[]): number | null {
+	const years = targets.filter(isNetZeroTarget).map((d) => d.year);
+	return years.length ? Math.min(...years) : null;
+}
+
+/**
+ * A national climate-neutrality target listed after the region's own one (EMN: Klimapakt 2040,
+ * Germany 2045): labelled with the country and not part of the region's target path.
+ */
+export function isNationalTarget(d: EmissionsRawData, firstNetZero: number | null): boolean {
+	return (
+		isNetZeroTarget(d) &&
+		firstNetZero !== null &&
+		d.year > firstNetZero &&
+		!!d.country &&
+		NEUTRALITY_YEAR[d.country] === d.year &&
+		!!COUNTRY_NAMES[d.country]
+	);
 }

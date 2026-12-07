@@ -25,6 +25,7 @@ export interface RegionWithDistance {
 	code: string;
 	name: string;
 	layer: string;
+	layer_label?: string | null;
 	country?: string;
 	center: [string, string];
 	population?: number;
@@ -332,7 +333,8 @@ export function getDistance(
 
 /** Get comparison regions — regions that have distinct data from the selected one.
  *  AT: always compares federal states (since data is at state level).
- *  DE: compares nearby same-layer regions or major cities. */
+ *  DE: large cities compare with other major cities; every other region with its federal state
+ *  and Germany (Germany itself with the federal states). */
 export function getComparisonRegions(
 	selectedRegion: RegionWithDistance | null,
 	allRegions: RegionWithDistance[]
@@ -359,14 +361,41 @@ export function getComparisonRegions(
 			.slice(0, 5);
 	}
 
-	// DE aggregate regions (Metropolregion): its state and Germany first, then the usual set
-	const leading = isAggregateRegion(selectedRegion)
-		? [
-				findMajorityState(selectedRegion, allRegions),
-				allRegions.find((r) => r.layer === 'country' && r.country === selectedRegion.country)
-			].filter((r): r is RegionWithDistance => !!r)
-		: [];
-	return [...leading, ...getDefaultComparisonsDE(selectedRegion, allRegions)];
+	// DE large cities: the other major cities
+	if (isLargeCity(selectedRegion)) {
+		return allRegions.filter(
+			(d) => cityRegions.includes(d.code) && d.id !== selectedRegion.id
+		);
+	}
+
+	// Germany: its federal states
+	if (selectedRegion.layer === 'country') {
+		return allRegions
+			.filter((r) => r.layer === 'state' && r.country === selectedRegion.country)
+			.sort((a, b) => a.name.localeCompare(b.name, 'de'));
+	}
+
+	// Everything else: its federal state (for a Metropolregion the one most of it lies in) and Germany
+	const state =
+		selectedRegion.layer === 'state'
+			? null
+			: isAggregateRegion(selectedRegion)
+				? findMajorityState(selectedRegion, allRegions)
+				: (allRegions.find(
+						(r) =>
+							r.layer === 'state' &&
+							selectedRegion.parents?.some((p) => p.id === r.id)
+					) ?? null);
+	const country = allRegions.find(
+		(r) => r.layer === 'country' && r.country === selectedRegion.country
+	);
+	return [state, country].filter((r): r is RegionWithDistance => !!r);
+}
+
+/** A city (kreisfreie Stadt, Stadt, city state) with more than 100,000 inhabitants */
+function isLargeCity(region: RegionWithDistance): boolean {
+	if (!region.population || region.population <= 100000) return false;
+	return cityRegions.includes(region.code) || /stadt/i.test(region.layer_label ?? '');
 }
 
 /** The state most of an aggregate region's municipalities belong to */
@@ -381,39 +410,6 @@ function findMajorityState(
 	}
 	const topId = [...counts].sort((a, b) => b[1] - a[1])[0]?.[0];
 	return allRegions.find((r) => r.id === topId) ?? null;
-}
-
-/** DE: major cities for large regions, otherwise the nearest same-layer regions */
-function getDefaultComparisonsDE(
-	selectedRegion: RegionWithDistance,
-	allRegions: RegionWithDistance[]
-): RegionWithDistance[] {
-	// DE large cities: show other major DE cities
-	if (
-		selectedRegion.population &&
-		selectedRegion.population > 100000
-	) {
-		return allRegions.filter((d) => cityRegions.includes(d.code));
-	}
-
-	// DE: nearest same-layer regions by distance
-	const comparable = allRegions.filter(
-		(r) =>
-			r.country === selectedRegion.country &&
-			r.layer === selectedRegion.layer &&
-			r.code !== selectedRegion.code
-	);
-
-	const regionsWithDistance = comparable
-		.map((region) => ({
-			...region,
-			distance: selectedRegion.center
-				? getDistance(selectedRegion.center, region.center)
-				: Infinity
-		}))
-		.sort((a, b) => (a.distance ?? Infinity) - (b.distance ?? Infinity));
-
-	return regionsWithDistance.slice(0, 5);
 }
 
 const VISUALISED_COUNT = 6;

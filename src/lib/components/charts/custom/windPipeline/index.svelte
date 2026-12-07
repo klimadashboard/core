@@ -270,12 +270,15 @@
 	.figures {
 		line-height: 1.2;
 	}
+	/* a small piece of the bar: same colour and the same hatching as the segments */
 	.swatch {
 		display: inline-block;
-		width: 0.75rem;
-		height: 0.75rem;
-		border-radius: 2px;
+		width: 1.5rem;
+		height: 0.875rem;
 		background: var(--c);
+	}
+	.swatch.hatched {
+		background: repeating-linear-gradient(135deg, var(--c) 0 2px, transparent 2px 5px);
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.segment {

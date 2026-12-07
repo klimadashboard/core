@@ -171,7 +171,7 @@
 	</ChartSettings>
 
 	{#if view === 'overview'}
-		<!-- horizontal bars per technology: first period above (pale), last period below (strong) -->
+		<!-- horizontal bars per technology: measured year above (strong), estimate below (pale) -->
 		<div class="text-sm" role="figure" aria-label="Regionale Wertschöpfung in {colName}, {first} und {last}">
 			<p class="mb-3 text-xs text-gray-600 dark:text-gray-400">
 				{colName} · {SCENARIO_LABELS[scenario]}
@@ -181,8 +181,8 @@
 			{/if}
 			<!-- legend: years told apart by opacity and by the year printed in front of every bar -->
 			<div class="mb-3 flex items-center gap-4 text-xs text-gray-700 dark:text-gray-300" aria-hidden="true">
-				<span class="flex items-center gap-1.5"><span class="h-3 w-3 rounded-sm bg-gray-700 opacity-30 dark:bg-gray-300"></span>Jahr {first}</span>
-				<span class="flex items-center gap-1.5"><span class="h-3 w-3 rounded-sm bg-gray-700 dark:bg-gray-300"></span>Jahr {last}</span>
+				<span class="flex items-center gap-1.5"><span class="h-3 w-3 rounded-sm bg-gray-700 dark:bg-gray-300"></span>Jahr {first}</span>
+				<span class="flex items-center gap-1.5"><span class="h-3 w-3 rounded-sm bg-gray-700 opacity-30 dark:bg-gray-300"></span>Jahr {last}</span>
 			</div>
 			<ul class="space-y-4">
 				{#each GROUPS as g, i}
@@ -196,7 +196,7 @@
 							</div>
 						</div>
 						<div class="space-y-1">
-							{#each [{ v: a, y: first, pale: true }, { v: b, y: last, pale: false }] as bar}
+							{#each [{ v: a, y: first, pale: false }, { v: b, y: last, pale: true }] as bar}
 								<div class="flex items-center gap-2">
 									<span class="w-8 shrink-0 text-[11px] tabular-nums text-gray-500 dark:text-gray-400">{bar.y}</span>
 									<div class="flex flex-1 items-center gap-2 min-w-0">
@@ -237,9 +237,9 @@
 							>{rows.indexOf(row) + 1}.</span
 						>{row.label}
 					</span>
-					<!-- first period above (pale), last period below (strong) -->
+					<!-- measured year above (strong), estimate below (pale) -->
 					<span class="block flex-1 min-w-0 space-y-0.5">
-						{#each [{ v: row.a, y: first, pale: true }, { v: row.b, y: last, pale: false }] as bar}
+						{#each [{ v: row.a, y: first, pale: false }, { v: row.b, y: last, pale: true }] as bar}
 							<span class="flex items-center gap-2">
 								<span class="w-8 shrink-0 text-[10px] tabular-nums text-gray-500 dark:text-gray-400">{bar.y}</span>
 								<span class="relative h-3 flex-1 min-w-0" aria-hidden="true">
@@ -275,10 +275,10 @@
 		{/if}
 		<ul class="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-gray-700 dark:text-gray-300" aria-label="Legende">
 			<li class="flex items-center gap-1.5">
-				<span class="inline-block w-3 h-3 rounded-sm bg-green-700 opacity-30 dark:bg-green-500" aria-hidden="true"></span>oben {first}
+				<span class="inline-block w-3 h-3 rounded-sm bg-green-700 dark:bg-green-500" aria-hidden="true"></span>oben {first}
 			</li>
 			<li class="flex items-center gap-1.5">
-				<span class="inline-block w-3 h-3 rounded-sm bg-green-700 dark:bg-green-500" aria-hidden="true"></span>unten {last}
+				<span class="inline-block w-3 h-3 rounded-sm bg-green-700 opacity-30 dark:bg-green-500" aria-hidden="true"></span>unten {last}
 			</li>
 			<li class="text-gray-500 dark:text-gray-400">Wind und Photovoltaik gesamt</li>
 		</ul>

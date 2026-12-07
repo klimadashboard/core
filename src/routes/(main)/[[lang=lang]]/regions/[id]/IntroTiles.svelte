@@ -24,6 +24,31 @@
 		!!place && place.trim().toLowerCase() !== regionName.trim().toLowerCase();
 	/** Called when a tile is picked: selects and scrolls to the chart */
 	export let onChart = (/** @type {string} */ id) => {};
+	/** Section (id) a station tile links to: the one showing its chart, else the one with the station picker */
+	export let sectionOf = (/** @type {string} */ id) => /** @type {string | null} */ (null);
+	/** Called when a weather-station tile is picked: scrolls to the start of the section */
+	export let onSection = (/** @type {string} */ id) => {};
+
+	/** Link of a tile: the start of the section for station tiles, else the chart */
+	/** @param {any} tile */
+	const tileHref = (tile) => {
+		const section = tile.station ? sectionOf(tile.chart) : null;
+		return section ? `#${section}` : chartHref(tile.chart);
+	};
+	/** @param {any} tile */
+	const pick = (tile) => {
+		const section = tile.station ? sectionOf(tile.chart) : null;
+		if (section) onSection(section);
+		else onChart(tile.chart);
+	};
+
+	/** Kind of the tile whose station note is open */
+	/** @type {string | null} */
+	let helpOpen = null;
+	/** @param {KeyboardEvent} e */
+	const onKey = (e) => {
+		if (e.key === 'Escape') helpOpen = null;
+	};
 	/** Extra classes for a tile (grid placement), from its index and the number of tiles */
 	export let cellClass = (/** @type {number} */ i, /** @type {number} */ n) => '';
 
@@ -122,6 +147,8 @@
 	$: tr = $page.data.translations;
 </script>
 
+<svelte:window onkeydown={onKey} />
+
 {#await tiles}
 	{#each Array(6) as _, i}
 		<div
@@ -144,14 +171,14 @@
 					-->
 			<div class="flex flex-col items-start gap-0.5">
 				<h3 class="m-0 text-base leading-tight font-bold text-balance">
-					{#if chartHref(tile.chart)}
+					{#if tileHref(tile)}
 						<!-- The link covers the tile (after: overlay); its name is the title -->
 						<a
-							href={chartHref(tile.chart)}
+							href={tileHref(tile)}
 							class="after:absolute after:inset-0 after:content-[''] focus:outline-none hover:underline underline-offset-2"
 							onclick={(e) => {
 								e.preventDefault();
-								onChart(tile.chart);
+								pick(tile);
 							}}>{tile.title}</a
 						>
 					{:else}
@@ -159,10 +186,36 @@
 					{/if}
 				</h3>
 				{#if showPlace(tile.place)}
-					<span
-						class="inline-flex min-w-0 max-w-full items-center gap-1 text-[11px] sm:text-xs leading-snug font-medium whitespace-nowrap {muted}"
-						title={tile.place}>{@html pin}<span class="truncate">{tile.place}</span></span
-					>
+					<span class="inline-flex min-w-0 max-w-full items-center gap-1">
+						<span
+							class="inline-flex min-w-0 items-center gap-1 text-[11px] sm:text-xs leading-snug font-medium whitespace-nowrap {muted}"
+							title={tile.place}>{@html pin}<span class="truncate">{tile.place}</span></span
+						>
+						{#if tile.station}
+							<!-- Above the tile link (z-10): why this station, and where to pick another -->
+							<button
+								type="button"
+								class="relative z-10 shrink-0 inline-flex items-center justify-center w-4 h-4 rounded-full border border-white/70 text-[10px] font-bold leading-none text-white hover:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+								aria-expanded={helpOpen === tile.kind}
+								aria-controls="station-help-{tile.kind}"
+								aria-label={tf(tr, 'ui.region.tile.station.helpLabel', {}, 'Warum diese Wetterstation?')}
+								onclick={() => (helpOpen = helpOpen === tile.kind ? null : tile.kind)}>?</button
+							>
+						{/if}
+					</span>
+					{#if tile.station && helpOpen === tile.kind}
+						<p
+							id="station-help-{tile.kind}"
+							class="absolute inset-x-3 top-[4.25rem] z-20 m-0 p-3 rounded-lg border border-gray-200 bg-white text-gray-800 text-xs leading-snug"
+						>
+							{tf(
+								tr,
+								'ui.region.tile.station.help',
+								{},
+								'Die Werte stammen von der nächstgelegenen Wetterstation mit weitgehend vollständigen Messungen seit 1961. Unter »Klimatische Veränderungen« kannst du eine andere Station auswählen.'
+							)}
+						</p>
+					{/if}
 				{/if}
 			</div>
 

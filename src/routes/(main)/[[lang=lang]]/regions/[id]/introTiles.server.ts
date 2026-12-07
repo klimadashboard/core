@@ -316,6 +316,8 @@ function heatTile(summary: Row | null, chart: string, source: string, tr: Transl
 	const extra = Math.max(0, count - avg);
 	return {
 		kind: 'heat',
+		// from a weather station: links to the start of its section, with a note on the station
+		station: true,
 		chart,
 		title: tf(tr, 'ui.region.tile.heat.title', {}, 'Hitzetage'),
 		place: stationOf(summary),
@@ -380,6 +382,8 @@ async function summerTile(station: string, chart: string, fetch: Fetch, tr: Tran
 	const label = `${anomaly >= 0 ? '+' : '−'}${formatNumber(Math.abs(anomaly), 1)} °C`;
 	return {
 		kind: 'summer',
+		// from a weather station: links to the start of its section, with a note on the station
+		station: true,
 		chart,
 		title: tf(tr, 'ui.region.tile.summer.title', {}, 'Sommerhitze'),
 		place: station,

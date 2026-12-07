@@ -222,7 +222,7 @@
 	style={sidebarTop === null ? undefined : `top: ${sidebarTop}px`}
 >
 	<div
-		class="p-1.5 rounded-3xl border border-current/10 bg-white/80 dark:bg-black/60 backdrop-blur shadow-sm"
+		class="p-1.5 rounded-3xl border border-current/10 bg-white/80 dark:bg-black/60 backdrop-blur"
 	>
 		<ul class="flex flex-col gap-0.5 max-h-[75vh] overflow-y-auto no-scrollbar text-sm font-medium">
 			{#each navSections as section}

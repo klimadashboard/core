@@ -101,7 +101,16 @@
 	// Wide: target circle to the right, group names around the circle. Narrow: target below.
 	// 820: still side by side in the 56rem (896 px) chart column of the region pages; below that
 	// the side labels would not fit at a readable size
-	$: wide = width >= 820;
+	$: wide = width >= 820 && narrowFor !== fitKey;
+	// A figure (year, region, width) whose side-by-side layout didn't fit: the labels and the
+	// target headline keep their screen size, so with long labels on both sides (e.g. 2019 in the
+	// Metropolregion Nürnberg) they alone can be wider than the card. It is then drawn stacked.
+	let narrowFor: string | null = null;
+	/** Marks a figure as stacked; outside the reactive statements, as `wide` depends on it */
+	function drawStacked(key: string) {
+		queueMicrotask(() => (narrowFor = key));
+	}
+	$: fitKey = `${data?.regionName}|${data?.year}|${Math.round(width)}`;
 	// Room left of the mosaic for the labels on their leader lines: at least 320, more when a
 	// left-hand label is wider (labels keep their screen size, so this depends on k too)
 	$: leftFor = (kk: number) =>
@@ -125,10 +134,15 @@
 			gapFor(kk);
 		let kk = kHeight;
 		for (let i = 0; i < 6; i++) kk = Math.max(at(kk) / width, kHeight);
+		// Settled when the figure at this scale fits the width; otherwise the fixed-size parts
+		// outgrow it and the scale would keep growing (the drawing shrinking towards a dot)
+		// (set after this update, as `wide` depends on it)
+		if (wide && at(kk) > kk * width * 1.02) drawStacked(fitKey);
 		return at(kk);
 	})();
 	// Wide: drawn width capped by those limits
-	$: figWidth = wide ? Math.min(width, W / kHeight) : width;
+	// Stacked on a wide card (the side-by-side layout didn't fit): no wider than a phone column
+	$: figWidth = wide ? Math.min(width, W / kHeight) : narrowFor === fitKey ? Math.min(width, 520) : width;
 	// SVG units per screen pixel, so text keeps a readable size at any card width
 	$: k = figWidth ? W / figWidth : 1;
 	$: px = (n: number) => n * k;

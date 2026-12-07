@@ -27,6 +27,8 @@ export interface EmissionsRawData {
 	source: string;
 	region?: string;
 	update?: string;
+	label?: string | null; // climate targets: own caption in the chart (optional field)
+	country?: string;
 	type?: string; // 'none' for nowcast data, 'net-zero' for non-zero targets that still represent climate neutrality (e.g. without LULUCF)
 }
 
@@ -574,7 +576,8 @@ export function computeInfoTextPlaceholders(
 }
 
 /** Climate-neutrality year by law: Klimaschutzgesetz (DE) 2045, Regierungsprogramm (AT) 2040 */
-const NEUTRALITY_YEAR: Record<string, number> = { DE: 2045, AT: 2040 };
+/** Year of the national climate-neutrality target (DE: KSG 2021, AT: government programme) */
+export const NEUTRALITY_YEAR: Record<string, number> = { DE: 2045, AT: 2040 };
 
 /**
  * Headline placeholders from the shown region's own data (raw tons, so per capita and Mt do not

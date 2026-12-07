@@ -28,6 +28,8 @@
 	export let tiles = [];
 	export let chartHref = (/** @type {string} */ id) => /** @type {string | null} */ (null);
 	export let onChart = (/** @type {string} */ id) => {};
+	export let sectionOf = (/** @type {string} */ id) => /** @type {string | null} */ (null);
+	export let onSection = (/** @type {string} */ id) => {};
 
 	$: regionConfig = data.regionConfig;
 	$: displayName = withLayerLabel(data.page.name, data.page.layer_label);
@@ -166,7 +168,7 @@
 
 	<!-- Key figures: cells of this grid (display: contents keeps the region for screen readers) -->
 	<section class="contents" aria-label={t(data.translations, 'ui.region.keyFigures')}>
-		<IntroTiles {tiles} {chartHref} {onChart} regionName={data.page.name} cellClass={tileCell} />
+		<IntroTiles {tiles} {chartHref} {onChart} {sectionOf} {onSection} regionName={data.page.name} cellClass={tileCell} />
 	</section>
 </div>
 

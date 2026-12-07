@@ -13,10 +13,10 @@
 	class.
 	Geometry from our own vector tiles (no basemap, no glyphs), framed on the districts' centres. -->
 <script lang="ts">
+	import { COLORS, DARK_COLORS, classOf } from './shareClasses';
 	import { onDestroy } from 'svelte';
 	import * as maplibregl from '$lib/utils/maplibre';
 	import 'maplibre-gl/dist/maplibre-gl.css';
-	import { interpolateLab } from 'd3-interpolate';
 	import { formatNumber, formatPercent } from '$lib/utils/formatters';
 	import { Legend } from '$lib/components/charts/primitives';
 	import type { Region } from '$lib/utils/getRegion';
@@ -38,18 +38,6 @@
 	export let region: Region | null = null;
 	export let label = '';
 
-	// Class breaks in %, and their colours (ColorBrewer blues / greens from the Tailwind theme).
-	// Five classes with clearly distinct, saturated steps – the palest blues read as gray on the
-	// dark background.
-	// Below 100 % four blues with evenly spaced lightness (ColorBrewer Blues 800/–/500/300), the
-	// palest closest to the midpoint; above it a light yellow-green and a strong green
-	// (ColorBrewer RdYlGn), so 75–100 % and 100–125 % differ in hue, not only in lightness
-	const BREAKS = [25, 50, 75, 100, 125];
-	const COLORS = ['#08519C', '#3182BD', '#6BAED6', '#C6DBEF', '#A6D96A', '#1A9641'];
-	// Dark mode: the same hues pulled slightly towards the page background, so the light classes
-	// don't glare
-	const DARK_COLORS = COLORS.map((c) => interpolateLab(c, '#18181B')(0.1));
-	const classOf = (share: number) => BREAKS.filter((b) => share >= b).length;
 	const pct = (v: number) => formatPercent(v, 0);
 	const CLASS_LABELS = [
 		`unter ${pct(25)}`,

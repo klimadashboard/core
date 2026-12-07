@@ -29,7 +29,13 @@
 		type PageRegionContext
 	} from './config';
 	import TargetLabels from './TargetLabels.svelte';
-	import { getTargetLabels, getTargetNote, formatReduction, hasReduction } from './targetLabels';
+	import {
+		getTargetLabels,
+		getTargetNote,
+		formatReduction,
+		hasReduction,
+		firstNetZeroYear
+	} from './targetLabels';
 	import { computeTrend } from './trend';
 	import { getSectorIcon } from './sectorIcons';
 	import { IconMapPin } from '@tabler/icons-svelte-runes';
@@ -373,6 +379,10 @@
 	$: latestData = latestYear ? grouped.find((g) => g.year === latestYear) : null;
 	$: latestTotal = latestData?.total ?? 0;
 	$: lastTarget = climateTargets.length > 0 ? climateTargets[climateTargets.length - 1] : null;
+	// Target path: up to the region's own climate-neutrality target, not on to a national one
+	$: pathEndYear = firstNetZeroYear(climateTargets);
+	$: pathTargets =
+		pathEndYear === null ? climateTargets : climateTargets.filter((t) => t.year <= pathEndYear);
 
 	// 5-Jahres-Trend: latest total (or the selected sector's value) continued at the average
 	// yearly change of the last 5 years, up to the last climate target
@@ -911,8 +921,8 @@
 									class="transition-opacity pointer-events-none"
 								/>
 							{/each}
-							{#if climateTargets.length >= 2}
-								{@const pathD = climateTargets.map((t, i) => `${i === 0 ? 'M' : 'L'} ${xScale(t.year)},${yScale(t.value)}`).join(' ')}
+							{#if pathTargets.length >= 2}
+								{@const pathD = pathTargets.map((t, i) => `${i === 0 ? 'M' : 'L'} ${xScale(t.year)},${yScale(t.value)}`).join(' ')}
 								<!-- Dashed projection line (hoverable on stroke only) -->
 								<path
 									d={pathD}

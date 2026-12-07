@@ -257,6 +257,17 @@
 			const item = chartItem(id);
 			if (item) goToChart(item);
 		}}
+		sectionOf={(id) =>
+			navSections.find((s) => s.items.some((item) => item.id === id))?.id ??
+			// weather-station tiles: the section with the station picker
+			sections.find((s) => s.block === 'weatherStation')?.id ??
+			null}
+		onSection={(id) => {
+			const el = document.getElementById(id);
+			if (!el) return;
+			updateHash(id);
+			scrollToSettled(el);
+		}}
 	/>
 
 	<SectionQuestions {sections} regionName={data.page.name} />

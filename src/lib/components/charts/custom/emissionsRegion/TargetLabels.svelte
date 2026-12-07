@@ -43,18 +43,32 @@
 		width: number;
 	};
 
+	/** Long captions on two lines, split at the space nearest the middle */
+	function wrap(text: string): string[] {
+		if (text.length <= 18) return [text];
+		const mid = text.length / 2;
+		let at = -1;
+		for (let i = 0; i < text.length; i++) {
+			if (text[i] === ' ' && (at < 0 || Math.abs(i - mid) < Math.abs(at - mid))) at = i;
+		}
+		return at < 0 ? [text] : [text.slice(0, at), text.slice(at + 1)];
+	}
+
 	// Arguments only tell Svelte which props to react to
 	function layout(..._deps: unknown[]): Placed[] {
 		const out: Placed[] = [];
 		for (const label of labels) {
 			const target = targets.find((t) => t.year === label.year);
 			if (!target) continue;
+			const caption = label.text || 'Klimaneutralität';
 			const lines = hasReduction(label)
 				? [
 						{ text: `−${label.reductionPercent} %`, strong: true },
-						...(label.netZero ? [{ text: 'Klimaneutralität', strong: false }] : [])
+						...(label.netZero || label.text
+							? wrap(caption).map((text) => ({ text, strong: false }))
+							: [])
 					]
-				: [{ text: 'Klimaneutralität', strong: true }];
+				: wrap(caption).map((text, i) => ({ text, strong: i === 0 && !label.national }));
 			const width = Math.max(...lines.map((l) => l.text.length)) * CHAR_W;
 			const tipX = xScale(label.year);
 			const tipY = yScale(target.value);
