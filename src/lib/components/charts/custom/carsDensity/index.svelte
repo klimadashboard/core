@@ -2,8 +2,7 @@
 <!--
 	PKW-Dichte: cars per 1,000 inhabitants over time (all cars, no private/company split —
 	the KBA keeps the company count of about a quarter of German municipalities secret).
-	Pictogram of the latest year as intro, then the density line of the region against the
-	country average.
+	Density line of the region against the country average.
 -->
 <script lang="ts">
 	import { formatNumber } from '$lib/utils/formatters';
@@ -36,28 +35,8 @@
 	export let regionLoading: boolean = false;
 	export let onChartData: ((data: ChartData | null) => void) | undefined = undefined;
 
-	// SVG icon paths (Tabler Icons)
-	const ICON_VIEWBOX = '0 0 24 24';
-
-	// Tabler: man (filled)
-	const MAN_PATH =
-		'M15 8c1.628 0 3.2 .787 4.707 2.293a1 1 0 0 1 -1.414 1.414c-.848 -.848 -1.662 -1.369 -2.444 -1.587l-.849 5.944v4.936a1 1 0 0 1 -2 0v-4h-2v4a1 1 0 0 1 -2 0v-4.929l-.85 -5.951c-.781 .218 -1.595 .739 -2.443 1.587a1 1 0 1 1 -1.414 -1.414c1.506 -1.506 3.08 -2.293 4.707 -2.293z';
-	// Same head for both figures
-	const HEAD_PATH = 'M12 1a3 3 0 1 1 -3 3l.005 -.176a3 3 0 0 1 2.995 -2.824';
-
-	// Tabler: woman (filled)
-	const WOMAN_PATH =
-		'M14 8c1.91 0 3.79 .752 5.625 2.219a1 1 0 1 1 -1.25 1.562c-1.019 -.815 -2.016 -1.345 -2.997 -1.6l1.584 5.544a1 1 0 0 1 -.962 1.275h-1v4a1 1 0 0 1 -2 0v-4h-2v4a1 1 0 0 1 -2 0v-4h-1a1 1 0 0 1 -.962 -1.275l1.584 -5.545c-.98 .256 -1.978 .786 -2.997 1.601a1 1 0 1 1 -1.25 -1.562c1.733 -1.386 3.506 -2.133 5.307 -2.212l.335 -.007z';
-
-	// Tabler: car (filled, side view)
-	const CAR_PATH =
-		'M14 5a1 1 0 0 1 .694 .28l.087 .095l3.699 4.625h.52a3 3 0 0 1 2.995 2.824l.005 .176v4a1 1 0 0 1 -1 1h-1.171a3.001 3.001 0 0 1 -5.658 0h-4.342a3.001 3.001 0 0 1 -5.658 0h-1.171a1 1 0 0 1 -1 -1v-6l.007 -.117l.008 -.056l.017 -.078l.012 -.036l.014 -.05l2.014 -5.034a1 1 0 0 1 .928 -.629zm-7 11a1 1 0 1 0 0 2a1 1 0 0 0 0 -2m10 0a1 1 0 1 0 0 2a1 1 0 0 0 0 -2m-6 -9h-5.324l-1.2 3h6.524zm2.52 0h-.52v3h2.92z';
-
-	// Unique ID for SVG clipPaths to avoid collisions
+	// Unique ID for the SVG gradient, so several cards on one page do not collide
 	const uid = Math.random().toString(36).slice(2, 8);
-
-	// Number of icons in the pictogram row
-	const ICON_COUNT = 10;
 
 	// State
 	let loading = true;
@@ -120,7 +99,6 @@
 
 	// Derived data
 	$: latestData = data ? getLatestData(data.region, data.periods) : null;
-	$: nationalLatest = data ? getLatestData(data.national, data.periods) : null;
 
 	// ---- Line chart: cars per 1,000 inhabitants over time ----
 	// The country itself has no comparison line
@@ -159,8 +137,10 @@
 	const MIN_SPAN_SHARE = 0.2;
 	$: paddedSpan = dataMax - dataMin + 2 * yPad;
 	$: extra = Math.max(0, dataMax * MIN_SPAN_SHARE - paddedSpan) / 2;
-	$: yMinValue = Math.max(0, dataMin - yPad - extra);
-	$: yMaxValue = dataMax + yPad + extra;
+	// When the region is the upper line, the change label above its end value already makes room at
+	// the top, so the extra span goes below the data instead of between heading and line
+	$: yMinValue = Math.max(0, dataMin - yPad - (regionOnTop ? 2 * extra : extra));
+	$: yMaxValue = dataMax + (regionOnTop ? 0 : yPad + extra);
 
 	$: xDomain = densitySeries.length
 		? [densitySeries[0].year, densitySeries[densitySeries.length - 1].year]
@@ -217,15 +197,19 @@
 		return b >= a ? [a - minDist / 2, a + minDist / 2] : [a + minDist / 2, a - minDist / 2];
 	}
 
-	// Width of the line chart itself (beside the pictogram on wide cards, full width otherwise)
+	// Width of the line chart
 	$: isMobile = containerWidth < 500;
 	// Country average, labelled with the average sign as in print charts ("⌀ Bund")
 	const nationalLabel = PUBLIC_VERSION === 'at' ? '⌀ Österreich' : '⌀ Bund';
 
 	// Left margin fits the start values; "⌀ Bund" sits under the country's number
+	// Region ends above the country average (or alone): its change label goes above its end value
+	$: regionOnTop =
+		!showNational || nationalLast?.value == null || (regionLast?.value ?? 0) >= nationalLast.value;
 	$: chartMargin = {
-		top: 14,
-		right: isMobile ? 50 : 62,
+		// Room for the two-line change label above the region's end value
+		top: regionOnTop ? 42 : 14,
+		right: isMobile ? 54 : 62,
 		bottom: 24,
 		left: showNational ? (PUBLIC_VERSION === 'at' ? 74 : 48) : isMobile ? 34 : 40
 	};
@@ -242,49 +226,9 @@
 			]
 		: [];
 
-	// Unit of the line chart (its heading "Historische Entwicklung" does not name it)
+	// Unit of the line chart, shown as its heading
 	const unitLabel = 'Pkw pro 1.000 Einwohner:innen';
 </script>
-
-<!-- One pictogram row: one car per 100 cars per 1,000 inhabitants (= per 10 people), the last
-     one filled only partly; the unfilled rest gets a faint fill plus outline -->
-{#snippet carRow(key: string, per1000: number, color: string, name: string)}
-	{@const perTen = per1000 / 100}
-	{@const full = Math.floor(perTen)}
-	{@const fraction = perTen - full}
-	<div class="flex items-center gap-2">
-		<div class="flex items-center shrink-0">
-			{#each Array(full) as _}
-				<svg viewBox={ICON_VIEWBOX} class="w-6 h-6 shrink-0" fill={color}>
-					<path d={CAR_PATH} />
-				</svg>
-			{/each}
-			{#if fraction > 0.05}
-				<svg viewBox={ICON_VIEWBOX} class="w-6 h-6 shrink-0 overflow-hidden">
-					<defs>
-						<clipPath id="partial-{key}-{uid}">
-							<rect x="0" y="0" width={24 * fraction} height="24" />
-						</clipPath>
-					</defs>
-					<path
-						d={CAR_PATH}
-						fill={color}
-						fill-opacity="0.12"
-						stroke={color}
-						stroke-opacity="0.65"
-						stroke-width="0.75"
-					/>
-					<path d={CAR_PATH} fill={color} clip-path="url(#partial-{key}-{uid})" />
-				</svg>
-			{/if}
-		</div>
-		<span class="text-xs leading-tight min-w-0" style="color: {color}">
-			{formatNumber(Math.round(per1000))}
-			{t(page.data.translations, 'domain.transport.carsIn')}
-			{name}
-		</span>
-	</div>
-{/snippet}
 
 <!-- Region: Kreise of the card's region plus Bundesland / Deutschland (as in carsArea);
      outside the loading state so focus stays on the dropdown while data reloads -->
@@ -311,53 +255,10 @@
 		{t(page.data.translations, 'domain.transport.selectRegionDensity')}
 	</p>
 {:else}
-	<!-- Wide card: pictogram left of the line chart; narrow card (e.g. half-width on the region
-	     page) and phones: stacked. Container query, so it follows the card, not the window -->
-	<!-- Outer div is the container; queries need an ancestor, so the flex row sits inside -->
-	<div class="@container">
-	<div class="flex flex-col gap-4 @2xl:flex-row @2xl:items-start">
-		<!-- Pictogram: people vs. cars in the latest year -->
-		<section class="flex flex-col gap-1 @2xl:w-auto @2xl:max-w-sm @2xl:shrink-0">
-			<!-- Same heading structure as the line chart, so both read as two views of one number -->
-			<!-- The date of the figures is part of the source line under the card -->
-			<h3 class="mb-1 text-sm font-semibold text-gray-900 dark:text-gray-100">Aktuell</h3>
-			<!-- Row 1: People (alternating man/woman) -->
-			<div class="flex items-center gap-2">
-				<div class="flex items-center shrink-0">
-					{#each Array(ICON_COUNT) as _, i}
-						<svg viewBox={ICON_VIEWBOX} class="w-6 h-6 shrink-0" fill="currentColor" opacity="0.45">
-							{#if i % 2 === 0}
-								<path d={MAN_PATH} />
-							{:else}
-								<path d={WOMAN_PATH} />
-							{/if}
-							<path d={HEAD_PATH} />
-						</svg>
-					{/each}
-				</div>
-				<span class="text-xs leading-tight min-w-0"
-					>{formatNumber(1000)} {t(page.data.translations, 'domain.transport.residents')}</span
-				>
-			</div>
-
-			<!-- Row 2: cars in the region; row 3: in the country (grey, like its line in the chart) -->
-			{@render carRow("region", latestData?.carsPer1000 ?? 0, carsColor, data.region.name)}
-			{#if showNational}
-				{@render carRow("national", nationalLatest?.carsPer1000 ?? 0, nationalColor, data.country.name)}
-			{/if}
-		</section>
-
-		<!-- Density over time -->
-		{#if regionLine.length > 1}
-			<!-- Divider to the pictogram: on top when stacked, on the left when side by side -->
-			<section
-				class="flex min-w-0 flex-1 flex-col gap-1 border-t border-gray-200 pt-4 dark:border-gray-700 @2xl:border-t-0 @2xl:border-l @2xl:pt-0 @2xl:pl-5"
-				bind:clientWidth={containerWidth}
-			>
-				<div>
-					<h3 class="text-sm font-semibold text-gray-900 dark:text-gray-100">Historische Entwicklung</h3>
-					<p class="text-xs text-gray-600 dark:text-gray-300">{unitLabel}</p>
-				</div>
+	<!-- Density over time -->
+	{#if regionLine.length > 1}
+		<section class="flex min-w-0 flex-col gap-1" bind:clientWidth={containerWidth}>
+				<h3 class="text-sm font-semibold text-gray-900 dark:text-gray-100">{unitLabel}</h3>
 
 				<Chart
 					data={densitySeries}
@@ -385,7 +286,7 @@
 							format={formatYear}
 							tickCount={years.length}
 							forceTicks={[xDomain[0], xDomain[1]]}
-							tickClass="fill-gray-600 dark:fill-gray-300"
+							tickClass="text-[11px] fill-gray-600 dark:fill-gray-300"
 						/>
 
 						<!-- Gap between region and country average, behind the lines -->
@@ -477,8 +378,10 @@
 								showNat ? yScale(nationalLast.value) : -999,
 								18
 							)}
-							<!-- Change goes below the value, unless the country line is right underneath -->
+							<!-- Change goes above the value when the region is the upper line (below it, it would
+							     sit next to the gap label); otherwise below, unless the country line is right underneath -->
 							{@const changeBelow =
+								!regionOnTop &&
 								yRegionEnd + 30 <= innerHeight &&
 								(!showNat || yNationalEnd < yRegionEnd || yNationalEnd - yRegionEnd > 48)}
 							{@const xStart = xScale(regionFirst.year) - 8}
@@ -505,7 +408,7 @@
 										fill={nationalColor}
 									>
 										<tspan x={xStart}>{formatNumber(nationalFirst.value)}</tspan>
-										<tspan x={xStart} dy={nationalLabelDy} font-size="10">{nationalLabel}</tspan>
+										<tspan x={xStart} dy={nationalLabelDy}>{nationalLabel}</tspan>
 									</text>
 								{/if}
 
@@ -515,17 +418,17 @@
 									y={yRegionEnd}
 									dominant-baseline="middle"
 									font-size={isMobile ? 15 : 17}
-									font-weight="700"
+									font-weight="600"
 									fill={carsColor}>{formatNumber(regionLast.value)}</text
 								>
 								<text
 									x={xEnd}
-									y={changeBelow ? yRegionEnd + 17 : yRegionEnd - 31}
+									y={changeBelow ? yRegionEnd + 17 : yRegionEnd - 33}
 									dominant-baseline="middle"
-									font-size="10"
+									font-size="11"
 								>
 									<tspan x={xEnd} fill={carsColor} font-weight="600">{changeLabel}</tspan>
-									<tspan x={xEnd} dy="11" fill="currentColor" opacity="0.75"
+									<tspan x={xEnd} dy="12" fill="currentColor" opacity="0.75"
 										>seit {regionFirst.year}</tspan
 									>
 								</text>
@@ -557,7 +460,7 @@
 											y={(top + bottom) / 2}
 											text-anchor="end"
 											dominant-baseline="middle"
-											font-size="10.5"
+											font-size="11"
 										>
 											<tspan fill={carsColor} font-weight="600">{gapValueLabel}</tspan>
 											<tspan fill="currentColor" fill-opacity="0.7">{' ' + gapRestLabel}</tspan>
@@ -600,7 +503,7 @@
 				</Chart>
 
 				<!-- Small legend below the chart; line markers match the marks (solid / dashed) -->
-				<div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-600 dark:text-gray-300">
+				<div class="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-gray-600 dark:text-gray-300">
 					{#each legendItems as item (item.key)}
 						<span class="inline-flex items-center gap-1.5">
 							<svg width="16" height="4" aria-hidden="true">
@@ -619,8 +522,6 @@
 						</span>
 					{/each}
 				</div>
-			</section>
-		{/if}
-	</div>
-	</div>
+		</section>
+	{/if}
 {/if}
