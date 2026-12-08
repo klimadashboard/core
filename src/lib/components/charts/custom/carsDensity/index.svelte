@@ -208,8 +208,8 @@
 		!showNational || nationalLast?.value == null || (regionLast?.value ?? 0) >= nationalLast.value;
 	$: chartMargin = {
 		// Room for the two-line change label above the region's end value
-		top: regionOnTop ? 42 : 14,
-		right: isMobile ? 54 : 62,
+		top: regionOnTop ? 46 : 14,
+		right: isMobile ? 58 : 64,
 		bottom: 24,
 		left: showNational ? (PUBLIC_VERSION === 'at' ? 74 : 48) : isMobile ? 34 : 40
 	};
@@ -286,7 +286,7 @@
 							format={formatYear}
 							tickCount={years.length}
 							forceTicks={[xDomain[0], xDomain[1]]}
-							tickClass="text-[11px] fill-gray-600 dark:fill-gray-300"
+							tickClass="text-xs fill-gray-600 dark:fill-gray-300"
 						/>
 
 						<!-- Gap between region and country average, behind the lines -->
@@ -372,7 +372,7 @@
 								regionBelowNational ? 26 : 14
 							)}
 							<!-- Label under the number, above it when the plot ends right below -->
-							{@const nationalLabelDy = yNationalStart + 14 > innerHeight + 4 ? -12 : 12}
+							{@const nationalLabelDy = yNationalStart + 14 > innerHeight + 4 ? -13 : 13}
 							{@const [yRegionEnd, yNationalEnd] = apart(
 								yScale(regionLast.value),
 								showNat ? yScale(nationalLast.value) : -999,
@@ -394,7 +394,7 @@
 									y={yRegionStart}
 									text-anchor="end"
 									dominant-baseline="middle"
-									font-size="11"
+									font-size="12"
 									font-weight="600"
 									fill={carsColor}>{formatNumber(regionFirst.value)}</text
 								>
@@ -404,7 +404,7 @@
 										y={yNationalStart}
 										text-anchor="end"
 										dominant-baseline="middle"
-										font-size="11"
+										font-size="12"
 										fill={nationalColor}
 									>
 										<tspan x={xStart}>{formatNumber(nationalFirst.value)}</tspan>
@@ -423,12 +423,12 @@
 								>
 								<text
 									x={xEnd}
-									y={changeBelow ? yRegionEnd + 17 : yRegionEnd - 33}
+									y={changeBelow ? yRegionEnd + 17 : yRegionEnd - 35}
 									dominant-baseline="middle"
-									font-size="11"
+									font-size="12"
 								>
 									<tspan x={xEnd} fill={carsColor} font-weight="600">{changeLabel}</tspan>
-									<tspan x={xEnd} dy="12" fill="currentColor" opacity="0.75"
+									<tspan x={xEnd} dy="13" fill="currentColor" opacity="0.75"
 										>seit {regionFirst.year}</tspan
 									>
 								</text>
@@ -438,7 +438,7 @@
 										x={xEnd}
 										y={yNationalEnd}
 										dominant-baseline="middle"
-										font-size="11"
+										font-size="12"
 										fill={nationalColor}>{formatNumber(nationalLast.value)}</text
 									>
 								{/if}
@@ -460,7 +460,7 @@
 											y={(top + bottom) / 2}
 											text-anchor="end"
 											dominant-baseline="middle"
-											font-size="11"
+											font-size="12"
 										>
 											<tspan fill={carsColor} font-weight="600">{gapValueLabel}</tspan>
 											<tspan fill="currentColor" fill-opacity="0.7">{' ' + gapRestLabel}</tspan>
@@ -503,7 +503,7 @@
 				</Chart>
 
 				<!-- Small legend below the chart; line markers match the marks (solid / dashed) -->
-				<div class="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-gray-600 dark:text-gray-300">
+				<div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-600 dark:text-gray-300">
 					{#each legendItems as item (item.key)}
 						<span class="inline-flex items-center gap-1.5">
 							<svg width="16" height="4" aria-hidden="true">
