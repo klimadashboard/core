@@ -3,7 +3,7 @@
 // Isometric drawings for the carsArea chart, three stages of the same comparison:
 //   1. one parking stall          ≈ the children's room
 //   2. 8 stalls (low-poly cars)   ≈ a furnished average apartment (92.2 m²)
-//   3. all cars of the region     ≈ N apartments, both as fields of tiles
+//   3. all cars of the region     ≈ a square over the largest town of the region
 // Stages 1 and 2 are true to scale in metres (both drawings of a stage share one scale).
 //
 // Each drawing is a flat, back-to-front list of SVG polygons (2-point polygons are
@@ -21,8 +21,8 @@ const PALETTE = {
 		edge: '#A3A6AB', wall: '#E7E7E7', wood: '#F3F1ED', tile: '#ECEEF0',
 		white: '#FAFAFA', light: '#E3E3E3', mid: '#C9CBCE', dark: '#4B5058',
 		glass: '#5C6670', winGlass: '#CFD9E2', frame: '#FFFFFF', fabric: '#CDD0D4',
-		fabricLight: '#E2E4E7', rug: '#E2DED7', rug2: '#E6E3DE', woodFurn: '#D8CDBE',
-		plant: '#A9BFAE', pot: '#D6C7B5', blanket: '#C3CFDB', blanket2: '#D3D6DB',
+		fabricLight: '#E2E4E7', rug: '#E2DED7', woodFurn: '#D8CDBE',
+		pot: '#D6C7B5', blanket: '#C3CFDB', blanket2: '#D3D6DB',
 		asphalt: '#D6D7D9', marking: '#FFFFFF', car: '#F2F2F2', tire: '#2B2F35', hub: '#B8BCC2',
 		lightF: '#F4F8FC', lightR: '#E0453C', lightHousing: '#6B1A1A', plate: '#FFFFFF', house: '#F4F4F5', shadowOpacity: 0.1
 	},
@@ -30,8 +30,8 @@ const PALETTE = {
 		edge: '#121417', wall: '#6B7079', wood: '#3A3B40', tile: '#33373D',
 		white: '#C9CDD3', light: '#A9AEB6', mid: '#8A9099', dark: '#22262C',
 		glass: '#2E3642', winGlass: '#3D4A5A', frame: '#9AA0A8', fabric: '#7D838C',
-		fabricLight: '#959BA4', rug: '#45484F', rug2: '#40434A', woodFurn: '#8B8178',
-		plant: '#6F8C76', pot: '#8C7E70', blanket: '#5F7287', blanket2: '#7A808A',
+		fabricLight: '#959BA4', rug: '#45484F', woodFurn: '#8B8178',
+		pot: '#8C7E70', blanket: '#5F7287', blanket2: '#7A808A',
 		asphalt: '#3A3E45', marking: '#8A9099', car: '#B9BEC6', tire: '#111317', hub: '#7A808A',
 		lightF: '#E3EAF2', lightR: '#D0483F', lightHousing: '#4A1515', plate: '#D1D5DB', house: '#B9BEC6', shadowOpacity: 0.35
 	}
@@ -405,7 +405,7 @@ function drawApartment(g: Painter) {
 		wallX(WC_X, Y1 + T / 2, 4.7), wallX(WC_X, 5.5, Y2 - T / 2),
 		wallX(KIDS_X, Y2 + T / 2, A - T),
 
-		// living: rug, sofa, coffee table, armchair, plant, sideboard with TV
+		// living: rug, sofa, coffee table (kept sparse so the rooms read at small sizes)
 		ob(0.75, 1.5, 3.1, 2.05, () => g.box(0.75, 1.5, 3.1, 2.05, 0.012, 0, pal.rug)),
 		ob(1.0, 0.25, 2.55, 0.98, () => {
 			const c = pal.fabric;
@@ -423,25 +423,8 @@ function drawApartment(g: Painter) {
 			g.box(2.45, 2.2, 0.3, 0.22, 0.05, 0.4, pal.mid);
 			g.box(1.95, 2.25, 0.12, 0.12, 0.18, 0.4, pal.white);
 		}),
-		ob(4.05, 1.6, 0.92, 0.9, () => {
-			const c = pal.fabric;
-			g.box(4.05, 1.6, 0.92, 0.9, 0.38, 0, shade(c, 0.95));
-			g.box(4.05, 1.6, 0.92, 0.16, 0.6, 0, c);
-			g.box(4.12, 1.76, 0.65, 0.58, 0.1, 0.38, pal.fabricLight);
-			g.box(4.77, 1.6, 0.2, 0.9, 0.88, 0, c);
-			g.box(4.05, 2.34, 0.92, 0.16, 0.6, 0, c);
-		}),
-		ob(0.35, 3.45, 0.5, 0.5, () => {
-			g.box(0.42, 3.52, 0.36, 0.36, 0.42, 0, pal.pot);
-			g.box(0.33, 3.43, 0.54, 0.54, 0.34, 0.42, pal.plant);
-			g.box(0.42, 3.52, 0.36, 0.36, 0.3, 0.76, shade(pal.plant, 1.06));
-		}),
-		ob(T + 0.05, 2.7, 0.42, 1.3, () => {
-			g.box(T + 0.05, 2.7, 0.42, 1.3, 0.55, 0, pal.white);
-			g.box(T + 0.12, 2.95, 0.12, 0.7, 0.42, 0.55, pal.dark);
-		}),
 
-		// kitchen: base units, worktop, sink, hob, wall unit, fridge, dining set
+		// kitchen: base units, worktop, sink, hob, wall unit, fridge, table with two chairs
 		ob(5.6, T, 3.12, 0.62, () => {
 			g.box(5.6, T, 3.12, 0.6, 0.86, 0, pal.white);
 			for (const gx of [6.22, 6.84, 7.46, 8.08]) g.line([gx, T + 0.603, 0.06], [gx, T + 0.603, 0.8], pal.mid, 0.8);
@@ -458,10 +441,8 @@ function drawApartment(g: Painter) {
 		ob(7.05, 1.52, 0.42, 0.42, () => g.chair(7.05, 1.52, 'n', pal.woodFurn)),
 		ob(7.75, 1.52, 0.42, 0.42, () => g.chair(7.75, 1.52, 'n', pal.woodFurn)),
 		ob(6.75, 2.0, 1.45, 0.88, () => g.table(6.75, 2.0, 1.45, 0.88, 0.74, pal.woodFurn)),
-		ob(7.05, 2.94, 0.42, 0.42, () => g.chair(7.05, 2.94, 's', pal.woodFurn)),
-		ob(7.75, 2.94, 0.42, 0.42, () => g.chair(7.75, 2.94, 's', pal.woodFurn)),
 
-		// bath: shower with glass, vanity with basin; hall: shoe cabinet; WC: toilet
+		// bath: shower with glass, vanity with basin; WC: toilet
 		ob(T + 0.05, Y1 + 0.15, 1.0, 1.0, () => {
 			g.box(T + 0.05, Y1 + 0.15, 0.95, 0.95, 0.07, 0, pal.white);
 			g.box(T + 0.98, Y1 + 0.15, 0.03, 0.97, 1.9, 0, pal.winGlass, 0.45);
@@ -472,8 +453,6 @@ function drawApartment(g: Painter) {
 			g.box(1.53, Y1 + 0.12, 0.99, 0.5, 0.05, 0.8, pal.white);
 			g.box(1.78, Y1 + 0.2, 0.5, 0.32, 0.004, 0.85, pal.light);
 		}),
-		ob(4.6, Y1 + 0.12, 1.3, 0.36, () => g.box(4.6, Y1 + 0.12, 1.3, 0.36, 0.9, 0, pal.white)),
-		ob(3.1, Y1 + 0.75, 4.9, 0.55, () => g.box(3.1, Y1 + 0.75, 4.9, 0.55, 0.01, 0, pal.rug2)),
 		ob(A - T - 0.7, Y1 + 0.55, 0.7, 0.5, () => {
 			g.box(A - T - 0.66, Y1 + 0.6, 0.46, 0.38, 0.4, 0, pal.white);
 			g.box(A - T - 0.2, Y1 + 0.58, 0.2, 0.42, 0.82, 0, pal.white);
@@ -482,12 +461,11 @@ function drawApartment(g: Painter) {
 		// children's room (same furniture as stage 1)
 		...kidsFurniture(g, 0, Y2),
 
-		// parents: wardrobe, night stands, double bed
+		// parents: wardrobe, double bed
 		ob(5.75, Y2 + 0.12, 1.45, 0.62, () => {
 			g.box(5.75, Y2 + 0.12, 1.45, 0.62, 1.95, 0, pal.white);
 			g.line([6.475, Y2 + 0.743, 0.05], [6.475, Y2 + 0.743, 1.9], pal.mid, 0.8);
 		}),
-		ob(A - T - 0.5, 6.42, 0.44, 0.44, () => g.box(A - T - 0.5, 6.42, 0.44, 0.44, 0.5, 0, pal.woodFurn)),
 		ob(7.1, 6.95, A - T - 7.1, 1.72, () => {
 			g.box(7.1, 6.95, A - T - 7.2, 1.72, 0.3, 0, pal.woodFurn);
 			g.box(7.15, 7.0, 2.05, 1.62, 0.18, 0.3, pal.white);
@@ -495,8 +473,7 @@ function drawApartment(g: Painter) {
 			g.box(8.72, 7.86, 0.42, 0.66, 0.12, 0.48, pal.light);
 			g.box(7.12, 6.97, 1.5, 1.68, 0.05, 0.48, pal.blanket2);
 			g.box(A - T - 0.12, 6.95, 0.12, 1.72, 0.95, 0, pal.woodFurn);
-		}),
-		ob(A - T - 0.5, 8.78, 0.44, 0.44, () => g.box(A - T - 0.5, 8.78, 0.44, 0.44, 0.5, 0, pal.woodFurn))
+		})
 	]);
 
 	// front walls, cut low, last
@@ -505,45 +482,12 @@ function drawApartment(g: Painter) {
 }
 
 // ---------------------------------------------------------------------------
-// Stage 3: fields of tiles (in tile units, not metres)
-// ---------------------------------------------------------------------------
-const fieldSize = (tiles: number) => Math.max(2, Math.ceil(Math.sqrt(tiles)));
-
-function drawField(g: Painter, tiles: number, park: boolean) {
-	const { pal } = g;
-	const N = fieldSize(tiles);
-	const h = park ? 0.25 : 0.6;
-	const cells: [number, number][] = [];
-	for (let gy = 0; gy < N; gy++) for (let gx = 0; gx < N; gx++) cells.push([gx, gy]);
-	cells.sort((a, b) => a[0] + a[1] - (b[0] + b[1]) || a[1] - b[1]); // fill from the back
-	g.quad([[0, 0, 0], [N, 0, 0], [N, N, 0], [0, N, 0]], park ? pal.asphalt : pal.wood);
-	cells.forEach(([x, y], i) => {
-		if (i >= tiles) {
-			g.quad([[x + 0.1, y + 0.1, 0.01], [x + 0.9, y + 0.1, 0.01], [x + 0.9, y + 0.9, 0.01], [x + 0.1, y + 0.9, 0.01]], pal.mid, 0.35, true);
-		} else if (park) {
-			g.box(x + 0.1, y + 0.1, 0.8, 0.8, h, 0, g.accent);
-		} else {
-			g.box(x + 0.1, y + 0.1, 0.8, 0.8, h, 0, pal.house);
-			g.quad([[x + 0.25, y + 0.903, h * 0.45], [x + 0.75, y + 0.903, h * 0.45], [x + 0.75, y + 0.903, h * 0.7], [x + 0.25, y + 0.903, h * 0.7]], pal.winGlass, 1, true);
-		}
-	});
-}
-
-/** Tile unit for stage 3: the smallest power of ten that keeps the field at ≤ 400 tiles */
-export function tileUnit(apartments: number) {
-	let unit = 1;
-	while (apartments / unit > 400) unit *= 10;
-	return { unit, tiles: Math.max(1, Math.round(apartments / unit)) };
-}
-
-// ---------------------------------------------------------------------------
-// The three stages
+// Stages 1 and 2
 // ---------------------------------------------------------------------------
 type Item = { w: number; d: number; h: number; draw: (g: Painter) => void };
 
-export function buildStages(boxW: number, boxH: number, dark: boolean, accent: string, tiles: number) {
+export function buildStages(boxW: number, boxH: number, dark: boolean, accent: string) {
 	const pal = dark ? PALETTE.dark : PALETTE.light;
-	const N = fieldSize(tiles);
 	const stages: [Item, Item][] = [
 		[
 			{ w: STALL_W, d: STALL_D, h: CAR_H, draw: (g) => drawLot(g, 1, 1, { r: 0, c: 0 }) },
@@ -552,10 +496,6 @@ export function buildStages(boxW: number, boxH: number, dark: boolean, accent: s
 		[
 			{ w: 4 * STALL_W, d: 2 * STALL_D, h: CAR_H, draw: (g) => drawLot(g, 4, 2, { r: 1, c: 0 }) },
 			{ w: APT, d: APT, h: ROOM_H, draw: drawApartment }
-		],
-		[
-			{ w: N, d: N, h: 0.25, draw: (g) => drawField(g, tiles, true) },
-			{ w: N, d: N, h: 0.6, draw: (g) => drawField(g, tiles, false) }
 		]
 	];
 	// one scale per stage, so both drawings of a stage compare true to size
@@ -571,4 +511,101 @@ export function buildStages(boxW: number, boxH: number, dark: boolean, accent: s
 		});
 		return { top, bottom };
 	});
+}
+
+// ---------------------------------------------------------------------------
+// Stage 3: the parking area as a lot over a real town, drawn like stages 1 and 2:
+// the town as an isometric ground plate, the parking area as an asphalt slab on it
+// ---------------------------------------------------------------------------
+const KM_PER_DEG_LAT = 110.57;
+const KM_PER_DEG_LON = 111.32;
+
+/**
+ * Town outline (GeoJSON MultiPolygon, [lon, lat]) with a square of `squareKm2` around its
+ * centre. Local equirectangular projection in km (x east, y south), so plate and lot share one
+ * true scale. Returns the faces and where the lot's top face sits on screen (for its label).
+ */
+export function buildCityMap(
+	boxW: number,
+	boxH: number,
+	dark: boolean,
+	accent: string,
+	city: { center: [number, number]; outline: number[][][][] },
+	squareKm2: number
+) {
+	const pal = dark ? PALETTE.dark : PALETTE.light;
+	const [lon0, lat0] = city.center;
+	const kx = KM_PER_DEG_LON * Math.cos((lat0 * Math.PI) / 180);
+	const toKm = ([lon, lat]: number[]): Pt => [(lon - lon0) * kx, (lat0 - lat) * KM_PER_DEG_LAT];
+
+	// outer rings only: enclaves don't matter at this size
+	const rings = city.outline.map((poly) => poly[0].map(toKm));
+	const L = Math.sqrt(squareKm2);
+	const half = L / 2;
+	const pts = [...rings.flat(), [-half, -half] as Pt, [half, half] as Pt];
+	const span = Math.max(...pts.map((p) => p[0])) - Math.min(...pts.map((p) => p[0]));
+	const plate = span * 0.0175; // thickness of the ground plate
+	const slab = Math.max(span * 0.012, L * 0.04); // height of the parking lot
+
+	// fit the iso drawing (plate bottom to lot top) to the width, at most boxH high; room above
+	// for a label over a small lot and below for the town's name
+	const PAD_T = 22;
+	const PAD_B = 22;
+	const isoX = (p: Pt) => (p[0] - p[1]) * COS;
+	const isoY = (p: Pt, z: number) => (p[0] + p[1]) * SIN - z;
+	const xs = pts.map(isoX);
+	const ys = [...pts.map((p) => isoY(p, -plate)), ...pts.map((p) => isoY(p, slab))];
+	const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+	const s = Math.min((0.96 * boxW) / (x1 - x0), (boxH - PAD_T - PAD_B) / (y1 - y0));
+	const o: Pt = [(boxW - (x1 - x0) * s) / 2 - x0 * s, PAD_T - y0 * s];
+	const height = Math.ceil(PAD_T + (y1 - y0) * s + PAD_B);
+	const g = new Painter(o, s, pal, accent);
+
+	// ground plate, a cool grey that sets off the warm lot but still reads against the card:
+	// side walls first (only the front ones stay visible), then the top
+	const plateTop = dark ? '#3A404A' : '#DDE1E7';
+	const side = shade(plateTop, dark ? 0.7 : 0.86);
+	for (const r of rings) {
+		for (let i = 0; i < r.length - 1; i++) {
+			const [a, b] = [r[i], r[i + 1]];
+			g.quad([[a[0], a[1], 0], [b[0], b[1], 0], [b[0], b[1], -plate], [a[0], a[1], -plate]], side, 1, true);
+		}
+	}
+	for (const r of rings) g.quad(r.map(([x, y]) => [x, y, 0] as V3), plateTop);
+	const cityFaces = g.faces.length;
+
+	// soft shadow of the lot on the town: a few stacked squares, growing and fading towards
+	// the back right, so the lot seems to float a little above the plate
+	const sh = L * 0.09;
+	for (const k of [1, 0.66, 0.33]) {
+		const e = sh * k;
+		g.quad(
+			[[-half + e * 0.4, -half + e * 0.4, 0], [half + e, -half + e * 0.4, 0], [half + e, half + e, 0], [-half + e * 0.4, half + e, 0]],
+			'#000000',
+			dark ? 0.22 : 0.1,
+			true
+		);
+	}
+	const shadowFaces = g.faces.length;
+
+	// parking lot: a slab in the car colour with a light rim on its top face
+	g.box(-half, -half, L, L, slab, 0, accent);
+	const rim = shade(accent, dark ? 1.15 : 1.6);
+	const c: V3[] = [[-half, -half, slab], [half, -half, slab], [half, half, slab], [-half, half, slab]];
+	for (let i = 0; i < 4; i++) g.line(c[i], c[(i + 1) % 4], rim, 1.2);
+
+	// screen positions: the lot's top face (for its label) and a spot on the plate in front of
+	// the lot (for the town's name)
+	const top = project(o, s, -half, -half, slab);
+	const [cx, cy] = project(o, s, 0, 0, slab);
+	const front = project(o, s, half, half, 0);
+	return {
+		// split so the lot and its shadow can be animated on their own
+		faces: g.faces.slice(0, cityFaces),
+		shadow: g.faces.slice(cityFaces, shadowFaces),
+		lot: g.faces.slice(shadowFaces),
+		height,
+		label: { cx, cy, top: top[1], width: 2 * L * COS * s, km: L },
+		name: { x: front[0], y: front[1] + 16 }
+	};
 }
