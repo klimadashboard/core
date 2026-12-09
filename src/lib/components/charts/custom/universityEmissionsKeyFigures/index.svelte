@@ -99,6 +99,9 @@
 		? 'rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-4 sm:p-5'
 		: ''}"
 >
+	{#if bare}
+		<h2 class="text-lg sm:text-xl font-semibold leading-tight">Zusammengefasst auf einen Blick</h2>
+	{/if}
 	{#if loading}
 		<div class="h-[140px] bg-gray-100 dark:bg-gray-800 rounded animate-pulse"></div>
 	{:else if error}
@@ -143,7 +146,7 @@
 				</div>
 				<div class="rounded-xl bg-gray-100 dark:bg-gray-800 p-2.5 sm:p-4">
 					<dt class="text-xs sm:text-sm leading-tight text-gray-600 dark:text-gray-300">
-						{change !== null ? `Veränderung seit ${firstYear}` : 'Veränderung'}
+						{change !== null ? `Veränderung ${firstYear} vs. ${selectedYear}` : 'Veränderung'}
 					</dt>
 					<dd class="text-lg sm:text-2xl font-semibold leading-tight mt-1">
 						{#if change !== null}

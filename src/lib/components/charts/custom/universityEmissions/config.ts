@@ -66,6 +66,7 @@ export const CATEGORIES: Array<{ key: string; label: string; color: string }> = 
 
 export const SUBCATEGORY_LABELS: Record<string, string> = {
 	electricity: 'Strom',
+	pv_self_consumption: 'PV-Strom (Eigenverbrauch)',
 	heat: 'Wärme (Brennstoffe)',
 	district_heating: 'Fernwärme',
 	district_cooling: 'Fernkälte',
