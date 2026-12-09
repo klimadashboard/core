@@ -235,6 +235,19 @@ export function categoryTotal(
 		.reduce((sum, r) => sum + (r.value ?? 0), 0);
 }
 
+/** Sources of a year's rows (universities_emissions.source / source_link), unique, link optional */
+export function sourcesOf(rows: EmissionRow[], year: number | null): Array<{ label: string; href: string | null }> {
+	const seen = new Map<string, { label: string; href: string | null }>();
+	for (const r of rows) {
+		if (r.year !== year || (!r.source && !r.source_link)) continue;
+		const href = r.source_link || null;
+		const label = r.source || (href ? new URL(href).hostname : '');
+		const key = `${label}|${href}`;
+		if (label && !seen.has(key)) seen.set(key, { label, href });
+	}
+	return [...seen.values()];
+}
+
 /**
  * Fills {placeholders} in a university text (universities.description) from the emission data,
  * so figures in the text stay in sync with the charts. Newest year vs. first year:
@@ -386,7 +399,14 @@ export function buildChartData(
 	}));
 
 	const reviewed = rows.map((r) => r.reviewed).filter(Boolean) as string[];
-	const sources = [...new Set(rows.map((r) => r.source).filter(Boolean))];
+	// Card source line (rendered as HTML): sources of the shown year, linked where a link is known
+	const esc = (s: string) =>
+		s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+	const sources = sourcesOf(rows, year ?? null).map(({ label, href }) =>
+		href
+			? `<a class="underline" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>`
+			: esc(label)
+	);
 
 	return {
 		hasData: rows.length > 0,

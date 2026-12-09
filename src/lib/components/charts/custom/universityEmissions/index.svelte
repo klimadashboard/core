@@ -13,6 +13,7 @@
 		hasBothAccountings,
 		matchesAccounting,
 		fillUniversityPlaceholders,
+		sourcesOf,
 		yearTotal,
 		categoryTotal,
 		CATEGORIES,
@@ -81,13 +82,7 @@
 		.split(/\n\s*\n/)
 		.map((p) => p.trim())
 		.filter(Boolean);
-	$: sourceLinks = [
-		...new Map(
-			rows
-				.filter((r) => r.year === selectedYear && r.source_link)
-				.map((r) => [r.source_link, r.source ?? new URL(r.source_link as string).hostname])
-		)
-	] as Array<[string, string]>;
+	$: sourceLinks = sourcesOf(rows, selectedYear);
 
 	// Legend: categories that have data in any year; each one can be hidden in the stacked chart
 	$: legendItems = CATEGORIES.filter((c) =>
@@ -464,10 +459,10 @@
 			{#if sourceLinks.length}
 				<p>
 					Quelle:
-					{#each sourceLinks as [href, label], i}
-						{i ? ', ' : ''}<a class="underline" {href} target="_blank" rel="noopener noreferrer"
-							>{label}</a
-						>
+					{#each sourceLinks as { href, label }, i}
+						{i ? ', ' : ''}{#if href}<a class="underline" {href} target="_blank" rel="noopener noreferrer"
+								>{label}</a
+							>{:else}{label}{/if}
 					{/each}
 				</p>
 			{/if}
