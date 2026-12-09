@@ -164,9 +164,8 @@
 
 			{#if showAccountingSwitch}
 				<p class="text-sm text-gray-600 dark:text-gray-300">
-					Hinweis: Die Zahlen beruhen auf der {accounting === 'market_based'
-						? 'marktbasierten'
-						: 'standortbasierten'} Bilanzierung des Stroms, je nach Auswahl oben.
+					Hinweis: Je nachdem, welche Strombilanzierungsmethode gewählt wurde, können sich die Zahlen
+					unterscheiden.
 				</p>
 			{/if}
 

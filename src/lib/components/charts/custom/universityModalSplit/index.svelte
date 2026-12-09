@@ -76,7 +76,7 @@
 		<div class="h-[220px] flex items-center justify-center text-gray-500">Keine Daten verfügbar</div>
 	{:else}
 		<div class="flex flex-col gap-3">
-			<div class="w-full sm:max-w-sm">
+			<div class="min-w-0 w-fit max-w-full">
 				<Select
 					label="Hochschule"
 					hideLabel

@@ -12,6 +12,7 @@
 		availableYears,
 		hasBothAccountings,
 		matchesAccounting,
+		fillUniversityPlaceholders,
 		yearTotal,
 		categoryTotal,
 		CATEGORIES,
@@ -73,6 +74,13 @@
 	// Years with preliminary values: marked "vorläufig" under the year on the x axis
 	// (row notes are internal and not shown)
 	$: estimateYears = new Set(rows.filter((r) => r.is_estimate).map((r) => r.year));
+
+	// University text (universities.description) with {placeholders} filled from the data;
+	// paragraphs are separated by blank lines. Replaces the bullet list of challenges when set.
+	$: descriptionParagraphs = fillUniversityPlaceholders(university?.description ?? '', rows)
+		.split(/\n\s*\n/)
+		.map((p) => p.trim())
+		.filter(Boolean);
 	$: sourceLinks = [
 		...new Map(
 			rows
@@ -414,12 +422,20 @@
 		{/if}
 
 		<!-- University specific context -->
-		{#if university.challenges?.length}
+		{#if descriptionParagraphs.length || university.challenges?.length}
 			<section aria-labelledby="ue-challenges">
-				<h4 id="ue-challenges" class="font-semibold mb-2">Besondere Herausforderungen</h4>
-				<ul class="list-disc pl-5 space-y-1">
-					{#each university.challenges as challenge}<li>{challenge}</li>{/each}
-				</ul>
+				<h4 id="ue-challenges" class="font-semibold mb-2">
+					Herausforderungen &amp; Gegebenheiten an der {university.name}
+				</h4>
+				{#if descriptionParagraphs.length}
+					{#each descriptionParagraphs as p}
+						<p class="my-2 whitespace-pre-line">{p}</p>
+					{/each}
+				{:else}
+					<ul class="list-disc pl-5 space-y-1">
+						{#each university.challenges ?? [] as challenge}<li>{challenge}</li>{/each}
+					</ul>
+				{/if}
 			</section>
 		{/if}
 

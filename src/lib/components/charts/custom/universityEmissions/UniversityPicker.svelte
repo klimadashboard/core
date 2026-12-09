@@ -37,7 +37,8 @@
 
 <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
 	{#if showSelect}
-		<div class="min-w-0 w-full sm:w-auto sm:flex-1 sm:max-w-sm">
+		<!-- As wide as the longest university name, not the full card width -->
+		<div class="min-w-0 w-fit max-w-full">
 			<Select
 				label="Hochschule"
 				hideLabel

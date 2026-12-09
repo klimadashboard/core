@@ -233,6 +233,54 @@ export function categoryTotal(
 		.reduce((sum, r) => sum + (r.value ?? 0), 0);
 }
 
+/**
+ * Fills {placeholders} in a university text (universities.description) from the emission data,
+ * so figures in the text stay in sync with the charts. Newest year vs. first year:
+ *   {year} {first_year}
+ *   {total_market} {total_location}            e.g. "43.534 t CO₂e"
+ *   {reduction_market} {reduction_location}     change as an amount, e.g. "30 %"
+ *   {change_market} {change_location}           change with sign, e.g. "−30 %"
+ *   {commuting_emissions}                       staff + student commuting, e.g. "7.224 t CO₂e"
+ * Unknown placeholders and figures without data are left unchanged, so gaps stay visible.
+ */
+export function fillUniversityPlaceholders(text: string, rows: EmissionRow[]): string {
+	const years = availableYears(rows);
+	const year = years.at(-1);
+	const first = years[0];
+	if (year === undefined || first === undefined) return text;
+
+	const t = (v: number | null) => (v === null ? null : `${formatNumber(v, 0)} t CO₂e`);
+	const pct = (acc: AccountingType, signed: boolean) => {
+		const now = yearTotal(rows, year, acc);
+		const then = yearTotal(rows, first, acc);
+		if (now === null || !then || year === first) return null;
+		const p = ((now - then) / then) * 100;
+		const sign = signed ? (p < 0 ? '−' : p > 0 ? '+' : '') : '';
+		return `${sign}${formatNumber(Math.abs(p), 0)} %`;
+	};
+	const commuting = rows
+		.filter(
+			(r) =>
+				r.year === year &&
+				(r.subcategory === 'commuting_staff' || r.subcategory === 'commuting_students') &&
+				r.value !== null
+		)
+		.reduce((s, r) => s + (r.value ?? 0), 0);
+
+	const values: Record<string, string | null> = {
+		year: String(year),
+		first_year: String(first),
+		total_market: t(yearTotal(rows, year, 'market_based')),
+		total_location: t(yearTotal(rows, year, 'location_based')),
+		reduction_market: pct('market_based', false),
+		reduction_location: pct('location_based', false),
+		change_market: pct('market_based', true),
+		change_location: pct('location_based', true),
+		commuting_emissions: commuting > 0 ? t(commuting) : null
+	};
+	return text.replace(/\{(\w+)\}/g, (m, key) => values[key] ?? m);
+}
+
 /** Sum per GHG-Protocol scope; rows without a scope (clarification pending) are returned separately. */
 export function scopeTotals(rows: EmissionRow[], year: number, accounting: AccountingType) {
 	const detail = rows.filter(

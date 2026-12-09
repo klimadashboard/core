@@ -5,7 +5,12 @@
 	import { onDestroy } from 'svelte';
 	import type { ChartData } from '$lib/components/charts/types';
 	import type { Region } from '$lib/utils/getRegion';
-	import { fetchUniversityData, buildChartData, type University } from '../universityEmissions/config';
+	import {
+		fetchUniversityData,
+		buildChartData,
+		fillUniversityPlaceholders,
+		type University
+	} from '../universityEmissions/config';
 	import { selection, selectedSlugNow } from '../universityEmissions/selection';
 
 	export let region: Region | null = null;
@@ -27,7 +32,10 @@
 
 	$: university = universities.find((u) => u.slug === selectedSlug) ?? null;
 	// Paragraphs: separated by blank lines in the Directus text field
-	$: paragraphs = (university?.description ?? '')
+	$: paragraphs = fillUniversityPlaceholders(
+		university?.description ?? '',
+		university ? emissions.filter((r) => r.university === university.id) : []
+	)
 		.split(/\n\s*\n/)
 		.map((p) => p.trim())
 		.filter(Boolean);
