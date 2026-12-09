@@ -114,6 +114,16 @@
 				bind:selectedSlug
 				bind:accounting
 			/>
+		{:else if showAccountingSwitch}
+			<!-- Without a Card the university follows the page selection; only the accounting is offered here -->
+			<UniversityPicker
+				idPrefix="uek"
+				showSelect={false}
+				{universities}
+				{showAccountingSwitch}
+				bind:selectedSlug
+				bind:accounting
+			/>
 		{/if}
 
 		{#if years.length === 0}
@@ -151,6 +161,14 @@
 					</dd>
 				</div>
 			</dl>
+
+			{#if showAccountingSwitch}
+				<p class="text-sm text-gray-600 dark:text-gray-300">
+					Hinweis: Die Zahlen beruhen auf der {accounting === 'market_based'
+						? 'marktbasierten'
+						: 'standortbasierten'} Bilanzierung des Stroms, je nach Auswahl oben.
+				</p>
+			{/if}
 
 			{#if !bare && (university.students != null || university.staff != null)}
 				<p class="text-sm text-gray-600 dark:text-gray-300">

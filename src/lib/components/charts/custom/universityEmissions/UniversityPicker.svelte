@@ -13,6 +13,8 @@
 	export let accounting: AccountingType = 'market_based';
 	/** Unique id prefix, so two charts on one page do not share element ids */
 	export let idPrefix = 'ue';
+	/** false: only the accounting switch (e.g. key figures that follow the page selection) */
+	export let showSelect = true;
 
 	const FALLBACK_LABEL = 'Was heißt marktbasiert und standortbasiert?';
 	let info: { label: string; info: string } | null = null;
@@ -34,15 +36,17 @@
 </script>
 
 <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-	<div class="min-w-0 w-full sm:w-auto sm:flex-1 sm:max-w-sm">
-		<Select
-			label="Hochschule"
-			hideLabel
-			bind:value={selectedSlug}
-			small
-			options={universities.map((u) => ({ value: u.slug, label: u.name }))}
-		/>
-	</div>
+	{#if showSelect}
+		<div class="min-w-0 w-full sm:w-auto sm:flex-1 sm:max-w-sm">
+			<Select
+				label="Hochschule"
+				hideLabel
+				bind:value={selectedSlug}
+				small
+				options={universities.map((u) => ({ value: u.slug, label: u.name }))}
+			/>
+		</div>
+	{/if}
 	{#if showAccountingSwitch}
 		<div class="relative flex items-center gap-2" use:clickOutside={() => (infoOpen = false)}>
 			<Switch

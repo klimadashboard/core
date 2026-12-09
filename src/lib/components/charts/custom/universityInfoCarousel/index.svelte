@@ -143,12 +143,19 @@
 				? 'rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-4 sm:p-5'
 				: ''}"
 			aria-roledescription="Karussell"
-			aria-label="Was hinter den Emissionsquellen steckt"
+			aria-label={bare ? undefined : 'Emissionssektoren erklärt'}
+			aria-labelledby={bare ? 'uic-heading' : undefined}
 			on:mouseenter={() => (hovered = true)}
 			on:mouseleave={() => (hovered = false)}
 			on:focusin={() => (focused = true)}
 			on:focusout={() => (focused = false)}
 		>
+			{#if bare}
+				<!-- Without a Card there is no card title, so the carousel names itself -->
+				<h2 id="uic-heading" class="text-lg sm:text-xl font-semibold leading-tight">
+					Emissionssektoren erklärt
+				</h2>
+			{/if}
 			<!-- Cards (live region only while not auto-advancing, so screen readers are not flooded) -->
 			<div
 				class="grid gap-4 {perView === 2 ? 'grid-cols-2' : 'grid-cols-1'}"
