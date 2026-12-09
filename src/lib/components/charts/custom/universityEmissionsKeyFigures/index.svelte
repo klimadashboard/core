@@ -100,7 +100,9 @@
 		: ''}"
 >
 	{#if bare}
-		<h2 class="text-lg sm:text-xl font-semibold leading-tight">Zusammengefasst auf einen Blick</h2>
+		<h2 class="text-lg sm:text-xl font-semibold leading-tight">
+			{university ? `${university.name} – Kennzahlen auf einen Blick` : 'Kennzahlen auf einen Blick'}
+		</h2>
 	{/if}
 	{#if loading}
 		<div class="h-[140px] bg-gray-100 dark:bg-gray-800 rounded animate-pulse"></div>

@@ -115,9 +115,32 @@
 
 	$: shownYears = compareYears ? years : selectedYear !== null ? [selectedYear] : [];
 
+	// Commuting: by default one bar (staff + students), split on demand
+	const COMMUTING_KEYS = ['commuting_staff', 'commuting_students'];
+	let splitCommuting = false;
+	$: hasCommutingSplit = COMMUTING_KEYS.every((k) => rows.some((r) => r.subcategory === k));
+	function mergeCommuting(input: EmissionRow[]): EmissionRow[] {
+		const out = input.filter((r) => !COMMUTING_KEYS.includes(r.subcategory));
+		const groups = new Map<string, EmissionRow[]>();
+		for (const r of input.filter((r) => COMMUTING_KEYS.includes(r.subcategory))) {
+			const k = `${r.year}|${r.type}`;
+			groups.set(k, [...(groups.get(k) ?? []), r]);
+		}
+		for (const g of groups.values()) {
+			const values = g.map((r) => r.value).filter((v): v is number => v !== null);
+			out.push({
+				...g[0],
+				subcategory: 'commuting',
+				value: values.length ? values.reduce((s, v) => s + v, 0) : null
+			});
+		}
+		return out;
+	}
+	$: shapedRows = splitCommuting ? rows : mergeCommuting(rows);
+
 	// Flat list of sub-sectors (with values for every year), then grouped by category or scope
 	$: subSectors = (() => {
-		const detail = rows.filter((r) => r.category !== 'total' && matchesAccounting(r, accounting));
+		const detail = shapedRows.filter((r) => r.category !== 'total' && matchesAccounting(r, accounting));
 		const keys = [...new Set(detail.map((r) => `${r.category}|${r.subcategory}`))];
 		return keys
 			.map((k) => {
@@ -195,7 +218,7 @@
 	// over both accounting methods, so switching the accounting never rescales
 	$: maxItemValue = Math.max(
 		1,
-		...rows
+		...shapedRows
 			.filter((r) => r.category !== 'total' && (compareYears || r.year === selectedYear))
 			.map((r) => r.value ?? 0)
 	);
@@ -305,6 +328,9 @@
 							</div>
 						{/if}
 					</div>
+					{#if hasCommutingSplit}
+						<Toggle label="Pendeln aufteilen" bind:checked={splitCommuting} />
+					{/if}
 					{#if years.length > 1}
 						<Toggle label="Andere Jahre vergleichen" bind:checked={compareYears} />
 					{/if}
@@ -369,7 +395,7 @@
 						</div>
 						<!-- Column-major order: largest items fill the left column top to bottom, then the right one -->
 						<ul
-							class="mt-2 grid gap-x-8 gap-y-0 text-sm {wide ? 'grid-cols-2' : ''}"
+							class="mt-2 grid content-start gap-x-8 gap-y-0 text-sm {wide ? 'grid-cols-2' : ''}"
 							style={wide
 								? `grid-auto-flow: column; grid-template-rows: repeat(${rowsPerCol}, auto)`
 								: ''}
@@ -440,9 +466,9 @@
 												title={compareYears ? String(bar.year) : undefined}
 											>
 												<span
-													class="flex items-center {bar.selected
-														? 'h-6 text-sm font-semibold'
-														: 'h-4 text-xs'} tabular-nums leading-none"
+													class="flex h-5 items-center {bar.selected
+														? 'text-sm font-semibold'
+														: 'text-xs'} tabular-nums leading-none"
 												>
 													{#if compareYears}<span class="sr-only">{bar.year}:</span>{/if}
 													{#if bar.value !== null && bar.value > 0}

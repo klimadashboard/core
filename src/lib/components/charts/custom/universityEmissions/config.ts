@@ -72,6 +72,7 @@ export const SUBCATEGORY_LABELS: Record<string, string> = {
 	district_cooling: 'Fernkälte',
 	other_fuels: 'Sonstige Treibstoffe',
 	business_travel: 'Dienstreisen (Mitarbeitende)',
+	commuting: 'Pendeln (Studierende & Mitarbeitende)',
 	commuting_staff: 'Pendeln (Mitarbeitende)',
 	commuting_students: 'Pendeln (Studierende)',
 	student_exchange: 'Auslandsaufenthalte Studierende',
