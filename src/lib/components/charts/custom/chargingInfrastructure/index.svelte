@@ -247,6 +247,34 @@
 			Keine Daten verfügbar
 		</div>
 	{:else}
+		<!-- Legend: the goal swatch repeats the mark (dashed bar or dashed line), so it never relies on colour alone -->
+		<div class="flex flex-wrap items-center gap-x-4 gap-y-1 mb-3">
+			<Legend items={[...SERIES]} />
+			{#if goal && showGoal}
+				<span class="inline-flex items-center gap-1.5 text-sm text-gray-700 dark:text-gray-300">
+					<svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true" class="flex-shrink-0">
+						{#if view === 'cumulative'}
+							<line x1="0" y1="6" x2="16" y2="6" stroke={GOAL_COLOR} stroke-width="2" stroke-dasharray="5,3" />
+						{:else}
+							<rect
+								x="0.75"
+								y="0.75"
+								width="14.5"
+								height="10.5"
+								rx="1.5"
+								fill={GOAL_COLOR}
+								fill-opacity={GOAL_FILL_OPACITY}
+								stroke={GOAL_COLOR}
+								stroke-width="1.5"
+								stroke-dasharray="3,2"
+							/>
+						{/if}
+					</svg>
+					Zielpfad bis {goal.targetYear}
+				</span>
+			{/if}
+		</div>
+
 		{#if view === 'cumulative'}
 		<!-- Running total as stacked areas, like the storage charts' cumulative view -->
 		<Chart
@@ -432,34 +460,6 @@
 			</svelte:fragment>
 		</Chart>
 		{/if}
-
-		<!-- Legend: the goal swatch repeats the mark (dashed bar or dashed line), so it never relies on colour alone -->
-		<div class="flex flex-wrap items-center gap-x-4 gap-y-1 mt-3">
-			<Legend items={[...SERIES]} />
-			{#if goal && showGoal}
-				<span class="inline-flex items-center gap-1.5 text-sm text-gray-700 dark:text-gray-300">
-					<svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true" class="flex-shrink-0">
-						{#if view === 'cumulative'}
-							<line x1="0" y1="6" x2="16" y2="6" stroke={GOAL_COLOR} stroke-width="2" stroke-dasharray="5,3" />
-						{:else}
-							<rect
-								x="0.75"
-								y="0.75"
-								width="14.5"
-								height="10.5"
-								rx="1.5"
-								fill={GOAL_COLOR}
-								fill-opacity={GOAL_FILL_OPACITY}
-								stroke={GOAL_COLOR}
-								stroke-width="1.5"
-								stroke-dasharray="3,2"
-							/>
-						{/if}
-					</svg>
-					Zielpfad bis {goal.targetYear}
-				</span>
-			{/if}
-		</div>
 
 		{#if goal && showGoal}
 			<p class="mt-2 text-xs text-gray-500 dark:text-gray-400">

@@ -24,7 +24,7 @@
 	const PIN_TYPES = [
 		{ image: 'pin-nlp', color: CHARGING_CLASSES[0].color, label: 'Standort mit Normalladepunkten' },
 		{ image: 'pin-slp', color: CHARGING_CLASSES[1].color, label: 'Standort mit Schnellladepunkten' },
-		{ image: 'pin-hpc', color: CHARGING_CLASSES[2].color, label: 'Standort mit HPC-Ladestationen' }
+		{ image: 'pin-hpc', color: CHARGING_CLASSES[2].color, label: 'Standort mit HPC-Ladepunkten' }
 	];
 	/** MapLibre expression: a value per topClass (0 NLP, 1 SLP, 2 HPC) */
 	const byClass = (values: [unknown, unknown, unknown]): any => [
@@ -829,7 +829,7 @@
 						</span>
 						<span>
 							{formatNumber(nearby.hpcLocations)}
-							{nearby.hpcLocations === 1 ? 'Standort' : 'Standorte'} mit HPC-Ladestationen im Umkreis
+							{nearby.hpcLocations === 1 ? 'Standort' : 'Standorte'} mit HPC-Ladepunkten im Umkreis
 						</span>
 					</li>
 				{/if}

@@ -168,7 +168,7 @@ export const CHARGING_CLASSES = [
 	{ key: 'slp', label: 'Schnellladepunkte (> 22 kW – < 150 kW)', short: 'Schnellladepunkte', color: '#F5B700' },
 	{
 		key: 'hpc',
-		label: 'High Power Charging (HPC) Ladestationen (≥ 150 kW)',
+		label: 'High Power Charging Ladepunkte (≥ 150 kW)',
 		short: 'HPC-Ladepunkte',
 		color: ZUBAU_COLORS.fast
 	}
