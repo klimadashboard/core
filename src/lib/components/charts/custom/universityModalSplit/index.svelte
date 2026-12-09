@@ -119,8 +119,8 @@
 									style="width: {(v / sum) * 100}%; background-color: {m.color}; color: {textOn(m.color)}"
 									title="{m.label}: {formatNumber(v, 0)} %"
 								>
-									{#if v >= 8}<TransportIcons category={m.icon} size={14} />{/if}
-									{#if v >= 5}{formatNumber(v, 0)}&#8239;%{/if}
+									<!-- Only the share; the mode is shown by the legend (with icons) above -->
+									{#if v >= 3}{formatNumber(v, 0)}&#8239;%{/if}
 								</span>
 							{/if}
 						{/each}

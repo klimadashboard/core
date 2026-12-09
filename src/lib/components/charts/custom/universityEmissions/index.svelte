@@ -235,6 +235,13 @@
 			bind:accounting
 		/>
 
+		<!-- Chart and university text side by side on large screens, text below the chart on small ones;
+		     without a text the chart keeps the full width -->
+		<div
+			class="grid grid-cols-1 gap-6 {years.length && (descriptionParagraphs.length || university.challenges?.length)
+				? 'lg:grid-cols-2 lg:items-start lg:gap-8'
+				: ''}"
+		>
 		{#if years.length === 0}
 			<div class="h-[200px] flex items-center justify-center text-gray-500">
 				Für diese Hochschule liegen noch keine Emissionsdaten vor.
@@ -438,6 +445,7 @@
 				{/if}
 			</section>
 		{/if}
+		</div>
 
 		{#if university.faq?.length}
 			<section aria-labelledby="ue-faq" class="flex flex-col gap-2">
