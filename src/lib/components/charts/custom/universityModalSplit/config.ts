@@ -95,12 +95,13 @@ export function namedUniversities(rows: ModalSplitRow[]): UniversityRef[] {
 	return [...unis.values()].sort((a, b) => a.name.localeCompare(b.name, 'de'));
 }
 
-/** Newest survey of a group (a university may report several survey years) */
-const splitOf = (list: ModalSplitRow[], group: Group): GroupSplit | null => {
+/** Survey of a group in one year – by default the newest (a university may report several survey years) */
+const splitOf = (list: ModalSplitRow[], group: Group, year?: number): GroupSplit | null => {
 	const ofGroup = list.filter((r) => r.respondent_group === group);
 	if (!ofGroup.length) return null;
-	const newest = Math.max(...ofGroup.map((r) => r.year));
-	const own = ofGroup.filter((r) => r.year === newest);
+	const pick = year ?? Math.max(...ofGroup.map((r) => r.year));
+	const own = ofGroup.filter((r) => r.year === pick);
+	if (!own.length) return null;
 	const values = Object.fromEntries(MODES.map((m) => [m.key, null])) as Record<Mode, number | null>;
 	for (const r of own) values[r.mode] = r.value;
 	return {
@@ -117,6 +118,15 @@ export function universitySplits(rows: ModalSplitRow[], slug: string): GroupSpli
 	const list = rows.filter((r) => r.university.slug === slug);
 	return (['students', 'staff', 'total'] as Group[])
 		.map((g) => splitOf(list, g))
+		.filter((s): s is GroupSplit => s !== null);
+}
+
+/** All surveys of one group of a university, newest first (for comparing survey years) */
+export function groupHistory(rows: ModalSplitRow[], slug: string, group: Group): GroupSplit[] {
+	const list = rows.filter((r) => r.university.slug === slug && r.respondent_group === group);
+	return [...new Set(list.map((r) => r.year))]
+		.sort((a, b) => b - a)
+		.map((y) => splitOf(list, group, y))
 		.filter((s): s is GroupSplit => s !== null);
 }
 

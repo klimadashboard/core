@@ -3,7 +3,7 @@
 	// Only universities with show_name can be selected; the selection is shared with the other
 	// university charts on the page.
 	import { onDestroy } from 'svelte';
-	import { Select } from '$lib/components/ui';
+	import { Select, Toggle } from '$lib/components/ui';
 	import { formatNumber } from '$lib/utils/formatters';
 	import type { ChartData } from '$lib/components/charts/types';
 	import type { Region } from '$lib/utils/getRegion';
@@ -14,6 +14,7 @@
 		fetchModalSplitData,
 		namedUniversities,
 		universitySplits,
+		groupHistory,
 		buildChartData,
 		MODES,
 		GROUP_LABELS,
@@ -35,6 +36,13 @@
 	}
 	$: university = named.find((u) => u.slug === selectedSlug) ?? null;
 	$: splits = university ? universitySplits(rows, university.slug) : [];
+	// All survey years per group (newest first); the toggle only appears when a group has more than one
+	let compareYears = false;
+	$: history = Object.fromEntries(
+		splits.map((s) => [s.group, university ? groupHistory(rows, university.slug, s.group) : [s]])
+	) as Record<string, typeof splits>;
+	$: hasHistory = splits.some((s) => (history[s.group]?.length ?? 0) > 1);
+	$: if (!hasHistory) compareYears = false;
 
 	// Share the selection with the other university charts (year/accounting stay untouched)
 	$: if (selectedSlug) selection.update((s) => (s.slug === selectedSlug ? s : { ...s, slug: selectedSlug }));
@@ -54,8 +62,7 @@
 
 	async function load() {
 		try {
-			rows = await fetchModalSplitData(fetch);
-			if (!rows.length) onChartData?.(null);
+			rows = await fetchModalSplitData(fetch);			if (!rows.length) onChartData?.(null);
 		} catch (e) {
 			console.error('[UniversityModalSplit] Error:', e);
 			error = e instanceof Error ? e.message : 'Fehler beim Laden';
@@ -76,14 +83,19 @@
 		<div class="h-[220px] flex items-center justify-center text-gray-500">Keine Daten verfügbar</div>
 	{:else}
 		<div class="flex flex-col gap-3">
-			<div class="min-w-0 w-fit max-w-full">
-				<Select
-					label="Hochschule"
-					hideLabel
-					bind:value={selectedSlug}
-					small
-					options={named.map((u) => ({ value: u.slug, label: u.name }))}
-				/>
+			<div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+				<div class="min-w-0 w-fit max-w-full">
+					<Select
+						label="Hochschule"
+						hideLabel
+						bind:value={selectedSlug}
+						small
+						options={named.map((u) => ({ value: u.slug, label: u.name }))}
+					/>
+				</div>
+				{#if hasHistory}
+					<Toggle label="Andere Jahre vergleichen" bind:checked={compareYears} />
+				{/if}
 			</div>
 			<ul class="flex flex-wrap gap-x-4 gap-y-1 text-sm" aria-label="Verkehrsmittel">
 				{#each MODES as m (m.key)}
@@ -103,28 +115,45 @@
 
 		<ul class="flex flex-col gap-3 text-sm" aria-label="Modal Split {university.name}">
 			{#each splits as s (s.group)}
-				{@const sum = MODES.reduce((t, m) => t + (s.values[m.key] ?? 0), 0) || 100}
+				{@const surveys = compareYears ? (history[s.group] ?? [s]) : [s]}
 				<li class="flex flex-col gap-1">
-					<span class="sr-only">{describe(s)}</span>
+					{#each surveys as y (y.year)}<span class="sr-only">{describe(y)}</span>{/each}
 					<span class="flex items-baseline gap-1.5" aria-hidden="true">
 						<span class="font-semibold">{GROUP_LABELS[s.group]}{s.group === 'total' ? '*' : ''}</span>
-						<span class="text-xs text-gray-500 dark:text-gray-400">Erhebung {s.year}</span>
+						{#if !compareYears}
+							<span class="text-xs text-gray-500 dark:text-gray-400">Erhebung {s.year}</span>
+						{/if}
 					</span>
-					<span class="flex h-9 overflow-hidden rounded" aria-hidden="true">
-						{#each MODES as m (m.key)}
-							{@const v = s.values[m.key]}
-							{#if v}
+					{#each surveys as y (y.year)}
+						{@const sum = MODES.reduce((t, m) => t + (y.values[m.key] ?? 0), 0) || 100}
+						<span class="flex items-center gap-2" aria-hidden="true">
+							{#if compareYears}
 								<span
-									class="flex items-center justify-center gap-1 text-sm font-semibold tabular-nums"
-									style="width: {(v / sum) * 100}%; background-color: {m.color}; color: {textOn(m.color)}"
-									title="{m.label}: {formatNumber(v, 0)} %"
+									class="w-10 shrink-0 text-xs tabular-nums {y.year === s.year
+										? 'font-semibold'
+										: 'text-gray-500 dark:text-gray-400'}">{y.year}</span
 								>
-									<!-- Only the share; the mode is shown by the legend (with icons) above -->
-									{#if v >= 3}{formatNumber(v, 0)}&#8239;%{/if}
-								</span>
 							{/if}
-						{/each}
-					</span>
+							<!-- Older surveys slightly lower, so the newest stands out -->
+							<span class="flex min-w-0 flex-1 overflow-hidden rounded {y.year === s.year ? 'h-9' : 'h-7'}">
+								{#each MODES as m (m.key)}
+									{@const v = y.values[m.key]}
+									{#if v}
+										<span
+											class="flex items-center justify-center gap-1 font-semibold tabular-nums {y.year === s.year
+												? 'text-sm'
+												: 'text-xs'}"
+											style="width: {(v / sum) * 100}%; background-color: {m.color}; color: {textOn(m.color)}"
+											title="{m.label} {y.year}: {formatNumber(v, 0)} %"
+										>
+											<!-- Only the share; the mode is shown by the legend (with icons) above -->
+											{#if v >= 3}{formatNumber(v, 0)}&#8239;%{/if}
+										</span>
+									{/if}
+								{/each}
+							</span>
+						</span>
+					{/each}
 				</li>
 			{/each}
 		</ul>
