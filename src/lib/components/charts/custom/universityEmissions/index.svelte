@@ -70,8 +70,9 @@
 		return { h, x: (xs(label) ?? 0) + bw / 2 - 10, y: ys(seg.y1) + h / 2 - 10 };
 	};
 
-	// Estimate warning for the selected year (row notes are internal and not shown)
-	$: hasEstimate = rows.some((r) => r.year === selectedYear && r.is_estimate);
+	// Years with preliminary values: marked "vorläufig" under the year on the x axis
+	// (row notes are internal and not shown)
+	$: estimateYears = new Set(rows.filter((r) => r.is_estimate).map((r) => r.year));
 	$: sourceLinks = [
 		...new Map(
 			rows
@@ -233,15 +234,6 @@
 		{:else}
 <!-- university.description is shown by the universityText chart (page block above) -->
 
-			{#if hasEstimate}
-				<p
-					class="rounded-xl border border-amber-400 bg-amber-50 text-amber-900 dark:bg-amber-950 dark:text-amber-100 p-3 text-sm"
-					role="note"
-				>
-					Die Werte für {selectedYear} sind vorläufig, weil die Emissionsfaktoren noch nicht endgültig sind.
-				</p>
-			{/if}
-
 			<!-- Development over time -->
 			<section class="flex flex-col gap-2" aria-label="Entwicklung der Emissionen (t CO₂e)">
 				<div class="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
@@ -325,7 +317,7 @@
 					yMin={0}
 					{yMax}
 					padding={0.35}
-					margin={{ top: 15, right: isMobile ? 10 : 20, bottom: 35, left: isMobile ? 50 : 65 }}
+					margin={{ top: 15, right: isMobile ? 10 : 20, bottom: estimateYears.size ? 50 : 35, left: isMobile ? 50 : 65 }}
 				>
 					<svelte:fragment
 						slot="default"
@@ -379,6 +371,14 @@
 							unit="t CO₂e"
 						/>
 						<AxisX {xScale} {xDomain} {innerWidth} {innerHeight} format={String} />
+						{#each stacked.filter((b) => estimateYears.has(b.year)) as bar (bar.label)}
+							<text
+								x={(xScale(bar.label) ?? 0) + bandwidth / 2}
+								y={innerHeight + 33}
+								text-anchor="middle"
+								class="text-xs italic fill-gray-500 dark:fill-gray-400">vorläufig</text
+							>
+						{/each}
 					</svelte:fragment>
 
 					<svelte:fragment slot="tooltip" let:hover>
