@@ -341,7 +341,9 @@ function topPlaceholders(rows: EmissionRow[], year: number | undefined, accounti
 	const subTotals = new Map<string, number>();
 	for (const r of rows) {
 		if (r.year !== year || r.category === 'total' || r.value === null || !matchesAccounting(r, accounting)) continue;
-		subTotals.set(r.subcategory, (subTotals.get(r.subcategory) ?? 0) + r.value);
+		// Staff and student commuting count as one sub-sector, as in the breakdown chart's default view
+		const key = r.subcategory.startsWith('commuting_') ? 'commuting' : r.subcategory;
+		subTotals.set(key, (subTotals.get(key) ?? 0) + r.value);
 	}
 	const subs = [...subTotals.entries()]
 		.filter(([, v]) => v > 0)

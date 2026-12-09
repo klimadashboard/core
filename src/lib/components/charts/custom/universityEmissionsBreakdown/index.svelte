@@ -25,7 +25,7 @@
 		type EmissionRow
 	} from '../universityEmissions/config';
 	import { CATEGORY_ICONS as ICONS } from '../universityEmissions/icons';
-	import { tint } from '../universityEmissions/colors';
+	import { tint, shade, textOn } from '../universityEmissions/colors';
 	import UniversityPicker from '../universityEmissions/UniversityPicker.svelte';
 	import { onDestroy } from 'svelte';
 	import { selection, selectedSlugNow } from '../universityEmissions/selection';
@@ -83,13 +83,12 @@
 		2: 'Eingekaufte Energie',
 		3: 'Indirekte Emissionen'
 	};
-	// Arrow shape carries the meaning; colour is only a secondary cue (increase = worse)
+	// Arrow shape carries the meaning; colour is only a secondary cue:
+	// down = black, up = sector colour (light colours like the mobility yellow a bit darker)
 	const trendClass = (d: Dir) =>
-		d === 'up'
-			? 'text-red-700 dark:text-red-300'
-			: d === 'down'
-				? 'text-blue-700 dark:text-blue-300'
-				: 'text-gray-600 dark:text-gray-300';
+		d === 'up' ? '' : d === 'down' ? 'text-gray-900 dark:text-gray-100' : 'text-gray-600 dark:text-gray-300';
+	const trendStyle = (d: Dir, color: string) =>
+		d === 'up' ? `color: ${textOn(color) === '#ffffff' ? color : shade(color, 0.8)}` : undefined;
 
 	// Year shades: selected year in full colour, other years as lighter tints (older = lighter).
 	// Reactive so the template re-renders when the selected year or the year list changes
@@ -328,9 +327,6 @@
 							</div>
 						{/if}
 					</div>
-					{#if hasCommutingSplit}
-						<Toggle label="Pendeln aufteilen" bind:checked={splitCommuting} />
-					{/if}
 					{#if years.length > 1}
 						<Toggle label="Andere Jahre vergleichen" bind:checked={compareYears} />
 					{/if}
@@ -344,7 +340,11 @@
 					{@const rowsPerCol = wide ? Math.ceil(cat.items.length / gridCols) : cat.items.length}
 					<!-- Header and chart share the grid rows with the neighbour (subgrid), so the header
 					     lines stay level when one header wraps onto two lines -->
-					<div class="sm:row-span-2 sm:grid sm:grid-rows-subgrid sm:gap-y-0 {wide ? 'sm:col-span-2' : ''}">
+					<div
+						class="sm:row-span-2 sm:grid sm:grid-rows-subgrid sm:gap-y-0 rounded-xl bg-gray-100 dark:bg-gray-800 p-3 sm:p-4 {wide
+							? 'sm:col-span-2'
+							: ''}"
+					>
 						<div
 							class="flex items-center justify-between gap-4 text-sm font-semibold border-b border-gray-300 dark:border-gray-600 pb-1.5"
 						>
@@ -366,7 +366,11 @@
 								<span class="ml-1 flex flex-wrap items-center gap-x-1 font-normal tabular-nums text-gray-700 dark:text-gray-200">
 									{formatNumber(cat.total, 0)} t CO₂e{#if !compareYears}&nbsp;· {share(cat.total)} der Gesamtemissionen{/if}
 									{#if cat.trend}
-									<span class="ml-1 inline-flex items-center gap-0.5 {trendClass(cat.trend.dir)}" title={cat.trend.label}>
+									<span
+										class="ml-1 inline-flex items-center gap-0.5 {trendClass(cat.trend.dir)}"
+										style={trendStyle(cat.trend.dir, cat.color)}
+										title={cat.trend.label}
+									>
 										<svelte:component this={ARROW_ICONS[cat.trend.dir]} size={16} stroke={2.5} aria-hidden="true" />
 										<span aria-hidden="true">{cat.trend.text} gegenüber {cat.trend.from}</span>
 										<span class="sr-only">{cat.trend.label}</span>
@@ -392,6 +396,12 @@
 									</ul>
 								{/if}
 							</span>
+							<!-- Commuting split right where commuting is shown (Mobilität, or Scope 3) -->
+							{#if hasCommutingSplit && cat.items.some((i) => i.key.startsWith('commuting'))}
+								<span class="shrink-0 font-normal">
+									<Toggle label="Pendeln aufteilen" bind:checked={splitCommuting} />
+								</span>
+							{/if}
 						</div>
 						<!-- Column-major order: largest items fill the left column top to bottom, then the right one -->
 						<ul
@@ -404,9 +414,15 @@
 								{@const color = CATEGORIES.find((c) => c.key === item.category)?.color ?? '#6b7280'}
 								{@const hasAxis = (idx + 1) % rowsPerCol === 0 || idx === cat.items.length - 1}
 								{@const infoId = `${item.category}-${item.key}`}
+								<!-- Last item of a shorter column spans the remaining rows (aligned top), so its
+								     axis does not make a row taller and open a gap in the other column -->
+								{@const rowSpan = wide && hasAxis ? rowsPerCol - (idx % rowsPerCol) : 1}
 								<!-- Sub-sectors stacked per grid column share one tonne scale: no gaps between
 								     items, so the grid lines run through the whole column down to the axis -->
-								<li class="relative flex flex-col gap-1.5 py-2">
+								<li
+									class="relative flex flex-col gap-1.5 py-2 {rowSpan > 1 ? 'self-start' : ''}"
+									style={rowSpan > 1 ? `grid-row: span ${rowSpan}` : undefined}
+								>
 									<div
 										class="pointer-events-none absolute left-0 top-0 right-8"
 										style="bottom: {hasAxis ? '1.25rem' : '0'}"
@@ -424,7 +440,7 @@
 									<!-- Label sits right of the zero line; white background (only as wide as the
 									     text) hides the grid lines behind long names -->
 									<p
-										class="relative self-start ml-1.5 rounded-sm bg-white dark:bg-gray-900 px-1 leading-tight font-medium"
+										class="relative self-start ml-1.5 rounded-sm bg-gray-100 dark:bg-gray-800 px-1 leading-tight font-medium"
 									>
 										{#if groupBy === 'scope'}
 											<svelte:component this={ICONS[item.category]} size={14} {color} class="inline -mt-0.5 mr-0.5" aria-hidden="true" />
@@ -482,14 +498,18 @@
 														<span class="pl-1.5 font-normal text-gray-500 dark:text-gray-400">nicht berichtet</span>
 													{:else}
 														<!-- Value always right of the bar; white background hides grid lines -->
-														<span class="ml-0.5 rounded bg-white dark:bg-gray-900 px-1.5 py-1 text-gray-900 dark:text-gray-100"
+														<span class="ml-0.5 rounded bg-gray-100 dark:bg-gray-800 px-1.5 py-1 text-gray-900 dark:text-gray-100"
 															>{formatNumber(bar.value, 0)}</span
 														>
 													{/if}
 												</span>
 												<span class="flex items-center justify-end">
 													{#if bar.selected && item.trend}
-														<span class={trendClass(item.trend.dir)} title={item.trend.label}>
+														<span
+															class={trendClass(item.trend.dir)}
+															style={trendStyle(item.trend.dir, color)}
+															title={item.trend.label}
+														>
 															<svelte:component this={ARROW_ICONS[item.trend.dir]} size={16} stroke={2.5} aria-hidden="true" />
 															<span class="sr-only">{item.trend.label}</span>
 														</span>

@@ -8,6 +8,11 @@ export function tint(hex: string, strength: number) {
 	return `rgb(${rgb.join(',')})`;
 }
 
+/** Darker shade of a colour (factor < 1), e.g. for text or icons in a light sector colour */
+export function shade(hex: string, factor: number) {
+	return `rgb(${hexToRgb(hex).map((c) => Math.round(c * factor)).join(',')})`;
+}
+
 /** Text colour (white or near-black) with the higher WCAG contrast on `tint(hex, strength)` */
 export function textOn(hex: string, strength = 1) {
 	const lum = hexToRgb(hex)
