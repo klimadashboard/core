@@ -101,19 +101,39 @@ Import from `$lib/components/ui`. All components are WCAG 2.1 AA compliant and d
 |---|---|---|
 | `Toggle` | `label`, `bind:checked`, `disabled?` | On/off switch |
 | `Select` | `label`, `bind:value`, `options`, `hideLabel?`, `small?`, `disabled?` | Dropdown — options: `{value, label, group?}[]` |
-| `RadioGroup` | `label`, `bind:value`, `options`, `inline?`, `hideLabel?`, `disabled?` | Pill-style radio buttons |
+| `RadioGroup` | `label`, `bind:value`, `options`, `inline?`, `hideLabel?`, `disabled?` | Pill-style radio buttons — **not** for toggling views or modes (use `Switch`, see below) |
 | `RangeSlider` | `label`, `bind:value`, `min`, `max`, `step?`, `format?`, `hideLabel?`, `disabled?` | Slider with visible value |
 | `Checkbox` | `label`, `bind:checked`, `disabled?` | Single checkbox |
 
 All emit a `change` event with the new value. Example:
 
 ```svelte
-import { Toggle, Select, RadioGroup, RangeSlider } from '$lib/components/ui';
+import { Toggle, Select, RangeSlider } from '$lib/components/ui';
 
 <Select label="Jahr" bind:value={year} options={years.map(y => ({ value: y, label: String(y) }))} hideLabel />
-<RadioGroup label="Ansicht" bind:value={view} options={[{ value: 'day', label: 'Tag' }, { value: 'year', label: 'Jahr' }]} />
 <Toggle label="Pro Kopf" bind:checked={perCapita} />
 <RangeSlider label="Jahr" bind:value={year} min={1990} max={2024} format={(v) => String(v)} />
+```
+
+### Toggling between views/modes → always `Switch`
+
+For a toggle between a few views or modes (e.g. "Ganzes Jahr / Jeweils bis …", "Absolut / Pro Kopf"),
+always use `$lib/components/Switch.svelte` (segmented control), never `RadioGroup` or hand-rolled
+buttons. Dropdowns (`Select` / `<select>`) are fine for picking a value such as a year, region or
+reference period.
+
+`Switch` does **not** update `activeView` itself: pass `activeView` and set it in `on:itemClick`
+(`bind:activeView` alone does nothing on click). Keys must be strings.
+
+```svelte
+import Switch from '$lib/components/Switch.svelte';
+
+<Switch
+  label="Ansicht"
+  views={[{ key: 'day', label: 'Tag' }, { key: 'year', label: 'Jahr' }]}
+  activeView={view}
+  on:itemClick={(e) => (view = e.detail)}
+/>
 ```
 
 ---
