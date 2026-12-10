@@ -243,7 +243,7 @@
 						? 'sr-only lg:not-sr-only'
 						: truncateLabel
 							? 'min-w-0 truncate'
-							: ''} {view.activeIcon && isActive ? 'font-semibold' : ''}">{view.label}</span
+							: ''}">{view.label}</span
 				>
 			</button>
 		{/each}

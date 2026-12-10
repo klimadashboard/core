@@ -390,7 +390,8 @@
 			onclick={() => (open ? closePanel() : openPanel())}
 		>
 			<span class="text-gray-500 dark:text-gray-400">{@render icon('pin')}</span>
-			<span class="truncate font-semibold">{current?.name ?? region?.name}</span>
+			<!-- Same weight as the Switch labels next to it -->
+			<span class="truncate font-medium">{current?.name ?? region?.name}</span>
 			{#if !tree && onToggleCompare}
 				<span class="hidden text-xs text-gray-500 sm:inline dark:text-gray-400">vergleichen</span>
 			{:else if !tree}

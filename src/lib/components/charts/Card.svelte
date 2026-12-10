@@ -630,7 +630,7 @@
 			>
 				{#if !embedHideTitle}
 					<h2
-						class="kd-card-title md:text-lg font-bold text-gray-900 dark:text-white flex-1 leading-tight text-balance"
+						class="kd-card-title text-sm font-bold text-gray-900 dark:text-white flex-1 leading-tight text-balance"
 					>
 						{title || chart.content?.title}
 					</h2>

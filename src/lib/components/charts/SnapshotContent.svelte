@@ -3,7 +3,7 @@
 	export let snapshot;
 </script>
 
-<h2 class="kd-card-title md:text-lg font-bold text-gray-900 dark:text-white leading-tight text-balance mb-3">
+<h2 class="kd-card-title text-sm font-bold text-gray-900 dark:text-white leading-tight text-balance mb-3">
 	{snapshot.title}
 </h2>
 {#if snapshot.heading}
