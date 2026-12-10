@@ -310,8 +310,7 @@
 		class="mt-8 bg-white dark:bg-gray-900 border border-current/10 rounded-3xl shadow-sm p-5 sm:p-6"
 	>
 		<!-- ───────────────── Einmalig / Monatlich — segmented control.
-			     Native radios inside a fieldset (same a11y pattern as $lib/components/ui
-			     RadioGroup, restyled to the donation green and able to sit inline). -->
+			     Native radios inside a fieldset, styled in the donation green. -->
 		<fieldset class="mb-5">
 			<legend class="sr-only">Wie oft möchtest du spenden?</legend>
 			<div class="flex p-1 gap-1 rounded-full bg-gray-100 dark:bg-gray-800 max-w-xs mx-auto">
