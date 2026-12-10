@@ -1,0 +1,7244 @@
+{
+	"summary": {
+		"generated": "2026-12-09",
+		"total": 76,
+		"grades": {
+			"gut": 44,
+			"ok": 28,
+			"überarbeiten": 4
+		},
+		"findingsByCategory": {
+			"Dunkelmodus": 21,
+			"Code": 53,
+			"Schrift": 82,
+			"Farbe": 105,
+			"Barrierefreiheit": 15,
+			"Zahlen": 42,
+			"Bausteine": 20,
+			"Icons": 17,
+			"Zustände": 39
+		},
+		"offPaletteTop": [
+			[
+				"#E0A906",
+				13,
+				""
+			],
+			[
+				"#6B7280",
+				8,
+				"gray-500 (Tailwind)"
+			],
+			[
+				"#D1D5DB",
+				6,
+				"gray-300 (Tailwind)"
+			],
+			[
+				"#7CBAB3",
+				6,
+				""
+			],
+			[
+				"#575C75",
+				6,
+				""
+			],
+			[
+				"#003B80",
+				6,
+				""
+			],
+			[
+				"#71665B",
+				5,
+				""
+			],
+			[
+				"#8CAED9",
+				5,
+				""
+			],
+			[
+				"#CF6317",
+				5,
+				""
+			],
+			[
+				"#CCCCCC",
+				5,
+				""
+			],
+			[
+				"#4C8EB3",
+				5,
+				""
+			],
+			[
+				"#3B82F6",
+				4,
+				"blue-500 (Tailwind)"
+			],
+			[
+				"#B28834",
+				4,
+				""
+			],
+			[
+				"#B8D2E0",
+				4,
+				""
+			],
+			[
+				"#E8CD7D",
+				4,
+				""
+			],
+			[
+				"#7098C2",
+				4,
+				""
+			],
+			[
+				"#38BDF8",
+				3,
+				"sky-400"
+			],
+			[
+				"#10B981",
+				3,
+				"emerald-500"
+			],
+			[
+				"#EF4444",
+				3,
+				"red-500 (Tailwind)"
+			],
+			[
+				"#9CA3AF",
+				3,
+				"gray-400 (Tailwind)"
+			],
+			[
+				"#22C55E",
+				3,
+				"green-500 (Tailwind)"
+			],
+			[
+				"#374151",
+				3,
+				"gray-700 (Tailwind)"
+			],
+			[
+				"#111827",
+				3,
+				"gray-900 (Tailwind)"
+			],
+			[
+				"#347C86",
+				3,
+				""
+			]
+		],
+		"missingColorClasses": [
+			"heatingRegions",
+			"lngMap",
+			"modalSplit",
+			"renewablesTypes",
+			"storageTypes",
+			"tramParking"
+		],
+		"tinyText": [
+			"carsArea",
+			"chargingInfrastructure",
+			"co2budgetHistorical",
+			"emissionsReductionBySector",
+			"finalEnergyConsumption",
+			"mobilityMap",
+			"modalSplit",
+			"renewablesExplorer",
+			"renewableShareRegions",
+			"renewablesValueAdded",
+			"storageExplorer",
+			"temperatureRecords",
+			"tramParking",
+			"tramParkingChart"
+		],
+		"noDark": [
+			"ariadneExplorer",
+			"co2budgetHistorical",
+			"co2BudgetTimeline",
+			"emissionsByFederalStates",
+			"renewableProductionAndGoals"
+		],
+		"styleBlocks": [
+			"ariadneExplorer",
+			"ariadneTinyMaps",
+			"carsTypes",
+			"co2budgetHistorical",
+			"co2budgetPaths",
+			"coalMap",
+			"deathsHeat",
+			"emissionsDetailedSectors",
+			"fossilEnergy",
+			"heatingRegions",
+			"lngMap",
+			"mobilityMap",
+			"renewableRegions",
+			"renewablesExplorer",
+			"renewableShare",
+			"renewablesWindMap",
+			"scenarios",
+			"storageExplorer",
+			"tramParking",
+			"whiteChristmas",
+			"windPipeline"
+		],
+		"primitives": 39,
+		"maps": 14,
+		"formatters": 35,
+		"codeIds": [
+			"059d5d5e-eb70-46fb-bffb-b922362651d7",
+			"0c42af8e-b192-4282-8ee7-55794ba20c3d",
+			"18b7ed4c-769e-4c86-b7b1-4e38cf9a27dd",
+			"19666d00-43b8-495c-90bc-64de72770f5f",
+			"1dd45bda-e254-41e9-9bbb-5018ba925be0",
+			"1e135ce2-06d2-4eae-b8f8-fdb4cbae910c",
+			"1e6120a1-538c-4d68-8506-8d711558adbf",
+			"252d6371-cd2a-468d-9933-6a59d555232a",
+			"28a44176-b4e4-441e-9566-335366666fb9",
+			"2bc42ed5-0d0d-4ef0-8ac3-364de105d526",
+			"2e24e8b8-536a-4c3b-98c7-857e61694ce5",
+			"31a5ca7c-08cf-487c-b2ab-aa04f9d2cd6f",
+			"3373d6d8-5fa2-4d5a-ac0b-790e69982f81",
+			"3d5acf1a-8120-44d1-966b-62c21fa5d331",
+			"4131197d-2724-433a-96d2-4e386a4519ad",
+			"415f6188-01fd-4e08-b0c1-29759ce0e14e",
+			"4895ac82-30f2-4afa-9fc5-76ef2c6eec55",
+			"4c15342e-c329-4ab2-9748-205f35613a7e",
+			"50a46351-765e-407f-b0f4-7e4caf557e84",
+			"62dd5e5c-c076-49de-9021-9f09f79f121c",
+			"7360877b-f701-4829-b7af-b83b9b5f0090",
+			"7c1e1b42-2734-442d-bcab-b904e3ebc974",
+			"7c80d095-65cb-47f8-9d6f-3377fc63a925",
+			"7d2ceaf9-6b24-414c-9572-2b2c408edcd3",
+			"8267b6b9-605d-4603-a8b4-4ad9e6a3c553",
+			"83da4187-5bc5-4a5d-8624-559364db7a32",
+			"9255ae4e-7496-4f05-bd8f-26a6394c3494",
+			"92cbe1b0-2563-41b9-ae45-9584c0c84c2a",
+			"9a9153ea-7f9a-4109-afda-4c71b6b06664",
+			"9c9f61f1-af16-4f57-af54-16142dc01e80",
+			"a313aa9b-a7ab-4ed6-8f2f-e81658f1b077",
+			"a88d573b-a489-4f70-8d2b-dba1457b1329",
+			"a9eec122-84d1-4e90-b366-055d8d0da93c",
+			"aed31198-01cd-4e62-8e31-8d0a1def7b55",
+			"b07da22c-e425-4259-8094-f85ddb46518a",
+			"bab99342-d1be-41ce-a1f9-93554e7f1f24",
+			"bffb703f-85ba-4c75-b471-833da8f4c3ac",
+			"d9f6b8a7-36b0-4be2-95b1-d5d3cfedf7ae",
+			"daa93383-c0d1-4fcb-a37f-703fac3d6450",
+			"e4b67105-06e9-405b-82cd-6ffac435f9c1",
+			"e5eb29a4-6c13-445e-8f01-bbf5f01c52ca",
+			"ee65b3d2-0aca-4855-8536-cfb7f440cd27",
+			"faacc2ea-6e8a-47c8-a3c4-71bc58d26b09"
+		]
+	},
+	"charts": [
+		{
+			"name": "ariadneExplorer",
+			"files": [
+				"ariadneExplorer/index.svelte",
+				"ariadneExplorer/Map.svelte",
+				"ariadneExplorer/Maps.svelte",
+				"ariadneExplorer/Search.svelte",
+				"ariadneExplorer/Table.svelte"
+			],
+			"lines": 314,
+			"score": 74,
+			"grade": "ok",
+			"colors": {
+				"unique": 1,
+				"sector": [],
+				"palette": 0,
+				"brand": [],
+				"offPalette": []
+			},
+			"type": {
+				"scale": [
+					"text-4xl"
+				],
+				"arbitrary": [],
+				"svgSizes": [
+					"0.6em"
+				],
+				"tiny": [],
+				"weights": {
+					"bold": 3,
+					"semibold": 0,
+					"medium": 0,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 0,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 6,
+				"darkClasses": 0,
+				"hardBlackSvg": 1
+			},
+			"build": {
+				"primitives": false,
+				"d3": false,
+				"map": true,
+				"legend": false,
+				"tooltip": false,
+				"ui": false,
+				"dashed": false,
+				"formatters": false
+			},
+			"findings": [
+				{
+					"sev": "hoch",
+					"cat": "Dunkelmodus",
+					"text": "6 Farbklassen, aber keine dark:-Variante"
+				},
+				{
+					"sev": "mittel",
+					"cat": "Dunkelmodus",
+					"text": "1× fill/stroke fest auf Schwarz oder Weiß"
+				},
+				{
+					"sev": "mittel",
+					"cat": "Code",
+					"text": "<style>-Block, das Projekt sieht nur Tailwind vor"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "3× fett (700), Barlow 700 ist nicht geladen, angezeigt wird 600"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Code",
+					"text": "Keine config.ts (nicht im Standardaufbau)"
+				}
+			]
+		},
+		{
+			"name": "ariadneTinyMaps",
+			"files": [
+				"ariadneTinyMaps/index.svelte",
+				"ariadneTinyMaps/Map.svelte"
+			],
+			"lines": 109,
+			"score": 89,
+			"grade": "gut",
+			"colors": {
+				"unique": 0,
+				"sector": [],
+				"palette": 0,
+				"brand": [],
+				"offPalette": []
+			},
+			"type": {
+				"scale": [
+					"text-sm",
+					"text-base",
+					"text-3xl",
+					"text-5xl"
+				],
+				"arbitrary": [],
+				"svgSizes": [
+					"0.6em"
+				],
+				"tiny": [],
+				"weights": {
+					"bold": 2,
+					"semibold": 0,
+					"medium": 0,
+					"light": 1,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 0,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 1,
+				"darkClasses": 0,
+				"hardBlackSvg": 0
+			},
+			"build": {
+				"primitives": false,
+				"d3": false,
+				"map": true,
+				"legend": false,
+				"tooltip": false,
+				"ui": false,
+				"dashed": false,
+				"formatters": false
+			},
+			"findings": [
+				{
+					"sev": "mittel",
+					"cat": "Code",
+					"text": "<style>-Block, das Projekt sieht nur Tailwind vor"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "2× fett (700), Barlow 700 ist nicht geladen, angezeigt wird 600"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "1× font-light (300), nicht geladen"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Code",
+					"text": "Keine config.ts (nicht im Standardaufbau)"
+				}
+			]
+		},
+		{
+			"name": "carsArea",
+			"files": [
+				"carsArea/config.ts",
+				"carsArea/index.svelte",
+				"carsArea/scene.ts"
+			],
+			"lines": 1339,
+			"score": 84,
+			"grade": "ok",
+			"colors": {
+				"unique": 54,
+				"sector": [],
+				"palette": 0,
+				"brand": [],
+				"offPalette": [
+					"#A3A6AB",
+					"#E7E7E7",
+					"#F3F1ED",
+					"#ECEEF0",
+					"#E3E3E3",
+					"#C9CBCE",
+					"#4B5058",
+					"#5C6670",
+					"#CFD9E2",
+					"#CDD0D4",
+					"#E2E4E7",
+					"#E2DED7",
+					"#D8CDBE",
+					"#D6C7B5",
+					"#C3CFDB",
+					"#D3D6DB",
+					"#D6D7D9",
+					"#F2F2F2",
+					"#2B2F35",
+					"#B8BCC2",
+					"#F4F8FC",
+					"#E0453C",
+					"#6B1A1A",
+					"#121417",
+					"#6B7079",
+					"#3A3B40",
+					"#33373D",
+					"#C9CDD3",
+					"#A9AEB6",
+					"#8A9099",
+					"#22262C",
+					"#2E3642",
+					"#3D4A5A",
+					"#9AA0A8",
+					"#7D838C",
+					"#959BA4",
+					"#45484F",
+					"#8B8178",
+					"#8C7E70",
+					"#5F7287",
+					"#7A808A",
+					"#3A3E45",
+					"#B9BEC6",
+					"#111317",
+					"#E3EAF2",
+					"#D0483F",
+					"#4A1515",
+					"#D1D5DB",
+					"#3A404A",
+					"#DDE1E7"
+				]
+			},
+			"type": {
+				"scale": [
+					"text-base",
+					"text-lg",
+					"text-xs",
+					"text-sm",
+					"text-xl"
+				],
+				"arbitrary": [],
+				"svgSizes": [
+					"12",
+					"11"
+				],
+				"tiny": [
+					11
+				],
+				"weights": {
+					"bold": 1,
+					"semibold": 3,
+					"medium": 0,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 0,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 14,
+				"darkClasses": 13,
+				"hardBlackSvg": 0
+			},
+			"build": {
+				"primitives": false,
+				"d3": false,
+				"map": false,
+				"legend": false,
+				"tooltip": false,
+				"ui": false,
+				"dashed": false,
+				"formatters": true
+			},
+			"findings": [
+				{
+					"sev": "mittel",
+					"cat": "Farbe",
+					"text": "49 eigene Hex-Farben außerhalb der Paletten: #A3A6AB, #E7E7E7, #F3F1ED, #ECEEF0, #E3E3E3, #C9CBCE, #4B5058, #5C6670 …"
+				},
+				{
+					"sev": "mittel",
+					"cat": "Schrift",
+					"text": "Schrift unter 12 px: 11 px"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Farbe",
+					"text": "Tailwind-Standardfarben als Hex statt Projekt-Tokens: #D1D5DB gray-300 (Tailwind)"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "1× fett (700), Barlow 700 ist nicht geladen, angezeigt wird 600"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Barrierefreiheit",
+					"text": "Mehrere Farben, aber keine Legend-Komponente (eigene Legende prüfen)"
+				}
+			]
+		},
+		{
+			"name": "carsDensity",
+			"files": [
+				"carsDensity/config.ts",
+				"carsDensity/index.svelte"
+			],
+			"lines": 1972,
+			"score": 87,
+			"grade": "gut",
+			"colors": {
+				"unique": 16,
+				"sector": [],
+				"palette": 0,
+				"brand": [],
+				"offPalette": [
+					"#84112E",
+					"#FF8595",
+					"#B5173F",
+					"#F08CA3",
+					"#B04C21",
+					"#E8844D",
+					"#D75D28",
+					"#F5A86A",
+					"#DA9B34",
+					"#F5C563",
+					"#E5B870",
+					"#FFD88A",
+					"#1F1F23",
+					"#AEB3BC",
+					"#4B5563"
+				]
+			},
+			"type": {
+				"scale": [
+					"text-xs",
+					"text-lg",
+					"text-sm"
+				],
+				"arbitrary": [],
+				"svgSizes": [
+					"12"
+				],
+				"tiny": [],
+				"weights": {
+					"bold": 0,
+					"semibold": 2,
+					"medium": 0,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 4
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 0,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 7,
+				"darkClasses": 6,
+				"hardBlackSvg": 0
+			},
+			"build": {
+				"primitives": true,
+				"d3": true,
+				"map": false,
+				"legend": false,
+				"tooltip": true,
+				"ui": false,
+				"dashed": true,
+				"formatters": true
+			},
+			"findings": [
+				{
+					"sev": "mittel",
+					"cat": "Farbe",
+					"text": "14 eigene Hex-Farben außerhalb der Paletten: #84112E, #FF8595, #B5173F, #F08CA3, #B04C21, #E8844D, #D75D28, #F5A86A …"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Farbe",
+					"text": "Tailwind-Standardfarben als Hex statt Projekt-Tokens: #4B5563 gray-600 (Tailwind)"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "4× fett (700), Barlow 700 ist nicht geladen, angezeigt wird 600"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Zahlen",
+					"text": "10× eigene Zahlenformatierung neben formatters"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Barrierefreiheit",
+					"text": "Mehrere Farben, aber keine Legend-Komponente (eigene Legende prüfen)"
+				}
+			]
+		},
+		{
+			"name": "carsHistoricLineChart",
+			"files": [
+				"carsHistoricLineChart/config.ts",
+				"carsHistoricLineChart/index.svelte"
+			],
+			"lines": 1353,
+			"score": 90,
+			"grade": "gut",
+			"colors": {
+				"unique": 9,
+				"sector": [],
+				"palette": 0,
+				"brand": [],
+				"offPalette": [
+					"#F59E0B",
+					"#DB2777",
+					"#38BDF8",
+					"#10B981",
+					"#8B5CF6",
+					"#94A3B8",
+					"#3B82F6",
+					"#EF4444",
+					"#FBBF24"
+				]
+			},
+			"type": {
+				"scale": [],
+				"arbitrary": [],
+				"svgSizes": [],
+				"tiny": [],
+				"weights": {
+					"bold": 0,
+					"semibold": 0,
+					"medium": 0,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 0,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 3,
+				"darkClasses": 1,
+				"hardBlackSvg": 0
+			},
+			"build": {
+				"primitives": true,
+				"d3": false,
+				"map": false,
+				"legend": false,
+				"tooltip": true,
+				"ui": false,
+				"dashed": false,
+				"formatters": true
+			},
+			"findings": [
+				{
+					"sev": "niedrig",
+					"cat": "Farbe",
+					"text": "Tailwind-Standardfarben als Hex statt Projekt-Tokens: #F59E0B amber-500, #38BDF8 sky-400, #10B981 emerald-500, #8B5CF6 violet-500, #3B82F6 blue-500 (Tailwind) …"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Farbe",
+					"text": "2 eigene Hex-Farben außerhalb der Paletten: #DB2777, #94A3B8"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Zahlen",
+					"text": "6× eigene Zahlenformatierung neben formatters"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Bausteine",
+					"text": "Alter Switch statt RadioGroup aus $lib/components/ui"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Barrierefreiheit",
+					"text": "Mehrere Farben, aber keine Legend-Komponente (eigene Legende prüfen)"
+				}
+			]
+		},
+		{
+			"name": "carsTypes",
+			"files": [
+				"carsTypes/config.ts",
+				"carsTypes/index.svelte"
+			],
+			"lines": 1403,
+			"score": 87,
+			"grade": "gut",
+			"colors": {
+				"unique": 10,
+				"sector": [],
+				"palette": 0,
+				"brand": [],
+				"offPalette": [
+					"#10B981",
+					"#8B5CF6",
+					"#38BDF8",
+					"#EF4444",
+					"#F59E0B",
+					"#DB2777",
+					"#94A3B8",
+					"#3B82F6",
+					"#6B7280",
+					"#9CA3AF"
+				]
+			},
+			"type": {
+				"scale": [],
+				"arbitrary": [],
+				"svgSizes": [
+					"0.875rem",
+					"0.75rem"
+				],
+				"tiny": [],
+				"weights": {
+					"bold": 0,
+					"semibold": 0,
+					"medium": 0,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 1
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 0,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 4,
+				"darkClasses": 2,
+				"hardBlackSvg": 0
+			},
+			"build": {
+				"primitives": false,
+				"d3": false,
+				"map": false,
+				"legend": true,
+				"tooltip": false,
+				"ui": false,
+				"dashed": false,
+				"formatters": true
+			},
+			"findings": [
+				{
+					"sev": "mittel",
+					"cat": "Code",
+					"text": "<style>-Block, das Projekt sieht nur Tailwind vor"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Farbe",
+					"text": "Tailwind-Standardfarben als Hex statt Projekt-Tokens: #10B981 emerald-500, #8B5CF6 violet-500, #38BDF8 sky-400, #EF4444 red-500 (Tailwind), #F59E0B amber-500 …"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Farbe",
+					"text": "2 eigene Hex-Farben außerhalb der Paletten: #DB2777, #94A3B8"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "1× fett (700), Barlow 700 ist nicht geladen, angezeigt wird 600"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Bausteine",
+					"text": "Alter Switch statt RadioGroup aus $lib/components/ui"
+				}
+			]
+		},
+		{
+			"name": "chargingInfrastructure",
+			"files": [
+				"chargingInfrastructure/ChargingMap.svelte",
+				"chargingInfrastructure/config.ts",
+				"chargingInfrastructure/index.svelte"
+			],
+			"lines": 1712,
+			"score": 54,
+			"grade": "überarbeiten",
+			"colors": {
+				"unique": 10,
+				"sector": [],
+				"palette": 0,
+				"brand": [],
+				"offPalette": [
+					"#2563EB",
+					"#4F7FB0",
+					"#1FB5C9",
+					"#A2C6EB",
+					"#3F86CC",
+					"#03376B",
+					"#892CDC"
+				]
+			},
+			"type": {
+				"scale": [
+					"text-sm",
+					"text-xs"
+				],
+				"arbitrary": [
+					"text-[9px]"
+				],
+				"svgSizes": [],
+				"tiny": [
+					9
+				],
+				"weights": {
+					"bold": 1,
+					"semibold": 6,
+					"medium": 0,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [
+					"IconCurrentLocation",
+					"IconLoader2",
+					"IconShieldCheckFilled",
+					"IconTargetArrow"
+				],
+				"inlineSvg": 4,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 41,
+				"darkClasses": 37,
+				"hardBlackSvg": 2
+			},
+			"build": {
+				"primitives": true,
+				"d3": false,
+				"map": true,
+				"legend": true,
+				"tooltip": true,
+				"ui": false,
+				"dashed": true,
+				"formatters": true
+			},
+			"findings": [
+				{
+					"sev": "hoch",
+					"cat": "Farbe",
+					"text": "Stufen 50/950 gibt es bei green/blue/red nicht: bg-blue-50, bg-blue-950"
+				},
+				{
+					"sev": "mittel",
+					"cat": "Farbe",
+					"text": "6 eigene Hex-Farben außerhalb der Paletten: #4F7FB0, #1FB5C9, #A2C6EB, #3F86CC, #03376B, #892CDC"
+				},
+				{
+					"sev": "mittel",
+					"cat": "Farbe",
+					"text": "Farbnamen im SVG (white) statt Tokens"
+				},
+				{
+					"sev": "mittel",
+					"cat": "Schrift",
+					"text": "Schrift unter 12 px: 9 px"
+				},
+				{
+					"sev": "mittel",
+					"cat": "Dunkelmodus",
+					"text": "2× fill/stroke fest auf Schwarz oder Weiß"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Farbe",
+					"text": "Tailwind-Standardfarben als Hex statt Projekt-Tokens: #2563EB blue-600 (Tailwind)"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Farbe",
+					"text": "2× rgb()/hsl() statt Tokens"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "Größen außerhalb der Tailwind-Skala: text-[9px]"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "1× fett (700), Barlow 700 ist nicht geladen, angezeigt wird 600"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Icons",
+					"text": "Gemischt: Tabler-Komponenten und 4 handkopierte SVG-Icons"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Code",
+					"text": "globalThis.fetch als Standardwert: wer ohne fetch aufruft, umgeht den Cache"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Bausteine",
+					"text": "Alter Switch statt RadioGroup aus $lib/components/ui"
+				}
+			]
+		},
+		{
+			"name": "climateQuiz",
+			"files": [
+				"climateQuiz/index.svelte"
+			],
+			"lines": 221,
+			"score": 94,
+			"grade": "gut",
+			"colors": {
+				"unique": 0,
+				"sector": [],
+				"palette": 0,
+				"brand": [],
+				"offPalette": []
+			},
+			"type": {
+				"scale": [
+					"text-2xl",
+					"text-lg",
+					"text-xl"
+				],
+				"arbitrary": [],
+				"svgSizes": [],
+				"tiny": [],
+				"weights": {
+					"bold": 2,
+					"semibold": 0,
+					"medium": 0,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 0,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 11,
+				"darkClasses": 4,
+				"hardBlackSvg": 0
+			},
+			"build": {
+				"primitives": false,
+				"d3": false,
+				"map": false,
+				"legend": false,
+				"tooltip": false,
+				"ui": false,
+				"dashed": false,
+				"formatters": false
+			},
+			"findings": [
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "2× fett (700), Barlow 700 ist nicht geladen, angezeigt wird 600"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Code",
+					"text": "Keine config.ts (nicht im Standardaufbau)"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Zustände",
+					"text": "Im Code nicht gefunden:Ladezustand"
+				}
+			]
+		},
+		{
+			"name": "co2budgetHistorical",
+			"files": [
+				"co2budgetHistorical/index.svelte"
+			],
+			"lines": 328,
+			"score": 70,
+			"grade": "ok",
+			"colors": {
+				"unique": 0,
+				"sector": [],
+				"palette": 0,
+				"brand": [],
+				"offPalette": []
+			},
+			"type": {
+				"scale": [
+					"text-xl",
+					"text-sm"
+				],
+				"arbitrary": [],
+				"svgSizes": [
+					"12px",
+					"7px"
+				],
+				"tiny": [
+					7
+				],
+				"weights": {
+					"bold": 1,
+					"semibold": 0,
+					"medium": 0,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 2,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 6,
+				"darkClasses": 0,
+				"hardBlackSvg": 0
+			},
+			"build": {
+				"primitives": false,
+				"d3": false,
+				"map": false,
+				"legend": false,
+				"tooltip": false,
+				"ui": false,
+				"dashed": false,
+				"formatters": false
+			},
+			"findings": [
+				{
+					"sev": "hoch",
+					"cat": "Dunkelmodus",
+					"text": "6 Farbklassen, aber keine dark:-Variante"
+				},
+				{
+					"sev": "mittel",
+					"cat": "Schrift",
+					"text": "Schrift unter 12 px: 7 px"
+				},
+				{
+					"sev": "mittel",
+					"cat": "Code",
+					"text": "<style>-Block, das Projekt sieht nur Tailwind vor"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "1× fett (700), Barlow 700 ist nicht geladen, angezeigt wird 600"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Zahlen",
+					"text": "Nutzt den alten Store $lib/stores/formatNumber"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Code",
+					"text": "Keine config.ts (nicht im Standardaufbau)"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Zustände",
+					"text": "Im Code nicht gefunden:Ladezustand, Fehlerzustand"
+				}
+			]
+		},
+		{
+			"name": "co2budgetPaths",
+			"files": [
+				"co2budgetPaths/Chart.svelte",
+				"co2budgetPaths/index.svelte"
+			],
+			"lines": 690,
+			"score": 80,
+			"grade": "ok",
+			"colors": {
+				"unique": 5,
+				"sector": [],
+				"palette": 0,
+				"brand": [],
+				"offPalette": [
+					"#F2A60D",
+					"#666666"
+				]
+			},
+			"type": {
+				"scale": [
+					"text-sm",
+					"text-xs",
+					"text-lg"
+				],
+				"arbitrary": [],
+				"svgSizes": [],
+				"tiny": [],
+				"weights": {
+					"bold": 8,
+					"semibold": 5,
+					"medium": 0,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 1,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 12,
+				"darkClasses": 1,
+				"hardBlackSvg": 0
+			},
+			"build": {
+				"primitives": false,
+				"d3": true,
+				"map": false,
+				"legend": false,
+				"tooltip": false,
+				"ui": false,
+				"dashed": true,
+				"formatters": false
+			},
+			"findings": [
+				{
+					"sev": "mittel",
+					"cat": "Dunkelmodus",
+					"text": "Nur 1 dark:-Varianten auf 12 Farbklassen"
+				},
+				{
+					"sev": "mittel",
+					"cat": "Code",
+					"text": "<style>-Block, das Projekt sieht nur Tailwind vor"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Farbe",
+					"text": "2 eigene Hex-Farben außerhalb der Paletten: #F2A60D, #666666"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "8× fett (700), Barlow 700 ist nicht geladen, angezeigt wird 600"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Code",
+					"text": "Keine config.ts (nicht im Standardaufbau)"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Bausteine",
+					"text": "Eigene D3-Grafik ohne Chart-Primitives"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Zustände",
+					"text": "Im Code nicht gefunden:Ladezustand, Fehlerzustand"
+				}
+			]
+		},
+		{
+			"name": "co2BudgetTimeline",
+			"files": [
+				"co2BudgetTimeline/Chart.svelte",
+				"co2BudgetTimeline/index.svelte"
+			],
+			"lines": 676,
+			"score": 74,
+			"grade": "ok",
+			"colors": {
+				"unique": 1,
+				"sector": [],
+				"palette": 0,
+				"brand": [],
+				"offPalette": [
+					"#A61E7E"
+				]
+			},
+			"type": {
+				"scale": [
+					"text-sm",
+					"text-xs",
+					"text-2xl",
+					"text-3xl",
+					"text-lg",
+					"text-6xl"
+				],
+				"arbitrary": [],
+				"svgSizes": [],
+				"tiny": [],
+				"weights": {
+					"bold": 8,
+					"semibold": 0,
+					"medium": 0,
+					"light": 5,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 2,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 20,
+				"darkClasses": 0,
+				"hardBlackSvg": 0
+			},
+			"build": {
+				"primitives": false,
+				"d3": true,
+				"map": false,
+				"legend": false,
+				"tooltip": false,
+				"ui": false,
+				"dashed": false,
+				"formatters": false
+			},
+			"findings": [
+				{
+					"sev": "hoch",
+					"cat": "Dunkelmodus",
+					"text": "20 Farbklassen, aber keine dark:-Variante"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Farbe",
+					"text": "1 eigene Hex-Farben außerhalb der Paletten: #A61E7E"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "8× fett (700), Barlow 700 ist nicht geladen, angezeigt wird 600"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "5× font-light (300), nicht geladen"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Zahlen",
+					"text": "Nutzt den alten Store $lib/stores/formatNumber"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Code",
+					"text": "Keine config.ts (nicht im Standardaufbau)"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Bausteine",
+					"text": "Eigene D3-Grafik ohne Chart-Primitives"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Zustände",
+					"text": "Im Code nicht gefunden:Ladezustand, Fehlerzustand"
+				}
+			]
+		},
+		{
+			"name": "co2PriceHistory",
+			"files": [
+				"co2PriceHistory/config.ts",
+				"co2PriceHistory/index.svelte"
+			],
+			"lines": 260,
+			"score": 93,
+			"grade": "gut",
+			"colors": {
+				"unique": 1,
+				"sector": [],
+				"palette": 0,
+				"brand": [],
+				"offPalette": [
+					"#10B981"
+				]
+			},
+			"type": {
+				"scale": [],
+				"arbitrary": [],
+				"svgSizes": [],
+				"tiny": [],
+				"weights": {
+					"bold": 0,
+					"semibold": 0,
+					"medium": 0,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 0,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 3,
+				"darkClasses": 1,
+				"hardBlackSvg": 0
+			},
+			"build": {
+				"primitives": true,
+				"d3": false,
+				"map": false,
+				"legend": false,
+				"tooltip": true,
+				"ui": false,
+				"dashed": false,
+				"formatters": false
+			},
+			"findings": [
+				{
+					"sev": "mittel",
+					"cat": "Zahlen",
+					"text": "3× eigene Zahlenformatierung (toFixed/toLocaleString/Intl) statt formatters"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Farbe",
+					"text": "Tailwind-Standardfarben als Hex statt Projekt-Tokens: #10B981 emerald-500"
+				}
+			]
+		},
+		{
+			"name": "coalMap",
+			"files": [
+				"coalMap/index.svelte",
+				"coalMap/Map.svelte"
+			],
+			"lines": 319,
+			"score": 85,
+			"grade": "gut",
+			"colors": {
+				"unique": 2,
+				"sector": [],
+				"palette": 0,
+				"brand": [],
+				"offPalette": [
+					"#B7722E",
+					"#71665B"
+				]
+			},
+			"type": {
+				"scale": [
+					"text-sm",
+					"text-xs"
+				],
+				"arbitrary": [],
+				"svgSizes": [],
+				"tiny": [],
+				"weights": {
+					"bold": 0,
+					"semibold": 2,
+					"medium": 4,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 0,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 19,
+				"darkClasses": 18,
+				"hardBlackSvg": 0
+			},
+			"build": {
+				"primitives": false,
+				"d3": false,
+				"map": true,
+				"legend": false,
+				"tooltip": false,
+				"ui": false,
+				"dashed": false,
+				"formatters": false
+			},
+			"findings": [
+				{
+					"sev": "mittel",
+					"cat": "Code",
+					"text": "<style>-Block, das Projekt sieht nur Tailwind vor"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Farbe",
+					"text": "2 eigene Hex-Farben außerhalb der Paletten: #B7722E, #71665B"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "4× font-medium (500), Barlow 500 ist nicht geladen, angezeigt wird 400 oder 600"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Zahlen",
+					"text": "Nutzt den alten Store $lib/stores/formatNumber"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Code",
+					"text": "Keine config.ts (nicht im Standardaufbau)"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Zustände",
+					"text": "Im Code nicht gefunden:Fehlerzustand"
+				}
+			]
+		},
+		{
+			"name": "companiesEmissions",
+			"files": [
+				"companiesEmissions/CompanyClimateGoals.svelte",
+				"companiesEmissions/CompanyEmissionsContainer.svelte",
+				"companiesEmissions/CompanyEmissionsLineChart.svelte",
+				"companiesEmissions/DataDownload.svelte",
+				"companiesEmissions/getData.ts",
+				"companiesEmissions/index.svelte",
+				"companiesEmissions/transformData.ts",
+				"companiesEmissions/types.ts",
+				"companiesEmissions/utils.ts"
+			],
+			"lines": 828,
+			"score": 77,
+			"grade": "ok",
+			"colors": {
+				"unique": 15,
+				"sector": [],
+				"palette": 2,
+				"brand": [],
+				"offPalette": [
+					"#79CA94",
+					"#2E9C5C",
+					"#7CBAB3",
+					"#575C75",
+					"#71665B",
+					"#B28834",
+					"#8CAED9",
+					"#E0A906",
+					"#CF6317",
+					"#4E79A7",
+					"#F28E2C",
+					"#E15759"
+				]
+			},
+			"type": {
+				"scale": [
+					"text-sm",
+					"text-xs",
+					"text-2xl"
+				],
+				"arbitrary": [],
+				"svgSizes": [],
+				"tiny": [],
+				"weights": {
+					"bold": 0,
+					"semibold": 8,
+					"medium": 0,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [
+					"IconCheck"
+				],
+				"inlineSvg": 0,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 22,
+				"darkClasses": 4,
+				"hardBlackSvg": 1
+			},
+			"build": {
+				"primitives": true,
+				"d3": false,
+				"map": false,
+				"legend": true,
+				"tooltip": true,
+				"ui": false,
+				"dashed": true,
+				"formatters": true
+			},
+			"findings": [
+				{
+					"sev": "mittel",
+					"cat": "Farbe",
+					"text": "12 eigene Hex-Farben außerhalb der Paletten: #79CA94, #2E9C5C, #7CBAB3, #575C75, #71665B, #B28834, #8CAED9, #E0A906 …"
+				},
+				{
+					"sev": "mittel",
+					"cat": "Dunkelmodus",
+					"text": "Nur 4 dark:-Varianten auf 22 Farbklassen"
+				},
+				{
+					"sev": "mittel",
+					"cat": "Dunkelmodus",
+					"text": "1× fill/stroke fest auf Schwarz oder Weiß"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Farbe",
+					"text": "2× rgb()/hsl() statt Tokens"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Code",
+					"text": "Keine config.ts (nicht im Standardaufbau)"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Bausteine",
+					"text": "Alter Switch statt RadioGroup aus $lib/components/ui"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Zustände",
+					"text": "Im Code nicht gefunden:Ladezustand, Fehlerzustand"
+				}
+			]
+		},
+		{
+			"name": "consumptionBasedEmissions",
+			"files": [
+				"consumptionBasedEmissions/config.ts",
+				"consumptionBasedEmissions/index.svelte"
+			],
+			"lines": 359,
+			"score": 91,
+			"grade": "gut",
+			"colors": {
+				"unique": 2,
+				"sector": [],
+				"palette": 0,
+				"brand": [],
+				"offPalette": [
+					"#E59E1A",
+					"#4DB263"
+				]
+			},
+			"type": {
+				"scale": [],
+				"arbitrary": [],
+				"svgSizes": [],
+				"tiny": [],
+				"weights": {
+					"bold": 0,
+					"semibold": 0,
+					"medium": 0,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 0,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 0,
+				"darkClasses": 0,
+				"hardBlackSvg": 0
+			},
+			"build": {
+				"primitives": true,
+				"d3": false,
+				"map": false,
+				"legend": true,
+				"tooltip": true,
+				"ui": false,
+				"dashed": false,
+				"formatters": false
+			},
+			"findings": [
+				{
+					"sev": "mittel",
+					"cat": "Zahlen",
+					"text": "7× eigene Zahlenformatierung (toFixed/toLocaleString/Intl) statt formatters"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Farbe",
+					"text": "2 eigene Hex-Farben außerhalb der Paletten: #E59E1A, #4DB263"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Zustände",
+					"text": "Im Code nicht gefunden:Ladezustand"
+				}
+			]
+		},
+		{
+			"name": "deathsHeat",
+			"files": [
+				"deathsHeat/config.ts",
+				"deathsHeat/index.svelte"
+			],
+			"lines": 367,
+			"score": 86,
+			"grade": "gut",
+			"colors": {
+				"unique": 2,
+				"sector": [],
+				"palette": 0,
+				"brand": [],
+				"offPalette": [
+					"#E85D04",
+					"#9D0208"
+				]
+			},
+			"type": {
+				"scale": [],
+				"arbitrary": [],
+				"svgSizes": [],
+				"tiny": [],
+				"weights": {
+					"bold": 0,
+					"semibold": 0,
+					"medium": 0,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 0,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 4,
+				"darkClasses": 2,
+				"hardBlackSvg": 0
+			},
+			"build": {
+				"primitives": true,
+				"d3": false,
+				"map": false,
+				"legend": false,
+				"tooltip": true,
+				"ui": true,
+				"dashed": false,
+				"formatters": false
+			},
+			"findings": [
+				{
+					"sev": "mittel",
+					"cat": "Zahlen",
+					"text": "7× eigene Zahlenformatierung (toFixed/toLocaleString/Intl) statt formatters"
+				},
+				{
+					"sev": "mittel",
+					"cat": "Code",
+					"text": "<style>-Block, das Projekt sieht nur Tailwind vor"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Farbe",
+					"text": "2 eigene Hex-Farben außerhalb der Paletten: #E85D04, #9D0208"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Code",
+					"text": "globalThis.fetch als Standardwert: wer ohne fetch aufruft, umgeht den Cache"
+				}
+			]
+		},
+		{
+			"name": "emissionsByFederalStates",
+			"files": [
+				"emissionsByFederalStates/Chart.svelte",
+				"emissionsByFederalStates/config.ts",
+				"emissionsByFederalStates/index.svelte"
+			],
+			"lines": 881,
+			"score": 63,
+			"grade": "überarbeiten",
+			"colors": {
+				"unique": 3,
+				"sector": [],
+				"palette": 0,
+				"brand": [],
+				"offPalette": [
+					"#6EC051",
+					"#2C6319"
+				]
+			},
+			"type": {
+				"scale": [
+					"text-sm",
+					"text-xs"
+				],
+				"arbitrary": [],
+				"svgSizes": [],
+				"tiny": [],
+				"weights": {
+					"bold": 1,
+					"semibold": 1,
+					"medium": 0,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [
+					"IconBolt",
+					"IconBuildingFactory2",
+					"IconCar",
+					"IconHome2",
+					"IconTractor",
+					"IconRecycle",
+					"IconWind",
+					"IconPlayerPlay",
+					"IconPlayerPause",
+					"IconMap"
+				],
+				"inlineSvg": 0,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 30,
+				"darkClasses": 0,
+				"hardBlackSvg": 4
+			},
+			"build": {
+				"primitives": false,
+				"d3": true,
+				"map": false,
+				"legend": false,
+				"tooltip": false,
+				"ui": false,
+				"dashed": false,
+				"formatters": false
+			},
+			"findings": [
+				{
+					"sev": "hoch",
+					"cat": "Dunkelmodus",
+					"text": "30 Farbklassen, aber keine dark:-Variante"
+				},
+				{
+					"sev": "mittel",
+					"cat": "Farbe",
+					"text": "Farbnamen im SVG (white) statt Tokens"
+				},
+				{
+					"sev": "mittel",
+					"cat": "Dunkelmodus",
+					"text": "4× fill/stroke fest auf Schwarz oder Weiß"
+				},
+				{
+					"sev": "mittel",
+					"cat": "Zahlen",
+					"text": "6× eigene Zahlenformatierung (toFixed/toLocaleString/Intl) statt formatters"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Farbe",
+					"text": "2 eigene Hex-Farben außerhalb der Paletten: #6EC051, #2C6319"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "1× fett (700), Barlow 700 ist nicht geladen, angezeigt wird 600"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Bausteine",
+					"text": "Alter Switch statt RadioGroup aus $lib/components/ui"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Bausteine",
+					"text": "Eigene D3-Grafik ohne Chart-Primitives"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Zustände",
+					"text": "Im Code nicht gefunden:Ladezustand"
+				}
+			]
+		},
+		{
+			"name": "emissionsDetailedSectors",
+			"files": [
+				"emissionsDetailedSectors/config.ts",
+				"emissionsDetailedSectors/HistoryChart.svelte",
+				"emissionsDetailedSectors/index.svelte",
+				"emissionsDetailedSectors/SectorsTreeChart.svelte"
+			],
+			"lines": 1238,
+			"score": 67,
+			"grade": "ok",
+			"colors": {
+				"unique": 7,
+				"sector": [
+					"#373949"
+				],
+				"palette": 0,
+				"brand": [],
+				"offPalette": [
+					"#21222C",
+					"#E2E3E9",
+					"#F6AF4C",
+					"#F3991B",
+					"#BE3737",
+					"#962C2C"
+				]
+			},
+			"type": {
+				"scale": [
+					"text-lg",
+					"text-sm"
+				],
+				"arbitrary": [],
+				"svgSizes": [
+					"50px",
+					"43px"
+				],
+				"tiny": [],
+				"weights": {
+					"bold": 1,
+					"semibold": 0,
+					"medium": 0,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [
+					"IconBuildingFactory2",
+					"IconCar",
+					"IconBolt",
+					"IconHome2",
+					"IconTractor",
+					"IconRecycle",
+					"IconWind",
+					"IconPlane",
+					"IconTruck",
+					"IconTruckDelivery",
+					"IconDropletPin",
+					"IconFlame"
+				],
+				"inlineSvg": 0,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 3,
+				"darkClasses": 0,
+				"hardBlackSvg": 38
+			},
+			"build": {
+				"primitives": true,
+				"d3": true,
+				"map": false,
+				"legend": false,
+				"tooltip": false,
+				"ui": true,
+				"dashed": false,
+				"formatters": false
+			},
+			"findings": [
+				{
+					"sev": "mittel",
+					"cat": "Farbe",
+					"text": "6 eigene Hex-Farben außerhalb der Paletten: #21222C, #E2E3E9, #F6AF4C, #F3991B, #BE3737, #962C2C"
+				},
+				{
+					"sev": "mittel",
+					"cat": "Farbe",
+					"text": "Farbnamen im SVG (white, black) statt Tokens"
+				},
+				{
+					"sev": "mittel",
+					"cat": "Dunkelmodus",
+					"text": "38× fill/stroke fest auf Schwarz oder Weiß"
+				},
+				{
+					"sev": "mittel",
+					"cat": "Zahlen",
+					"text": "19× eigene Zahlenformatierung (toFixed/toLocaleString/Intl) statt formatters"
+				},
+				{
+					"sev": "mittel",
+					"cat": "Code",
+					"text": "<style>-Block, das Projekt sieht nur Tailwind vor"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Farbe",
+					"text": "18× rgb()/hsl() statt Tokens"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "1× fett (700), Barlow 700 ist nicht geladen, angezeigt wird 600"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Barrierefreiheit",
+					"text": "Mehrere Farben, aber keine Legend-Komponente (eigene Legende prüfen)"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Zustände",
+					"text": "Im Code nicht gefunden:Fehlerzustand"
+				}
+			]
+		},
+		{
+			"name": "emissionsReductionBySector",
+			"files": [
+				"emissionsReductionBySector/config.ts",
+				"emissionsReductionBySector/index.svelte"
+			],
+			"lines": 1195,
+			"score": 79,
+			"grade": "ok",
+			"colors": {
+				"unique": 4,
+				"sector": [],
+				"palette": 0,
+				"brand": [],
+				"offPalette": [
+					"#CCCCCC",
+					"#6B7280",
+					"#22C55E",
+					"#EF4444"
+				]
+			},
+			"type": {
+				"scale": [
+					"text-sm",
+					"text-xs"
+				],
+				"arbitrary": [
+					"text-[11px]"
+				],
+				"svgSizes": [],
+				"tiny": [
+					11
+				],
+				"weights": {
+					"bold": 2,
+					"semibold": 1,
+					"medium": 1,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [
+					"IconMapPin"
+				],
+				"inlineSvg": 0,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 2,
+				"darkClasses": 3,
+				"hardBlackSvg": 0
+			},
+			"build": {
+				"primitives": true,
+				"d3": false,
+				"map": false,
+				"legend": true,
+				"tooltip": true,
+				"ui": false,
+				"dashed": false,
+				"formatters": true
+			},
+			"findings": [
+				{
+					"sev": "mittel",
+					"cat": "Schrift",
+					"text": "Schrift unter 12 px: 11 px"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Farbe",
+					"text": "Tailwind-Standardfarben als Hex statt Projekt-Tokens: #6B7280 gray-500 (Tailwind), #22C55E green-500 (Tailwind), #EF4444 red-500 (Tailwind)"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Farbe",
+					"text": "1 eigene Hex-Farben außerhalb der Paletten: #CCCCCC"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "Größen außerhalb der Tailwind-Skala: text-[11px]"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "2× fett (700), Barlow 700 ist nicht geladen, angezeigt wird 600"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "1× font-medium (500), Barlow 500 ist nicht geladen, angezeigt wird 400 oder 600"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Zahlen",
+					"text": "15× eigene Zahlenformatierung neben formatters"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Zahlen",
+					"text": "Nutzt den alten Store $lib/stores/formatNumber"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Bausteine",
+					"text": "Alter Switch statt RadioGroup aus $lib/components/ui"
+				}
+			]
+		},
+		{
+			"name": "emissionsRegion",
+			"files": [
+				"emissionsRegion/config.ts",
+				"emissionsRegion/index.svelte",
+				"emissionsRegion/sectorIcons.ts",
+				"emissionsRegion/sectorLabels.ts",
+				"emissionsRegion/TargetLabels.svelte",
+				"emissionsRegion/targetLabels.ts",
+				"emissionsRegion/trend.ts"
+			],
+			"lines": 2335,
+			"score": 84,
+			"grade": "ok",
+			"colors": {
+				"unique": 4,
+				"sector": [],
+				"palette": 1,
+				"brand": [],
+				"offPalette": [
+					"#CCCCCC",
+					"#6B7280",
+					"#374151"
+				]
+			},
+			"type": {
+				"scale": [
+					"text-sm",
+					"text-xs"
+				],
+				"arbitrary": [],
+				"svgSizes": [],
+				"tiny": [],
+				"weights": {
+					"bold": 0,
+					"semibold": 0,
+					"medium": 1,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 1
+				}
+			},
+			"icons": {
+				"tabler": [
+					"IconMapPin",
+					"IconBolt",
+					"IconBuildingFactory2",
+					"IconHome2",
+					"IconCar",
+					"IconTractor",
+					"IconRecycle",
+					"IconWind",
+					"IconBuildingStore",
+					"IconBuildingCommunity",
+					"IconBriefcase"
+				],
+				"inlineSvg": 2,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 24,
+				"darkClasses": 21,
+				"hardBlackSvg": 0
+			},
+			"build": {
+				"primitives": true,
+				"d3": true,
+				"map": false,
+				"legend": true,
+				"tooltip": true,
+				"ui": false,
+				"dashed": true,
+				"formatters": true
+			},
+			"findings": [
+				{
+					"sev": "niedrig",
+					"cat": "Farbe",
+					"text": "Tailwind-Standardfarben als Hex statt Projekt-Tokens: #6B7280 gray-500 (Tailwind), #374151 gray-700 (Tailwind)"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Farbe",
+					"text": "1 eigene Hex-Farben außerhalb der Paletten: #CCCCCC"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "1× fett (700), Barlow 700 ist nicht geladen, angezeigt wird 600"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "1× font-medium (500), Barlow 500 ist nicht geladen, angezeigt wird 400 oder 600"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Icons",
+					"text": "Gemischt: Tabler-Komponenten und 2 handkopierte SVG-Icons"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Zahlen",
+					"text": "7× eigene Zahlenformatierung neben formatters"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Zahlen",
+					"text": "Nutzt den alten Store $lib/stores/formatNumber"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Bausteine",
+					"text": "Alter Switch statt RadioGroup aus $lib/components/ui"
+				}
+			]
+		},
+		{
+			"name": "finalEnergyConsumption",
+			"files": [
+				"finalEnergyConsumption/config.ts",
+				"finalEnergyConsumption/index.svelte"
+			],
+			"lines": 818,
+			"score": 83,
+			"grade": "ok",
+			"colors": {
+				"unique": 4,
+				"sector": [],
+				"palette": 0,
+				"brand": [],
+				"offPalette": [
+					"#9A9DB8",
+					"#C8C8C8",
+					"#111827"
+				]
+			},
+			"type": {
+				"scale": [
+					"text-sm",
+					"text-xs",
+					"text-2xl"
+				],
+				"arbitrary": [
+					"text-[11px]"
+				],
+				"svgSizes": [
+					"11"
+				],
+				"tiny": [
+					11
+				],
+				"weights": {
+					"bold": 3,
+					"semibold": 2,
+					"medium": 2,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [
+					"IconBolt",
+					"IconFlame",
+					"IconTemperature",
+					"IconBarrel",
+					"IconPick",
+					"IconTemperatureSun",
+					"IconLeaf",
+					"IconGasStation",
+					"IconPlant",
+					"IconTrendingUp",
+					"IconTrendingDown",
+					"IconArrowRight"
+				],
+				"inlineSvg": 1,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 21,
+				"darkClasses": 20,
+				"hardBlackSvg": 0
+			},
+			"build": {
+				"primitives": true,
+				"d3": true,
+				"map": false,
+				"legend": true,
+				"tooltip": true,
+				"ui": true,
+				"dashed": false,
+				"formatters": true
+			},
+			"findings": [
+				{
+					"sev": "mittel",
+					"cat": "Schrift",
+					"text": "Schrift unter 12 px: 11 px"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Farbe",
+					"text": "Tailwind-Standardfarben als Hex statt Projekt-Tokens: #111827 gray-900 (Tailwind)"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Farbe",
+					"text": "2 eigene Hex-Farben außerhalb der Paletten: #9A9DB8, #C8C8C8"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "Größen außerhalb der Tailwind-Skala: text-[11px]"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "3× fett (700), Barlow 700 ist nicht geladen, angezeigt wird 600"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "2× font-medium (500), Barlow 500 ist nicht geladen, angezeigt wird 400 oder 600"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Icons",
+					"text": "Gemischt: Tabler-Komponenten und 1 handkopierte SVG-Icons"
+				}
+			]
+		},
+		{
+			"name": "fossil-imports-calculator",
+			"files": [],
+			"lines": 1,
+			"score": 96,
+			"grade": "gut",
+			"colors": {
+				"unique": 0,
+				"sector": [],
+				"palette": 0,
+				"brand": [],
+				"offPalette": []
+			},
+			"type": {
+				"scale": [],
+				"arbitrary": [],
+				"svgSizes": [],
+				"tiny": [],
+				"weights": {
+					"bold": 0,
+					"semibold": 0,
+					"medium": 0,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 0,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 0,
+				"darkClasses": 0,
+				"hardBlackSvg": 0
+			},
+			"build": {
+				"primitives": false,
+				"d3": false,
+				"map": false,
+				"legend": false,
+				"tooltip": false,
+				"ui": false,
+				"dashed": false,
+				"formatters": false
+			},
+			"findings": [
+				{
+					"sev": "niedrig",
+					"cat": "Code",
+					"text": "Keine config.ts (nicht im Standardaufbau)"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Zustände",
+					"text": "Im Code nicht gefunden:Ladezustand, Fehlerzustand"
+				}
+			]
+		},
+		{
+			"name": "fossilEnergy",
+			"files": [
+				"fossilEnergy/HistoricalUsage.svelte",
+				"fossilEnergy/ImportAndUsage.svelte",
+				"fossilEnergy/index.svelte",
+				"fossilEnergy/RegionalUsage.svelte",
+				"fossilEnergy/UnitExplainer.svelte",
+				"fossilEnergy/UsageChart.svelte"
+			],
+			"lines": 1966,
+			"score": 74,
+			"grade": "ok",
+			"colors": {
+				"unique": 21,
+				"sector": [
+					"#65987D",
+					"#4880A8",
+					"#F5AF4A",
+					"#BD3737"
+				],
+				"palette": 0,
+				"brand": [],
+				"offPalette": [
+					"#7CBAB3",
+					"#8898AA",
+					"#585B74",
+					"#F7BF6E",
+					"#BD5737",
+					"#B3504C",
+					"#8C976C",
+					"#C4C4C4",
+					"#8292AA",
+					"#C09FB4",
+					"#AE86A0",
+					"#BD99A2",
+					"#BC6890",
+					"#7F6284",
+					"#D6769E",
+					"#AEA8A6",
+					"#221155"
+				]
+			},
+			"type": {
+				"scale": [
+					"text-sm",
+					"text-2xl",
+					"text-3xl",
+					"text-xs",
+					"text-lg",
+					"text-base"
+				],
+				"arbitrary": [],
+				"svgSizes": [],
+				"tiny": [],
+				"weights": {
+					"bold": 2,
+					"semibold": 11,
+					"medium": 1,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 10,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 40,
+				"darkClasses": 30,
+				"hardBlackSvg": 0
+			},
+			"build": {
+				"primitives": true,
+				"d3": true,
+				"map": false,
+				"legend": false,
+				"tooltip": true,
+				"ui": false,
+				"dashed": false,
+				"formatters": true
+			},
+			"findings": [
+				{
+					"sev": "mittel",
+					"cat": "Farbe",
+					"text": "17 eigene Hex-Farben außerhalb der Paletten: #7CBAB3, #8898AA, #585B74, #F7BF6E, #BD5737, #B3504C, #8C976C, #C4C4C4 …"
+				},
+				{
+					"sev": "mittel",
+					"cat": "Code",
+					"text": "<style>-Block, das Projekt sieht nur Tailwind vor"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "2× fett (700), Barlow 700 ist nicht geladen, angezeigt wird 600"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "1× font-medium (500), Barlow 500 ist nicht geladen, angezeigt wird 400 oder 600"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Icons",
+					"text": "10 handkopierte SVG-Icons statt @tabler/icons-svelte-runes"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Zahlen",
+					"text": "Nutzt den alten Store $lib/stores/formatNumber"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Code",
+					"text": "Keine config.ts (nicht im Standardaufbau)"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Bausteine",
+					"text": "Alter Switch statt RadioGroup aus $lib/components/ui"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Barrierefreiheit",
+					"text": "Mehrere Farben, aber keine Legend-Komponente (eigene Legende prüfen)"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Zustände",
+					"text": "Im Code nicht gefunden:Fehlerzustand"
+				}
+			]
+		},
+		{
+			"name": "gasImportsDE",
+			"files": [
+				"gasImportsDE/index.svelte"
+			],
+			"lines": 151,
+			"score": 93,
+			"grade": "gut",
+			"colors": {
+				"unique": 12,
+				"sector": [],
+				"palette": 0,
+				"brand": [],
+				"offPalette": [
+					"#4E79A7",
+					"#F28E2C",
+					"#E15759",
+					"#76B7B2",
+					"#59A14F",
+					"#EDC949",
+					"#AF7AA1",
+					"#FF9DA7",
+					"#9C755F",
+					"#BAB0AB",
+					"#8CAED9",
+					"#A56BC8"
+				]
+			},
+			"type": {
+				"scale": [],
+				"arbitrary": [],
+				"svgSizes": [],
+				"tiny": [],
+				"weights": {
+					"bold": 0,
+					"semibold": 0,
+					"medium": 0,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 0,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 2,
+				"darkClasses": 1,
+				"hardBlackSvg": 0
+			},
+			"build": {
+				"primitives": true,
+				"d3": false,
+				"map": false,
+				"legend": true,
+				"tooltip": true,
+				"ui": false,
+				"dashed": false,
+				"formatters": true
+			},
+			"findings": [
+				{
+					"sev": "mittel",
+					"cat": "Farbe",
+					"text": "12 eigene Hex-Farben außerhalb der Paletten: #4E79A7, #F28E2C, #E15759, #76B7B2, #59A14F, #EDC949, #AF7AA1, #FF9DA7 …"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Code",
+					"text": "Keine config.ts (nicht im Standardaufbau)"
+				}
+			]
+		},
+		{
+			"name": "gasUsageDE",
+			"files": [
+				"gasUsageDE/config.ts",
+				"gasUsageDE/index.svelte"
+			],
+			"lines": 272,
+			"score": 96,
+			"grade": "gut",
+			"colors": {
+				"unique": 3,
+				"sector": [],
+				"palette": 0,
+				"brand": [],
+				"offPalette": [
+					"#347C86",
+					"#7CBAB3",
+					"#D1D5DB"
+				]
+			},
+			"type": {
+				"scale": [],
+				"arbitrary": [],
+				"svgSizes": [],
+				"tiny": [],
+				"weights": {
+					"bold": 0,
+					"semibold": 0,
+					"medium": 0,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 0,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 2,
+				"darkClasses": 1,
+				"hardBlackSvg": 0
+			},
+			"build": {
+				"primitives": true,
+				"d3": false,
+				"map": false,
+				"legend": true,
+				"tooltip": true,
+				"ui": false,
+				"dashed": false,
+				"formatters": true
+			},
+			"findings": [
+				{
+					"sev": "niedrig",
+					"cat": "Farbe",
+					"text": "Tailwind-Standardfarben als Hex statt Projekt-Tokens: #D1D5DB gray-300 (Tailwind)"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Farbe",
+					"text": "2 eigene Hex-Farben außerhalb der Paletten: #347C86, #7CBAB3"
+				}
+			]
+		},
+		{
+			"name": "globalEmissions",
+			"files": [
+				"globalEmissions/Chart.svelte",
+				"globalEmissions/index.svelte"
+			],
+			"lines": 225,
+			"score": 90,
+			"grade": "gut",
+			"colors": {
+				"unique": 0,
+				"sector": [],
+				"palette": 0,
+				"brand": [],
+				"offPalette": []
+			},
+			"type": {
+				"scale": [
+					"text-xs",
+					"text-sm"
+				],
+				"arbitrary": [],
+				"svgSizes": [],
+				"tiny": [],
+				"weights": {
+					"bold": 3,
+					"semibold": 0,
+					"medium": 0,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 2,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 6,
+				"darkClasses": 3,
+				"hardBlackSvg": 0
+			},
+			"build": {
+				"primitives": false,
+				"d3": true,
+				"map": false,
+				"legend": false,
+				"tooltip": false,
+				"ui": false,
+				"dashed": false,
+				"formatters": false
+			},
+			"findings": [
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "3× fett (700), Barlow 700 ist nicht geladen, angezeigt wird 600"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Zahlen",
+					"text": "Nutzt den alten Store $lib/stores/formatNumber"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Code",
+					"text": "Keine config.ts (nicht im Standardaufbau)"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Bausteine",
+					"text": "Eigene D3-Grafik ohne Chart-Primitives"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Zustände",
+					"text": "Im Code nicht gefunden:Ladezustand, Fehlerzustand"
+				}
+			]
+		},
+		{
+			"name": "greenJobAds",
+			"files": [
+				"greenJobAds/config.ts",
+				"greenJobAds/index.svelte"
+			],
+			"lines": 343,
+			"score": 100,
+			"grade": "gut",
+			"colors": {
+				"unique": 0,
+				"sector": [],
+				"palette": 0,
+				"brand": [],
+				"offPalette": []
+			},
+			"type": {
+				"scale": [
+					"text-sm",
+					"text-xs"
+				],
+				"arbitrary": [],
+				"svgSizes": [],
+				"tiny": [],
+				"weights": {
+					"bold": 0,
+					"semibold": 0,
+					"medium": 0,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 0,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 5,
+				"darkClasses": 4,
+				"hardBlackSvg": 0
+			},
+			"build": {
+				"primitives": false,
+				"d3": false,
+				"map": false,
+				"legend": false,
+				"tooltip": false,
+				"ui": true,
+				"dashed": false,
+				"formatters": true
+			},
+			"findings": []
+		},
+		{
+			"name": "handlungsbereitschaft",
+			"files": [
+				"handlungsbereitschaft/index.svelte"
+			],
+			"lines": 93,
+			"score": 79,
+			"grade": "ok",
+			"colors": {
+				"unique": 0,
+				"sector": [],
+				"palette": 0,
+				"brand": [],
+				"offPalette": []
+			},
+			"type": {
+				"scale": [],
+				"arbitrary": [],
+				"svgSizes": [
+					"40"
+				],
+				"tiny": [],
+				"weights": {
+					"bold": 0,
+					"semibold": 0,
+					"medium": 0,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 1
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 0,
+				"other": [],
+				"emoji": [
+					"➾"
+				]
+			},
+			"dark": {
+				"lightClasses": 1,
+				"darkClasses": 0,
+				"hardBlackSvg": 1
+			},
+			"build": {
+				"primitives": false,
+				"d3": false,
+				"map": false,
+				"legend": false,
+				"tooltip": false,
+				"ui": false,
+				"dashed": false,
+				"formatters": false
+			},
+			"findings": [
+				{
+					"sev": "mittel",
+					"cat": "Farbe",
+					"text": "Farbnamen im SVG (white) statt Tokens"
+				},
+				{
+					"sev": "mittel",
+					"cat": "Icons",
+					"text": "Emoji/Sonderzeichen als Icons: ➾"
+				},
+				{
+					"sev": "mittel",
+					"cat": "Dunkelmodus",
+					"text": "1× fill/stroke fest auf Schwarz oder Weiß"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "1× fett (700), Barlow 700 ist nicht geladen, angezeigt wird 600"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Code",
+					"text": "Keine config.ts (nicht im Standardaufbau)"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Zustände",
+					"text": "Im Code nicht gefunden:Ladezustand, Fehlerzustand"
+				}
+			]
+		},
+		{
+			"name": "heatingFederalStates",
+			"files": [
+				"heatingFederalStates/config.ts",
+				"heatingFederalStates/index.svelte"
+			],
+			"lines": 366,
+			"score": 88,
+			"grade": "gut",
+			"colors": {
+				"unique": 7,
+				"sector": [],
+				"palette": 0,
+				"brand": [],
+				"offPalette": [
+					"#7CBAB3",
+					"#575C75",
+					"#71665B",
+					"#B28834",
+					"#8CAED9",
+					"#E0A906",
+					"#CF6317"
+				]
+			},
+			"type": {
+				"scale": [],
+				"arbitrary": [],
+				"svgSizes": [],
+				"tiny": [],
+				"weights": {
+					"bold": 0,
+					"semibold": 0,
+					"medium": 0,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 0,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 0,
+				"darkClasses": 0,
+				"hardBlackSvg": 0
+			},
+			"build": {
+				"primitives": true,
+				"d3": false,
+				"map": false,
+				"legend": true,
+				"tooltip": true,
+				"ui": true,
+				"dashed": false,
+				"formatters": false
+			},
+			"findings": [
+				{
+					"sev": "mittel",
+					"cat": "Farbe",
+					"text": "7 eigene Hex-Farben außerhalb der Paletten: #7CBAB3, #575C75, #71665B, #B28834, #8CAED9, #E0A906, #CF6317"
+				},
+				{
+					"sev": "mittel",
+					"cat": "Zahlen",
+					"text": "5× eigene Zahlenformatierung (toFixed/toLocaleString/Intl) statt formatters"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Zustände",
+					"text": "Im Code nicht gefunden:Ladezustand"
+				}
+			]
+		},
+		{
+			"name": "heatingHistorical",
+			"files": [
+				"heatingHistorical/config.ts",
+				"heatingHistorical/index.svelte"
+			],
+			"lines": 334,
+			"score": 88,
+			"grade": "gut",
+			"colors": {
+				"unique": 7,
+				"sector": [],
+				"palette": 0,
+				"brand": [],
+				"offPalette": [
+					"#7CBAB3",
+					"#575C75",
+					"#71665B",
+					"#B28834",
+					"#8CAED9",
+					"#E0A906",
+					"#CF6317"
+				]
+			},
+			"type": {
+				"scale": [],
+				"arbitrary": [],
+				"svgSizes": [],
+				"tiny": [],
+				"weights": {
+					"bold": 0,
+					"semibold": 0,
+					"medium": 0,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 0,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 0,
+				"darkClasses": 0,
+				"hardBlackSvg": 0
+			},
+			"build": {
+				"primitives": true,
+				"d3": false,
+				"map": false,
+				"legend": true,
+				"tooltip": true,
+				"ui": true,
+				"dashed": false,
+				"formatters": false
+			},
+			"findings": [
+				{
+					"sev": "mittel",
+					"cat": "Farbe",
+					"text": "7 eigene Hex-Farben außerhalb der Paletten: #7CBAB3, #575C75, #71665B, #B28834, #8CAED9, #E0A906, #CF6317"
+				},
+				{
+					"sev": "mittel",
+					"cat": "Zahlen",
+					"text": "7× eigene Zahlenformatierung (toFixed/toLocaleString/Intl) statt formatters"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Zustände",
+					"text": "Im Code nicht gefunden:Ladezustand"
+				}
+			]
+		},
+		{
+			"name": "heatingPhaseout",
+			"files": [
+				"heatingPhaseout/config.ts",
+				"heatingPhaseout/index.svelte"
+			],
+			"lines": 265,
+			"score": 91,
+			"grade": "gut",
+			"colors": {
+				"unique": 0,
+				"sector": [],
+				"palette": 0,
+				"brand": [],
+				"offPalette": []
+			},
+			"type": {
+				"scale": [],
+				"arbitrary": [],
+				"svgSizes": [],
+				"tiny": [],
+				"weights": {
+					"bold": 0,
+					"semibold": 0,
+					"medium": 1,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 0,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 0,
+				"darkClasses": 0,
+				"hardBlackSvg": 0
+			},
+			"build": {
+				"primitives": false,
+				"d3": false,
+				"map": false,
+				"legend": false,
+				"tooltip": false,
+				"ui": false,
+				"dashed": false,
+				"formatters": false
+			},
+			"findings": [
+				{
+					"sev": "mittel",
+					"cat": "Zahlen",
+					"text": "6× eigene Zahlenformatierung (toFixed/toLocaleString/Intl) statt formatters"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "1× font-medium (500), Barlow 500 ist nicht geladen, angezeigt wird 400 oder 600"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Zustände",
+					"text": "Im Code nicht gefunden:Ladezustand"
+				}
+			]
+		},
+		{
+			"name": "heatingRegions",
+			"files": [
+				"heatingRegions/Chart.svelte",
+				"heatingRegions/ComparisonDonuts.svelte",
+				"heatingRegions/config.ts",
+				"heatingRegions/ExchangeCard.svelte",
+				"heatingRegions/index.svelte",
+				"heatingRegions/Map.svelte",
+				"heatingRegions/OtherLine.svelte",
+				"heatingRegions/PerDay.svelte",
+				"heatingRegions/RegionSearch.svelte"
+			],
+			"lines": 1728,
+			"score": 59,
+			"grade": "überarbeiten",
+			"colors": {
+				"unique": 13,
+				"sector": [],
+				"palette": 1,
+				"brand": [],
+				"offPalette": [
+					"#6B7280",
+					"#118BD2",
+					"#9C3A03",
+					"#BF1A5C",
+					"#EA2643",
+					"#9F987A",
+					"#047857",
+					"#374151",
+					"#3F6212",
+					"#CCCCCC"
+				]
+			},
+			"type": {
+				"scale": [
+					"text-2xl",
+					"text-xs",
+					"text-sm",
+					"text-base"
+				],
+				"arbitrary": [
+					"text-[34px]",
+					"text-[15px]"
+				],
+				"svgSizes": [],
+				"tiny": [],
+				"weights": {
+					"bold": 2,
+					"semibold": 5,
+					"medium": 1,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 6,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 46,
+				"darkClasses": 46,
+				"hardBlackSvg": 0
+			},
+			"build": {
+				"primitives": false,
+				"d3": true,
+				"map": true,
+				"legend": false,
+				"tooltip": false,
+				"ui": false,
+				"dashed": true,
+				"formatters": false
+			},
+			"findings": [
+				{
+					"sev": "hoch",
+					"cat": "Farbe",
+					"text": "Klassen mit Farben, die das Projekt nicht kennt, erzeugen kein CSS: ring-emerald-500, bg-emerald-50, bg-emerald-900, text-emerald-700, text-emerald-300"
+				},
+				{
+					"sev": "mittel",
+					"cat": "Farbe",
+					"text": "8 eigene Hex-Farben außerhalb der Paletten: #118BD2, #9C3A03, #BF1A5C, #EA2643, #9F987A, #047857, #3F6212, #CCCCCC"
+				},
+				{
+					"sev": "mittel",
+					"cat": "Zahlen",
+					"text": "6× eigene Zahlenformatierung (toFixed/toLocaleString/Intl) statt formatters"
+				},
+				{
+					"sev": "mittel",
+					"cat": "Code",
+					"text": "<style>-Block, das Projekt sieht nur Tailwind vor"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Farbe",
+					"text": "Tailwind-Standardfarben als Hex statt Projekt-Tokens: #6B7280 gray-500 (Tailwind), #374151 gray-700 (Tailwind)"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Farbe",
+					"text": "D3-Farbschemata statt Projektpaletten: interpolateRgb"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Farbe",
+					"text": "4× rgb()/hsl() statt Tokens"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "Größen außerhalb der Tailwind-Skala: text-[34px], text-[15px]"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "2× fett (700), Barlow 700 ist nicht geladen, angezeigt wird 600"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "1× font-medium (500), Barlow 500 ist nicht geladen, angezeigt wird 400 oder 600"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Icons",
+					"text": "6 handkopierte SVG-Icons statt @tabler/icons-svelte-runes"
+				}
+			]
+		},
+		{
+			"name": "historicalEmissions",
+			"files": [
+				"historicalEmissions/config.ts",
+				"historicalEmissions/index.svelte"
+			],
+			"lines": 345,
+			"score": 91,
+			"grade": "gut",
+			"colors": {
+				"unique": 6,
+				"sector": [
+					"#BD3737",
+					"#373949",
+					"#65987D",
+					"#B7693D"
+				],
+				"palette": 0,
+				"brand": [],
+				"offPalette": [
+					"#A4A4A4",
+					"#666666"
+				]
+			},
+			"type": {
+				"scale": [],
+				"arbitrary": [],
+				"svgSizes": [],
+				"tiny": [],
+				"weights": {
+					"bold": 0,
+					"semibold": 0,
+					"medium": 0,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 0,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 0,
+				"darkClasses": 0,
+				"hardBlackSvg": 0
+			},
+			"build": {
+				"primitives": true,
+				"d3": false,
+				"map": false,
+				"legend": true,
+				"tooltip": true,
+				"ui": false,
+				"dashed": false,
+				"formatters": false
+			},
+			"findings": [
+				{
+					"sev": "mittel",
+					"cat": "Zahlen",
+					"text": "8× eigene Zahlenformatierung (toFixed/toLocaleString/Intl) statt formatters"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Farbe",
+					"text": "2 eigene Hex-Farben außerhalb der Paletten: #A4A4A4, #666666"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Zustände",
+					"text": "Im Code nicht gefunden:Ladezustand, Fehlerzustand"
+				}
+			]
+		},
+		{
+			"name": "landUseMosaic",
+			"files": [
+				"landUseMosaic/config.ts",
+				"landUseMosaic/d3-voronoi-treemap.d.ts",
+				"landUseMosaic/index.svelte",
+				"landUseMosaic/layout.ts"
+			],
+			"lines": 1147,
+			"score": 89,
+			"grade": "gut",
+			"colors": {
+				"unique": 4,
+				"sector": [],
+				"palette": 0,
+				"brand": [],
+				"offPalette": [
+					"#E0832F",
+					"#DD5878",
+					"#1FA9BB",
+					"#5C9A6C"
+				]
+			},
+			"type": {
+				"scale": [
+					"text-sm",
+					"text-xs",
+					"text-base",
+					"text-2xl"
+				],
+				"arbitrary": [],
+				"svgSizes": [],
+				"tiny": [],
+				"weights": {
+					"bold": 0,
+					"semibold": 4,
+					"medium": 0,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 7
+				}
+			},
+			"icons": {
+				"tabler": [
+					"IconBuildingFactory2",
+					"IconHome",
+					"IconCategory",
+					"IconCheck"
+				],
+				"inlineSvg": 0,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 27,
+				"darkClasses": 21,
+				"hardBlackSvg": 0
+			},
+			"build": {
+				"primitives": false,
+				"d3": false,
+				"map": false,
+				"legend": true,
+				"tooltip": false,
+				"ui": true,
+				"dashed": false,
+				"formatters": true
+			},
+			"findings": [
+				{
+					"sev": "mittel",
+					"cat": "Farbe",
+					"text": "Farbnamen im SVG (white) statt Tokens"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Farbe",
+					"text": "4 eigene Hex-Farben außerhalb der Paletten: #E0832F, #DD5878, #1FA9BB, #5C9A6C"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "7× fett (700), Barlow 700 ist nicht geladen, angezeigt wird 600"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Code",
+					"text": "globalThis.fetch als Standardwert: wer ohne fetch aufruft, umgeht den Cache"
+				}
+			]
+		},
+		{
+			"name": "lngImportsDE",
+			"files": [
+				"lngImportsDE/index.svelte"
+			],
+			"lines": 130,
+			"score": 94,
+			"grade": "gut",
+			"colors": {
+				"unique": 3,
+				"sector": [],
+				"palette": 0,
+				"brand": [],
+				"offPalette": [
+					"#347C86",
+					"#575C75",
+					"#CF6317"
+				]
+			},
+			"type": {
+				"scale": [],
+				"arbitrary": [],
+				"svgSizes": [],
+				"tiny": [],
+				"weights": {
+					"bold": 0,
+					"semibold": 0,
+					"medium": 0,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 0,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 1,
+				"darkClasses": 1,
+				"hardBlackSvg": 0
+			},
+			"build": {
+				"primitives": true,
+				"d3": false,
+				"map": false,
+				"legend": true,
+				"tooltip": true,
+				"ui": false,
+				"dashed": false,
+				"formatters": true
+			},
+			"findings": [
+				{
+					"sev": "niedrig",
+					"cat": "Farbe",
+					"text": "3 eigene Hex-Farben außerhalb der Paletten: #347C86, #575C75, #CF6317"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Code",
+					"text": "Keine config.ts (nicht im Standardaufbau)"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Zustände",
+					"text": "Im Code nicht gefunden:Fehlerzustand"
+				}
+			]
+		},
+		{
+			"name": "lngMap",
+			"files": [
+				"lngMap/index.svelte",
+				"lngMap/Map.svelte"
+			],
+			"lines": 255,
+			"score": 75,
+			"grade": "ok",
+			"colors": {
+				"unique": 2,
+				"sector": [],
+				"palette": 0,
+				"brand": [],
+				"offPalette": [
+					"#9CB5B8",
+					"#347C86"
+				]
+			},
+			"type": {
+				"scale": [
+					"text-sm",
+					"text-xs"
+				],
+				"arbitrary": [],
+				"svgSizes": [],
+				"tiny": [],
+				"weights": {
+					"bold": 0,
+					"semibold": 1,
+					"medium": 2,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 0,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 9,
+				"darkClasses": 11,
+				"hardBlackSvg": 0
+			},
+			"build": {
+				"primitives": false,
+				"d3": false,
+				"map": true,
+				"legend": false,
+				"tooltip": false,
+				"ui": false,
+				"dashed": false,
+				"formatters": false
+			},
+			"findings": [
+				{
+					"sev": "hoch",
+					"cat": "Farbe",
+					"text": "Klassen mit Farben, die das Projekt nicht kennt, erzeugen kein CSS: bg-teal-100, bg-teal-900, ring-teal-500, text-teal-800, text-teal-200"
+				},
+				{
+					"sev": "mittel",
+					"cat": "Code",
+					"text": "<style>-Block, das Projekt sieht nur Tailwind vor"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Farbe",
+					"text": "2 eigene Hex-Farben außerhalb der Paletten: #9CB5B8, #347C86"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "2× font-medium (500), Barlow 500 ist nicht geladen, angezeigt wird 400 oder 600"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Code",
+					"text": "Keine config.ts (nicht im Standardaufbau)"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Zustände",
+					"text": "Im Code nicht gefunden:Fehlerzustand"
+				}
+			]
+		},
+		{
+			"name": "mobilityMap",
+			"files": [
+				"mobilityMap/index.svelte",
+				"mobilityMap/Inspector.svelte",
+				"mobilityMap/Map.svelte",
+				"mobilityMap/mapUtils.js",
+				"mobilityMap/Tachometer.svelte"
+			],
+			"lines": 964,
+			"score": 68,
+			"grade": "ok",
+			"colors": {
+				"unique": 26,
+				"sector": [],
+				"palette": 8,
+				"brand": [],
+				"offPalette": [
+					"#F0F0F0",
+					"#D73027",
+					"#FC8D59",
+					"#FEE08B",
+					"#D9EF8B",
+					"#91CF60",
+					"#1A9850",
+					"#006837",
+					"#D1D5DB",
+					"#374151",
+					"#4CAF50",
+					"#E74C3C",
+					"#EEEEEE",
+					"#7E57C2",
+					"#3498DB",
+					"#333333"
+				]
+			},
+			"type": {
+				"scale": [
+					"text-xs",
+					"text-sm",
+					"text-lg",
+					"text-2xl"
+				],
+				"arbitrary": [
+					"text-[11px]"
+				],
+				"svgSizes": [
+					"10"
+				],
+				"tiny": [
+					10,
+					11
+				],
+				"weights": {
+					"bold": 8,
+					"semibold": 0,
+					"medium": 1,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 0,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 9,
+				"darkClasses": 7,
+				"hardBlackSvg": 1
+			},
+			"build": {
+				"primitives": false,
+				"d3": false,
+				"map": true,
+				"legend": false,
+				"tooltip": false,
+				"ui": true,
+				"dashed": false,
+				"formatters": false
+			},
+			"findings": [
+				{
+					"sev": "mittel",
+					"cat": "Farbe",
+					"text": "14 eigene Hex-Farben außerhalb der Paletten: #F0F0F0, #D73027, #FC8D59, #FEE08B, #D9EF8B, #91CF60, #1A9850, #006837 …"
+				},
+				{
+					"sev": "mittel",
+					"cat": "Schrift",
+					"text": "Schrift unter 12 px: 10 px, 11 px"
+				},
+				{
+					"sev": "mittel",
+					"cat": "Dunkelmodus",
+					"text": "1× fill/stroke fest auf Schwarz oder Weiß"
+				},
+				{
+					"sev": "mittel",
+					"cat": "Code",
+					"text": "<style>-Block, das Projekt sieht nur Tailwind vor"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Farbe",
+					"text": "Tailwind-Standardfarben als Hex statt Projekt-Tokens: #D1D5DB gray-300 (Tailwind), #374151 gray-700 (Tailwind)"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "Größen außerhalb der Tailwind-Skala: text-[11px]"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "8× fett (700), Barlow 700 ist nicht geladen, angezeigt wird 600"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "1× font-medium (500), Barlow 500 ist nicht geladen, angezeigt wird 400 oder 600"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Code",
+					"text": "Keine config.ts (nicht im Standardaufbau)"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Zustände",
+					"text": "Im Code nicht gefunden:Ladezustand"
+				}
+			]
+		},
+		{
+			"name": "mobilityRenewableShare",
+			"files": [
+				"mobilityRenewableShare/constants.ts",
+				"mobilityRenewableShare/index.svelte",
+				"mobilityRenewableShare/transformData.ts"
+			],
+			"lines": 404,
+			"score": 86,
+			"grade": "gut",
+			"colors": {
+				"unique": 10,
+				"sector": [],
+				"palette": 1,
+				"brand": [],
+				"offPalette": [
+					"#BABABA",
+					"#555555",
+					"#7CBAB3",
+					"#575C75",
+					"#71665B",
+					"#B28834",
+					"#8CAED9",
+					"#E0A906",
+					"#CF6317"
+				]
+			},
+			"type": {
+				"scale": [
+					"text-sm",
+					"text-xs"
+				],
+				"arbitrary": [],
+				"svgSizes": [],
+				"tiny": [],
+				"weights": {
+					"bold": 0,
+					"semibold": 0,
+					"medium": 2,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 1,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 12,
+				"darkClasses": 1,
+				"hardBlackSvg": 0
+			},
+			"build": {
+				"primitives": true,
+				"d3": false,
+				"map": false,
+				"legend": true,
+				"tooltip": true,
+				"ui": false,
+				"dashed": false,
+				"formatters": true
+			},
+			"findings": [
+				{
+					"sev": "mittel",
+					"cat": "Farbe",
+					"text": "9 eigene Hex-Farben außerhalb der Paletten: #BABABA, #555555, #7CBAB3, #575C75, #71665B, #B28834, #8CAED9, #E0A906 …"
+				},
+				{
+					"sev": "mittel",
+					"cat": "Dunkelmodus",
+					"text": "Nur 1 dark:-Varianten auf 12 Farbklassen"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "2× font-medium (500), Barlow 500 ist nicht geladen, angezeigt wird 400 oder 600"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Code",
+					"text": "Keine config.ts (nicht im Standardaufbau)"
+				}
+			]
+		},
+		{
+			"name": "modalSplit",
+			"files": [
+				"modalSplit/config.ts",
+				"modalSplit/index.svelte",
+				"modalSplit/TransportIcons.svelte"
+			],
+			"lines": 1675,
+			"score": 66,
+			"grade": "ok",
+			"colors": {
+				"unique": 22,
+				"sector": [],
+				"palette": 0,
+				"brand": [],
+				"offPalette": [
+					"#0369A1",
+					"#E0F2FE",
+					"#075985",
+					"#0891B2",
+					"#CFFAFE",
+					"#0E7490",
+					"#CA8A04",
+					"#FEF3C7",
+					"#A16207",
+					"#92400E",
+					"#78350F",
+					"#BE185D",
+					"#FCE7F3",
+					"#9D174D",
+					"#7C3AED",
+					"#F3E8FF",
+					"#6D28D9",
+					"#6B7280",
+					"#F3F4F6",
+					"#4B5563",
+					"#059669",
+					"#475569"
+				]
+			},
+			"type": {
+				"scale": [
+					"text-base",
+					"text-sm",
+					"text-xl",
+					"text-xs"
+				],
+				"arbitrary": [
+					"text-[10px]"
+				],
+				"svgSizes": [],
+				"tiny": [
+					10
+				],
+				"weights": {
+					"bold": 5,
+					"semibold": 0,
+					"medium": 2,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 9,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 17,
+				"darkClasses": 10,
+				"hardBlackSvg": 0
+			},
+			"build": {
+				"primitives": true,
+				"d3": true,
+				"map": false,
+				"legend": true,
+				"tooltip": true,
+				"ui": false,
+				"dashed": false,
+				"formatters": true
+			},
+			"findings": [
+				{
+					"sev": "hoch",
+					"cat": "Farbe",
+					"text": "Klassen mit Farben, die das Projekt nicht kennt, erzeugen kein CSS: text-emerald-600, ring-emerald-500"
+				},
+				{
+					"sev": "mittel",
+					"cat": "Farbe",
+					"text": "18 eigene Hex-Farben außerhalb der Paletten: #0369A1, #E0F2FE, #075985, #0891B2, #CFFAFE, #0E7490, #CA8A04, #FEF3C7 …"
+				},
+				{
+					"sev": "mittel",
+					"cat": "Schrift",
+					"text": "Schrift unter 12 px: 10 px"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Farbe",
+					"text": "Tailwind-Standardfarben als Hex statt Projekt-Tokens: #6B7280 gray-500 (Tailwind), #F3F4F6 gray-100 (Tailwind), #4B5563 gray-600 (Tailwind), #059669 emerald-600"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "Größen außerhalb der Tailwind-Skala: text-[10px]"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "5× fett (700), Barlow 700 ist nicht geladen, angezeigt wird 600"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "2× font-medium (500), Barlow 500 ist nicht geladen, angezeigt wird 400 oder 600"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Icons",
+					"text": "9 handkopierte SVG-Icons statt @tabler/icons-svelte-runes"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Zahlen",
+					"text": "3× eigene Zahlenformatierung neben formatters"
+				}
+			]
+		},
+		{
+			"name": "oilImportsDE",
+			"files": [
+				"oilImportsDE/config.ts",
+				"oilImportsDE/index.svelte"
+			],
+			"lines": 186,
+			"score": 94,
+			"grade": "gut",
+			"colors": {
+				"unique": 1,
+				"sector": [],
+				"palette": 0,
+				"brand": [],
+				"offPalette": [
+					"#575C75"
+				]
+			},
+			"type": {
+				"scale": [],
+				"arbitrary": [],
+				"svgSizes": [],
+				"tiny": [],
+				"weights": {
+					"bold": 0,
+					"semibold": 0,
+					"medium": 0,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 0,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 1,
+				"darkClasses": 1,
+				"hardBlackSvg": 0
+			},
+			"build": {
+				"primitives": true,
+				"d3": false,
+				"map": false,
+				"legend": false,
+				"tooltip": true,
+				"ui": false,
+				"dashed": false,
+				"formatters": true
+			},
+			"findings": [
+				{
+					"sev": "niedrig",
+					"cat": "Farbe",
+					"text": "1 eigene Hex-Farben außerhalb der Paletten: #575C75"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Zahlen",
+					"text": "3× eigene Zahlenformatierung neben formatters"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Zustände",
+					"text": "Im Code nicht gefunden:Fehlerzustand"
+				}
+			]
+		},
+		{
+			"name": "powerProductionExternal",
+			"files": [
+				"powerProductionExternal/config.ts",
+				"powerProductionExternal/index.svelte"
+			],
+			"lines": 636,
+			"score": 86,
+			"grade": "gut",
+			"colors": {
+				"unique": 7,
+				"sector": [],
+				"palette": 0,
+				"brand": [],
+				"offPalette": [
+					"#EAB308",
+					"#38BDF8",
+					"#111827",
+					"#D1D5DB",
+					"#E0A906",
+					"#003B80"
+				]
+			},
+			"type": {
+				"scale": [
+					"text-xs",
+					"text-sm"
+				],
+				"arbitrary": [],
+				"svgSizes": [],
+				"tiny": [],
+				"weights": {
+					"bold": 0,
+					"semibold": 0,
+					"medium": 0,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 0,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 4,
+				"darkClasses": 2,
+				"hardBlackSvg": 1
+			},
+			"build": {
+				"primitives": true,
+				"d3": true,
+				"map": false,
+				"legend": true,
+				"tooltip": true,
+				"ui": false,
+				"dashed": false,
+				"formatters": false
+			},
+			"findings": [
+				{
+					"sev": "mittel",
+					"cat": "Dunkelmodus",
+					"text": "1× fill/stroke fest auf Schwarz oder Weiß"
+				},
+				{
+					"sev": "mittel",
+					"cat": "Zahlen",
+					"text": "1× eigene Zahlenformatierung (toFixed/toLocaleString/Intl) statt formatters"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Farbe",
+					"text": "Tailwind-Standardfarben als Hex statt Projekt-Tokens: #38BDF8 sky-400, #111827 gray-900 (Tailwind), #D1D5DB gray-300 (Tailwind)"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Farbe",
+					"text": "3 eigene Hex-Farben außerhalb der Paletten: #EAB308, #E0A906, #003B80"
+				}
+			]
+		},
+		{
+			"name": "productionBasedEmissions",
+			"files": [
+				"productionBasedEmissions/config.ts",
+				"productionBasedEmissions/index.svelte"
+			],
+			"lines": 845,
+			"score": 89,
+			"grade": "gut",
+			"colors": {
+				"unique": 9,
+				"sector": [
+					"#BD3737",
+					"#373949",
+					"#4880A8",
+					"#F5AF4A",
+					"#65987D",
+					"#B7693D",
+					"#7CAFBA"
+				],
+				"palette": 0,
+				"brand": [],
+				"offPalette": [
+					"#4DB263",
+					"#7586C1"
+				]
+			},
+			"type": {
+				"scale": [],
+				"arbitrary": [],
+				"svgSizes": [],
+				"tiny": [],
+				"weights": {
+					"bold": 0,
+					"semibold": 0,
+					"medium": 0,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [
+					"IconBolt",
+					"IconBuildingFactory2",
+					"IconHome2",
+					"IconCar",
+					"IconTractor",
+					"IconRecycle",
+					"IconWind"
+				],
+				"inlineSvg": 0,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 0,
+				"darkClasses": 0,
+				"hardBlackSvg": 0
+			},
+			"build": {
+				"primitives": true,
+				"d3": false,
+				"map": false,
+				"legend": false,
+				"tooltip": true,
+				"ui": true,
+				"dashed": true,
+				"formatters": false
+			},
+			"findings": [
+				{
+					"sev": "mittel",
+					"cat": "Zahlen",
+					"text": "11× eigene Zahlenformatierung (toFixed/toLocaleString/Intl) statt formatters"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Farbe",
+					"text": "2 eigene Hex-Farben außerhalb der Paletten: #4DB263, #7586C1"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Barrierefreiheit",
+					"text": "Mehrere Farben, aber keine Legend-Komponente (eigene Legende prüfen)"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Zustände",
+					"text": "Im Code nicht gefunden:Ladezustand"
+				}
+			]
+		},
+		{
+			"name": "ptSupply",
+			"files": [
+				"ptSupply/config.ts",
+				"ptSupply/index.svelte",
+				"ptSupply/Vehicle.svelte"
+			],
+			"lines": 943,
+			"score": 92,
+			"grade": "gut",
+			"colors": {
+				"unique": 10,
+				"sector": [],
+				"palette": 0,
+				"brand": [],
+				"offPalette": [
+					"#6B7280",
+					"#9CA3AF",
+					"#1F2937",
+					"#8AA4CC",
+					"#111827",
+					"#FACC15",
+					"#FDE047",
+					"#E5E7EB",
+					"#D1D5DB"
+				]
+			},
+			"type": {
+				"scale": [
+					"text-sm",
+					"text-xs"
+				],
+				"arbitrary": [],
+				"svgSizes": [],
+				"tiny": [],
+				"weights": {
+					"bold": 2,
+					"semibold": 2,
+					"medium": 0,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 0,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 6,
+				"darkClasses": 5,
+				"hardBlackSvg": 0
+			},
+			"build": {
+				"primitives": true,
+				"d3": true,
+				"map": false,
+				"legend": false,
+				"tooltip": true,
+				"ui": true,
+				"dashed": true,
+				"formatters": true
+			},
+			"findings": [
+				{
+					"sev": "niedrig",
+					"cat": "Farbe",
+					"text": "Tailwind-Standardfarben als Hex statt Projekt-Tokens: #6B7280 gray-500 (Tailwind), #9CA3AF gray-400 (Tailwind), #1F2937 gray-800 (Tailwind), #111827 gray-900 (Tailwind), #E5E7EB gray-200 (Tailwind) …"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Farbe",
+					"text": "3 eigene Hex-Farben außerhalb der Paletten: #8AA4CC, #FACC15, #FDE047"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "2× fett (700), Barlow 700 ist nicht geladen, angezeigt wird 600"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Barrierefreiheit",
+					"text": "Mehrere Farben, aber keine Legend-Komponente (eigene Legende prüfen)"
+				}
+			]
+		},
+		{
+			"name": "renewableCounter",
+			"files": [
+				"renewableCounter/Chart.svelte",
+				"renewableCounter/index.svelte"
+			],
+			"lines": 147,
+			"score": 94,
+			"grade": "gut",
+			"colors": {
+				"unique": 0,
+				"sector": [],
+				"palette": 0,
+				"brand": [],
+				"offPalette": []
+			},
+			"type": {
+				"scale": [
+					"text-6xl",
+					"text-lg"
+				],
+				"arbitrary": [],
+				"svgSizes": [],
+				"tiny": [],
+				"weights": {
+					"bold": 0,
+					"semibold": 0,
+					"medium": 0,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 0,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 0,
+				"darkClasses": 0,
+				"hardBlackSvg": 0
+			},
+			"build": {
+				"primitives": false,
+				"d3": false,
+				"map": false,
+				"legend": false,
+				"tooltip": false,
+				"ui": false,
+				"dashed": false,
+				"formatters": false
+			},
+			"findings": [
+				{
+					"sev": "niedrig",
+					"cat": "Zahlen",
+					"text": "Nutzt den alten Store $lib/stores/formatNumber"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Code",
+					"text": "Keine config.ts (nicht im Standardaufbau)"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Zustände",
+					"text": "Im Code nicht gefunden:Ladezustand"
+				}
+			]
+		},
+		{
+			"name": "renewableGoalGaps",
+			"files": [
+				"renewableGoalGaps/Gap.svelte",
+				"renewableGoalGaps/index.svelte"
+			],
+			"lines": 349,
+			"score": 88,
+			"grade": "gut",
+			"colors": {
+				"unique": 6,
+				"sector": [],
+				"palette": 1,
+				"brand": [],
+				"offPalette": [
+					"#4C8EB3",
+					"#B8D2E0",
+					"#E0A906",
+					"#E8CD7D",
+					"#7098C2"
+				]
+			},
+			"type": {
+				"scale": [
+					"text-xl",
+					"text-xs",
+					"text-sm",
+					"text-base"
+				],
+				"arbitrary": [],
+				"svgSizes": [],
+				"tiny": [],
+				"weights": {
+					"bold": 1,
+					"semibold": 1,
+					"medium": 0,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 2,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 11,
+				"darkClasses": 3,
+				"hardBlackSvg": 0
+			},
+			"build": {
+				"primitives": false,
+				"d3": true,
+				"map": false,
+				"legend": false,
+				"tooltip": false,
+				"ui": false,
+				"dashed": false,
+				"formatters": false
+			},
+			"findings": [
+				{
+					"sev": "niedrig",
+					"cat": "Farbe",
+					"text": "5 eigene Hex-Farben außerhalb der Paletten: #4C8EB3, #B8D2E0, #E0A906, #E8CD7D, #7098C2"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "1× fett (700), Barlow 700 ist nicht geladen, angezeigt wird 600"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Zahlen",
+					"text": "Nutzt den alten Store $lib/stores/formatNumber"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Code",
+					"text": "Keine config.ts (nicht im Standardaufbau)"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Bausteine",
+					"text": "Eigene D3-Grafik ohne Chart-Primitives"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Barrierefreiheit",
+					"text": "Mehrere Farben, aber keine Legend-Komponente (eigene Legende prüfen)"
+				}
+			]
+		},
+		{
+			"name": "renewableMaps",
+			"files": [
+				"renewableMaps/index.svelte",
+				"renewableMaps/Map.svelte"
+			],
+			"lines": 258,
+			"score": 80,
+			"grade": "ok",
+			"colors": {
+				"unique": 4,
+				"sector": [],
+				"palette": 0,
+				"brand": [],
+				"offPalette": [
+					"#F6E5B4",
+					"#E0A906",
+					"#C9DDE8",
+					"#4C8EB3"
+				]
+			},
+			"type": {
+				"scale": [
+					"text-xs"
+				],
+				"arbitrary": [],
+				"svgSizes": [],
+				"tiny": [],
+				"weights": {
+					"bold": 2,
+					"semibold": 0,
+					"medium": 0,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 0,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 2,
+				"darkClasses": 0,
+				"hardBlackSvg": 1
+			},
+			"build": {
+				"primitives": false,
+				"d3": true,
+				"map": true,
+				"legend": false,
+				"tooltip": false,
+				"ui": false,
+				"dashed": false,
+				"formatters": false
+			},
+			"findings": [
+				{
+					"sev": "mittel",
+					"cat": "Farbe",
+					"text": "Farbnamen im SVG (white) statt Tokens"
+				},
+				{
+					"sev": "mittel",
+					"cat": "Dunkelmodus",
+					"text": "1× fill/stroke fest auf Schwarz oder Weiß"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Farbe",
+					"text": "4 eigene Hex-Farben außerhalb der Paletten: #F6E5B4, #E0A906, #C9DDE8, #4C8EB3"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "2× fett (700), Barlow 700 ist nicht geladen, angezeigt wird 600"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Zahlen",
+					"text": "Nutzt den alten Store $lib/stores/formatNumber"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Code",
+					"text": "Keine config.ts (nicht im Standardaufbau)"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Zustände",
+					"text": "Im Code nicht gefunden:Ladezustand"
+				}
+			]
+		},
+		{
+			"name": "renewablePotentials",
+			"files": [
+				"renewablePotentials/Chart.svelte",
+				"renewablePotentials/Details.svelte",
+				"renewablePotentials/index.svelte"
+			],
+			"lines": 749,
+			"score": 81,
+			"grade": "ok",
+			"colors": {
+				"unique": 10,
+				"sector": [],
+				"palette": 2,
+				"brand": [],
+				"offPalette": [
+					"#A3A3A3",
+					"#22C55E",
+					"#4C8EB3",
+					"#B8D2E0",
+					"#E0A906",
+					"#E8CD7D",
+					"#7098C2",
+					"#66997A"
+				]
+			},
+			"type": {
+				"scale": [
+					"text-sm",
+					"text-lg"
+				],
+				"arbitrary": [],
+				"svgSizes": [],
+				"tiny": [],
+				"weights": {
+					"bold": 1,
+					"semibold": 3,
+					"medium": 0,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 3,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 5,
+				"darkClasses": 2,
+				"hardBlackSvg": 0
+			},
+			"build": {
+				"primitives": true,
+				"d3": true,
+				"map": false,
+				"legend": false,
+				"tooltip": true,
+				"ui": true,
+				"dashed": true,
+				"formatters": false
+			},
+			"findings": [
+				{
+					"sev": "mittel",
+					"cat": "Farbe",
+					"text": "7 eigene Hex-Farben außerhalb der Paletten: #A3A3A3, #4C8EB3, #B8D2E0, #E0A906, #E8CD7D, #7098C2, #66997A"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Farbe",
+					"text": "Tailwind-Standardfarben als Hex statt Projekt-Tokens: #22C55E green-500 (Tailwind)"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "1× fett (700), Barlow 700 ist nicht geladen, angezeigt wird 600"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Icons",
+					"text": "3 handkopierte SVG-Icons statt @tabler/icons-svelte-runes"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Zahlen",
+					"text": "Nutzt den alten Store $lib/stores/formatNumber"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Code",
+					"text": "Keine config.ts (nicht im Standardaufbau)"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Barrierefreiheit",
+					"text": "Mehrere Farben, aber keine Legend-Komponente (eigene Legende prüfen)"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Zustände",
+					"text": "Im Code nicht gefunden:Ladezustand"
+				}
+			]
+		},
+		{
+			"name": "renewableProductionAndGoals",
+			"files": [
+				"renewableProductionAndGoals/Chart.svelte",
+				"renewableProductionAndGoals/index.svelte"
+			],
+			"lines": 340,
+			"score": 71,
+			"grade": "ok",
+			"colors": {
+				"unique": 10,
+				"sector": [],
+				"palette": 2,
+				"brand": [],
+				"offPalette": [
+					"#A3A3A3",
+					"#4C8EB3",
+					"#B8D2E0",
+					"#E0A906",
+					"#E8CD7D",
+					"#7098C2",
+					"#66997A"
+				]
+			},
+			"type": {
+				"scale": [
+					"text-xl",
+					"text-sm"
+				],
+				"arbitrary": [],
+				"svgSizes": [],
+				"tiny": [],
+				"weights": {
+					"bold": 0,
+					"semibold": 2,
+					"medium": 0,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 3,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 10,
+				"darkClasses": 0,
+				"hardBlackSvg": 0
+			},
+			"build": {
+				"primitives": false,
+				"d3": true,
+				"map": false,
+				"legend": false,
+				"tooltip": false,
+				"ui": false,
+				"dashed": false,
+				"formatters": false
+			},
+			"findings": [
+				{
+					"sev": "hoch",
+					"cat": "Dunkelmodus",
+					"text": "10 Farbklassen, aber keine dark:-Variante"
+				},
+				{
+					"sev": "mittel",
+					"cat": "Farbe",
+					"text": "7 eigene Hex-Farben außerhalb der Paletten: #A3A3A3, #4C8EB3, #B8D2E0, #E0A906, #E8CD7D, #7098C2, #66997A"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Icons",
+					"text": "3 handkopierte SVG-Icons statt @tabler/icons-svelte-runes"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Zahlen",
+					"text": "Nutzt den alten Store $lib/stores/formatNumber"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Code",
+					"text": "Keine config.ts (nicht im Standardaufbau)"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Bausteine",
+					"text": "Eigene D3-Grafik ohne Chart-Primitives"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Barrierefreiheit",
+					"text": "Mehrere Farben, aber keine Legend-Komponente (eigene Legende prüfen)"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Zustände",
+					"text": "Im Code nicht gefunden:Ladezustand"
+				}
+			]
+		},
+		{
+			"name": "renewableProductionAndGoalsAT",
+			"files": [
+				"renewableProductionAndGoalsAT/Chart.svelte",
+				"renewableProductionAndGoalsAT/index.svelte"
+			],
+			"lines": 353,
+			"score": 78,
+			"grade": "ok",
+			"colors": {
+				"unique": 8,
+				"sector": [],
+				"palette": 2,
+				"brand": [],
+				"offPalette": [
+					"#4C8EB3",
+					"#B8D2E0",
+					"#E0A906",
+					"#E8CD7D",
+					"#7098C2",
+					"#66997A"
+				]
+			},
+			"type": {
+				"scale": [
+					"text-xl",
+					"text-sm"
+				],
+				"arbitrary": [],
+				"svgSizes": [],
+				"tiny": [],
+				"weights": {
+					"bold": 0,
+					"semibold": 2,
+					"medium": 0,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 3,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 9,
+				"darkClasses": 1,
+				"hardBlackSvg": 0
+			},
+			"build": {
+				"primitives": false,
+				"d3": true,
+				"map": false,
+				"legend": false,
+				"tooltip": false,
+				"ui": false,
+				"dashed": true,
+				"formatters": false
+			},
+			"findings": [
+				{
+					"sev": "mittel",
+					"cat": "Farbe",
+					"text": "6 eigene Hex-Farben außerhalb der Paletten: #4C8EB3, #B8D2E0, #E0A906, #E8CD7D, #7098C2, #66997A"
+				},
+				{
+					"sev": "mittel",
+					"cat": "Dunkelmodus",
+					"text": "Nur 1 dark:-Varianten auf 9 Farbklassen"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Icons",
+					"text": "3 handkopierte SVG-Icons statt @tabler/icons-svelte-runes"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Zahlen",
+					"text": "Nutzt den alten Store $lib/stores/formatNumber"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Code",
+					"text": "Keine config.ts (nicht im Standardaufbau)"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Bausteine",
+					"text": "Eigene D3-Grafik ohne Chart-Primitives"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Barrierefreiheit",
+					"text": "Mehrere Farben, aber keine Legend-Komponente (eigene Legende prüfen)"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Zustände",
+					"text": "Im Code nicht gefunden:Ladezustand"
+				}
+			]
+		},
+		{
+			"name": "renewableRegions",
+			"files": [
+				"renewableRegions/BarChart.svelte",
+				"renewableRegions/Comparison.svelte",
+				"renewableRegions/Disclaimer.svelte",
+				"renewableRegions/formatPower.js",
+				"renewableRegions/index.svelte",
+				"renewableRegions/Inspector.svelte",
+				"renewableRegions/LineChart.svelte",
+				"renewableRegions/Map.svelte",
+				"renewableRegions/RegionSearch.svelte",
+				"renewableRegions/Types.svelte"
+			],
+			"lines": 1668,
+			"score": 66,
+			"grade": "ok",
+			"colors": {
+				"unique": 18,
+				"sector": [],
+				"palette": 1,
+				"brand": [],
+				"offPalette": [
+					"#E41A1C",
+					"#377EB8",
+					"#4DAF4A",
+					"#984EA3",
+					"#FF7F00",
+					"#A65628",
+					"#F781BF",
+					"#999999",
+					"#F0E1C2",
+					"#E0A906",
+					"#E5F3FA",
+					"#003B80",
+					"#FEE5D9",
+					"#F2F2F2",
+					"#CCCCCC"
+				]
+			},
+			"type": {
+				"scale": [
+					"text-xs",
+					"text-sm",
+					"text-base",
+					"text-xl",
+					"text-lg",
+					"text-2xl",
+					"text-4xl"
+				],
+				"arbitrary": [],
+				"svgSizes": [],
+				"tiny": [],
+				"weights": {
+					"bold": 15,
+					"semibold": 1,
+					"medium": 0,
+					"light": 2,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 4,
+				"other": [],
+				"emoji": [
+					"✅"
+				]
+			},
+			"dark": {
+				"lightClasses": 13,
+				"darkClasses": 9,
+				"hardBlackSvg": 0
+			},
+			"build": {
+				"primitives": false,
+				"d3": true,
+				"map": true,
+				"legend": false,
+				"tooltip": false,
+				"ui": false,
+				"dashed": true,
+				"formatters": false
+			},
+			"findings": [
+				{
+					"sev": "mittel",
+					"cat": "Farbe",
+					"text": "15 eigene Hex-Farben außerhalb der Paletten: #E41A1C, #377EB8, #4DAF4A, #984EA3, #FF7F00, #A65628, #F781BF, #999999 …"
+				},
+				{
+					"sev": "mittel",
+					"cat": "Icons",
+					"text": "Emoji/Sonderzeichen als Icons: ✅"
+				},
+				{
+					"sev": "mittel",
+					"cat": "Zahlen",
+					"text": "6× eigene Zahlenformatierung (toFixed/toLocaleString/Intl) statt formatters"
+				},
+				{
+					"sev": "mittel",
+					"cat": "Code",
+					"text": "<style>-Block, das Projekt sieht nur Tailwind vor"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Farbe",
+					"text": "D3-Farbschemata statt Projektpaletten: interpolateRgb"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "15× fett (700), Barlow 700 ist nicht geladen, angezeigt wird 600"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "2× font-light (300), nicht geladen"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Icons",
+					"text": "4 handkopierte SVG-Icons statt @tabler/icons-svelte-runes"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Zahlen",
+					"text": "Nutzt den alten Store $lib/stores/formatNumber"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Code",
+					"text": "Keine config.ts (nicht im Standardaufbau)"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Bausteine",
+					"text": "Alter Switch statt RadioGroup aus $lib/components/ui"
+				}
+			]
+		},
+		{
+			"name": "renewablesCapacityRanking",
+			"files": [
+				"renewablesCapacityRanking/config.ts",
+				"renewablesCapacityRanking/index.svelte"
+			],
+			"lines": 388,
+			"score": 100,
+			"grade": "gut",
+			"colors": {
+				"unique": 0,
+				"sector": [],
+				"palette": 0,
+				"brand": [],
+				"offPalette": []
+			},
+			"type": {
+				"scale": [
+					"text-sm"
+				],
+				"arbitrary": [],
+				"svgSizes": [],
+				"tiny": [],
+				"weights": {
+					"bold": 0,
+					"semibold": 1,
+					"medium": 0,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [
+					"IconSolarPanel",
+					"IconWindmill",
+					"IconLeaf",
+					"IconDroplet"
+				],
+				"inlineSvg": 0,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 6,
+				"darkClasses": 5,
+				"hardBlackSvg": 0
+			},
+			"build": {
+				"primitives": true,
+				"d3": false,
+				"map": false,
+				"legend": false,
+				"tooltip": true,
+				"ui": true,
+				"dashed": false,
+				"formatters": true
+			},
+			"findings": []
+		},
+		{
+			"name": "renewablesExplorer",
+			"files": [
+				"renewablesExplorer/comparison.ts",
+				"renewablesExplorer/config.ts",
+				"renewablesExplorer/CumulativeLineView.svelte",
+				"renewablesExplorer/index.svelte",
+				"renewablesExplorer/YearlyBarView.svelte"
+			],
+			"lines": 2463,
+			"score": 75,
+			"grade": "ok",
+			"colors": {
+				"unique": 16,
+				"sector": [],
+				"palette": 0,
+				"brand": [],
+				"offPalette": [
+					"#E41A1C",
+					"#377EB8",
+					"#4DAF4A",
+					"#984EA3",
+					"#FF7F00",
+					"#A65628",
+					"#F781BF",
+					"#999999",
+					"#F0E1C2",
+					"#E0A906",
+					"#E5F3FA",
+					"#003B80",
+					"#DDEBCF",
+					"#4A7A22",
+					"#D3EEF2",
+					"#11707F"
+				]
+			},
+			"type": {
+				"scale": [
+					"text-sm",
+					"text-xs"
+				],
+				"arbitrary": [
+					"text-[11px]"
+				],
+				"svgSizes": [],
+				"tiny": [
+					11
+				],
+				"weights": {
+					"bold": 1,
+					"semibold": 2,
+					"medium": 1,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 6,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 14,
+				"darkClasses": 17,
+				"hardBlackSvg": 0
+			},
+			"build": {
+				"primitives": true,
+				"d3": false,
+				"map": false,
+				"legend": true,
+				"tooltip": true,
+				"ui": true,
+				"dashed": true,
+				"formatters": true
+			},
+			"findings": [
+				{
+					"sev": "mittel",
+					"cat": "Farbe",
+					"text": "16 eigene Hex-Farben außerhalb der Paletten: #E41A1C, #377EB8, #4DAF4A, #984EA3, #FF7F00, #A65628, #F781BF, #999999 …"
+				},
+				{
+					"sev": "mittel",
+					"cat": "Schrift",
+					"text": "Schrift unter 12 px: 11 px"
+				},
+				{
+					"sev": "mittel",
+					"cat": "Code",
+					"text": "<style>-Block, das Projekt sieht nur Tailwind vor"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "Größen außerhalb der Tailwind-Skala: text-[11px]"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "1× fett (700), Barlow 700 ist nicht geladen, angezeigt wird 600"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "1× font-medium (500), Barlow 500 ist nicht geladen, angezeigt wird 400 oder 600"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Icons",
+					"text": "6 handkopierte SVG-Icons statt @tabler/icons-svelte-runes"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Zahlen",
+					"text": "6× eigene Zahlenformatierung neben formatters"
+				}
+			]
+		},
+		{
+			"name": "renewableShare",
+			"files": [
+				"renewableShare/BarView.svelte",
+				"renewableShare/config.ts",
+				"renewableShare/index.svelte"
+			],
+			"lines": 636,
+			"score": 91,
+			"grade": "gut",
+			"colors": {
+				"unique": 3,
+				"sector": [],
+				"palette": 0,
+				"brand": [
+					"#004636"
+				],
+				"offPalette": [
+					"#C1C1C1",
+					"#3FB375"
+				]
+			},
+			"type": {
+				"scale": [
+					"text-xs",
+					"text-sm",
+					"text-2xl",
+					"text-lg"
+				],
+				"arbitrary": [],
+				"svgSizes": [],
+				"tiny": [],
+				"weights": {
+					"bold": 0,
+					"semibold": 1,
+					"medium": 0,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 0,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 3,
+				"darkClasses": 2,
+				"hardBlackSvg": 0
+			},
+			"build": {
+				"primitives": true,
+				"d3": false,
+				"map": false,
+				"legend": true,
+				"tooltip": true,
+				"ui": false,
+				"dashed": false,
+				"formatters": true
+			},
+			"findings": [
+				{
+					"sev": "mittel",
+					"cat": "Code",
+					"text": "<style>-Block, das Projekt sieht nur Tailwind vor"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Farbe",
+					"text": "2 eigene Hex-Farben außerhalb der Paletten: #C1C1C1, #3FB375"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Bausteine",
+					"text": "Alter Switch statt RadioGroup aus $lib/components/ui"
+				}
+			]
+		},
+		{
+			"name": "renewableShareRegions",
+			"files": [
+				"renewableShareRegions/config.ts",
+				"renewableShareRegions/index.svelte",
+				"renewableShareRegions/shareClasses.ts",
+				"renewableShareRegions/ShareMap.svelte"
+			],
+			"lines": 1224,
+			"score": 86,
+			"grade": "gut",
+			"colors": {
+				"unique": 17,
+				"sector": [],
+				"palette": 3,
+				"brand": [],
+				"offPalette": [
+					"#3182BD",
+					"#A6D96A",
+					"#1A9641",
+					"#232327",
+					"#EDEDEF",
+					"#2A2A2F"
+				]
+			},
+			"type": {
+				"scale": [
+					"text-sm",
+					"text-xs",
+					"text-base"
+				],
+				"arbitrary": [
+					"text-[11px]"
+				],
+				"svgSizes": [],
+				"tiny": [
+					11
+				],
+				"weights": {
+					"bold": 0,
+					"semibold": 6,
+					"medium": 0,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 0,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 36,
+				"darkClasses": 35,
+				"hardBlackSvg": 0
+			},
+			"build": {
+				"primitives": true,
+				"d3": false,
+				"map": true,
+				"legend": true,
+				"tooltip": true,
+				"ui": true,
+				"dashed": true,
+				"formatters": true
+			},
+			"findings": [
+				{
+					"sev": "mittel",
+					"cat": "Farbe",
+					"text": "6 eigene Hex-Farben außerhalb der Paletten: #3182BD, #A6D96A, #1A9641, #232327, #EDEDEF, #2A2A2F"
+				},
+				{
+					"sev": "mittel",
+					"cat": "Schrift",
+					"text": "Schrift unter 12 px: 11 px"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Farbe",
+					"text": "D3-Farbschemata statt Projektpaletten: interpolateLab"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "Größen außerhalb der Tailwind-Skala: text-[11px]"
+				}
+			]
+		},
+		{
+			"name": "renewablesTypes",
+			"files": [
+				"renewablesTypes/config.ts",
+				"renewablesTypes/index.svelte"
+			],
+			"lines": 540,
+			"score": 69,
+			"grade": "ok",
+			"colors": {
+				"unique": 0,
+				"sector": [],
+				"palette": 0,
+				"brand": [],
+				"offPalette": []
+			},
+			"type": {
+				"scale": [
+					"text-3xl",
+					"text-sm",
+					"text-lg"
+				],
+				"arbitrary": [],
+				"svgSizes": [],
+				"tiny": [],
+				"weights": {
+					"bold": 0,
+					"semibold": 1,
+					"medium": 3,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 2,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 11,
+				"darkClasses": 13,
+				"hardBlackSvg": 0
+			},
+			"build": {
+				"primitives": false,
+				"d3": false,
+				"map": false,
+				"legend": false,
+				"tooltip": false,
+				"ui": false,
+				"dashed": false,
+				"formatters": false
+			},
+			"findings": [
+				{
+					"sev": "hoch",
+					"cat": "Farbe",
+					"text": "Klassen mit Farben, die das Projekt nicht kennt, erzeugen kein CSS: text-emerald-600, text-emerald-400"
+				},
+				{
+					"sev": "hoch",
+					"cat": "Farbe",
+					"text": "Stufen 50/950 gibt es bei green/blue/red nicht: bg-red-50"
+				},
+				{
+					"sev": "mittel",
+					"cat": "Zahlen",
+					"text": "3× eigene Zahlenformatierung (toFixed/toLocaleString/Intl) statt formatters"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "3× font-medium (500), Barlow 500 ist nicht geladen, angezeigt wird 400 oder 600"
+				}
+			]
+		},
+		{
+			"name": "renewablesValueAdded",
+			"files": [
+				"renewablesValueAdded/config.ts",
+				"renewablesValueAdded/index.svelte"
+			],
+			"lines": 628,
+			"score": 87,
+			"grade": "gut",
+			"colors": {
+				"unique": 4,
+				"sector": [],
+				"palette": 0,
+				"brand": [],
+				"offPalette": [
+					"#003B80",
+					"#8A6800",
+					"#E0A906",
+					"#F0E1C2"
+				]
+			},
+			"type": {
+				"scale": [
+					"text-sm",
+					"text-xs"
+				],
+				"arbitrary": [
+					"text-[11px]",
+					"text-[10px]"
+				],
+				"svgSizes": [],
+				"tiny": [
+					10,
+					11
+				],
+				"weights": {
+					"bold": 4,
+					"semibold": 1,
+					"medium": 0,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 0,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 28,
+				"darkClasses": 31,
+				"hardBlackSvg": 0
+			},
+			"build": {
+				"primitives": false,
+				"d3": false,
+				"map": false,
+				"legend": false,
+				"tooltip": false,
+				"ui": true,
+				"dashed": false,
+				"formatters": true
+			},
+			"findings": [
+				{
+					"sev": "mittel",
+					"cat": "Schrift",
+					"text": "Schrift unter 12 px: 10 px, 11 px"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Farbe",
+					"text": "4 eigene Hex-Farben außerhalb der Paletten: #003B80, #8A6800, #E0A906, #F0E1C2"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "Größen außerhalb der Tailwind-Skala: text-[11px], text-[10px]"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "4× fett (700), Barlow 700 ist nicht geladen, angezeigt wird 600"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Barrierefreiheit",
+					"text": "Mehrere Farben, aber keine Legend-Komponente (eigene Legende prüfen)"
+				}
+			]
+		},
+		{
+			"name": "renewablesWindMap",
+			"files": [
+				"renewablesWindMap/index.svelte"
+			],
+			"lines": 476,
+			"score": 82,
+			"grade": "ok",
+			"colors": {
+				"unique": 3,
+				"sector": [],
+				"palette": 0,
+				"brand": [],
+				"offPalette": [
+					"#003B80",
+					"#FFA500"
+				]
+			},
+			"type": {
+				"scale": [
+					"text-sm",
+					"text-xs"
+				],
+				"arbitrary": [],
+				"svgSizes": [],
+				"tiny": [],
+				"weights": {
+					"bold": 1,
+					"semibold": 0,
+					"medium": 1,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 2,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 15,
+				"darkClasses": 9,
+				"hardBlackSvg": 0
+			},
+			"build": {
+				"primitives": false,
+				"d3": false,
+				"map": true,
+				"legend": true,
+				"tooltip": true,
+				"ui": false,
+				"dashed": false,
+				"formatters": false
+			},
+			"findings": [
+				{
+					"sev": "mittel",
+					"cat": "Zahlen",
+					"text": "3× eigene Zahlenformatierung (toFixed/toLocaleString/Intl) statt formatters"
+				},
+				{
+					"sev": "mittel",
+					"cat": "Code",
+					"text": "<style>-Block, das Projekt sieht nur Tailwind vor"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Farbe",
+					"text": "2 eigene Hex-Farben außerhalb der Paletten: #003B80, #FFA500"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "1× fett (700), Barlow 700 ist nicht geladen, angezeigt wird 600"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "1× font-medium (500), Barlow 500 ist nicht geladen, angezeigt wird 400 oder 600"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Code",
+					"text": "Keine config.ts (nicht im Standardaufbau)"
+				}
+			]
+		},
+		{
+			"name": "scenarios",
+			"files": [
+				"scenarios/BoxPlotChart.svelte",
+				"scenarios/Gradient.svelte",
+				"scenarios/index.svelte",
+				"scenarios/Inspector.svelte",
+				"scenarios/Map.svelte",
+				"scenarios/RoundedRect.svelte"
+			],
+			"lines": 811,
+			"score": 73,
+			"grade": "ok",
+			"colors": {
+				"unique": 16,
+				"sector": [],
+				"palette": 0,
+				"brand": [],
+				"offPalette": [
+					"#FFFFB2",
+					"#FECC5C",
+					"#FD8D3C",
+					"#E31A1C",
+					"#800026",
+					"#0571B0",
+					"#F7F7F7",
+					"#CA0020",
+					"#A50026",
+					"#67001F",
+					"#F2F0F7",
+					"#CBC9E2",
+					"#9E9AC8",
+					"#756BB1",
+					"#54278F"
+				]
+			},
+			"type": {
+				"scale": [
+					"text-xs",
+					"text-lg",
+					"text-2xl",
+					"text-sm"
+				],
+				"arbitrary": [],
+				"svgSizes": [
+					"0.75rem"
+				],
+				"tiny": [],
+				"weights": {
+					"bold": 2,
+					"semibold": 0,
+					"medium": 0,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 0,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 2,
+				"darkClasses": 1,
+				"hardBlackSvg": 0
+			},
+			"build": {
+				"primitives": false,
+				"d3": true,
+				"map": true,
+				"legend": true,
+				"tooltip": false,
+				"ui": false,
+				"dashed": true,
+				"formatters": false
+			},
+			"findings": [
+				{
+					"sev": "mittel",
+					"cat": "Farbe",
+					"text": "15 eigene Hex-Farben außerhalb der Paletten: #FFFFB2, #FECC5C, #FD8D3C, #E31A1C, #800026, #0571B0, #F7F7F7, #CA0020 …"
+				},
+				{
+					"sev": "mittel",
+					"cat": "Zahlen",
+					"text": "1× eigene Zahlenformatierung (toFixed/toLocaleString/Intl) statt formatters"
+				},
+				{
+					"sev": "mittel",
+					"cat": "Code",
+					"text": "<style>-Block, das Projekt sieht nur Tailwind vor"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Farbe",
+					"text": "1× rgb()/hsl() statt Tokens"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "2× fett (700), Barlow 700 ist nicht geladen, angezeigt wird 600"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Zahlen",
+					"text": "Nutzt den alten Store $lib/stores/formatNumber"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Code",
+					"text": "Keine config.ts (nicht im Standardaufbau)"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Bausteine",
+					"text": "Alter Switch statt RadioGroup aus $lib/components/ui"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Zustände",
+					"text": "Im Code nicht gefunden:Ladezustand"
+				}
+			]
+		},
+		{
+			"name": "snow",
+			"files": [
+				"snow/config.ts",
+				"snow/index.svelte"
+			],
+			"lines": 163,
+			"score": 94,
+			"grade": "gut",
+			"colors": {
+				"unique": 2,
+				"sector": [],
+				"palette": 0,
+				"brand": [],
+				"offPalette": [
+					"#11998E",
+					"#6B7280"
+				]
+			},
+			"type": {
+				"scale": [
+					"text-lg",
+					"text-xl",
+					"text-sm"
+				],
+				"arbitrary": [],
+				"svgSizes": [],
+				"tiny": [],
+				"weights": {
+					"bold": 0,
+					"semibold": 0,
+					"medium": 0,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 0,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 4,
+				"darkClasses": 4,
+				"hardBlackSvg": 0
+			},
+			"build": {
+				"primitives": true,
+				"d3": false,
+				"map": false,
+				"legend": true,
+				"tooltip": true,
+				"ui": false,
+				"dashed": true,
+				"formatters": true
+			},
+			"findings": [
+				{
+					"sev": "niedrig",
+					"cat": "Farbe",
+					"text": "Tailwind-Standardfarben als Hex statt Projekt-Tokens: #6B7280 gray-500 (Tailwind)"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Farbe",
+					"text": "1 eigene Hex-Farben außerhalb der Paletten: #11998E"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Zustände",
+					"text": "Im Code nicht gefunden:Ladezustand, Fehlerzustand"
+				}
+			]
+		},
+		{
+			"name": "societyExplorer",
+			"files": [
+				"societyExplorer/index.svelte"
+			],
+			"lines": 78,
+			"score": 94,
+			"grade": "gut",
+			"colors": {
+				"unique": 3,
+				"sector": [
+					"#4880A8",
+					"#65987D",
+					"#BD3737"
+				],
+				"palette": 0,
+				"brand": [],
+				"offPalette": []
+			},
+			"type": {
+				"scale": [
+					"text-sm"
+				],
+				"arbitrary": [],
+				"svgSizes": [],
+				"tiny": [],
+				"weights": {
+					"bold": 0,
+					"semibold": 0,
+					"medium": 0,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 0,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 3,
+				"darkClasses": 2,
+				"hardBlackSvg": 0
+			},
+			"build": {
+				"primitives": true,
+				"d3": false,
+				"map": false,
+				"legend": false,
+				"tooltip": false,
+				"ui": false,
+				"dashed": false,
+				"formatters": true
+			},
+			"findings": [
+				{
+					"sev": "niedrig",
+					"cat": "Code",
+					"text": "Keine config.ts (nicht im Standardaufbau)"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Barrierefreiheit",
+					"text": "Mehrere Farben, aber keine Legend-Komponente (eigene Legende prüfen)"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Zustände",
+					"text": "Im Code nicht gefunden:Fehlerzustand"
+				}
+			]
+		},
+		{
+			"name": "soilSealing",
+			"files": [
+				"soilSealing/config.ts",
+				"soilSealing/index.svelte"
+			],
+			"lines": 693,
+			"score": 98,
+			"grade": "gut",
+			"colors": {
+				"unique": 3,
+				"sector": [
+					"#B7693D",
+					"#4880A8",
+					"#65987D"
+				],
+				"palette": 0,
+				"brand": [],
+				"offPalette": []
+			},
+			"type": {
+				"scale": [
+					"text-sm",
+					"text-base",
+					"text-xs"
+				],
+				"arbitrary": [],
+				"svgSizes": [],
+				"tiny": [],
+				"weights": {
+					"bold": 0,
+					"semibold": 3,
+					"medium": 0,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 0,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 10,
+				"darkClasses": 8,
+				"hardBlackSvg": 0
+			},
+			"build": {
+				"primitives": true,
+				"d3": false,
+				"map": false,
+				"legend": true,
+				"tooltip": true,
+				"ui": true,
+				"dashed": true,
+				"formatters": true
+			},
+			"findings": [
+				{
+					"sev": "niedrig",
+					"cat": "Code",
+					"text": "globalThis.fetch als Standardwert: wer ohne fetch aufruft, umgeht den Cache"
+				}
+			]
+		},
+		{
+			"name": "storageExplorer",
+			"files": [
+				"storageExplorer/config.ts",
+				"storageExplorer/CumulativeAreaView.svelte",
+				"storageExplorer/index.svelte",
+				"storageExplorer/YearlyBarView.svelte"
+			],
+			"lines": 1105,
+			"score": 74,
+			"grade": "ok",
+			"colors": {
+				"unique": 3,
+				"sector": [],
+				"palette": 0,
+				"brand": [],
+				"offPalette": [
+					"#22C55E",
+					"#3B82F6",
+					"#F97316"
+				]
+			},
+			"type": {
+				"scale": [
+					"text-sm"
+				],
+				"arbitrary": [],
+				"svgSizes": [
+					"10"
+				],
+				"tiny": [
+					10
+				],
+				"weights": {
+					"bold": 0,
+					"semibold": 0,
+					"medium": 0,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 4,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 7,
+				"darkClasses": 4,
+				"hardBlackSvg": 1
+			},
+			"build": {
+				"primitives": true,
+				"d3": false,
+				"map": false,
+				"legend": true,
+				"tooltip": true,
+				"ui": false,
+				"dashed": true,
+				"formatters": true
+			},
+			"findings": [
+				{
+					"sev": "mittel",
+					"cat": "Farbe",
+					"text": "Farbnamen im SVG (white) statt Tokens"
+				},
+				{
+					"sev": "mittel",
+					"cat": "Schrift",
+					"text": "Schrift unter 12 px: 10 px"
+				},
+				{
+					"sev": "mittel",
+					"cat": "Dunkelmodus",
+					"text": "1× fill/stroke fest auf Schwarz oder Weiß"
+				},
+				{
+					"sev": "mittel",
+					"cat": "Code",
+					"text": "<style>-Block, das Projekt sieht nur Tailwind vor"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Farbe",
+					"text": "Tailwind-Standardfarben als Hex statt Projekt-Tokens: #22C55E green-500 (Tailwind), #3B82F6 blue-500 (Tailwind), #F97316 orange-500"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Icons",
+					"text": "4 handkopierte SVG-Icons statt @tabler/icons-svelte-runes"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Bausteine",
+					"text": "Alter Switch statt RadioGroup aus $lib/components/ui"
+				}
+			]
+		},
+		{
+			"name": "storageTypes",
+			"files": [
+				"storageTypes/config.ts",
+				"storageTypes/index.svelte"
+			],
+			"lines": 440,
+			"score": 69,
+			"grade": "ok",
+			"colors": {
+				"unique": 0,
+				"sector": [],
+				"palette": 0,
+				"brand": [],
+				"offPalette": []
+			},
+			"type": {
+				"scale": [
+					"text-3xl",
+					"text-sm",
+					"text-lg"
+				],
+				"arbitrary": [],
+				"svgSizes": [],
+				"tiny": [],
+				"weights": {
+					"bold": 0,
+					"semibold": 1,
+					"medium": 3,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 2,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 9,
+				"darkClasses": 11,
+				"hardBlackSvg": 0
+			},
+			"build": {
+				"primitives": false,
+				"d3": false,
+				"map": false,
+				"legend": false,
+				"tooltip": false,
+				"ui": false,
+				"dashed": false,
+				"formatters": false
+			},
+			"findings": [
+				{
+					"sev": "hoch",
+					"cat": "Farbe",
+					"text": "Klassen mit Farben, die das Projekt nicht kennt, erzeugen kein CSS: text-emerald-600, text-emerald-400"
+				},
+				{
+					"sev": "hoch",
+					"cat": "Farbe",
+					"text": "Stufen 50/950 gibt es bei green/blue/red nicht: bg-red-50"
+				},
+				{
+					"sev": "mittel",
+					"cat": "Zahlen",
+					"text": "3× eigene Zahlenformatierung (toFixed/toLocaleString/Intl) statt formatters"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "3× font-medium (500), Barlow 500 ist nicht geladen, angezeigt wird 400 oder 600"
+				}
+			]
+		},
+		{
+			"name": "temperature",
+			"files": [
+				"temperature/config.ts",
+				"temperature/index.svelte"
+			],
+			"lines": 49,
+			"score": 98,
+			"grade": "gut",
+			"colors": {
+				"unique": 0,
+				"sector": [],
+				"palette": 0,
+				"brand": [],
+				"offPalette": []
+			},
+			"type": {
+				"scale": [
+					"text-xl",
+					"text-2xl"
+				],
+				"arbitrary": [],
+				"svgSizes": [],
+				"tiny": [],
+				"weights": {
+					"bold": 0,
+					"semibold": 0,
+					"medium": 0,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 0,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 0,
+				"darkClasses": 0,
+				"hardBlackSvg": 0
+			},
+			"build": {
+				"primitives": false,
+				"d3": false,
+				"map": false,
+				"legend": false,
+				"tooltip": false,
+				"ui": false,
+				"dashed": false,
+				"formatters": false
+			},
+			"findings": [
+				{
+					"sev": "niedrig",
+					"cat": "Zustände",
+					"text": "Im Code nicht gefunden:Ladezustand, Fehlerzustand"
+				}
+			]
+		},
+		{
+			"name": "temperatureAnnual",
+			"files": [
+				"temperatureAnnual/config.ts",
+				"temperatureAnnual/index.svelte"
+			],
+			"lines": 129,
+			"score": 94,
+			"grade": "gut",
+			"colors": {
+				"unique": 2,
+				"sector": [],
+				"palette": 0,
+				"brand": [],
+				"offPalette": [
+					"#C2412B",
+					"#6B7280"
+				]
+			},
+			"type": {
+				"scale": [
+					"text-lg",
+					"text-xl"
+				],
+				"arbitrary": [],
+				"svgSizes": [],
+				"tiny": [],
+				"weights": {
+					"bold": 0,
+					"semibold": 0,
+					"medium": 0,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 0,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 3,
+				"darkClasses": 3,
+				"hardBlackSvg": 0
+			},
+			"build": {
+				"primitives": true,
+				"d3": false,
+				"map": false,
+				"legend": true,
+				"tooltip": true,
+				"ui": false,
+				"dashed": false,
+				"formatters": true
+			},
+			"findings": [
+				{
+					"sev": "niedrig",
+					"cat": "Farbe",
+					"text": "Tailwind-Standardfarben als Hex statt Projekt-Tokens: #6B7280 gray-500 (Tailwind)"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Farbe",
+					"text": "1 eigene Hex-Farben außerhalb der Paletten: #C2412B"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Zustände",
+					"text": "Im Code nicht gefunden:Ladezustand, Fehlerzustand"
+				}
+			]
+		},
+		{
+			"name": "temperatureAnomaly",
+			"files": [
+				"temperatureAnomaly/config.ts",
+				"temperatureAnomaly/index.svelte"
+			],
+			"lines": 201,
+			"score": 96,
+			"grade": "gut",
+			"colors": {
+				"unique": 5,
+				"sector": [],
+				"palette": 4,
+				"brand": [],
+				"offPalette": [
+					"#D1D5DB"
+				]
+			},
+			"type": {
+				"scale": [
+					"text-lg",
+					"text-xl",
+					"text-sm"
+				],
+				"arbitrary": [],
+				"svgSizes": [],
+				"tiny": [],
+				"weights": {
+					"bold": 0,
+					"semibold": 0,
+					"medium": 0,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 0,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 3,
+				"darkClasses": 3,
+				"hardBlackSvg": 0
+			},
+			"build": {
+				"primitives": true,
+				"d3": true,
+				"map": false,
+				"legend": false,
+				"tooltip": true,
+				"ui": true,
+				"dashed": false,
+				"formatters": true
+			},
+			"findings": [
+				{
+					"sev": "niedrig",
+					"cat": "Farbe",
+					"text": "Tailwind-Standardfarben als Hex statt Projekt-Tokens: #D1D5DB gray-300 (Tailwind)"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Zustände",
+					"text": "Im Code nicht gefunden:Ladezustand, Fehlerzustand"
+				}
+			]
+		},
+		{
+			"name": "temperatureDays",
+			"files": [
+				"temperatureDays/config.ts",
+				"temperatureDays/index.svelte"
+			],
+			"lines": 165,
+			"score": 98,
+			"grade": "gut",
+			"colors": {
+				"unique": 0,
+				"sector": [],
+				"palette": 0,
+				"brand": [],
+				"offPalette": []
+			},
+			"type": {
+				"scale": [
+					"text-lg",
+					"text-xl"
+				],
+				"arbitrary": [],
+				"svgSizes": [],
+				"tiny": [],
+				"weights": {
+					"bold": 0,
+					"semibold": 0,
+					"medium": 0,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 0,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 1,
+				"darkClasses": 2,
+				"hardBlackSvg": 0
+			},
+			"build": {
+				"primitives": false,
+				"d3": false,
+				"map": false,
+				"legend": false,
+				"tooltip": false,
+				"ui": true,
+				"dashed": false,
+				"formatters": true
+			},
+			"findings": [
+				{
+					"sev": "niedrig",
+					"cat": "Zustände",
+					"text": "Im Code nicht gefunden:Ladezustand, Fehlerzustand"
+				}
+			]
+		},
+		{
+			"name": "temperatureDaysHistory",
+			"files": [
+				"temperatureDaysHistory/config.ts",
+				"temperatureDaysHistory/index.svelte"
+			],
+			"lines": 78,
+			"score": 98,
+			"grade": "gut",
+			"colors": {
+				"unique": 0,
+				"sector": [],
+				"palette": 0,
+				"brand": [],
+				"offPalette": []
+			},
+			"type": {
+				"scale": [
+					"text-lg",
+					"text-xl"
+				],
+				"arbitrary": [],
+				"svgSizes": [],
+				"tiny": [],
+				"weights": {
+					"bold": 0,
+					"semibold": 0,
+					"medium": 0,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 0,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 0,
+				"darkClasses": 0,
+				"hardBlackSvg": 0
+			},
+			"build": {
+				"primitives": false,
+				"d3": false,
+				"map": false,
+				"legend": false,
+				"tooltip": false,
+				"ui": true,
+				"dashed": false,
+				"formatters": true
+			},
+			"findings": [
+				{
+					"sev": "niedrig",
+					"cat": "Zustände",
+					"text": "Im Code nicht gefunden:Ladezustand, Fehlerzustand"
+				}
+			]
+		},
+		{
+			"name": "temperatureRecords",
+			"files": [
+				"temperatureRecords/config.ts",
+				"temperatureRecords/index.svelte"
+			],
+			"lines": 240,
+			"score": 85,
+			"grade": "gut",
+			"colors": {
+				"unique": 1,
+				"sector": [],
+				"palette": 0,
+				"brand": [],
+				"offPalette": [
+					"#3F72A3"
+				]
+			},
+			"type": {
+				"scale": [
+					"text-lg",
+					"text-xl",
+					"text-sm",
+					"text-xs"
+				],
+				"arbitrary": [
+					"text-[11px]"
+				],
+				"svgSizes": [],
+				"tiny": [
+					11
+				],
+				"weights": {
+					"bold": 1,
+					"semibold": 3,
+					"medium": 0,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 0,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 12,
+				"darkClasses": 12,
+				"hardBlackSvg": 0
+			},
+			"build": {
+				"primitives": false,
+				"d3": false,
+				"map": false,
+				"legend": false,
+				"tooltip": false,
+				"ui": false,
+				"dashed": false,
+				"formatters": true
+			},
+			"findings": [
+				{
+					"sev": "mittel",
+					"cat": "Schrift",
+					"text": "Schrift unter 12 px: 11 px"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Farbe",
+					"text": "1 eigene Hex-Farben außerhalb der Paletten: #3F72A3"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "Größen außerhalb der Tailwind-Skala: text-[11px]"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "1× fett (700), Barlow 700 ist nicht geladen, angezeigt wird 600"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Bausteine",
+					"text": "Alter Switch statt RadioGroup aus $lib/components/ui"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Zustände",
+					"text": "Im Code nicht gefunden:Ladezustand, Fehlerzustand"
+				}
+			]
+		},
+		{
+			"name": "tramParking",
+			"files": [
+				"tramParking/config.ts",
+				"tramParking/DateRangeSlider.svelte",
+				"tramParking/hotspots.ts",
+				"tramParking/index.svelte",
+				"tramParking/Inspector.svelte",
+				"tramParking/Map.svelte"
+			],
+			"lines": 2299,
+			"score": 37,
+			"grade": "überarbeiten",
+			"colors": {
+				"unique": 9,
+				"sector": [],
+				"palette": 0,
+				"brand": [],
+				"offPalette": [
+					"#3B82F6",
+					"#C0C4CC",
+					"#FB923C",
+					"#F97316",
+					"#EA580C",
+					"#DC2626",
+					"#B91C1C",
+					"#7F1D1D",
+					"#E11D48"
+				]
+			},
+			"type": {
+				"scale": [
+					"text-sm",
+					"text-xs",
+					"text-xl",
+					"text-2xl"
+				],
+				"arbitrary": [
+					"text-[10px]"
+				],
+				"svgSizes": [],
+				"tiny": [
+					10
+				],
+				"weights": {
+					"bold": 13,
+					"semibold": 9,
+					"medium": 7,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 4,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 51,
+				"darkClasses": 49,
+				"hardBlackSvg": 2
+			},
+			"build": {
+				"primitives": false,
+				"d3": false,
+				"map": true,
+				"legend": true,
+				"tooltip": false,
+				"ui": true,
+				"dashed": false,
+				"formatters": false
+			},
+			"findings": [
+				{
+					"sev": "hoch",
+					"cat": "Farbe",
+					"text": "Klassen mit Farben, die das Projekt nicht kennt, erzeugen kein CSS: bg-purple-100, bg-purple-900, text-purple-800, text-purple-200"
+				},
+				{
+					"sev": "hoch",
+					"cat": "Farbe",
+					"text": "Stufen 50/950 gibt es bei green/blue/red nicht: bg-blue-50"
+				},
+				{
+					"sev": "mittel",
+					"cat": "Farbe",
+					"text": "Farbnamen im SVG (white) statt Tokens"
+				},
+				{
+					"sev": "mittel",
+					"cat": "Schrift",
+					"text": "Schrift unter 12 px: 10 px"
+				},
+				{
+					"sev": "mittel",
+					"cat": "Dunkelmodus",
+					"text": "2× fill/stroke fest auf Schwarz oder Weiß"
+				},
+				{
+					"sev": "mittel",
+					"cat": "Zahlen",
+					"text": "10× eigene Zahlenformatierung (toFixed/toLocaleString/Intl) statt formatters"
+				},
+				{
+					"sev": "mittel",
+					"cat": "Code",
+					"text": "<style>-Block, das Projekt sieht nur Tailwind vor"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Farbe",
+					"text": "Tailwind-Standardfarben als Hex statt Projekt-Tokens: #3B82F6 blue-500 (Tailwind), #FB923C orange-400, #F97316 orange-500, #EA580C orange-600, #DC2626 red-600 (Tailwind) …"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Farbe",
+					"text": "2 eigene Hex-Farben außerhalb der Paletten: #C0C4CC, #E11D48"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Farbe",
+					"text": "9× rgb()/hsl() statt Tokens"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "Größen außerhalb der Tailwind-Skala: text-[10px]"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "13× fett (700), Barlow 700 ist nicht geladen, angezeigt wird 600"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "7× font-medium (500), Barlow 500 ist nicht geladen, angezeigt wird 400 oder 600"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Icons",
+					"text": "4 handkopierte SVG-Icons statt @tabler/icons-svelte-runes"
+				}
+			]
+		},
+		{
+			"name": "tramParkingChart",
+			"files": [
+				"tramParkingChart/config.ts",
+				"tramParkingChart/index.svelte"
+			],
+			"lines": 509,
+			"score": 89,
+			"grade": "gut",
+			"colors": {
+				"unique": 2,
+				"sector": [],
+				"palette": 0,
+				"brand": [],
+				"offPalette": [
+					"#E11D48",
+					"#F97316"
+				]
+			},
+			"type": {
+				"scale": [
+					"text-xs"
+				],
+				"arbitrary": [],
+				"svgSizes": [
+					"13",
+					"11"
+				],
+				"tiny": [
+					11
+				],
+				"weights": {
+					"bold": 0,
+					"semibold": 0,
+					"medium": 0,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 1
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 0,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 7,
+				"darkClasses": 5,
+				"hardBlackSvg": 0
+			},
+			"build": {
+				"primitives": true,
+				"d3": true,
+				"map": false,
+				"legend": false,
+				"tooltip": true,
+				"ui": true,
+				"dashed": false,
+				"formatters": false
+			},
+			"findings": [
+				{
+					"sev": "mittel",
+					"cat": "Schrift",
+					"text": "Schrift unter 12 px: 11 px"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Farbe",
+					"text": "Tailwind-Standardfarben als Hex statt Projekt-Tokens: #F97316 orange-500"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Farbe",
+					"text": "1 eigene Hex-Farben außerhalb der Paletten: #E11D48"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "1× fett (700), Barlow 700 ist nicht geladen, angezeigt wird 600"
+				}
+			]
+		},
+		{
+			"name": "tramParkingCumulative",
+			"files": [
+				"tramParkingCumulative/config.ts",
+				"tramParkingCumulative/index.svelte"
+			],
+			"lines": 378,
+			"score": 98,
+			"grade": "gut",
+			"colors": {
+				"unique": 4,
+				"sector": [],
+				"palette": 3,
+				"brand": [],
+				"offPalette": []
+			},
+			"type": {
+				"scale": [
+					"text-xs"
+				],
+				"arbitrary": [],
+				"svgSizes": [],
+				"tiny": [],
+				"weights": {
+					"bold": 1,
+					"semibold": 0,
+					"medium": 0,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 1
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 0,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 11,
+				"darkClasses": 7,
+				"hardBlackSvg": 0
+			},
+			"build": {
+				"primitives": true,
+				"d3": false,
+				"map": false,
+				"legend": true,
+				"tooltip": true,
+				"ui": false,
+				"dashed": true,
+				"formatters": true
+			},
+			"findings": [
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "2× fett (700), Barlow 700 ist nicht geladen, angezeigt wird 600"
+				}
+			]
+		},
+		{
+			"name": "urbanSprawl",
+			"files": [
+				"urbanSprawl/Chart.svelte",
+				"urbanSprawl/index.svelte",
+				"urbanSprawl/Inspector.svelte",
+				"urbanSprawl/Map.svelte"
+			],
+			"lines": 479,
+			"score": 79,
+			"grade": "ok",
+			"colors": {
+				"unique": 8,
+				"sector": [],
+				"palette": 0,
+				"brand": [],
+				"offPalette": [
+					"#7FCDBB",
+					"#1D91C0",
+					"#253494",
+					"#C7E9B4",
+					"#CCCCCC",
+					"#333333"
+				]
+			},
+			"type": {
+				"scale": [
+					"text-2xl",
+					"text-lg",
+					"text-xs"
+				],
+				"arbitrary": [],
+				"svgSizes": [],
+				"tiny": [],
+				"weights": {
+					"bold": 0,
+					"semibold": 0,
+					"medium": 0,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 0,
+				"other": [],
+				"emoji": [
+					"✅"
+				]
+			},
+			"dark": {
+				"lightClasses": 4,
+				"darkClasses": 3,
+				"hardBlackSvg": 0
+			},
+			"build": {
+				"primitives": true,
+				"d3": true,
+				"map": true,
+				"legend": true,
+				"tooltip": true,
+				"ui": false,
+				"dashed": false,
+				"formatters": false
+			},
+			"findings": [
+				{
+					"sev": "mittel",
+					"cat": "Farbe",
+					"text": "6 eigene Hex-Farben außerhalb der Paletten: #7FCDBB, #1D91C0, #253494, #C7E9B4, #CCCCCC, #333333"
+				},
+				{
+					"sev": "mittel",
+					"cat": "Icons",
+					"text": "Emoji/Sonderzeichen als Icons: ✅"
+				},
+				{
+					"sev": "mittel",
+					"cat": "Zahlen",
+					"text": "1× eigene Zahlenformatierung (toFixed/toLocaleString/Intl) statt formatters"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Zahlen",
+					"text": "Nutzt den alten Store $lib/stores/formatNumber"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Code",
+					"text": "Keine config.ts (nicht im Standardaufbau)"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Zustände",
+					"text": "Im Code nicht gefunden:Fehlerzustand"
+				}
+			]
+		},
+		{
+			"name": "weatherStationPicker",
+			"files": [
+				"weatherStationPicker/config.ts",
+				"weatherStationPicker/index.svelte"
+			],
+			"lines": 25,
+			"score": 98,
+			"grade": "gut",
+			"colors": {
+				"unique": 0,
+				"sector": [],
+				"palette": 0,
+				"brand": [],
+				"offPalette": []
+			},
+			"type": {
+				"scale": [],
+				"arbitrary": [],
+				"svgSizes": [],
+				"tiny": [],
+				"weights": {
+					"bold": 0,
+					"semibold": 0,
+					"medium": 0,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 0,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 0,
+				"darkClasses": 0,
+				"hardBlackSvg": 0
+			},
+			"build": {
+				"primitives": false,
+				"d3": false,
+				"map": false,
+				"legend": false,
+				"tooltip": false,
+				"ui": false,
+				"dashed": false,
+				"formatters": false
+			},
+			"findings": [
+				{
+					"sev": "niedrig",
+					"cat": "Zustände",
+					"text": "Im Code nicht gefunden:Ladezustand, Fehlerzustand"
+				}
+			]
+		},
+		{
+			"name": "whiteChristmas",
+			"files": [
+				"whiteChristmas/Chart.svelte",
+				"whiteChristmas/config.ts",
+				"whiteChristmas/index.svelte",
+				"whiteChristmas/Tree.svelte"
+			],
+			"lines": 970,
+			"score": 70,
+			"grade": "ok",
+			"colors": {
+				"unique": 9,
+				"sector": [],
+				"palette": 0,
+				"brand": [],
+				"offPalette": [
+					"#F0F1F1",
+					"#D9D9D9",
+					"#5E3320",
+					"#00854E",
+					"#00431A",
+					"#434343",
+					"#11998E",
+					"#DBF0E0"
+				]
+			},
+			"type": {
+				"scale": [
+					"text-sm",
+					"text-2xl",
+					"text-xs",
+					"text-base"
+				],
+				"arbitrary": [],
+				"svgSizes": [],
+				"tiny": [],
+				"weights": {
+					"bold": 3,
+					"semibold": 0,
+					"medium": 1,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 4,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 3,
+				"darkClasses": 2,
+				"hardBlackSvg": 114
+			},
+			"build": {
+				"primitives": false,
+				"d3": false,
+				"map": false,
+				"legend": false,
+				"tooltip": false,
+				"ui": false,
+				"dashed": false,
+				"formatters": false
+			},
+			"findings": [
+				{
+					"sev": "mittel",
+					"cat": "Farbe",
+					"text": "8 eigene Hex-Farben außerhalb der Paletten: #F0F1F1, #D9D9D9, #5E3320, #00854E, #00431A, #434343, #11998E, #DBF0E0"
+				},
+				{
+					"sev": "mittel",
+					"cat": "Farbe",
+					"text": "Farbnamen im SVG (white, black) statt Tokens"
+				},
+				{
+					"sev": "mittel",
+					"cat": "Dunkelmodus",
+					"text": "114× fill/stroke fest auf Schwarz oder Weiß"
+				},
+				{
+					"sev": "mittel",
+					"cat": "Code",
+					"text": "<style>-Block, das Projekt sieht nur Tailwind vor"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "3× fett (700), Barlow 700 ist nicht geladen, angezeigt wird 600"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "1× font-medium (500), Barlow 500 ist nicht geladen, angezeigt wird 400 oder 600"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Icons",
+					"text": "4 handkopierte SVG-Icons statt @tabler/icons-svelte-runes"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Barrierefreiheit",
+					"text": "Mehrere Farben, aber keine Legend-Komponente (eigene Legende prüfen)"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Zustände",
+					"text": "Im Code nicht gefunden:Ladezustand, Fehlerzustand"
+				}
+			]
+		},
+		{
+			"name": "windPipeline",
+			"files": [
+				"windPipeline/config.ts",
+				"windPipeline/index.svelte"
+			],
+			"lines": 646,
+			"score": 85,
+			"grade": "gut",
+			"colors": {
+				"unique": 6,
+				"sector": [],
+				"palette": 0,
+				"brand": [],
+				"offPalette": [
+					"#003B80",
+					"#2F6FB8",
+					"#5C93CF",
+					"#8DB5E0",
+					"#BDD5EE",
+					"#9CA3AF"
+				]
+			},
+			"type": {
+				"scale": [
+					"text-sm",
+					"text-xs"
+				],
+				"arbitrary": [],
+				"svgSizes": [],
+				"tiny": [],
+				"weights": {
+					"bold": 2,
+					"semibold": 2,
+					"medium": 0,
+					"light": 0,
+					"extraboldBlack": 0,
+					"svgWeight": 0
+				}
+			},
+			"icons": {
+				"tabler": [],
+				"inlineSvg": 0,
+				"other": [],
+				"emoji": []
+			},
+			"dark": {
+				"lightClasses": 12,
+				"darkClasses": 9,
+				"hardBlackSvg": 0
+			},
+			"build": {
+				"primitives": true,
+				"d3": false,
+				"map": false,
+				"legend": false,
+				"tooltip": true,
+				"ui": false,
+				"dashed": false,
+				"formatters": true
+			},
+			"findings": [
+				{
+					"sev": "mittel",
+					"cat": "Code",
+					"text": "<style>-Block, das Projekt sieht nur Tailwind vor"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Farbe",
+					"text": "Tailwind-Standardfarben als Hex statt Projekt-Tokens: #9CA3AF gray-400 (Tailwind)"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Farbe",
+					"text": "5 eigene Hex-Farben außerhalb der Paletten: #003B80, #2F6FB8, #5C93CF, #8DB5E0, #BDD5EE"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Farbe",
+					"text": "1× rgb()/hsl() statt Tokens"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Schrift",
+					"text": "2× fett (700), Barlow 700 ist nicht geladen, angezeigt wird 600"
+				},
+				{
+					"sev": "niedrig",
+					"cat": "Barrierefreiheit",
+					"text": "Mehrere Farben, aber keine Legend-Komponente (eigene Legende prüfen)"
+				}
+			]
+		}
+	]
+}

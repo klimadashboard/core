@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Klimadashboard Befunde und Grafik-Audit</title>
+<meta name="claude:search" content="Interner Prüfbericht zum Klimadashboard: Befunde aus einem Scan der Website und ein Audit aller Grafiken im Code gegen den Styleguide. Oben ein Raster mit einer Zelle je Grafik nach Bewertung, darunter nummerierte Befunde und eine filterbare Liste aller Grafiken mit Punktzahl und Einzelbefunden. Ähnlich einem Code-Review- oder Design-Audit-Report.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@500;600&display=swap">
+<style>
+/* VOICE work: ein Prüfbericht für das Team, nüchtern und dicht
+   IDEA ein Prüfbogen im Look des Klimadashboards (Barlow, Kennzahlen in Barlow Condensed, Sektorfarben)
+   PICTURE Raster mit einer Zelle je Grafik, nach Punkten sortiert, Farbe = Bewertung, blass = nicht eingebunden
+   COLOUR weiß / fast schwarz, Grün für gut, Ocker für ok, Energie-Rot für überarbeiten
+   TYPE Barlow Condensed für Titel und Zahlen, Barlow für Text
+   LAYOUT Laptop: Titel und Fazit links, Raster rechts; Telefon: Titel, Raster, Zahlen untereinander */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111214);--ink:light-dark(#16181d,#eceef1);--mute:light-dark(#5b616b,#a3a9b3);--line:light-dark(#e3e5e8,#2b2e34);--soft:light-dark(#f4f5f6,#1b1d21);--gut:light-dark(#1f8a70,#3fbf98);--ok:light-dark(#c98f00,#e0a906);--bad:light-dark(#bd3737,#e25c5c);--gutT:light-dark(#d5f0e6,#123d31);--okT:light-dark(#fbecc2,#4a3a0c);--badT:light-dark(#f8d9d9,#4d1b1b);--focus:#2563eb}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:600;line-height:1.05;letter-spacing:-.01em;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,5vw,52px)}
+h2{font-size:clamp(28px,3.4vw,38px)}
+h3{font-size:22px}
+p{margin:0}
+code{font:13px/1.4 ui-monospace,Consolas,monospace;background:var(--soft);padding:1px 4px;border-radius:4px;overflow-wrap:anywhere}
+.mute{color:var(--mute)}
+.small{font-size:14px}
+.num{font-family:"Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(24px,4vw,56px);align-items:start}
+.lede{font-size:18px;margin-top:14px;max-width:34em}
+.note{display:inline-block;font-size:14px;font-weight:600;background:var(--okT);color:light-dark(#5a4100,#f3d98a);padding:4px 10px;border-radius:999px;margin-bottom:18px}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:26px}
+.fg{border:0;background:none;color:inherit;text-align:left;padding:10px 12px;border-radius:12px;border-top:4px solid var(--c);cursor:pointer;font:inherit}
+.fg:hover{background:var(--soft)}
+.fg[aria-pressed=true]{background:var(--soft);outline:1px solid var(--c)}
+.fg b{display:block;font:600 clamp(40px,5vw,56px)/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+.fg span{font-size:14px;color:var(--mute)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(30px,1fr));gap:4px}
+.cell{aspect-ratio:1;border:0;border-radius:6px;background:var(--c);cursor:pointer;padding:0;position:relative}
+.cell.off{background:transparent;box-shadow:inset 0 0 0 2px var(--c)}
+.cell:hover,.cell:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;font-size:14px;color:var(--mute)}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:6px;background:var(--c)}
+.key i.o{background:transparent;box-shadow:inset 0 0 0 2px var(--mute)}
+.tip{min-height:1.6em;margin-top:8px;font-size:15px}
+nav.toc{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-block:1px solid var(--line)}
+nav.toc .wrap{display:flex;gap:4px;overflow-x:auto;padding:8px max(5vw,16px)}
+nav.toc a{flex:none;color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;padding:6px 12px;border-radius:999px}
+nav.toc a:hover{background:var(--soft)}
+section+section{border-top:1px solid var(--line)}
+.intro{max-width:44em;margin-top:10px}
+ol.finds{list-style:none;padding:0;margin:28px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 40px;counter-reset:f}
+ol.finds li{counter-increment:f;display:grid;grid-template-columns:2.2em minmax(0,1fr);gap:4px 10px}
+ol.finds li::before{content:counter(f);font:600 26px/1 "Barlow Condensed",sans-serif;color:var(--bad)}
+ol.finds h3{font-size:20px;margin-bottom:4px}
+ol.finds p{color:var(--mute);font-size:15.5px}
+.tag{font-size:13px;font-weight:600;color:var(--mute);margin-left:6px}
+.two{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);margin-top:28px}
+.two p+p{margin-top:12px}
+.bars{list-style:none;padding:0;margin:12px 0 0}
+.bars button{width:100%;display:grid;grid-template-columns:8.5em minmax(0,1fr) 2.5em;align-items:center;gap:10px;border:0;background:none;color:inherit;font:inherit;font-size:15px;padding:5px 6px;border-radius:6px;cursor:pointer;text-align:left}
+.bars button:hover,.bars button[aria-pressed=true]{background:var(--soft)}
+.bars button[aria-pressed=true]{font-weight:600}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ink)}
+.bars .n{text-align:right;font-variant-numeric:tabular-nums}
+.sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:10px;margin-top:14px}
+.sw div i{display:block;height:40px;border-radius:8px;border:1px solid color-mix(in srgb,var(--ink) 12%,transparent)}
+.sw p{font:12.5px/1.3 ui-monospace,Consolas,monospace;margin-top:5px}
+.sw p span{font-family:Barlow,sans-serif;color:var(--mute)}
+.ctl{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:end;margin-top:18px}
+.ctl label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600}
+select,input{font:16px Barlow,sans-serif;color:var(--ink);background:var(--bg);border:1px solid color-mix(in srgb,var(--ink) 30%,transparent);border-radius:8px;padding:8px 10px;min-height:44px}
+.seg{display:flex;border:1px solid color-mix(in srgb,var(--ink) 30%,transparent);border-radius:999px;padding:3px}
+.seg button{border:0;background:none;color:inherit;font:600 15px Barlow,sans-serif;padding:8px 12px;border-radius:999px;cursor:pointer;min-height:38px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.btn{font:600 15px Barlow,sans-serif;border:1px solid color-mix(in srgb,var(--ink) 30%,transparent);background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 16px;min-height:44px;cursor:pointer}
+.btn:hover{background:var(--soft)}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.info{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+.info div{background:var(--soft);border-radius:10px;padding:12px 14px;font-size:14px}
+.info code{background:none;padding:0}
+.list{margin-top:14px;border-top:1px solid var(--line)}
+details{border-bottom:1px solid var(--line)}
+summary{display:flex;align-items:center;gap:12px;padding:12px 4px;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+details.off summary{opacity:.5}
+details.off[open] summary{opacity:1}
+.sc{flex:none;width:2.6em;text-align:center;font:600 22px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+.gb{flex:none;font-size:13px;font-weight:600;padding:2px 8px;border-radius:999px}
+.g-gut{background:var(--gutT);color:light-dark(#0f5141,#a6ecd5)}
+.g-ok{background:var(--okT);color:light-dark(#5a4100,#f3d98a)}
+.g-überarbeiten{background:var(--badT);color:light-dark(#7a1d1d,#f6b9b9)}
+.nm{font-weight:600;overflow-wrap:anywhere}
+.hid{font-size:13px;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:1px 8px;white-space:nowrap}
+.sev{margin-left:auto;display:flex;gap:4px;flex:none}
+.sv{font-size:13px;font-variant-numeric:tabular-nums;padding:1px 7px;border-radius:5px}
+.s-hoch{background:var(--badT);color:light-dark(#7a1d1d,#f6b9b9)}
+.s-mittel{background:var(--okT);color:light-dark(#5a4100,#f3d98a)}
+.s-niedrig{background:var(--soft);color:var(--mute)}
+.chev{flex:none;width:18px;height:18px;transition:transform .2s;color:var(--mute)}
+details[open] .chev{transform:rotate(180deg)}
+.body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,19rem);gap:24px;padding:0 4px 20px 3.6em}
+.fl{list-style:none;padding:0;margin:0;display:grid;gap:7px}
+.fl li{display:grid;grid-template-columns:4.6em 7.5em minmax(0,1fr);gap:8px;font-size:15px;align-items:start}
+.fl .sv{text-align:center}
+.fl .c{color:var(--mute)}
+.files{font:12.5px/1.5 ui-monospace,Consolas,monospace;color:var(--mute);margin-top:12px;overflow-wrap:anywhere}
+dl{margin:0;display:grid;grid-template-columns:7em minmax(0,1fr);gap:4px 12px;background:var(--soft);border-radius:10px;padding:12px 14px;font-size:14px;align-self:start}
+dt{color:var(--mute)}
+dd{margin:0;overflow-wrap:anywhere}
+.dots{display:flex;flex-wrap:wrap;gap:3px;margin-bottom:3px}
+.dots i{width:13px;height:13px;border-radius:50%;border:1px solid color-mix(in srgb,var(--ink) 15%,transparent)}
+.dots i.sq{border-radius:3px}
+.vars{list-style:none;padding:0;margin:12px 0 0;font-size:14px}
+.vars li{display:flex;gap:8px}
+.vars span{color:var(--mute);white-space:nowrap}
+.empty{padding:28px 4px;color:var(--mute)}
+footer{font-size:14px;color:var(--mute)}
+@media(max-width:900px){.top,.two{grid-template-columns:minmax(0,1fr)}ol.finds{grid-template-columns:minmax(0,1fr)}.body{grid-template-columns:minmax(0,1fr);padding-left:4px}}
+@media(max-width:600px){.figs{gap:8px}.fg{padding:8px}.info{grid-template-columns:minmax(0,1fr)}.fl li{grid-template-columns:4.6em minmax(0,1fr)}.fl .c{display:none}.hid{display:none}.grid{grid-template-columns:repeat(auto-fill,minmax(24px,1fr));gap:3px}}
+@media(prefers-reduced-motion:reduce){.chev{transition:none}}
+</style>
+</head>
+<body>
+
+<header class="band">
+  <div class="wrap top">
+    <div>
+      <span class="note">Interner Entwurf, nicht veröffentlicht</span>
+      <h1 id="h1">Befunde und Grafik-Audit</h1>
+      <p class="lede" id="lede">Was der Scan von klimadashboard.de an Abweichungen gefunden hat, und wie jede Grafik im Code gegen den Styleguide abschneidet.</p>
+      <div class="figs" id="figs"></div>
+    </div>
+    <div>
+      <div class="grid" id="tally" aria-label="Alle Grafiken nach Punkten, eine Zelle je Grafik"></div>
+      <p class="tip" id="tip" aria-live="polite">&nbsp;</p>
+      <div class="key"><span><i style="--c:var(--gut)"></i>gut</span><span><i style="--c:var(--ok)"></i>ok</span><span><i style="--c:var(--bad)"></i>überarbeiten</span><span><i class="o"></i>auf keiner Seite eingebunden</span></div>
+    </div>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Inhalt"><div class="wrap"><a href="#befunde">Befunde aus dem Scan</a><a href="#audit">Grafik-Audit</a><a href="#farben">Fremdfarben</a><a href="#grafiken">Alle Grafiken</a></div></nav>
+
+<section class="band" id="befunde">
+  <div class="wrap">
+    <h2>Befunde aus dem Scan</h2>
+    <p class="intro mute">Abweichungen zwischen Code, CMS und dem, was auf den Seiten ankommt. Zum Klären, bevor der Styleguide verbindlich wird.</p>
+    <ol class="finds">
+      <li><h3>Fett ist eigentlich halbfett.</h3><p><code>font-bold</code> (700) wird oft genutzt, z. B. für H1 und Kartentitel. Geladen sind aber nur Barlow 200, 400 und 600, also zeigt der Browser 600. Entweder Barlow 700 laden oder auf <code>font-semibold</code> umstellen. Der Styleguide legt jetzt 600 fest.</p></li>
+      <li><h3>Kennzahlen in falschem Schnitt.</h3><p>Die Kacheln setzen <code>font-light font-condensed</code> (300). Geladen sind Barlow Condensed 500 und 800, angezeigt wird 500. Barlow 200 ist geladen, wird aber kaum genutzt. Der Styleguide legt jetzt <code>font-medium</code> (500) fest.</p></li>
+      <li><h3>Viele Grüntöne ohne Token.</h3><p>#28A889 (Attribution), #1F8A70 und #5CC9A7 (aktiver Tab), #40B189 (Fortschritt), green-400 (Spenden), #10B981 (CO₂-Preis-Grafik) sowie die Verläufe #79CA94→#2E9C5C und #7AC68A→#28A88A. Vorschlag: ein Token <code>brand</code>.</p></li>
+      <li><h3>Prozentzeichen uneinheitlich.</h3><p>Startseite „45% in den letzten 30 Tagen“, im Emissions-Treemap „29,14 %“. Der Formatter setzt ein schmales Leerzeichen, Texte aus dem CMS teils keins.</p></li>
+      <li><h3>H2 kleiner als angegeben.</h3><p>Auf /gesellschaft tragen die Abschnittstitel <code>text-3xl</code> (30 px), angezeigt werden 24 px. Vermutlich überschreibt eine globale Regel aus <code>app.css</code> außerhalb von <code>@layer</code> die Utility. Noch nicht im Detail geprüft.</p></li>
+      <li><h3>Vier Rundungen für Container.</h3><p>Grafikkarten und Regionskacheln rounded-xl, Seitenkopf, Videos und die Kacheln der Startseite rounded-2xl, Tabellen rounded. Vorschlag: rounded-xl für Karten und Kacheln, rounded-2xl nur für große Flächen wie Seitenkopf und Video.</p></li>
+      <li><h3>Zwei Fokus-Stile.</h3><p>Buttons nutzen <code>focus-visible:outline</code>, die Grafikkarte <code>ring-2 ring-blue-500</code>. Der Styleguide legt jetzt den Ring fest; die Buttons sind noch umzustellen.</p></li>
+      <li><h3>Dunkelmodus-Lücken.</h3><p><code>SectionHeader.svelte</code> zeichnet den Pfeil mit <code>stroke="black"</code> und die Linie ohne <code>dark:</code>-Variante, der Pfeil verschwindet im Dunkelmodus. Die Jahresübersicht auf /org/finance hat <code>bg-gray-50</code> ohne dunkle Variante.</p></li>
+      <li><h3>Kachelfarben aus dem CMS.</h3><p>Hintergrund und Text der Kacheln werden frei im CMS gesetzt, z. B. #00364A/#94E3FE. Kontrast und Sektorbezug prüft niemand. Vorschlag: eine feste Auswahl an Kachel-Paaren.</p></li>
+      <li><h3>Noch mehr Grüntöne <span class="tag">Regionen</span></h3><p>Willkommenskachel #006E54→#004636, Umschalter #1d7a64. Zusammen mit den Tönen aus Befund 3 sind es über zehn Grüns. Die Regionsseite wäre ein guter Ort, den Token <code>brand</code> einzuführen.</p></li>
+      <li><h3>Schrift unter 12 px <span class="tag">Regionen</span></h3><p>Achsen und Legenden in den Kennzahl-Kacheln nutzen <code>text-[11px]</code>, die Unterpunkte der Seitenleiste <code>text-[13px]</code>. Beides liegt außerhalb der Tailwind-Skala. Vorschlag: <code>text-xs</code> als Untergrenze.</p></li>
+      <li><h3>Zwei Kachelrundungen <span class="tag">Regionen</span></h3><p>Beide Raster haben 4 px Abstand, aber das Einstiegsraster der Regionen nutzt <code>rounded-xl</code>, die Startseite <code>rounded-2xl</code> (<code>blocks/Grid.svelte</code>). Eine Rundung festlegen.</p></li>
+      <li><h3>Aufräumen im Code <span class="tag">Regionen</span></h3><p><code>regions/[id]/ChartCard.svelte</code> wird nirgends importiert (alte Karte mit Hover-Schatten). <code>Intro.svelte</code> stylt die Bildstrecke in einem <code>&lt;style&gt;</code>-Block, obwohl das Projekt nur Tailwind vorsieht.</p></li>
+    </ol>
+    <p class="small mute" style="margin-top:28px">Scan vom 9.12.2026: /, /emissionen, /emissionen/co2-budget, /gesellschaft, /energie/erneuerbare-energien, /energie/fossile-energien, /auswirkungen/temperatur, /auswirkungen/schnee, /gesundheit. Regionale Dashboards: /regions/metropolregion-nuernberg.</p>
+  </div>
+</section>
+
+<section class="band" id="audit">
+  <div class="wrap">
+    <h2>Grafik-Audit</h2>
+    <p class="intro mute" id="auditIntro"></p>
+    <div class="two">
+      <div id="analysis"></div>
+      <div>
+        <h3>Befunde nach Art</h3>
+        <ul class="bars" id="bars"></ul>
+      </div>
+    </div>
+
+    <h3 id="farben" style="margin-top:44px">Häufigste Farben außerhalb der Palette</h3>
+    <p class="small mute" style="margin-top:4px">Zahl = in wie vielen Grafiken die Farbe vorkommt. TW = Tailwind-Standardfarbe.</p>
+    <div class="sw" id="sw"></div>
+
+    <h3 id="grafiken" style="margin-top:44px">Alle Grafiken einzeln</h3>
+    <div class="ctl">
+      <div><span class="small" style="font-weight:600;display:block;margin-bottom:4px">Bewertung</span><div class="seg" id="seg"></div></div>
+      <label for="cat">Art des Befunds<select id="cat"></select></label>
+      <label for="vis">Sichtbarkeit<select id="vis"><option value="all">Alle</option><option value="public">Eingebunden</option><option value="hidden">Nicht eingebunden</option></select></label>
+      <label for="sort">Sortierung<select id="sort"><option value="score">Schlechteste zuerst</option><option value="name">Nach Name</option></select></label>
+      <label for="q">Suche<input id="q" type="search" placeholder="z. B. temperature" autocomplete="off"></label>
+      <button class="btn" id="all" type="button">Alle aufklappen</button>
+    </div>
+    <p class="small mute" id="count" aria-live="polite" style="margin-top:12px"></p>
+    <div class="info" id="info"></div>
+    <div class="list" id="list"></div>
+    <footer style="margin-top:28px;max-width:46em">
+      <p id="foot"></p>
+    </footer>
+  </div>
+</section>
+
+<script>
+{
+const D = /*DATA*/null;
+const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const $ = (id) => document.getElementById(id);
+const GR = [['gut', 'Gut', '85 Punkte und mehr', 'var(--gut)'], ['ok', 'Ok', '65 bis 84 Punkte', 'var(--ok)'], ['überarbeiten', 'Überarbeiten', 'unter 65 Punkte', 'var(--bad)']];
+const gc = Object.fromEntries(GR.map((g) => [g[0], g[3]]));
+const pub = (c) => !!c.v?.some((v) => v.u);
+const hiddenN = D.charts.filter((c) => !pub(c)).length;
+const st = { grade: 'all', cat: 'all', vis: 'all', sort: 'score', q: '' };
+const open = new Set();
+
+$('h1').textContent = `${D.grades['überarbeiten']} Grafiken überarbeiten, 13 Befunde klären`;
+$('lede').textContent = `Der Scan von klimadashboard.de hat 13 Abweichungen zwischen Code, CMS und Seite gefunden. Von ${D.total} Grafiken im Code sind ${D.grades.gut} gut, ${D.grades.ok} ok und ${D.grades['überarbeiten']} müssen überarbeitet werden. ${hiddenN} davon sind derzeit auf keiner Seite eingebunden.`;
+
+$('figs').innerHTML = GR.map(([k, l, h, c]) => `<button type="button" class="fg" data-g="${k}" style="--c:${c}" aria-pressed="false"><b>${D.grades[k]}</b>${l}<br><span>${h}</span></button>`).join('');
+
+const sorted = [...D.charts].sort((a, b) => a.s - b.s || a.n.localeCompare(b.n));
+$('tally').innerHTML = sorted.map((c) => `<button type="button" class="cell${pub(c) ? '' : ' off'}" style="--c:${gc[c.g]}" data-n="${esc(c.n)}" aria-label="${esc(c.n)}, ${c.s} Punkte"></button>`).join('');
+
+$('auditIntro').innerHTML = `Jede der ${D.total} Grafiken unter <code>charts/custom</code> einzeln gegen den Styleguide geprüft: Farben, Schriftgrößen und -schnitte, Icons, Dunkelmodus, Zahlenformat, Zustände und Bausteine. Grundlage ist der Quellcode, nicht der Bildschirm. Stand ${esc(D.generated)}, eingebunden laut Directus am ${esc(D.built)}.`;
+
+$('analysis').innerHTML = `<h3>Auswertung</h3>
+<p style="margin-top:10px">Die meisten Grafiken sind solide gebaut: ${D.primitives} nutzen die Chart-Primitives, ${D.formatters} die Formatter. Die Abweichungen ballen sich in drei Mustern, die sich mit wenigen Regeln beheben lassen.</p>
+<p><strong>1. Farben, die es nicht gibt.</strong> ${D.missingColor} Grafiken nutzen Klassen wie <code>text-emerald-600</code>, <code>bg-teal-100</code> oder <code>bg-blue-50</code>. Weil <code>tailwind.config.cjs</code> die Farbpalette ersetzt, erzeugen diese Klassen kein CSS. Die Elemente bleiben ungefärbt, ohne dass es jemand merkt. Dazu kommen viele hartkodierte Hex-Werte, am häufigsten Tailwinds altes Grau (#6B7280, #D1D5DB) und ${esc(D.off[0][0])}, das in ${D.off[0][1]} Grafiken vorkommt, aber kein Token ist.</p>
+<p><strong>2. Zu kleine und ungeladene Schrift.</strong> ${D.tiny} Grafiken setzen Text unter 12 px, meist mit <code>text-[10px]</code> oder <code>text-[11px]</code> oder <code>font-size</code> im SVG. Mehr als die Hälfte nutzt <code>font-bold</code> oder <code>font-medium</code>. Diese Schnitte sind nicht geladen.</p>
+<p><strong>3. Eigenbau neben den Bausteinen.</strong> ${D.style} Grafiken haben einen <code>&lt;style&gt;</code>-Block, ${D.noDark} haben gar keine <code>dark:</code>-Varianten. Ältere Grafiken nutzen noch den alten Switch und den Store <code>formatNumber</code>.</p>
+<p><strong>Empfohlene Reihenfolge:</strong> zuerst die Grafiken mit nicht existierenden Farbklassen (sichtbare Fehler), dann die ohne Dunkelmodus, dann Schrift unter 12 px. Die übrigen Punkte nebenbei, wenn eine Grafik ohnehin angefasst wird.</p>`;
+
+const cats = Object.entries(D.cats).sort((a, b) => b[1] - a[1]);
+const maxC = cats[0][1];
+$('bars').innerHTML = cats.map(([k, n]) => `<li><button type="button" data-c="${esc(k)}" aria-pressed="false"><span>${esc(k)}</span><span class="bar"><i style="width:${(n / maxC) * 100}%"></i></span><span class="n">${n}</span></button></li>`).join('');
+$('cat').innerHTML = '<option value="all">Alle Arten</option>' + cats.map(([k]) => k).sort().map((k) => `<option value="${esc(k)}">${esc(k)}</option>`).join('');
+
+$('sw').innerHTML = D.off.map(([h, n, tw]) => `<div title="${esc(tw ? h + ' = ' + tw : h)}"><i style="background:${esc(h)}"></i><p>${esc(h)}<br><span>${n}×${tw ? ' · TW' : ''}</span></p></div>`).join('');
+
+$('seg').innerHTML = [['all', 'Alle'], ['überarbeiten', 'Überarbeiten'], ['ok', 'Ok'], ['gut', 'Gut']].map(([k, l]) => `<button type="button" data-g="${k}" aria-pressed="${k === 'all'}">${l}</button>`).join('');
+
+const info = [];
+if (D.notInDirectus.length) info.push(`<div><strong>Ordner ohne veröffentlichte Grafik (${D.notInDirectus.length})</strong><br><code>${D.notInDirectus.map(esc).join(', ')}</code></div>`);
+if (D.missingFolders.length) info.push(`<div><strong>In Directus, aber kein Ordner im Code (${D.missingFolders.length})</strong><br><code>${D.missingFolders.map(esc).join(', ')}</code></div>`);
+$('info').innerHTML = info.join('');
+
+$('foot').textContent = 'Grenzen der Prüfung: Die Bewertung liest Code. Farben aus Directus oder aus Daten, Kontraste in der Darstellung und die Lesbarkeit von Beschriftungen prüft sie nicht. „Eingebunden“ heißt: eine veröffentlichte Directus-Grafik dieses Ordners steckt in einem Seitenblock, einer Regionsseite oder ist im Code fest verdrahtet. Entwürfe und den Status von Seiten sieht die Prüfung nicht. Punkte: 100 minus 12 je hohem, 5 je mittlerem und 2 je niedrigem Befund.';
+
+const chev = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg>';
+const yes = (b) => (b ? 'ja' : 'nein');
+
+function item(c) {
+  const sev = ['hoch', 'mittel', 'niedrig'].map((s) => [s, c.fi.filter((f) => f.sev === s).length]).filter((x) => x[1]);
+  const finds = c.fi.length
+    ? `<ul class="fl">${c.fi.map((f) => `<li><span class="sv s-${f.sev}">${f.sev}</span><span class="c">${esc(f.cat)}</span><span>${esc(f.text)}</span></li>`).join('')}</ul>`
+    : '<p class="mute">Keine Abweichungen gefunden.</p>';
+  const vars = c.v
+    ? `<ul class="vars">${c.v.map((v) => `<li><span>${v.u ? 'eingebunden' : 'nicht eingebunden'}</span>${esc(v.t)}</li>`).join('')}</ul>`
+    : '<p class="small mute" style="margin-top:12px">Keine veröffentlichte Grafik in Directus nutzt diesen Ordner.</p>';
+  const dots = c.co.sector.map((h) => `<i class="sq" style="background:${esc(h)}" title="Sektor ${esc(h)}"></i>`).join('') + c.co.offPalette.slice(0, 14).map((h) => `<i style="background:${esc(h)}" title="außerhalb ${esc(h)}"></i>`).join('');
+  const sizes = [...c.ty.scale, ...c.ty.arbitrary].join(', ') || '–';
+  const blocks = [c.b.primitives && 'Primitives', c.b.d3 && 'D3', c.b.map && 'Karte', c.b.ui && 'UI', c.b.legend && 'Legend', c.b.tooltip && 'Tooltip'].filter(Boolean).join(', ') || '–';
+  const icons = (c.ic.tabler.length ? 'Tabler: ' + c.ic.tabler.join(', ') : 'kein Tabler') + (c.ic.inlineSvg ? ` · ${c.ic.inlineSvg} SVG` : '') + (c.ic.emoji.length ? ' · ' + c.ic.emoji.join(' ') : '');
+  return `<details id="g-${esc(c.n)}" data-n="${esc(c.n)}" class="${pub(c) ? '' : 'off'}"${open.has(c.n) ? ' open' : ''}>
+<summary><span class="sc">${c.s}</span><span class="gb g-${c.g}">${c.g}</span><span class="nm">${esc(c.n)}</span>${pub(c) ? '' : '<span class="hid">nicht eingebunden</span>'}<span class="sev">${sev.map(([s, n]) => `<span class="sv s-${s}" title="${n} Befunde (${s})">${n}</span>`).join('')}</span>${chev}</summary>
+<div class="body"><div>${finds}${vars}<p class="files">${c.f.map(esc).join(' · ')} · ${c.l} Zeilen</p></div>
+<dl><dt>Farben</dt><dd>${dots ? `<span class="dots">${dots}</span>` : ''}<span class="mute">${c.co.unique} Hex · ${c.co.sector.length} Sektor · ${c.co.palette} Palette · ${c.co.offPalette.length} fremd</span></dd>
+<dt>Größen</dt><dd>${esc(sizes)}${c.ty.svgSizes.length ? ' · SVG ' + esc(c.ty.svgSizes.join(', ')) : ''}</dd>
+<dt>Icons</dt><dd>${esc(icons)}</dd>
+<dt>Dunkelmodus</dt><dd>${c.dk.darkClasses} dark: auf ${c.dk.lightClasses} Farbklassen</dd>
+<dt>Bausteine</dt><dd>${blocks}</dd><dt>Strichart</dt><dd>${yes(c.b.dashed)}</dd><dt>Formatter</dt><dd>${yes(c.b.formatters)}</dd></dl></div></details>`;
+}
+
+let shown = [];
+function render() {
+  const q = st.q.toLowerCase();
+  shown = D.charts
+    .filter((c) => st.grade === 'all' || c.g === st.grade)
+    .filter((c) => st.cat === 'all' || c.fi.some((f) => f.cat === st.cat))
+    .filter((c) => !q || c.n.toLowerCase().includes(q))
+    .filter((c) => st.vis === 'all' || (st.vis === 'public') === pub(c))
+    .sort((a, b) => (st.sort === 'score' ? a.s - b.s || a.n.localeCompare(b.n) : a.n.localeCompare(b.n)));
+  $('list').innerHTML = shown.length ? shown.map(item).join('') : '<p class="empty">Keine Grafik passt zu diesen Filtern.</p>';
+  $('count').textContent = `${shown.length} von ${D.total} Grafiken` + (hiddenN ? ` · blass: ${hiddenN} auf keiner Seite eingebunden` : '');
+  for (const b of document.querySelectorAll('#seg button')) b.setAttribute('aria-pressed', b.dataset.g === st.grade);
+  for (const b of document.querySelectorAll('#figs .fg')) b.setAttribute('aria-pressed', b.dataset.g === st.grade);
+  for (const b of document.querySelectorAll('#bars button')) b.setAttribute('aria-pressed', b.dataset.c === st.cat);
+  $('cat').value = st.cat;
+  const allOpen = shown.length && shown.every((c) => open.has(c.n));
+  $('all').textContent = allOpen ? 'Alle zuklappen' : 'Alle aufklappen';
+}
+
+$('list').addEventListener('toggle', (e) => {
+  const d = e.target;
+  if (!(d instanceof HTMLDetailsElement)) return;
+  d.open ? open.add(d.dataset.n) : open.delete(d.dataset.n);
+  const allOpen = shown.length && shown.every((c) => open.has(c.n));
+  $('all').textContent = allOpen ? 'Alle zuklappen' : 'Alle aufklappen';
+}, true);
+$('all').addEventListener('click', () => {
+  const allOpen = shown.every((c) => open.has(c.n));
+  for (const c of shown) allOpen ? open.delete(c.n) : open.add(c.n);
+  render();
+});
+$('seg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { st.grade = b.dataset.g; render(); } });
+$('figs').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  st.grade = st.grade === b.dataset.g ? 'all' : b.dataset.g; render();
+  $('grafiken').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+});
+$('bars').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { st.cat = st.cat === b.dataset.c ? 'all' : b.dataset.c; render(); } });
+$('cat').addEventListener('change', (e) => { st.cat = e.target.value; render(); });
+$('vis').addEventListener('change', (e) => { st.vis = e.target.value; render(); });
+$('sort').addEventListener('change', (e) => { st.sort = e.target.value; render(); });
+$('q').addEventListener('input', (e) => { st.q = e.target.value; render(); });
+
+const tip = $('tip');
+const show = (b) => {
+  const c = D.charts.find((x) => x.n === b.dataset.n);
+  tip.textContent = `${c.n}: ${c.s} Punkte, ${c.fi.length} Befunde${pub(c) ? '' : ', nicht eingebunden'}`;
+};
+$('tally').addEventListener('mouseover', (e) => { const b = e.target.closest('.cell'); if (b) show(b); });
+$('tally').addEventListener('focusin', (e) => { const b = e.target.closest('.cell'); if (b) show(b); });
+$('tally').addEventListener('click', (e) => {
+  const b = e.target.closest('.cell'); if (!b) return;
+  const n = b.dataset.n;
+  Object.assign(st, { grade: 'all', cat: 'all', vis: 'all', q: '' });
+  $('vis').value = 'all'; $('q').value = '';
+  open.add(n); render();
+  document.getElementById('g-' + n)?.scrollIntoView({ block: 'start' });
+});
+
+render();
+}
+</script>
+</body>
+</html>
