@@ -11,6 +11,7 @@
 	Text placeholders for all three vehicle types (car…, truck…, bus…): see config.ts
 -->
 <script lang="ts">
+	import Switch from '$lib/components/Switch.svelte';
 	import { onMount } from 'svelte';
 	import type { ChartData } from '../../types';
 	import { loadTextPlaceholders } from './config';
@@ -59,29 +60,12 @@
 </script>
 
 <div class="flex flex-col gap-4">
-	<!-- segmented control: one track, the active option as a raised white segment -->
-	<div
-		role="radiogroup"
-		aria-label="Fahrzeugart"
-		class="flex w-full sm:inline-flex sm:w-auto self-start gap-1 rounded-xl bg-gray-100 p-1 dark:bg-gray-800"
-	>
-		{#each VIEWS as v (v.value)}
-			{@const active = v.value === view}
-			<button
-				type="button"
-				role="radio"
-				aria-checked={active}
-				on:click={() => (view = v.value)}
-				class="flex flex-1 sm:flex-none items-center justify-center gap-2 rounded-lg px-3 sm:px-5 py-2 text-sm font-semibold transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500
-					{active
-					? 'bg-white text-gray-900 shadow-sm ring-1 ring-black/5 dark:bg-gray-950 dark:text-white dark:ring-white/10'
-					: 'text-gray-500 hover:text-gray-900 hover:bg-white/60 dark:text-gray-400 dark:hover:text-white dark:hover:bg-gray-900/60'}"
-			>
-				<svelte:component this={v.icon} size={20} stroke={1.75} aria-hidden="true" />
-				<span>{v.label}</span>
-			</button>
-		{/each}
-	</div>
+	<Switch
+		label="Fahrzeugart"
+		views={VIEWS.map((v) => ({ key: v.value, label: v.label, iconComponent: v.icon }))}
+		activeView={view}
+		on:itemClick={(e) => (view = e.detail)}
+	/>
 
 	{#key view}
 		{#if view === 'car'}

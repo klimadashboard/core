@@ -3,8 +3,9 @@
 	Gets prepared data, does no fetching.
 -->
 <script lang="ts">
+	import Switch from '$lib/components/Switch.svelte';
 	import { Chart, AxisX, AxisY, Line, Area, Tooltip, Legend } from '$lib/components/charts/primitives';
-	import { RadioGroup, Select } from '$lib/components/ui';
+	import { Select } from '$lib/components/ui';
 	import { formatNumber } from '$lib/utils/formatters';
 	import StatePicker from './StatePicker.svelte';
 
@@ -116,25 +117,25 @@
 
 <div bind:clientWidth>
 	<div class="flex flex-wrap items-end gap-4">
-		<RadioGroup
+		<Switch
 			label="Ansicht"
-			hideLabel
-			bind:value={view}
-			options={[
-				{ value: 'trend', label: 'Verlauf' },
-				{ value: 'index', label: '%-Veränderung' },
-				{ value: 'share', label: 'Anteil' }
+			views={[
+				{ key: 'trend', label: 'Verlauf' },
+				{ key: 'index', label: '%-Veränderung' },
+				{ key: 'share', label: 'Anteil' }
 			]}
+			activeView={view}
+			on:itemClick={(e) => (view = e.detail)}
 		/>
 		{#if hasPopulation && view !== 'share'}
-			<RadioGroup
+			<Switch
 				label="Bezug"
-				hideLabel
-				bind:value={measure}
-				options={[
-					{ value: 'absolute', label: 'Absolut' },
-					{ value: 'perCapita', label: 'Pro Kopf' }
+				views={[
+					{ key: 'absolute', label: 'Absolut' },
+					{ key: 'perCapita', label: 'Pro Kopf' }
 				]}
+				activeView={measure}
+				on:itemClick={(e) => (measure = e.detail)}
 			/>
 		{/if}
 		{#if showEndLabels}

@@ -6,11 +6,12 @@
 	each as number of cars or as share in %.
 -->
 <script lang="ts">
+	import Switch from '$lib/components/Switch.svelte';
 	import { onMount } from 'svelte';
 	import { readItems } from '@directus/sdk';
 	import getDirectusInstance from '$lib/utils/directus';
 	import { Chart, AxisX, AxisY, BarStack, Line, Tooltip, Legend } from '$lib/components/charts/primitives';
-	import { RadioGroup, Select } from '$lib/components/ui';
+	import { Select } from '$lib/components/ui';
 	import { AUSTRIA, SOURCE_URL } from './config';
 	import StatePicker from '../emissionsFederalStatesExplorer/StatePicker.svelte';
 	import { formatNumber } from '$lib/utils/formatters';
@@ -235,32 +236,32 @@
 	<div class="flex flex-col gap-3" bind:clientWidth={width}>
 
 		<div class="flex flex-wrap items-end gap-4">
-			<RadioGroup
+			<Switch
 				label="Diagrammart"
-				hideLabel
-				bind:value={chartType}
-				options={[
-					{ value: 'bar', label: 'Balken' },
-					{ value: 'line', label: 'Linien' }
+				views={[
+					{ key: 'bar', label: 'Balken' },
+					{ key: 'line', label: 'Linien' }
 				]}
+				activeView={chartType}
+				on:itemClick={(e) => (chartType = e.detail)}
 			/>
-			<RadioGroup
+			<Switch
 				label="Zeitraum"
-				hideLabel
-				bind:value={period}
-				options={[
-					{ value: 'month', label: 'Monatswerte' },
-					{ value: 'year_to_date', label: 'Kumuliert' }
+				views={[
+					{ key: 'month', label: 'Monatswerte' },
+					{ key: 'year_to_date', label: 'Kumuliert' }
 				]}
+				activeView={period}
+				on:itemClick={(e) => (period = e.detail)}
 			/>
-			<RadioGroup
+			<Switch
 				label="Darstellung"
-				hideLabel
-				bind:value={measure}
-				options={[
-					{ value: 'count', label: 'Anzahl' },
-					{ value: 'share', label: 'Anteil' }
+				views={[
+					{ key: 'count', label: 'Anzahl' },
+					{ key: 'share', label: 'Anteil' }
 				]}
+				activeView={measure}
+				on:itemClick={(e) => (measure = e.detail)}
 			/>
 			{#if lineEndLabels}
 				<StatePicker

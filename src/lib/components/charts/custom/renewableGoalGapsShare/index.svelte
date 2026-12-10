@@ -1,8 +1,9 @@
 <script lang="ts">
+	import Switch from '$lib/components/Switch.svelte';
 	import type { Region } from '$lib/utils/getRegion';
 	import type { ChartData } from '$lib/components/charts/types';
 	import Tooltip from '$lib/components/charts/primitives/Tooltip.svelte';
-	import { RadioGroup, Toggle } from '$lib/components/ui';
+	import { Toggle } from '$lib/components/ui';
 	import { formatNumber } from '$lib/utils/formatters';
 	import {
 		fetchGoalGapsData,
@@ -140,11 +141,11 @@
 	{:else}
 		<div class="flex flex-wrap items-center justify-between gap-2 mb-2">
 			{#if data && data.scenarios.length > 1}
-				<RadioGroup
+				<Switch
 					label="Nationales Ausbauziel"
-					hideLabel
-					bind:value={scenario}
-					options={data.scenarios}
+					views={data.scenarios.map((o) => ({ key: o.value, label: o.label }))}
+					activeView={scenario}
+					on:itemClick={(e) => (scenario = e.detail)}
 				/>
 			{/if}
 			<Toggle label="Absolute Werte" bind:checked={absolute} />

@@ -1,4 +1,5 @@
 <script>
+	import Switch from '$lib/components/Switch.svelte';
 	import getDirectusInstance from '$lib/utils/directus';
 	import LineChart from './LineChart.svelte';
 	import RegionSearch from './RegionSearch.svelte';
@@ -126,37 +127,20 @@
 	let selectedUnit = 'absolute';
 	let selectedVariable = 'cumulative_power_kw';
 
-	let variables = [
-		{
-			label: 'absolut',
-			key: 'absolute'
-		},
-		{
-			label: 'pro km<sup>2</sup>',
-			key: 'perArea'
-		}
-	];
 </script>
 
 <div class="flex items-center gap-2 flex-wrap">
 	<RegionSearch {regions} {region} {selectedRegions} on:toggle={(e) => toggleSelection(e.detail)} />
 
-	<div
-		class="bg-gray-100 dark:bg-gray-800 rounded-full p-2 px-3 text-sm inline-flex gap-2 placeholder-black dark:placeholder-white"
-	>
-		{#each variables as variable}
-			<label class={selectedUnit == variable.key ? 'font-bold' : ''}
-				><input
-					type="radio"
-					name="unit"
-					value={variable.key}
-					class="mr-1"
-					checked={selectedUnit === variable.key}
-					on:change={() => (selectedUnit = variable.key)}
-				/>{@html variable.label}</label
-			>
-		{/each}
-	</div>
+	<Switch
+		label="Einheit"
+		views={[
+			{ key: 'absolute', label: 'absolut' },
+			{ key: 'perArea', label: 'pro km²' }
+		]}
+		activeView={selectedUnit}
+		on:itemClick={(e) => (selectedUnit = e.detail)}
+	/>
 </div>
 
 <div class="relative min-h-64 mt-2">

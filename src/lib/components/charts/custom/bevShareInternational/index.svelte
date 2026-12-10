@@ -8,9 +8,9 @@
 	Data comes from Directus (see config.ts); further countries are loaded when they are picked.
 -->
 <script lang="ts">
+	import Switch from '$lib/components/Switch.svelte';
 	import { onMount } from 'svelte';
 	import { Chart, AxisX, AxisY, Line, Area, Tooltip } from '$lib/components/charts/primitives';
-	import { RadioGroup } from '$lib/components/ui';
 	import { formatNumber } from '$lib/utils/formatters';
 	import type { ChartData } from '../../types';
 	import type { Region } from '$lib/utils/getRegion';
@@ -190,14 +190,14 @@
 			max={MAX_COMPARE}
 		/>
 
-		<RadioGroup
+		<Switch
 			label="Glättung"
-			hideLabel
-			bind:value={smoothing}
-			options={[
-				{ value: 'month', label: 'Monatswerte' },
-				{ value: 'avg12', label: '12-Monats-Mittel' }
+			views={[
+				{ key: 'month', label: 'Monatswerte' },
+				{ key: 'avg12', label: '12-Monats-Mittel' }
 			]}
+			activeView={smoothing}
+			on:itemClick={(e) => (smoothing = e.detail)}
 		/>
 
 		<Chart

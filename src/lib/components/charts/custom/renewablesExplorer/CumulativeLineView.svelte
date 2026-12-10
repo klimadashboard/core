@@ -1,5 +1,6 @@
 <!-- $lib/components/charts/custom/renewablesChart/CumulativeLineView.svelte -->
 <script lang="ts">
+	import Switch from '$lib/components/Switch.svelte';
 	import type { ChartData } from '$lib/components/charts/types';
 	import type { Region } from '$lib/utils/getRegion';
 	import { getRegions } from '$lib/utils/regions';
@@ -550,17 +551,15 @@
 					{/if}
 				</div>
 
-				<!-- Unit Toggle -->
-				<div class="bg-gray-100 dark:bg-gray-800 rounded-full p-2 px-3 text-sm inline-flex gap-2">
-					<label class:font-bold={selectedUnit === 'absolute'}>
-						<input type="radio" value="absolute" class="mr-1" bind:group={selectedUnit} />
-						absolut
-					</label>
-					<label class:font-bold={selectedUnit === 'perArea'}>
-						<input type="radio" value="perArea" class="mr-1" bind:group={selectedUnit} />
-						pro km²
-					</label>
-				</div>
+				<Switch
+					label="Einheit"
+					views={[
+						{ key: 'absolute', label: 'absolut' },
+						{ key: 'perArea', label: 'pro km²' }
+					]}
+					activeView={selectedUnit}
+					on:itemClick={(e) => (selectedUnit = e.detail)}
+				/>
 			</div>
 		{/if}
 

@@ -1,8 +1,8 @@
 <script lang="ts">
+	import Switch from '$lib/components/Switch.svelte';
 	import type { ChartData } from '$lib/components/charts/types';
 	import type { Region } from '$lib/utils/getRegion';
 	import { Chart, AxisX, AxisY, BarStack, Tooltip, Legend } from '$lib/components/charts/primitives';
-	import { RadioGroup } from '$lib/components/ui';
 	import { formatNumber, formatPower, formatDate } from '$lib/utils/formatters';
 	import { fetchData, buildChartData, type ChargingRawData } from './config';
 
@@ -125,14 +125,14 @@
 		</div>
 
 		<div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-			<RadioGroup
+			<Switch
 				label="Kennzahl"
-				hideLabel
-				bind:value={metric}
-				options={[
-					{ value: 'points', label: 'Ladepunkte' },
-					{ value: 'power', label: 'Ladeleistung' }
+				views={[
+					{ key: 'points', label: 'Ladepunkte' },
+					{ key: 'power', label: 'Ladeleistung' }
 				]}
+				activeView={metric}
+				on:itemClick={(e) => (metric = e.detail)}
 			/>
 			<Legend items={SERIES} />
 		</div>

@@ -1,10 +1,10 @@
 <script lang="ts">
+	import Switch from '$lib/components/Switch.svelte';
 	import { onMount } from 'svelte';
 	import { scaleBand, scaleLinear } from 'd3-scale';
 	import getDirectusInstance from '$lib/utils/directus';
 	import { readItems } from '@directus/sdk';
 	import { Tooltip } from '$lib/components/charts/primitives';
-	import { RadioGroup } from '$lib/components/ui';
 	import { detectHotspots } from '../tramParking/hotspots';
 	import type { Incident } from '../tramParking/hotspots';
 	import dayjs from 'dayjs';
@@ -326,8 +326,18 @@
 {:else}
 	<div class="flex flex-wrap justify-between items-center gap-2 mb-3">
 		<div class="flex flex-wrap items-center gap-3">
-			<RadioGroup label="Ansicht" bind:value={view} options={VIEW_OPTIONS} inline hideLabel />
-			<RadioGroup label="Jahr" bind:value={selectedYear} options={YEAR_OPTIONS} inline hideLabel />
+			<Switch
+				label="Ansicht"
+				views={VIEW_OPTIONS.map((o) => ({ key: o.value, label: o.label }))}
+				activeView={view}
+				on:itemClick={(e) => (view = e.detail)}
+			/>
+			<Switch
+				label="Jahr"
+				views={YEAR_OPTIONS.map((o) => ({ key: o.value, label: o.label }))}
+				activeView={selectedYear}
+				on:itemClick={(e) => (selectedYear = e.detail)}
+			/>
 		</div>
 		<div class="flex gap-4 text-xs">
 			<span style="color:{COUNT_COLOR}">● Vorfälle</span>

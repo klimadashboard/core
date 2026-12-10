@@ -1,6 +1,7 @@
 <script lang="ts">
+	import Switch from '$lib/components/Switch.svelte';
 	import { Chart, AxisX, AxisY, Line, Area, Tooltip, Legend } from '$lib/components/charts/primitives';
-	import { RadioGroup, Toggle } from '$lib/components/ui';
+	import { Toggle } from '$lib/components/ui';
 	import { formatNumber } from '$lib/utils/formatters';
 	import { onMount } from 'svelte';
 	import CountryPicker from './CountryPicker.svelte';
@@ -164,14 +165,14 @@
 				/>
 				<div class="flex flex-wrap items-center gap-4">
 					<Toggle label="EU-Ziel {EU_TARGET.year} anzeigen" bind:checked={showTarget} />
-					<RadioGroup
+					<Switch
 						label="Ansicht"
-						hideLabel
-						bind:value={view}
-						options={[
-							{ value: 'share', label: '100 %' },
-							{ value: 'values', label: 'Werte' }
+						views={[
+							{ key: 'share', label: '100 %' },
+							{ key: 'values', label: 'Werte' }
 						]}
+						activeView={view}
+						on:itemClick={(e) => (view = e.detail)}
 					/>
 				</div>
 			</div>

@@ -101,7 +101,6 @@ Import from `$lib/components/ui`. All components are WCAG 2.1 AA compliant and d
 |---|---|---|
 | `Toggle` | `label`, `bind:checked`, `disabled?` | On/off switch |
 | `Select` | `label`, `bind:value`, `options`, `hideLabel?`, `small?`, `disabled?` | Dropdown — options: `{value, label, group?}[]` |
-| `RadioGroup` | `label`, `bind:value`, `options`, `inline?`, `hideLabel?`, `disabled?` | Pill-style radio buttons — **not** for toggling views or modes (use `Switch`, see below) |
 | `RangeSlider` | `label`, `bind:value`, `min`, `max`, `step?`, `format?`, `hideLabel?`, `disabled?` | Slider with visible value |
 | `Checkbox` | `label`, `bind:checked`, `disabled?` | Single checkbox |
 
@@ -118,7 +117,7 @@ import { Toggle, Select, RangeSlider } from '$lib/components/ui';
 ### Toggling between views/modes → always `Switch`
 
 For a toggle between a few views or modes (e.g. "Ganzes Jahr / Jeweils bis …", "Absolut / Pro Kopf"),
-always use `$lib/components/Switch.svelte` (segmented control), never `RadioGroup` or hand-rolled
+always use `$lib/components/Switch.svelte` (segmented control), never radio buttons or hand-rolled
 buttons. Dropdowns (`Select` / `<select>`) are fine for picking a value such as a year, region or
 reference period.
 
