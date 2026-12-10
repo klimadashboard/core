@@ -57,7 +57,7 @@
 			<Button
 				href="https://klimadashboard.org/donate"
 				target="_blank"
-				class="!bg-green-400 dark:!bg-green-600 hover:!bg-green-500 dark:hover:!bg-green-500 !px-2.5 sm:!px-4"
+				class="!bg-green-400 dark:!bg-green-500 dark:!text-gray-950 hover:!bg-green-500 dark:hover:!bg-green-400 !px-2.5 sm:!px-4"
 			>
 				<svg
 					xmlns="http://www.w3.org/2000/svg"
