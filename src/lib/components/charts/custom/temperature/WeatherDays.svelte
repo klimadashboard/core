@@ -7,6 +7,7 @@
 	import relativeTime from 'dayjs/plugin/relativeTime';
 	import 'dayjs/locale/de';
 	import { PUBLIC_VERSION } from '$env/static/public';
+	import { REFERENCE_PERIODS, monthlyStats, periodAvailable, countNormal } from './climateNormals';
 
 	dayjs.extend(relativeTime);
 	dayjs.locale('de');
@@ -20,22 +21,24 @@
 
 	$: selectedYear = dayjs().month() > 4 ? dayjs().year() : dayjs().year() - 1;
 	$: daysAvailableInSelectedYear = data.filter((d) => dayjs(d.date).year() == selectedYear).length;
-	let firstDate = dayjs(data[0].date);
-	let lastDate = dayjs(data[data.length - 1].date);
+	$: lastDate = dayjs(data[data.length - 1].date);
 
-	let comparisonDurations = [
-		[1961, 1990],
-		[1971, 2000],
-		[1981, 2010],
-		[1991, 2020]
-	].filter((duration) => {
-		const [startYear, endYear] = duration;
-		return dayjs('' + startYear + '-01-01') >= dayjs(firstDate) && endYear > firstDate.year();
-	});
-	let selectedComparisonDuration = comparisonDurations[0];
+	// Reference values follow the WMO guidelines for climate normals, see climateNormals.ts
+	$: stats = monthlyStats(data, isDay);
 
-	$: compareFirstYear = selectedComparisonDuration[0];
-	$: compareLastYear = selectedComparisonDuration[1];
+	// Only offer periods for which both temperature fields meet the WMO completeness criteria
+	$: comparisonDurations = REFERENCE_PERIODS.filter(
+		(period) => periodAvailable(stats, 'tlmax', period) && periodAvailable(stats, 'tlmin', period)
+	);
+	let selectedComparisonDuration = null;
+	$: if (!comparisonDurations.includes(selectedComparisonDuration)) {
+		selectedComparisonDuration = comparisonDurations[0] ?? null;
+	}
+
+	$: compareFirstYear = selectedComparisonDuration?.[0];
+	$: compareLastYear = selectedComparisonDuration?.[1];
+	// In the running year, compare with the normal up to the latest measurement
+	$: cutoff = selectedYear == lastDate.year() ? lastDate.format('MM-DD') : undefined;
 
 	const isDay = function (key, d) {
 		if (key == 'iceDay') {
@@ -58,17 +61,6 @@
 	};
 
 	$: dataCurrent = data.filter((d) => dayjs(d.date).year() == selectedYear);
-	$: dataComparison = data
-		.filter(
-			(d) => dayjs(d.date).year() >= compareFirstYear && dayjs(d.date).year() <= compareLastYear
-		)
-		.filter((d) =>
-			selectedYear == lastDate.year()
-				? dayjs(d.date).year(lastDate.year()).isBefore(lastDate) ||
-					dayjs(d.date).year(lastDate.year()).isSame(lastDate)
-				: true
-		);
-
 	$: resultCurrent = $types.map((d) => {
 		return {
 			key: d.key,
@@ -76,14 +68,13 @@
 		};
 	});
 
+	// Normal number of days; null if the data do not meet the WMO criteria for this index's field
+	// (e.g. snow depth too patchy while temperatures are complete)
 	$: resultComparison = $types.map((d) => {
-		return {
-			key: d.key,
-			value: Math.round(
-				dataComparison.filter((e) => isDay(d.key, e)).length /
-					(compareLastYear - compareFirstYear + 1)
-			)
-		};
+		const normal = selectedComparisonDuration
+			? countNormal(stats, d.key, selectedComparisonDuration, cutoff)
+			: null;
+		return { key: d.key, value: normal == null ? null : Math.round(normal) };
 	});
 
 	$: lastHeatDay = [...data].reverse().find((d) => isDay('heatDay', d));
@@ -167,17 +158,17 @@
 	</h3>
 {/if}
 
-{#if compareFirstYear && compareLastYear}
-	<p class="opacity-80 mb-4 mx-auto w-max max-w-full text-center">
-		Wähle ein Jahr und einen Referenzzeitraum:
-		<input
-			type="number"
-			class="input mx-1"
-			bind:value={selectedYear}
-			min={dayjs(data[0].date).year()}
-			max={lastDate.year()}
-			id="selectedYear"
-		/>
+<p class="opacity-80 mb-4 mx-auto w-max max-w-full text-center">
+	{comparisonDurations.length ? 'Wähle ein Jahr und einen Referenzzeitraum:' : 'Wähle ein Jahr:'}
+	<input
+		type="number"
+		class="input mx-1"
+		bind:value={selectedYear}
+		min={dayjs(data[0].date).year()}
+		max={lastDate.year()}
+		id="selectedYear"
+	/>
+	{#if comparisonDurations.length}
 		vs.
 		<select bind:value={selectedComparisonDuration} class="input mx-1">
 			{#each comparisonDurations as duration}
@@ -186,8 +177,8 @@
 				</option>
 			{/each}
 		</select>
-	</p>
-{/if}
+	{/if}
+</p>
 
 {#if selectedYear == dayjs().year() || daysAvailableInSelectedYear > 350}
 	<div class="grid gap-2 md:grid-cols-2 lg:grid-cols-3">
@@ -231,7 +222,14 @@
 {/if}
 
 {#if selectedType}
-	<WeatherDaysChart {data} type={selectedType} {isDay} stationName={selectedStation?.name} />
+	<WeatherDaysChart
+		{data}
+		type={selectedType}
+		{isDay}
+		{stats}
+		referencePeriod={selectedComparisonDuration}
+		stationName={selectedStation?.name}
+	/>
 {/if}
 
 <p class="text-sm mt-2 opacity-80 border-t pt-2">

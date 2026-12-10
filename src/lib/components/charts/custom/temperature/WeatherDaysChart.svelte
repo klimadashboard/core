@@ -4,8 +4,9 @@
 -->
 <script lang="ts">
 	import { Chart, AxisX, AxisY, BarY, Tooltip, Legend } from '$lib/components/charts/primitives';
-	import { RadioGroup } from '$lib/components/ui';
+	import Switch from '$lib/components/Switch.svelte';
 	import { formatNumber } from '$lib/utils/formatters';
+	import { countNormal, fieldForType, type MonthlyStats, type Period } from './climateNormals';
 
 	type DailyRow = Record<string, any>;
 	type YearRow = {
@@ -14,37 +15,28 @@
 		missing: number;
 		incomplete: boolean;
 		current: boolean;
+		// Finished year without data or with more than MAX_MISSING_DAYS missing days: drawn as 0 with a gap marker
+		gap: boolean;
+		plot: number;
 	};
 
 	export let data: DailyRow[] = [];
 	export let type: { key: string; label: string; color: string };
 	export let isDay: (key: string, d: DailyRow) => boolean;
 	export let stationName: string = '';
+	// Monthly statistics and reference period shared with the cards (WMO normals, see climateNormals.ts)
+	export let stats: MonthlyStats;
+	export let referencePeriod: Period | null = null;
 
-	// Field a day needs to be counted for each index
-	const FIELD_BY_TYPE: Record<string, string> = {
-		summerDay: 'tlmax',
-		heatDay: 'tlmax',
-		extremeHeatDay: 'tlmax',
-		iceDay: 'tlmax',
-		tropicalNight: 'tlmin',
-		frostDay: 'tlmin',
-		snowCoverDay: 'sh'
-	};
-	// First period the station fully covers is used for the reference line
-	const REFERENCE_PERIODS = [
-		[1961, 1990],
-		[1991, 2020]
-	];
 	// A year with more missing days than this is shown as incomplete
 	const MAX_MISSING_DAYS = 5;
-	// Reference average needs at least this many complete years
-	const MIN_REFERENCE_YEARS = 20;
 	const REFERENCE_COLOR = '#6B7280'; // gray-500, readable in light and dark mode
 
 	let mode: 'full' | 'ytd' = 'full';
 	let width = 0;
-	const hatchId = `weather-days-hatch-${Math.random().toString(36).slice(2, 8)}`;
+	const uid = Math.random().toString(36).slice(2, 8);
+	const hatchId = `weather-days-hatch-${uid}`;
+	const gapHatchId = `weather-days-gap-${uid}`;
 
 	const isLeap = (y: number) => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
 
@@ -86,46 +78,49 @@
 			const expected =
 				current || mode === 'ytd' ? dayOfYear(year, cutoff) : isLeap(year) ? 366 : 365;
 			const missing = Math.max(0, expected - entry.valid);
-			result.push({
-				year,
-				value: entry.valid ? entry.count : null,
-				missing,
-				incomplete: missing > MAX_MISSING_DAYS,
-				current
-			});
+			const value = entry.valid ? entry.count : null;
+			const incomplete = missing > MAX_MISSING_DAYS;
+			const gap = !current && (value == null || incomplete);
+			result.push({ year, value, missing, incomplete, current, gap, plot: gap ? 0 : (value ?? 0) });
 		}
-		return result;
+		// Start at the first year with measurements; later years without data stay on the axis as gaps
+		const first = result.findIndex((r) => r.value != null);
+		return first === -1 ? [] : result.slice(first);
 	}
 
-	function computeReference(rows: YearRow[], firstDate: string) {
-		for (const [start, end] of REFERENCE_PERIODS) {
-			if (firstDate > `${start}-01-01`) continue;
-			const complete = rows.filter(
-				(r) => r.year >= start && r.year <= end && !r.incomplete && r.value != null
-			);
-			if (complete.length < MIN_REFERENCE_YEARS) continue;
-			const value = complete.reduce((sum, r) => sum + (r.value ?? 0), 0) / complete.length;
-			return { start, end, value };
-		}
-		return null;
-	}
-
-	$: firstDate = data.length ? String(data[0].date).slice(0, 10) : '';
 	$: lastDate = data.length ? String(data[data.length - 1].date).slice(0, 10) : '';
 	$: lastYear = Number(lastDate.slice(0, 4));
 	$: cutoff = lastDate.slice(5, 10);
 	$: cutoffLabel = lastDate ? `${Number(lastDate.slice(8, 10))}.${Number(lastDate.slice(5, 7))}.` : '';
 
-	$: field = FIELD_BY_TYPE[type.key] ?? 'tlmax';
+	$: field = fieldForType(type.key);
 	$: years = aggregate(data, type.key, field, mode, cutoff, lastYear);
-	$: reference = computeReference(years, firstDate);
+	$: referenceValue = referencePeriod
+		? countNormal(stats, type.key, referencePeriod, mode === 'ytd' ? cutoff : undefined)
+		: null;
+	$: reference =
+		referencePeriod && referenceValue != null
+			? { start: referencePeriod[0], end: referencePeriod[1], value: referenceValue }
+			: null;
 
-	$: bars = years.filter((r) => r.value != null);
-	$: completeBars = bars.filter((r) => !r.current && !r.incomplete);
-	$: incompleteBars = bars.filter((r) => !r.current && r.incomplete);
-	$: currentBar = bars.find((r) => r.current);
-	$: hasAnyDay = bars.some((r) => (r.value ?? 0) > 0);
-	$: yMax = Math.max(5, reference?.value ?? 0, ...bars.map((r) => r.value ?? 0));
+	$: completeBars = years.filter((r) => !r.current && !r.gap);
+	$: currentBar = years.find((r) => r.current);
+	$: hasAnyDay = years.some((r) => (r.value ?? 0) > 0);
+	$: yMax = Math.max(5, reference?.value ?? 0, ...years.map((r) => r.plot));
+	$: hasGaps = years.some((r) => r.gap);
+
+	// Consecutive gap years merged into runs, each marked once along the x axis
+	function gapRuns(rows: YearRow[]): Array<{ start: number; end: number }> {
+		const runs: Array<{ start: number; end: number }> = [];
+		for (const r of rows) {
+			if (!r.gap) continue;
+			const last = runs[runs.length - 1];
+			if (last && last.end === r.year - 1) last.end = r.year;
+			else runs.push({ start: r.year, end: r.year });
+		}
+		return runs;
+	}
+	$: gaps = gapRuns(years);
 
 	$: narrow = width < 500;
 	// Extra top margin: the current-year label sits above the plot area, never on top of bars
@@ -138,9 +133,9 @@
 		lastYear
 	];
 
-	$: modeOptions = [
-		{ value: 'full', label: 'Ganzes Jahr' },
-		{ value: 'ytd', label: `Jeweils bis ${cutoffLabel}` }
+	$: modeViews = [
+		{ key: 'full', label: 'Ganzes Jahr' },
+		{ key: 'ytd', label: `Jeweils bis ${cutoffLabel}` }
 	];
 
 	// Slot scales are typed as a union (linear | band); here x is always a band scale
@@ -160,7 +155,7 @@
 		const items: Array<{ label: string; value: string; color?: string }> = [
 			{
 				label: `${type.label} ${periodLabel(row)}`,
-				value: row.value == null ? 'keine Daten' : formatNumber(row.value),
+				value: row.gap ? 'Datenlücke' : formatNumber(row.value ?? 0),
 				color: type.color
 			}
 		];
@@ -183,10 +178,15 @@
 		<h4 class="text-lg font-semibold text-gray-900 dark:text-gray-100">
 			{type.label} pro Jahr{stationName ? ` für ${stationName}` : ''}
 		</h4>
-		<RadioGroup label="Zählweise" bind:value={mode} options={modeOptions} hideLabel />
+		<Switch
+			label="Zählweise"
+			views={modeViews}
+			activeView={mode}
+			on:itemClick={(e) => (mode = e.detail)}
+		/>
 	</div>
 
-	{#if !bars.length}
+	{#if !years.length}
 		<div class="h-[300px] flex items-center justify-center text-gray-500 dark:text-gray-400">
 			Keine Daten verfügbar
 		</div>
@@ -195,25 +195,25 @@
 			An dieser Station wurden bisher keine {type.label} gemessen.
 		</div>
 	{:else}
-		<Chart data={bars} x="year" y="value" xType="band" padding={0.15} height={300} yMin={0} {yMax} {margin}>
+		<Chart data={years} x="year" y="plot" xType="band" padding={0.15} height={300} yMin={0} {yMax} {margin}>
 			<svelte:fragment let:xScale let:yScale let:xDomain let:innerWidth let:innerHeight let:hover>
 				<defs>
 					<pattern id={hatchId} width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
 						<line x1="0" y1="0" x2="0" y2="5" stroke={type.color} stroke-width="3" />
+					</pattern>
+					<pattern id={gapHatchId} width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+						<line x1="0" y1="0" x2="0" y2="4" stroke={REFERENCE_COLOR} stroke-width="1.5" />
 					</pattern>
 				</defs>
 
 				<AxisY mode="grid" {yScale} {innerWidth} {innerHeight} />
 
 				<BarY data={completeBars} x="year" y="value" {xScale} {yScale} {hover} color={type.color} />
-				<g class="text-gray-300 dark:text-gray-600">
-					<BarY data={incompleteBars} x="year" y="value" {xScale} {yScale} {hover} color="currentColor" />
-				</g>
 				{#if currentBar}
 					<BarY
 						data={[currentBar]}
 						x="year"
-						y="value"
+						y="plot"
 						{xScale}
 						{yScale}
 						{hover}
@@ -254,6 +254,19 @@
 				{/if}
 
 				<AxisX {xScale} {xDomain} {innerWidth} {innerHeight} tickCount={1} forceTicks={yearTicks} />
+				<!-- Years with a data gap keep their place on the axis: shown as 0 with a hatched marker -->
+				{#each gaps as run (run.start)}
+					<rect
+						x={xScale(run.start) ?? 0}
+						y={innerHeight - 7}
+						width={Math.max(3, barRight(xScale, run.end) - (xScale(run.start) ?? 0))}
+						height="7"
+						fill={`url(#${gapHatchId})`}
+						stroke={REFERENCE_COLOR}
+						stroke-width="0.75"
+						aria-hidden="true"
+					/>
+				{/each}
 				<AxisY mode="labels" {yScale} {innerWidth} {innerHeight} format={(v) => formatNumber(v)} unit="Tage" />
 			</svelte:fragment>
 
@@ -268,17 +281,22 @@
 		</Chart>
 
 		<div class="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2">
-			<div class="text-gray-300 dark:text-gray-600">
-				<Legend
-					items={[
-						{ key: 'complete', label: `Anzahl an ${dativePlural(type.label)}`, color: type.color },
-						{ key: 'incomplete', label: 'Jahr mit Datenlücke', color: 'currentColor' },
-						...(reference
-							? [{ key: 'reference', label: `Ø ${reference.start}–${reference.end}`, color: REFERENCE_COLOR, dashed: true }]
-							: [])
-					]}
-				/>
-			</div>
+			<Legend
+				items={[
+					{ key: 'complete', label: `Anzahl an ${dativePlural(type.label)}`, color: type.color },
+					...(reference
+						? [{ key: 'reference', label: `Ø ${reference.start}–${reference.end}`, color: REFERENCE_COLOR, dashed: true }]
+						: [])
+				]}
+			/>
+			{#if hasGaps}
+				<div class="inline-flex items-center gap-1.5 text-sm">
+					<svg width="12" height="12" aria-hidden="true">
+						<rect x="0.5" y="0.5" width="11" height="11" fill={`url(#${gapHatchId})`} stroke={REFERENCE_COLOR} stroke-width="0.75" />
+					</svg>
+					<span class="text-gray-700 dark:text-gray-300">Datenlücke (keine Zählung)</span>
+				</div>
+			{/if}
 			{#if currentBar && mode === 'full'}
 				<div class="inline-flex items-center gap-1.5 text-sm">
 					<svg width="12" height="12" aria-hidden="true">
@@ -288,10 +306,5 @@
 				</div>
 			{/if}
 		</div>
-		{#if !reference}
-			<p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
-				Für diese Station gibt es keinen vollständigen Referenzzeitraum (1961–1990 oder 1991–2020).
-			</p>
-		{/if}
 	{/if}
 </div>

@@ -11,8 +11,13 @@
 
 	let angle = 0;
 
+	// comparison is null when no complete reference period exists
+	$: hasComparison = comparison != null;
+
 	$: {
-		if (current > 0 && comparison > 0) {
+		if (!hasComparison) {
+			angle = 0;
+		} else if (current > 0 && comparison > 0) {
 			angle = 45 * Math.log2(current / comparison) * -1;
 			angle = Math.max(-45, Math.min(45, angle)); // Limit angle to [-45, 45] degrees
 		} else if (current > 0 && comparison == 0) {
@@ -59,36 +64,42 @@
 					<path d="M4 20h14" />
 				</svg>
 			{/if}
-			<svg
-				xmlns="http://www.w3.org/2000/svg"
-				width="24"
-				height="24"
-				viewBox="0 0 24 24"
-				fill="none"
-				stroke="currentColor"
-				stroke-width="2"
-				stroke-linecap="round"
-				stroke-linejoin="round"
-				class="icon icon-tabler icons-tabler-outline icon-tabler-circle-arrow-right"
-				style="transform: rotate({angle}deg);"
-			>
-				<path stroke="none" d="M0 0h24v24H0z" fill="none" />
-				<path d="M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0 -18" />
-				<path d="M16 12l-4 -4" />
-				<path d="M16 12h-8" />
-				<path d="M12 16l4 -4" />
-			</svg>
+			{#if hasComparison}
+				<svg
+					xmlns="http://www.w3.org/2000/svg"
+					width="24"
+					height="24"
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					class="icon icon-tabler icons-tabler-outline icon-tabler-circle-arrow-right"
+					style="transform: rotate({angle}deg);"
+				>
+					<path stroke="none" d="M0 0h24v24H0z" fill="none" />
+					<path d="M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0 -18" />
+					<path d="M16 12l-4 -4" />
+					<path d="M16 12h-8" />
+					<path d="M12 16l4 -4" />
+				</svg>
+			{/if}
 		</div>
 	</div>
 	<div class="p-2 grid grid-cols-2 gap-2" style="color: {type.color}">
 		<div class="flex items-end space-x-2">
 			<p class="text-6xl font-extralight tracking-tighter leading-[0.85em]">
-				{comparison}
+				{hasComparison ? comparison : '–'}
 			</p>
 			<p class="leading-none font-semibold hyphens-auto text-balance min-w-0">
-				{type.label}
-				{#if currentDate}
-					bis {dayjs(currentDate).format('D.M.')}{/if} im Schnitt {compareFirstYear}-{compareLastYear}
+				{#if hasComparison}
+					{type.label}
+					{#if currentDate}
+						bis {dayjs(currentDate).format('D.M.')}{/if} im Schnitt {compareFirstYear}-{compareLastYear}
+				{:else}
+					kein Schnitt: zu viele Datenlücken
+				{/if}
 			</p>
 		</div>
 		<div class="flex items-end space-x-2">
