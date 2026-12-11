@@ -63,6 +63,11 @@
 	/** @type {Record<string, boolean>} */
 	let open = {};
 
+	// Folded rows opened at least once (row key → true): their red "new" dot is gone
+	/** @type {Record<string, boolean>} */
+	let seen = {};
+	$: for (const key in open) if (open[key] && !seen[key]) seen[key] = true;
+
 	// Selected chart per row with several charts (row key → chart id)
 	/** @type {Record<string, string>} */
 	let activeChart = {};
@@ -386,10 +391,16 @@
 													aria-controls="folded-{rowId(row)}"
 													onclick={() => unfold(row)}
 												>
-													<span
-														class="kd-card-title md:text-lg font-bold text-gray-900 dark:text-white leading-tight text-balance"
-														>{titles.join(' / ')}</span
-													>
+													<span class="flex items-center gap-2.5">
+														{#if !seen[row.key]}
+															<!-- Notification dot until the row was opened once -->
+															<span class="shrink-0 w-[11px] h-[11px] rounded-full bg-red-600" aria-hidden="true"></span>
+														{/if}
+														<span
+															class="kd-card-title md:text-lg font-bold text-gray-900 dark:text-white leading-tight text-balance"
+															>{titles.join(' / ')}</span
+														>
+													</span>
 													<span
 														class="shrink-0 w-8 h-8 flex items-center justify-center rounded-full bg-gray-100 text-gray-700 group-hover:bg-gray-200 group-hover:text-gray-900 transition-colors motion-reduce:transition-none dark:bg-gray-800 dark:text-gray-300 dark:group-hover:bg-gray-700 dark:group-hover:text-white"
 														aria-hidden="true"
