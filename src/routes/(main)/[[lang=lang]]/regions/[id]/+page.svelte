@@ -128,11 +128,16 @@
 	$: lang = $page.data.language?.code || 'de';
 	$: regionDisplayName = withLayerLabel(data.page.name, data.page.layer_label);
 
-	// Sections from the region config (page_layout), with the {regionName} placeholder filled in
+	// Sections from the region config (page_layout), with the {regionName} placeholder filled in.
+	// Folded rows always come after the visible ones of their section (each group keeps its order).
 	/** @type {SectionConfig[]} */
 	$: sections = (data.regionConfig?.sections || []).map((/** @type {SectionConfig} */ section) => ({
 		...section,
-		description: section.description?.replace('{regionName}', regionDisplayName) || ''
+		description: section.description?.replace('{regionName}', regionDisplayName) || '',
+		rows: section.rows && [
+			...section.rows.filter((row) => !row.collapsed),
+			...section.rows.filter((row) => row.collapsed)
+		]
 	}));
 
 	/**
