@@ -119,9 +119,11 @@
 		return `grid-column: ${col + 1}; grid-row: ${row + 1};`;
 	}
 
-	// Get color for a category
-	function getColor(key: string): string {
-		return categoryConfig[key]?.color || '#6B7280';
+	// Light and dark color of a category as CSS variables
+	function colorVars(key: string, fallback = '#6B7280'): string {
+		const c = categoryConfig[key];
+		const light = c?.color || fallback;
+		return `--color: ${light}; --color-dark: ${c?.colorDark || light};`;
 	}
 
 	// Sort waffle data by configured order (clean to dirty)
@@ -361,7 +363,7 @@
 	{:else}
 		<div class="waffle-container" class:wide bind:clientWidth={containerWidth}>
 			<!-- Waffle grid: 100 cars, 1 car = 1 % -->
-			<div class="waffle-grid-wrap rounded bg-gray-50 dark:bg-transparent">
+			<div class="waffle-grid-wrap">
 				<!-- svelte-ignore a11y-no-static-element-interactions -->
 				<div class="waffle-grid" on:mouseleave={() => (hoveredKey = null)}>
 					{#each columnGrid as cell, i}
@@ -370,7 +372,7 @@
 							class="waffle-cell"
 							class:visible={visibleCells.has(i) || animationComplete}
 							class:dimmed={isDimmed(cell.key)}
-							style="color: {getColor(cell.key)}; {cellPosition(i)}"
+							style="{colorVars(cell.key)} {cellPosition(i)}"
 							on:mouseenter={() => (hoveredKey = cell.key)}
 						>
 							<svg viewBox="0 0 58 45" fill="currentColor" class="car-icon" aria-hidden="true">
@@ -389,7 +391,7 @@
 						class="legend-item"
 						class:visible={isCategoryVisible(category.key)}
 						class:dimmed={isDimmed(category.key)}
-						style="--color: {category.color}"
+						style={colorVars(category.key, category.color)}
 						on:mouseenter={() => (hoveredKey = category.key)}
 						on:mouseleave={() => (hoveredKey = null)}
 						on:focus={() => (hoveredKey = category.key)}
@@ -446,10 +448,10 @@
 		display: grid;
 		grid-template-columns: repeat(10, 1fr);
 		gap: 10px 14px;
-		padding: 8px;
 	}
 
 	.waffle-cell {
+		color: var(--color);
 		display: flex;
 		align-items: center;
 		justify-content: center;
@@ -526,6 +528,11 @@
 		color: var(--color);
 	}
 
+	:global(.dark) .waffle-cell,
+	:global(.dark) .legend-car {
+		color: var(--color-dark);
+	}
+
 	.legend-content {
 		display: flex;
 		flex-direction: column;
@@ -535,12 +542,16 @@
 	.legend-label {
 		font-weight: 600;
 		font-size: 0.875rem;
-		color: var(--color);
+		color: #1f2937;
 	}
 
 	.legend-value {
 		font-size: 0.75rem;
 		color: #6b7280;
+	}
+
+	:global(.dark) .legend-label {
+		color: #e5e7eb;
 	}
 
 	:global(.dark) .legend-value {

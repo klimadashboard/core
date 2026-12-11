@@ -97,17 +97,30 @@ export interface VehicleRawData {
 }
 
 // Category configuration with colors and order
-// Colors chosen to work well in both light and dark modes
+// color = light mode; colorDark (optional) overrides it in dark mode
 // Order: clean (left) to dirty (right), with "Sonstige" at the end
-export const categoryConfig: Record<string, { label: string; color: string; order: number }> = {
-	Elektro: { label: 'Elektro', color: '#10B981', order: 0 },
-	'Plug-in-Hybrid': { label: 'Plug-in', color: '#8B5CF6', order: 1 },
-	Hybrid: { label: 'Hybrid', color: '#38BDF8', order: 2 },
-	'Hybrid (ohne Plug-in)': { label: 'Hybrid', color: '#38BDF8', order: 2 },
+export const categoryConfig: Record<
+	string,
+	{ label: string; color: string; colorDark?: string; order: number }
+> = {
+	Elektro: { label: 'Elektro', color: '#059669', colorDark: '#10B981', order: 0 },
+	'Plug-in-Hybrid': { label: 'Plug-in', color: '#9333EA', colorDark: '#8B5CF6', order: 1 },
+	Hybrid: { label: 'Hybrid', color: 'oklch(52% 0.08 215)', colorDark: 'oklch(55% 0.05 210)', order: 2 },
+	'Hybrid (ohne Plug-in)': { label: 'Hybrid', color: 'oklch(52% 0.08 215)', colorDark: 'oklch(55% 0.05 210)', order: 2 },
 	Gas: { label: 'Gas', color: '#EF4444', order: 3 },
-	Benzin: { label: 'Benzin', color: '#F59E0B', order: 4 },
-	Diesel: { label: 'Diesel', color: '#DB2777', order: 5 },
-	Sonstige: { label: 'Sonstige', color: '#94A3B8', order: 99 }
+	Benzin: {
+		label: 'Benzin',
+		color: 'oklch(50% 0.01 60)',
+		colorDark: 'oklch(70.7% 0.022 261.325)',
+		order: 4
+	},
+	Diesel: { label: 'Diesel', color: 'oklch(52% 0.13 40)', order: 5 },
+	Sonstige: {
+		label: 'Sonstige',
+		color: 'oklch(63% 0.1 50)',
+		colorDark: 'oklch(62% 0.05 75)',
+		order: 99
+	}
 };
 
 // Fallback colors (work in both light and dark modes)
@@ -509,7 +522,7 @@ export function buildWaffleData(data: VehicleRawData, categories: string[]): Veh
 			result.push({
 				key,
 				label: config?.label || 'Sonstige',
-				color: config?.color || '#94A3B8',
+				color: config?.color || 'oklch(62% 0.05 75)',
 				share: sonstigeShare,
 				absolute: sonstigeAbsolute,
 				cells
