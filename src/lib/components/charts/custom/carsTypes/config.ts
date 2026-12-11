@@ -105,8 +105,8 @@ export const categoryConfig: Record<
 > = {
 	Elektro: { label: 'Elektro', color: '#059669', colorDark: '#10B981', order: 0 },
 	'Plug-in-Hybrid': { label: 'Plug-in', color: '#0284C7', order: 1 },
-	Hybrid: { label: 'Hybrid', color: 'oklch(52% 0.08 215)', colorDark: 'oklch(55% 0.05 210)', order: 2 },
-	'Hybrid (ohne Plug-in)': { label: 'Hybrid', color: 'oklch(52% 0.08 215)', colorDark: 'oklch(55% 0.05 210)', order: 2 },
+	Hybrid: { label: 'Hybrid', color: 'oklch(40% 0.07 215)', colorDark: 'oklch(55% 0.05 210)', order: 2 },
+	'Hybrid (ohne Plug-in)': { label: 'Hybrid', color: 'oklch(40% 0.07 215)', colorDark: 'oklch(55% 0.05 210)', order: 2 },
 	Gas: { label: 'Gas', color: '#EF4444', order: 3 },
 	Benzin: {
 		label: 'Benzin',
@@ -114,11 +114,11 @@ export const categoryConfig: Record<
 		colorDark: 'oklch(70.7% 0.022 261.325)',
 		order: 4
 	},
-	Diesel: { label: 'Diesel', color: 'oklch(52% 0.13 40)', order: 5 },
+	Diesel: { label: 'Diesel', color: 'oklch(52% 0.13 40)', colorDark: 'oklch(56% 0.13 40)', order: 5 },
 	Sonstige: {
 		label: 'Sonstige',
-		color: 'oklch(63% 0.1 50)',
-		colorDark: 'oklch(62% 0.05 75)',
+		color: 'oklch(60% 0.06 260)',
+		colorDark: 'oklch(75% 0.06 260)',
 		order: 99
 	}
 };
@@ -522,7 +522,7 @@ export function buildWaffleData(data: VehicleRawData, categories: string[]): Veh
 			result.push({
 				key,
 				label: config?.label || 'Sonstige',
-				color: config?.color || 'oklch(62% 0.05 75)',
+				color: config?.color || 'oklch(60% 0.06 260)',
 				share: sonstigeShare,
 				absolute: sonstigeAbsolute,
 				cells
