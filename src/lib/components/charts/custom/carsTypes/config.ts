@@ -104,7 +104,7 @@ export const categoryConfig: Record<
 	{ label: string; color: string; colorDark?: string; order: number }
 > = {
 	Elektro: { label: 'Elektro', color: '#059669', colorDark: '#10B981', order: 0 },
-	'Plug-in-Hybrid': { label: 'Plug-in', color: '#9333EA', colorDark: '#8B5CF6', order: 1 },
+	'Plug-in-Hybrid': { label: 'Plug-in', color: '#0284C7', order: 1 },
 	Hybrid: { label: 'Hybrid', color: 'oklch(52% 0.08 215)', colorDark: 'oklch(55% 0.05 210)', order: 2 },
 	'Hybrid (ohne Plug-in)': { label: 'Hybrid', color: 'oklch(52% 0.08 215)', colorDark: 'oklch(55% 0.05 210)', order: 2 },
 	Gas: { label: 'Gas', color: '#EF4444', order: 3 },
