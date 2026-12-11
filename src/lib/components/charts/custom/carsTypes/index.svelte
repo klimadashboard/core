@@ -430,6 +430,11 @@
 		gap: 2.5rem;
 	}
 
+	/* Narrow view: breathing room to the card edges */
+	.waffle-container:not(.wide) .waffle-grid-wrap {
+		padding: 0.25rem 0.5rem;
+	}
+
 	.waffle-container.wide .waffle-grid-wrap {
 		flex: 0 1 540px;
 		min-width: 0;
