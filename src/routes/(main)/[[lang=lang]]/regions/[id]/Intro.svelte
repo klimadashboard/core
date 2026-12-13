@@ -2,9 +2,11 @@
 	Intro of the region page: one grid for the top of the page, with as little empty space as possible.
 	The welcome tile is two cells wide and one row high; the illustration slider (if the region has
 	matching illustrations) and the key-figure tiles (IntroTiles) fill the other cells.
-	The illustrations are portrait 2:3 (2000 × 3000). From md the illustration is a column on the
-	right, two rows high, whose width follows the height of those rows (fitIllustration), so the
-	pictures are not cropped. Columns (with illustration / without):
+	The illustrations are portrait 2:3 (2000 × 3000). On phones they keep that shape, full width and
+	last. From md the illustration is a column on the right, two rows high, and takes the height of
+	those rows (all rows are equal, auto-rows-fr) — so it always ends exactly where the tiles beside
+	it end, and the picture itself is cropped to that height (object-cover). The height of a row is
+	the height the tallest tile needs, nothing else. Columns (with illustration / without):
 	- below 768 px: 2 / 2: welcome tile, tiles two by two, the illustration last, full width (2:3)
 	- 768–1023 px: 1 + illustration / 2: welcome tile over the full width, then tiles beside it
 	- 1024–1199 px: 2 + illustration / 2
@@ -15,7 +17,6 @@
 <script>
 	import { withLayerLabel } from '$lib/utils/getRegion';
 	import { Splide, SplideSlide, SplideTrack } from '@splidejs/svelte-splide';
-	import { onMount } from 'svelte';
 	import '@splidejs/svelte-splide/css/core';
 	import IntroIllustration from './IntroIllustration.svelte';
 	import IntroWelcome from './IntroWelcome.svelte';
@@ -96,31 +97,6 @@
 		return classes.join(' ');
 	}
 
-	/** @type {HTMLElement | undefined} */
-	let grid;
-	/** @type {HTMLElement | undefined} */
-	let illustrationCell;
-
-	/**
-	 * md and up: the illustration column is as wide as 2/3 of the height of its two rows, so the
-	 * 2:3 pictures are not cropped. Its width changes the other columns and with them the row
-	 * height, so this runs again on resize until the change is below a few pixels.
-	 */
-	function fitIllustration() {
-		if (!grid || !illustrationCell || window.innerWidth < 768) return;
-		const width = Math.round((illustrationCell.getBoundingClientRect().height * 2) / 3);
-		const current = parseFloat(grid.style.getPropertyValue('--ill-w')) || 0;
-		if (width > 0 && Math.abs(width - current) > 3) grid.style.setProperty('--ill-w', `${width}px`);
-	}
-
-	onMount(() => {
-		const observer = new ResizeObserver(() => requestAnimationFrame(fitIllustration));
-		// The illustration cell is only there when the region has illustrations
-		if (grid) observer.observe(grid);
-		if (illustrationCell) observer.observe(illustrationCell);
-		return () => observer.disconnect();
-	});
-
 	// German labels for the slider's buttons and live region (Splide's own are English)
 	const SLIDER_I18N_DE = {
 		prev: 'Vorherige Illustration',
@@ -152,10 +128,9 @@
 
 <div
 	id="intro-grid"
-	bind:this={grid}
 	class="grid grid-cols-2 {noIllustration
 		? 'min-[1200px]:grid-cols-3 min-[1400px]:grid-cols-4'
-		: 'min-[768px]:grid-cols-[minmax(0,1fr)_var(--ill-w,40%)] min-[1024px]:grid-cols-[repeat(2,minmax(0,1fr))_var(--ill-w,40%)] min-[1200px]:grid-cols-[repeat(3,minmax(0,1fr))_var(--ill-w,1.4fr)] min-[1400px]:grid-cols-[repeat(4,minmax(0,1fr))_var(--ill-w,1.4fr)]'} md:auto-rows-fr gap-1 p-1"
+		: 'min-[768px]:grid-cols-[minmax(0,1fr)_1.4fr] min-[1024px]:grid-cols-[repeat(2,minmax(0,1fr))_1.45fr] min-[1200px]:grid-cols-[repeat(3,minmax(0,1fr))_1.5fr] min-[1400px]:grid-cols-[repeat(4,minmax(0,1fr))_1.6fr]'} md:auto-rows-fr gap-1 p-1"
 >
 	<!-- Welcome tile: two cells wide, one row high; outline beside the text from md, below it on phones -->
 	<div class="col-span-2">
@@ -163,9 +138,9 @@
 	</div>
 
 	{#if !noIllustration}
-		<!-- One slider for all sizes: last and full width (2:3) on phones, the right column, two rows high, from md -->
+		<!-- One slider for all sizes: 2:3 and full width last on phones; from md the right column, two
+		     rows high, as tall as the tiles beside it -->
 		<div
-			bind:this={illustrationCell}
 			class="intro-illustration order-last min-[768px]:order-none col-span-2 aspect-[2/3] min-[768px]:aspect-auto min-[768px]:col-span-1 min-[768px]:col-start-2 min-[768px]:row-start-2 min-[768px]:row-span-2 min-[1024px]:col-start-3 min-[1024px]:row-start-1 min-[1200px]:col-start-4 min-[1200px]:row-start-1 min-[1400px]:col-start-5 min-h-0 rounded-xl overflow-hidden relative bg-gray-100 dark:bg-gray-800"
 		>
 			<Splide hasTrack={false} options={sliderOptions}>
@@ -184,8 +159,22 @@
 					type="button"
 					class="splide__toggle absolute left-3 bottom-2.5 z-10 flex items-center justify-center w-7 h-7 rounded-full bg-black/60 text-white hover:bg-black/80 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
 				>
-					<svg class="splide__toggle__play" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13 -8z" /></svg>
-					<svg class="splide__toggle__pause" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h4v14h-4z M14 5h4v14h-4z" /></svg>
+					<svg
+						class="splide__toggle__play"
+						width="14"
+						height="14"
+						viewBox="0 0 24 24"
+						fill="currentColor"
+						aria-hidden="true"><path d="M7 4v16l13 -8z" /></svg
+					>
+					<svg
+						class="splide__toggle__pause"
+						width="14"
+						height="14"
+						viewBox="0 0 24 24"
+						fill="currentColor"
+						aria-hidden="true"><path d="M6 5h4v14h-4z M14 5h4v14h-4z" /></svg
+					>
 				</button>
 				<div class="splide__pagination"></div>
 			</Splide>
@@ -194,7 +183,15 @@
 
 	<!-- Key figures: cells of this grid (display: contents keeps the region for screen readers) -->
 	<section class="contents" aria-label={t(data.translations, 'ui.region.keyFigures')}>
-		<IntroTiles {tiles} {chartHref} {onChart} {sectionOf} {onSection} regionName={data.page.name} cellClass={tileCell} />
+		<IntroTiles
+			{tiles}
+			{chartHref}
+			{onChart}
+			{sectionOf}
+			{onSection}
+			regionName={displayName}
+			cellClass={tileCell}
+		/>
 	</section>
 </div>
 

@@ -6,7 +6,8 @@
  * as those charts: the charts' own config.ts fetchers (emissions, solar, cars, modal split), and
  * for the weather tiles the station the region summary uses (DWD in Germany, GeoSphere Austria).
  * Every tile is optional: one whose data is missing is left out. Texts: Directus translations
- * (keys ui.region.tile.*).
+ * (keys ui.region.tile.*). Series colours come from the charts' own configs, so a tile's picture
+ * is in the colours of the chart it links to.
  */
 import getDirectusInstance from '$lib/utils/directus';
 import { readItems } from '@directus/sdk';
@@ -22,6 +23,10 @@ import {
 	getTargetLabels,
 	hasReduction
 } from '$lib/components/charts/custom/emissionsRegion/targetLabels';
+// Colours of the charts a tile links to, so its picture is in the colours of that chart
+import { categoryConfig as carCategories } from '$lib/components/charts/custom/carsHistoricLineChart/config';
+import { categoryColors as modeColours } from '$lib/components/charts/custom/modalSplit/config';
+import { getColor as carrierColour } from '$lib/components/charts/custom/renewablesExplorer/config';
 import type { ChartData, ChartFetchParams } from '$lib/components/charts/types';
 
 type Fetch = typeof globalThis.fetch;
@@ -35,6 +40,8 @@ const modules = import.meta.glob<ConfigModule>('/src/lib/components/charts/custo
 
 const BASE = 'https://base.klimadashboard.org';
 const REFERENCE = '1961–1990';
+/** How many tiles the intro grid is built for (two full rows beside the illustration) */
+const TARGET_TILES = 6;
 
 async function chartData(chart: Row, params: Omit<ChartFetchParams, 'chartConfig'>) {
 	const type = chart.custom_sveltestring || chart.type;
@@ -75,6 +82,34 @@ function sourceOf(d: ChartData, date: unknown) {
 	return day && !source.includes(day) ? [source, day].filter(Boolean).join(' · ') : source;
 }
 
+/** Sources whose full name is longer than a tile line; the chart card gives it in full */
+const SHORT_NAMES: Record<string, string> = {
+	'Marktstammdatenregister der Bundesnetzagentur': 'Marktstammdatenregister'
+};
+
+/** A date on its own, or a month name left over from one */
+const DATE_ONLY = /^[\d.\s/-]*$|^(jan|feb|mär|mar|apr|mai|jun|jul|aug|sep|okt|nov|dez)[a-zä]*\.?$/i;
+
+/**
+ * The source as short as the tile can show it: the names behind the figure, without the table
+ * references and notes in brackets, without the date and without a name twice. The chart the
+ * tile links to carries all of it in full.
+ */
+function shortSource(text: unknown) {
+	const names = String(text || '')
+		.replace(/\([^)]*\)/g, ' ')
+		.split(/[·;,]/)
+		.map((part) =>
+			part
+				.replace(/\d{1,2}\.\d{1,2}\.\d{2,4}|\b\d{4}\b/g, '')
+				.replace(/\s+/g, ' ')
+				.trim()
+		)
+		.filter((part) => part && !DATE_ONLY.test(part))
+		.map((part) => SHORT_NAMES[part] || part);
+	return [...new Set(names)].join(', ');
+}
+
 /** "2026-01-01T00:00:00" → "01.01.2026"; "03.12.2026, 01:00" → "03.12.2026" */
 function stand(value: unknown) {
 	if (!value) return '';
@@ -99,11 +134,10 @@ const yearTotal = (raw: EmissionsRawData[], year: number) =>
 		.reduce((sum, r) => sum + r.value, 0);
 
 /**
- * Last climate target of the emissions chart, as share of the first data year (bar height)
- * and as text: "−65 % ggü. 1990" when the target names its reference year, else
- * "klimaneutral" or the reduction vs. the first data year.
+ * Last climate target of the emissions chart, as share of the first data year: the height of
+ * the third bar, which the picture labels with that share and the year of the target.
  */
-function emissionsTarget(raw: EmissionsRawData[], firstYear: number, tr: Translations) {
+function emissionsTarget(raw: EmissionsRawData[], firstYear: number) {
 	const targets = raw.filter((r) => r.source === 'climate-target').sort((a, b) => a.year - b.year);
 	const goal = targets[targets.length - 1];
 	if (!goal) return null;
@@ -117,20 +151,7 @@ function emissionsTarget(raw: EmissionsRawData[], firstYear: number, tr: Transla
 			: netZero || !firstTotal
 				? 0
 				: Math.max(0, Math.min(100, (goal.value / firstTotal) * 100));
-	const vs = (year: number) => tf(tr, 'ui.region.tile.vsYear', { year }, 'ggü. {year}');
-	const reductionText =
-		label && hasReduction(label)
-			? `−${label.reductionPercent} % ${vs(label.baseYear)}`
-			: firstTotal && !netZero
-				? `−${formatNumber(100 - share, 0)} % ${vs(firstYear)}`
-				: '';
-	const neutral = tf(tr, 'ui.region.tile.climateNeutral', {}, 'klimaneutral');
-	const text = netZero
-		? reductionText && label?.reductionPercent !== 100
-			? `${neutral} (${reductionText})`
-			: neutral
-		: reductionText;
-	return { year: goal.year, share: Math.round(share), netZero, text };
+	return { year: goal.year, share: Math.round(share), netZero };
 }
 
 function emissionsTile(
@@ -148,18 +169,17 @@ function emissionsTile(
 	if (!first || !last) return null;
 	const share = (last / first) * 100;
 	const reduction = 100 - share;
-	const target = emissionsTarget(raw, +p.firstYear, tr);
+	const target = emissionsTarget(raw, +p.firstYear);
 	return {
 		kind: 'emissions',
 		chart,
 		title: tf(tr, 'ui.region.tile.emissions.title', {}, 'Emissionsreduktion'),
-		place: regionName,
+		// The region the figure is about: not every region has its own emissions data, and the
+		// chart falls back to the next one up. Shown only where it is not the region of the page.
+		place: (p.regionName as string) || regionName,
 		// Rising emissions get a plus
 		number: `${reduction >= 0 ? '−' : '+'}${formatNumber(Math.abs(reduction), 0)} %`,
 		unit: `${p.firstYear}–${p.lastYear}`,
-		caption: target
-			? `${tf(tr, 'ui.region.tile.target', { year: target.year }, 'Ziel {year}')}: ${target.text}`
-			: '',
 		bars: {
 			firstYear: p.firstYear,
 			lastYear: p.lastYear,
@@ -191,18 +211,18 @@ function solarTile(
 		place: regionName,
 		number: p.currentYearUnits,
 		unit: tf(tr, 'ui.region.tile.solar.unit', { year: p.currentYear }, 'neue Anlagen {year}'),
-		caption: tf(tr, 'ui.region.tile.solar.caption', {}, 'Neue Anlagen pro Jahr'),
+		color: carrierColour('solar'),
 		bars: rows.map((r) => ({ year: r.year, height: max ? (r.added_units || 0) / max : 0 })),
-		axis: [at(0), at(1 / 3), at(2 / 3), at(1)],
+		axis: [at(0), at(1)],
 		source: sourceOf(d!, p.updateDate)
 	};
 }
 
 const CAR_SERIES = [
-	{ key: 'Benzin', label: 'petrol', color: '#cc7d00', strong: false },
-	{ key: 'Diesel', label: 'diesel', color: '#d4549a', strong: false },
-	{ key: 'Elektro', label: 'electric', color: '#12a174', strong: true }
-];
+	{ key: 'Benzin', label: 'petrol', strong: false },
+	{ key: 'Diesel', label: 'diesel', strong: false },
+	{ key: 'Elektro', label: 'electric', strong: true }
+].map((s) => ({ ...s, color: carCategories[s.key].color }));
 
 function carsTile(
 	types: ChartData | null | undefined,
@@ -222,10 +242,10 @@ function carsTile(
 		kind: 'cars',
 		chart,
 		title: tf(tr, 'ui.region.tile.cars.title', {}, 'Pkw-Entwicklung'),
-		place: regionName,
+		// As with the emissions: the registrations may be those of a larger region
+		place: (types.placeholders?.regionName as string) || regionName,
 		number: pct((latest.shares?.Elektro ?? 0) * 100),
 		unit: tf(tr, 'ui.region.tile.cars.unit', {}, 'E-Autos'),
-		caption: tf(tr, 'ui.region.tile.cars.caption', {}, 'Anteil am Pkw-Bestand'),
 		lines: {
 			firstYear: yearOf(first),
 			lastYear: yearOf(last),
@@ -243,24 +263,27 @@ function carsTile(
 }
 
 const MODES = [
-	{ key: 'on_foot', label: 'onFoot', fallback: 'Zu Fuß', color: '#046a9e', group: 'eco' },
-	{ key: 'bicycle', label: 'bicycle', fallback: 'Fahrrad', color: '#0e90b5', group: 'eco' },
+	{ key: 'on_foot', label: 'onFoot', fallback: 'Zu Fuß', group: 'eco' },
+	{ key: 'bicycle', label: 'bicycle', fallback: 'Fahrrad', group: 'eco' },
 	{
 		key: 'public_transport',
 		label: 'publicTransport',
 		fallback: 'ÖPNV',
-		color: '#c88700',
 		group: 'eco'
 	},
 	{
 		key: 'car_passenger',
 		label: 'carPassenger',
 		fallback: 'Mitfahrer:in',
-		color: '#7c3aed',
 		group: 'car'
 	},
-	{ key: 'car_driver', label: 'carDriver', fallback: 'Fahrer:in', color: '#bd1757', group: 'car' }
-];
+	{
+		key: 'car_driver',
+		label: 'carDriver',
+		fallback: 'Fahrer:in',
+		group: 'car'
+	}
+].map((m) => ({ ...m, color: modeColours[m.key].main }));
 
 function modalTile(
 	d: ChartData | null | undefined,
@@ -297,15 +320,38 @@ function modalTile(
 }
 
 /**
- * "Hitzetage" panel of the region summary: heat-day counts and the station they come from.
- * The summary is always requested in German, as its texts are parsed here.
+ * A panel of the region summary, by its German title. The summary is always requested in German,
+ * as its texts are parsed here.
  */
-const heatPanel = (summary: Row | null): Row | undefined =>
-	summary?.panels?.find((p: Row) => p.title === 'Hitzetage');
+const panelOf = (summary: Row | null, title: string): Row | undefined =>
+	summary?.panels?.find((p: Row) => p.title === title);
 
-/** Heat days (≥ 30 °C) so far this year vs. the 1961–1990 average, from the region summary */
-function heatTile(summary: Row | null, chart: string, source: string, tr: Translations) {
-	const list: Row[] = heatPanel(summary)?.list || [];
+/**
+ * The climate indices the summary counts per year, in the order the tiles use them. 'heat' is the
+ * one a region config asks for by name; the others stand ready as backups (BACKUP_KINDS below).
+ * Title and unit are the fallbacks of the keys ui.region.tile.<kind>.title / .unit.
+ */
+const DAY_TILES = [
+	{ kind: 'heat', panel: 'Hitzetage', unit: 'Tage ≥ 30 °C in {year}' },
+	{ kind: 'tropicalNights', panel: 'Tropennächte', unit: 'Nächte ≥ 20 °C in {year}' },
+	{ kind: 'summerDays', panel: 'Sommertage', unit: 'Tage ≥ 25 °C in {year}' },
+	{ kind: 'frostDays', panel: 'Frosttage', unit: 'Tage unter 0 °C in {year}' },
+	{ kind: 'snowDays', panel: 'Schneetage', unit: 'Tage mit Schnee in {year}' },
+	{ kind: 'iceDays', panel: 'Eistage', unit: 'Tage durchgehend unter 0 °C in {year}' }
+];
+
+/**
+ * One climate index of the region summary: how often it has been met this year against the
+ * 1961–1990 average. The dots show both: what the two have in common, then what sets them apart.
+ */
+function daysTile(
+	summary: Row | null,
+	spec: (typeof DAY_TILES)[number],
+	chart: string,
+	source: string,
+	tr: Translations
+) {
+	const list: Row[] = panelOf(summary, spec.panel)?.list || [];
 	const avg = parseInt(list.find((i) => /Durchschnitt/.test(i.text))?.text);
 	const now = list
 		.find((i) => /bisher in \d{4}/.test(i.text))
@@ -313,25 +359,37 @@ function heatTile(summary: Row | null, chart: string, source: string, tr: Transl
 	if (!now || Number.isNaN(avg)) return null;
 	const count = parseInt(now[1]);
 	const year = now[2];
-	const extra = Math.max(0, count - avg);
+	const total = Math.max(count, avg);
+	// Nothing to tell where the index is never met, this year or back then
+	if (!total) return null;
 	return {
-		kind: 'heat',
+		kind: spec.kind,
 		// from a weather station: links to the start of its section, with a note on the station
 		station: true,
 		chart,
-		title: tf(tr, 'ui.region.tile.heat.title', {}, 'Hitzetage'),
+		title: tf(tr, `ui.region.tile.${spec.kind}.title`, {}, spec.panel),
 		place: stationOf(summary),
 		number: String(count),
-		unit: tf(tr, 'ui.region.tile.heat.unit', { year }, 'Tage ≥ 30 °C in {year}'),
-		caption: tf(tr, 'ui.region.tile.heat.caption', {}, 'Ein Punkt je Hitzetag'),
-		dots: { base: Math.min(avg, count), extra, avg, year, reference: REFERENCE },
+		unit: tf(tr, `ui.region.tile.${spec.kind}.unit`, { year }, spec.unit),
+		dots: {
+			common: Math.min(count, avg),
+			change: Math.abs(count - avg),
+			// Fewer days than back then: the common dots are this year's, the rest have gone
+			fewer: count < avg,
+			avg,
+			year,
+			reference: REFERENCE,
+			// At most five rows, so a high count does not make the tile taller
+			cols: Math.max(11, Math.ceil(total / 5))
+		},
 		source
 	};
 }
 
 /** Name of the station the region summary uses ("Möhrendorf-Kleinseebach | 20km entfernt") */
 function stationOf(summary: Row | null): string {
-	return (heatPanel(summary)?.source || '').split('|')[0].trim();
+	const panel = DAY_TILES.map((d) => panelOf(summary, d.panel)).find((p) => p?.source);
+	return (panel?.source || '').split('|')[0].trim();
 }
 
 /**
@@ -395,7 +453,7 @@ async function summerTile(station: string, chart: string, fetch: Fetch, tr: Tran
 			{ reference: REFERENCE },
 			'Juni–August ggü. {reference}'
 		),
-		scale: { anomaly, max: 6, reference: REFERENCE },
+		scale: { anomaly, max: 3, reference: REFERENCE },
 		// One stripe per summer (warming stripes), coloured by its anomaly
 		stripes: rows.map((r) => ({ year: r.year, anomaly: r.avg! - refAvg })),
 		source: `${network.source} · ${stand(latest?.[0]?.date)}`,
@@ -432,23 +490,24 @@ export async function loadIntroTiles({
 		.filter((id): id is string => !!id);
 	const params = { regionId, parentIds, lang, fetch, translations: tr };
 	const weather = tiles.some((t) => weatherKinds.includes(t.kind));
+	// The summary is read even where no weather tile is configured: it carries every climate
+	// index, and the backups below are taken from it when a configured tile has no data
 	const [charts, summary] = await Promise.all([
 		loadChartData([...new Set(dataCharts)], params).catch(
 			() => ({}) as Record<string, ChartData | null>
 		),
-		weather
-			? fetch(`${BASE}/get-region-summary?region=${regionId}&lang=de`)
-					.then((r) => (r.ok ? r.json() : null))
-					.catch(() => null)
-			: Promise.resolve(null)
+		fetch(`${BASE}/get-region-summary?region=${regionId}&lang=de`)
+			.then((r) => (r.ok ? r.json() : null))
+			.catch(() => null)
 	]);
 	const summerConfig = tiles.find((t) => t.kind === 'summer');
-	// The summer tile also names the station network for the heat tile's source
+	// The summer tile also names the station network for the day tiles' source
 	const summer = weather
 		? await summerTile(stationOf(summary), summerConfig?.chart || '', fetch, tr).catch(() => null)
 		: null;
+	const station = summer?.network || 'DWD';
 
-	return tiles
+	const list = tiles
 		.map((tile) => {
 			switch (tile.kind) {
 				case 'emissions':
@@ -464,7 +523,7 @@ export async function loadIntroTiles({
 						tr
 					);
 				case 'heat':
-					return heatTile(summary, tile.chart, summer?.network || 'DWD', tr);
+					return daysTile(summary, DAY_TILES[0], tile.chart, station, tr);
 				case 'summer':
 					return summer;
 				case 'modal':
@@ -473,5 +532,19 @@ export async function loadIntroTiles({
 					return null;
 			}
 		})
-		.filter(Boolean);
+		.filter(Boolean) as Row[];
+
+	// Backups: the grid wants TARGET_TILES tiles. Where a configured one has no data for this
+	// region, more climate indices of the same station fill in — in the order of DAY_TILES, and
+	// only ones the config does not already show.
+	const shown = new Set(list.map((t) => t.kind));
+	const weatherChart = tiles.find((t) => weatherKinds.includes(t.kind))?.chart || '';
+	for (const spec of DAY_TILES) {
+		if (list.length >= TARGET_TILES) break;
+		if (shown.has(spec.kind)) continue;
+		const tile = daysTile(summary, spec, weatherChart, station, tr);
+		if (tile) list.push(tile as Row);
+	}
+
+	return list.map((tile) => ({ ...tile, source: shortSource(tile.source) }));
 }

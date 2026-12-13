@@ -8,6 +8,7 @@ import { loadIntroTiles } from './introTiles.server';
 import { createCachedFetch, getChartSnapshots } from '$lib/utils/chartDataService';
 import { buildRegionDescription, buildRegionIntro, buildRegionTitle } from '$lib/utils/regionSeo';
 import { getRegionPopulation } from '$lib/utils/population';
+import { withLayerLabel } from '$lib/utils/getRegion';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const REGION_FIELDS = ['*', 'parents.id', 'parents.name', 'parents.layer', 'parents.layer_label'];
@@ -51,7 +52,11 @@ export async function load({ fetch, params, url, parent }) {
 			// Slug URL — exact match first (covers the single-value slugs),
 			// then fall back to comma-separated aliases.
 			const exact = await directus.request(
-				readItems('regions', { filter: { slug: { _eq: idParam } }, fields: REGION_FIELDS, limit: 1 })
+				readItems('regions', {
+					filter: { slug: { _eq: idParam } },
+					fields: REGION_FIELDS,
+					limit: 1
+				})
 			);
 			page = exact?.[0];
 			if (!page) {
@@ -121,7 +126,14 @@ export async function load({ fetch, params, url, parent }) {
 			.filter(Boolean);
 
 		const snapshotParentIds = (page.parents || []).map((p) => p.id).filter(Boolean);
-		const chartSnapshots = await getChartSnapshots(chartIds, regionId, snapshotParentIds, lang, fetch, { textOnly: true });
+		const chartSnapshots = await getChartSnapshots(
+			chartIds,
+			regionId,
+			snapshotParentIds,
+			lang,
+			fetch,
+			{ textOnly: true }
+		);
 
 		// Per-region SEO text (unique title / meta description / intro paragraph),
 		// composed from region fields + available data categories — no extra fetch.
@@ -155,7 +167,8 @@ export async function load({ fetch, params, url, parent }) {
 			tiles: regionConfig.intro_tiles || [],
 			regionId: page.id,
 			parentIds: snapshotParentIds,
-			regionName: page.name,
+			// With its layer label, so a tile only names its place where the data is another region's
+			regionName: withLayerLabel(page.name, page.layer_label),
 			lang,
 			translations: parentData.translations || {},
 			fetch
@@ -181,7 +194,8 @@ export async function load({ fetch, params, url, parent }) {
 		if (err && 'location' in err) throw err;
 		if (err?.status && err.status < 500) throw err;
 		const status = err?.response?.status ?? err?.status;
-		if (status === 429) throw error(503, 'Too many requests to data backend — please try again shortly');
+		if (status === 429)
+			throw error(503, 'Too many requests to data backend — please try again shortly');
 		if (status >= 500) throw error(503, 'Data backend unavailable — please try again shortly');
 		console.error('[regions load]', err);
 		throw error(404, 'Page not found');
