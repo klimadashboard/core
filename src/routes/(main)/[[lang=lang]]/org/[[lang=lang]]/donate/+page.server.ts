@@ -3,6 +3,7 @@ import { CAMP_API_KEY, CAMP_ORG_ID, CAMP_MANDATE_ID } from '$env/static/private'
 import { readItems } from '@directus/sdk';
 import getDirectusInstance from '$lib/utils/directus.server';
 import { assertEnvCampai } from '$lib/server/campai';
+import { cardPaymentsEnabled } from '$lib/server/donationGuard';
 
 const debugId = () => Math.random().toString(36).slice(2, 8).toUpperCase();
 
@@ -27,6 +28,9 @@ async function readBodySafe(res: Response) {
 // ────────────────────────────────────────────────────────────
 export const load: PageServerLoad = async ({ fetch }) => {
 	const dbg = debugId();
+	// Off → the form offers bank transfer only (no payment provider since Stripe
+	// closed our account). Read per request, so flipping it needs no rebuild.
+	const cardEnabled = cardPaymentsEnabled();
 	try {
 		const directus = getDirectusInstance();
 		const projects = await directus.request(readItems('org_projects', {}));
@@ -49,14 +53,26 @@ export const load: PageServerLoad = async ({ fetch }) => {
 				statusText: res.statusText,
 				body: text.slice(0, 2000)
 			});
-			return { projects, donationAccount: null, error: 'Failed to load balances', dbg };
+			return {
+				cardEnabled,
+				projects,
+				donationAccount: null,
+				error: 'Failed to load balances',
+				dbg
+			};
 		}
 
 		const balances = await res.json();
 		const donationAccount = balances.accountBalances?.find((b: any) => b.account === 40400) ?? null;
-		return { projects, donationAccount, dbg, content: { title: 'Spenden' } };
+		return { cardEnabled, projects, donationAccount, dbg, content: { title: 'Spenden' } };
 	} catch (err: any) {
 		console.error(`[${dbg}] load(): unexpected error`, err);
-		return { projects: [], donationAccount: null, error: 'Unexpected load error', dbg };
+		return {
+			cardEnabled,
+			projects: [],
+			donationAccount: null,
+			error: 'Unexpected load error',
+			dbg
+		};
 	}
 };

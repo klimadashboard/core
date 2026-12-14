@@ -11,8 +11,9 @@
 			entwickeln.
 		</p>
 		<a
-			href="https://donate.stripe.com/8wM03o9ZS0OX28U4gg"
+			href="https://klimadashboard.org/donate"
 			target="_blank"
+			rel="noopener"
 			class="button mt-2 w-max flex items-center gap-1"
 		>
 			<svg
