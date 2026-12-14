@@ -29,6 +29,7 @@
 		TARGET_PER_1000,
 		type ChargingRawData
 	} from './config';
+	import { interpolateLab } from 'd3-interpolate';
 
 	export let region: Region | null = null;
 	export let onChartData: ((data: ChartData | null) => void) | undefined = undefined;
@@ -136,24 +137,100 @@
 					{ year: goal.endYear, value: goal.target }
 				]
 			: [];
-	$: cumYears = [...cumulativeTotals.map((d) => d.year), ...goalLine.map((d) => d.year)];
+	// The goal path starts in a year that already has data: listed once, so its tick isn't drawn twice
+	$: cumYears = [...new Set([...cumulativeTotals.map((d) => d.year), ...goalLine.map((d) => d.year)])].sort(
+		(a, b) => a - b
+	);
 	$: cumYMax =
 		Math.max(1, ...cumulativeTotals.map((d) => d.total), ...goalLine.map((d) => d.value)) * 1.05;
 	$: cumDivisor = cumYMax >= 10_000 ? 1000 : 1;
-	const closestIndex = (x: number) =>
-		cumulativeTotals.reduce(
-			(best, d, i) => (Math.abs(d.year - x) < Math.abs(cumulativeTotals[best].year - x) ? i : best),
-			0
-		);
+	/** Hovered year: every year from the first data year to the end of the data or goal path */
+	$: lastHoverYear = Math.max(cumulativeTotals.at(-1)?.year ?? 0, goalLine.at(-1)?.year ?? 0);
+	const hoverYear = (x: number) =>
+		Math.min(lastHoverYear, Math.max(cumulativeTotals[0]?.year ?? 0, Math.round(x)));
+	/** One point per year: the chart snaps hover to its data, so goal years in between stay reachable */
+	$: hoverYears = cumulativeTotals.length
+		? Array.from({ length: lastHoverYear - cumulativeTotals[0].year + 1 }, (_, k) => cumulativeTotals[0].year + k)
+		: [];
+	/** Index into the cumulative data, −1 for goal-only years */
+	const dataIndex = (year: number) => cumulativeTotals.findIndex((d) => d.year === year);
+	/**
+	 * The goal path at an axis year is the stock on 31.12. of that year; the last point is the
+	 * target itself ("Ziel 2030"), the others are interim goals
+	 */
+	const goalKind = (year: number) => (goal && year === goal.endYear ? 'Ziel' : 'Zwischenziel');
+	/** Stock on the goal path in that year (linear between its two ends), null outside it */
+	function goalValue(year: number) {
+		if (goalLine.length < 2) return null;
+		const [a, b] = goalLine;
+		if (year < a.year || year > b.year) return null;
+		return a.value + ((b.value - a.value) * (year - a.year)) / (b.year - a.year);
+	}
+
+	// End labels right of the areas (the cumulative view's legend, as in the storage chart):
+	// class name in its colour, current stock below
+	$: labelSize = isMobile ? 11 : 12;
+	const LABEL_GAP = 10;
+	/** Right margin just wide enough for the longest name (approx. glyph width of the UI font) */
+	$: labelRoom = LABEL_GAP + Math.ceil(Math.max(...SERIES.map((s) => s.short.length)) * labelSize * 0.55) + 4;
+	/** Class colour darkened (light mode) or lightened (dark mode) so the name stays readable */
+	const textColor = (c: string) => interpolateLab(c, '#000000')(0.4);
+	const textColorDark = (c: string) => interpolateLab(c, '#ffffff')(0.35);
+
+	/**
+	 * One label per class, centred on its band in the last year, then pushed apart so the
+	 * two-line labels never overlap (thin bands like HPC sit close together)
+	 */
+	function endLabels(yScale: any, innerHeight: number, spacing: number) {
+		const labels = cumulativeSeries
+			.map((s) => {
+				const last = s.points[s.points.length - 1];
+				if (!last || last.value <= 0) return null;
+				const y = yScale((last.y0 + last.y1) / 2 / cumDivisor);
+				return { key: s.key, name: s.short, color: s.color, value: last.value, year: last.year, y, adjustedY: y };
+			})
+			.filter((l): l is NonNullable<typeof l> => l !== null)
+			.sort((a, b) => a.y - b.y);
+		for (let i = 1; i < labels.length; i++) {
+			const min = labels[i - 1].adjustedY + spacing;
+			if (labels[i].adjustedY < min) labels[i].adjustedY = min;
+		}
+		const overflow = labels.length ? labels[labels.length - 1].adjustedY - (innerHeight - spacing / 2) : 0;
+		if (overflow > 0) labels.forEach((l) => (l.adjustedY -= overflow));
+		return labels;
+	}
+
+	/** "März 2026" when the register's Stichtag falls in that year, else just the year */
+	function stockLabel(year: number) {
+		const d = data?.zubauUpdateDate ? new Date(data.zubauUpdateDate) : null;
+		return d && !isNaN(+d) && d.getFullYear() === year
+			? d.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' })
+			: String(year);
+	}
 
 	function cumulativeTooltipItems(x: number | null) {
 		if (x == null || !cumulativeTotals.length) return [];
-		const i = closestIndex(x);
+		const year = hoverYear(x);
+		const i = dataIndex(year);
+		const g = goalValue(year);
 		return [
-			...[...cumulativeSeries]
-				.reverse()
-				.map((s) => ({ label: s.label, value: formatNumber(s.points[i].value), color: s.color })),
-			{ label: 'Gesamt', value: formatNumber(cumulativeTotals[i].total) }
+			...(i >= 0
+				? [
+						...[...cumulativeSeries]
+							.reverse()
+							.map((s) => ({ label: s.label, value: formatNumber(s.points[i].value), color: s.color })),
+						{ label: 'Gesamt', value: formatNumber(cumulativeTotals[i].total) }
+					]
+				: // Goal-only years: today's stock above the goal, to see the gap
+					[
+						{
+							label: `Bestand ${data?.zubauUpdateDate ? formatDate(data.zubauUpdateDate) : cumulativeTotals[cumulativeTotals.length - 1].year}`,
+							value: formatNumber(cumulativeTotals[cumulativeTotals.length - 1].total)
+						}
+					]),
+			...(g != null && year >= (goal?.startYear ?? 0)
+				? [{ label: `${goalKind(year)} 31.12.${year}`, value: formatNumber(Math.round(g)), color: GOAL_COLOR }]
+				: [])
 		];
 	}
 
@@ -247,7 +324,9 @@
 			Keine Daten verfügbar
 		</div>
 	{:else}
-		<!-- Legend: the goal swatch repeats the mark (dashed bar or dashed line), so it never relies on colour alone -->
+		<!-- Legend: the goal swatch repeats the mark (dashed bar or dashed line), so it never relies on colour alone.
+		     In the cumulative view without the goal the end labels right of the areas name the classes. -->
+		{#if view !== 'cumulative' || (goal && showGoal)}
 		<div class="flex flex-wrap items-center gap-x-4 gap-y-1 mb-3">
 			<Legend items={[...SERIES]} />
 			{#if goal && showGoal}
@@ -274,18 +353,19 @@
 				</span>
 			{/if}
 		</div>
+		{/if}
 
 		{#if view === 'cumulative'}
 		<!-- Running total as stacked areas, like the storage charts' cumulative view -->
 		<Chart
-			data={cumYears.map((year) => ({ year, value: 0 }))}
+			data={hoverYears.map((year) => ({ year, value: 0 }))}
 			x="year"
 			y="value"
 			xType="linear"
 			height={300}
 			yMin={0}
 			yMax={cumYMax / cumDivisor}
-			margin={{ top: 15, right: isMobile ? 10 : 20, bottom: 35, left: isMobile ? 40 : 55 }}
+			margin={{ top: 15, right: labelRoom, bottom: 35, left: isMobile ? 40 : 55 }}
 		>
 			<svelte:fragment slot="default" let:xScale let:yScale let:innerWidth let:innerHeight let:hover>
 				<AxisY mode="grid" {yScale} {innerWidth} {innerHeight} />
@@ -327,10 +407,102 @@
 						{yScale}
 					/>
 				{/if}
-				<!-- Hover: vertical line and the stacked edges of the closest year -->
+				<!-- With the goal path: one label with the total stock, to compare with the goal mark;
+				     the classes are named by the legend above -->
+				{#if goalLine.length && cumulativeTotals.length}
+					{@const last = cumulativeTotals[cumulativeTotals.length - 1]}
+					{@const tx = (xScale as any)(last.year) + LABEL_GAP}
+					{@const ty = (yScale as any)(last.total / cumDivisor)}
+					<text
+						x={tx}
+						y={ty - 2}
+						font-size={labelSize}
+						font-weight="600"
+						paint-order="stroke"
+						stroke-width="3"
+						stroke-linejoin="round"
+						class="pointer-events-none fill-gray-900 stroke-white dark:fill-white dark:stroke-gray-900"
+						>Bestand {stockLabel(last.year)}</text
+					>
+					<text
+						x={tx}
+						y={ty + labelSize + 1}
+						font-size={labelSize}
+						paint-order="stroke"
+						stroke-width="3"
+						stroke-linejoin="round"
+						class="pointer-events-none fill-gray-600 stroke-white tabular-nums dark:fill-gray-300 dark:stroke-gray-900"
+						>{formatNumber(last.total)}</text
+					>
+				{/if}
+				<!-- Without it: end labels per class right of the areas (the legend). A short connector
+				     leads to labels that had to move. -->
+				{#each goalLine.length ? [] : endLabels(yScale, innerHeight, labelSize * 2 + 8) as l (l.key)}
+					{@const ex = (xScale as any)(l.year)}
+					{@const lx = ex + LABEL_GAP}
+					{#if Math.abs(l.adjustedY - l.y) > 2}
+						<path
+							d="M {ex + 2} {l.y} L {lx - 3} {l.adjustedY}"
+							stroke={l.color}
+							stroke-width="1"
+							fill="none"
+							class="pointer-events-none"
+						/>
+					{/if}
+					<text
+						x={lx}
+						y={l.adjustedY - 2}
+						font-size={labelSize}
+						font-weight="600"
+						style="--c: {textColor(l.color)}; --c-dark: {textColorDark(l.color)}"
+						paint-order="stroke"
+						stroke-width="3"
+						stroke-linejoin="round"
+						class="pointer-events-none fill-[var(--c)] stroke-white dark:fill-[var(--c-dark)] dark:stroke-gray-900">{l.name}</text
+					>
+					<text
+						x={lx}
+						y={l.adjustedY + labelSize + 1}
+						font-size={labelSize}
+						paint-order="stroke"
+						stroke-width="3"
+						stroke-linejoin="round"
+						class="pointer-events-none fill-gray-600 stroke-white tabular-nums dark:fill-gray-300 dark:stroke-gray-900">{formatNumber(l.value)}</text
+					>
+				{/each}
+				<!-- Goal mark at the end of the goal path, in the same style: "Ziel 2030" and the target -->
+				{#if goal && goalLine.length}
+					{@const gx = (xScale as any)(goal.endYear) + LABEL_GAP}
+					{@const gy = Math.max(labelSize, (yScale as any)(goal.target / cumDivisor))}
+					<text
+						x={gx}
+						y={gy - 2}
+						font-size={labelSize}
+						font-weight="600"
+						style="--c: {textColor(GOAL_COLOR)}; --c-dark: {textColorDark(GOAL_COLOR)}"
+						paint-order="stroke"
+						stroke-width="3"
+						stroke-linejoin="round"
+						class="pointer-events-none fill-[var(--c)] stroke-white dark:fill-[var(--c-dark)] dark:stroke-gray-900"
+						>Ziel {goal.targetYear}</text
+					>
+					<text
+						x={gx}
+						y={gy + labelSize + 1}
+						font-size={labelSize}
+						paint-order="stroke"
+						stroke-width="3"
+						stroke-linejoin="round"
+						class="pointer-events-none fill-gray-600 stroke-white tabular-nums dark:fill-gray-300 dark:stroke-gray-900"
+						>{formatNumber(goal.target)}</text
+					>
+				{/if}
+				<!-- Hover: vertical line, the stacked edges and the goal path in the closest year -->
 				{#if hover.x !== null && cumulativeTotals.length}
-					{@const i = closestIndex(hover.x)}
-					{@const sx = (xScale as any)(cumulativeTotals[i].year)}
+					{@const year = hoverYear(hover.x)}
+					{@const i = dataIndex(year)}
+					{@const g = goalValue(year)}
+					{@const sx = (xScale as any)(year)}
 					<line
 						x1={sx}
 						x2={sx}
@@ -341,8 +513,19 @@
 						opacity="0.4"
 						class="pointer-events-none text-gray-500"
 					/>
+					{#if g != null}
+						<circle
+							cx={sx}
+							cy={(yScale as any)(g / cumDivisor)}
+							r="4"
+							fill={GOAL_COLOR}
+							stroke="white"
+							stroke-width="1.5"
+							class="pointer-events-none"
+						/>
+					{/if}
 					{#each cumulativeSeries as s (s.key)}
-						{#if s.points[i].value > 0}
+						{#if i >= 0 && s.points[i].value > 0}
 							<circle
 								cx={sx}
 								cy={(yScale as any)(s.points[i].y1 / cumDivisor)}
@@ -370,7 +553,10 @@
 					{innerHeight}
 					format={String}
 					tickCount={0}
-					forceTicks={cumYears.filter((y, i) => !isMobile || i % 2 === 0 || i === cumYears.length - 1)}
+					forceTicks={cumYears.filter(
+						// every other year when narrow: the end labels take part of the width
+						(y, i) => containerWidth >= 640 || i % 2 === 0 || i === cumYears.length - 1
+					)}
 				/>
 			</svelte:fragment>
 
@@ -380,7 +566,9 @@
 					x={hover.clientX}
 					y={hover.clientY}
 					title={hover.x !== null && cumulativeTotals.length
-						? `Bestand ${cumulativeTotals[closestIndex(hover.x)].year}`
+						? dataIndex(hoverYear(hover.x)) >= 0
+							? `Bestand ${hoverYear(hover.x)}`
+							: `${goalKind(hoverYear(hover.x))} ${hoverYear(hover.x)}`
 						: ''}
 					items={cumulativeTooltipItems(hover.x)}
 				/>
@@ -463,16 +651,9 @@
 
 		{#if goal && showGoal}
 			<p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
-				Die Bundesregierung strebt laut dem Masterplan Ladeinfrastruktur II bis {goal.targetYear} eine Million
-				öffentliche Ladepunkte an.
-				{#if goal.population}
-					Auf {activeRegion?.name ?? 'die Region'} ({formatNumber(goal.population)} Einwohner:in) umgelegt, mit {formatNumber(
-						TARGET_PER_1000,
-						1
-					)} Ladepunkten pro 1.000 Einwohner:in, ergibt das ein Ziel von {formatNumber(goal.target)} Ladepunkten.
-				{/if}
-				Der Zielpfad verteilt die ab dem 31.12.{goal.startYear - 1} fehlenden {formatNumber(goal.remaining)} Ladepunkte
-				gleichmäßig auf {goal.startYear}–{goal.endYear} ({formatNumber(Math.round(goal.perYear))} pro Jahr).
+				Ziel laut Masterplan Ladeinfrastruktur II: 1 Mio. öffentliche Ladepunkte bis Ende {goal.targetYear}{#if goal.population},
+					für {activeRegion?.name ?? 'die Region'} anteilig {formatNumber(goal.target)} ({formatNumber(TARGET_PER_1000, 1)} je 1.000
+					Einwohner:innen){/if}. Zielpfad: {formatNumber(Math.round(goal.perYear))} zusätzliche Ladepunkte pro Jahr ab {goal.startYear}.
 			</p>
 		{/if}
 	{/if}

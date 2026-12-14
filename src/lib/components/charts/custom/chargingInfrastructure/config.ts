@@ -177,8 +177,8 @@ export const CHARGING_CLASSES = [
 export const GOAL_COLOR = '#892CDC';
 export const GOAL_FILL_OPACITY = 0.3;
 
-/** Masterplan Ladeinfrastruktur II: 1 million public charging points in Germany by 2030 */
-export const CHARGING_GOAL = { target: 1_000_000, targetYear: 2030, startYear: 2026, endYear: 2029 } as const;
+/** Masterplan Ladeinfrastruktur II: 1 million public charging points in Germany by 31.12.2030 */
+export const CHARGING_GOAL = { target: 1_000_000, targetYear: 2030, startYear: 2026, endYear: 2030 } as const;
 /** 1 million at 82,7 million inhabitants (Destatis forecast 2030) = 12,1 charging points per 1,000 inhabitants */
 export const TARGET_PER_1000 = 12.1;
 
