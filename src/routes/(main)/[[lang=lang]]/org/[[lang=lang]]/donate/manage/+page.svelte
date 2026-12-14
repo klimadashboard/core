@@ -10,8 +10,8 @@
 <div class="max-w-md mx-auto p-4">
 	<h1 class="text-3xl mt-8 mb-4">Deine Spende verwalten</h1>
 	<p class="text-lg">
-		Gib die Email-Adresse an, mit der du gespendet hast. Wir schicken dir einen Link, mit dem du
-		deine monatliche Spende verwalten oder kündigen kannst.
+		Gib die E-Mail-Adresse an, mit der du spendest. Wir schicken dir einen Link, mit dem du den
+		Betrag deiner monatlichen Spende ändern oder sie beenden kannst.
 	</p>
 
 	{#if form?.success}
@@ -30,14 +30,19 @@
 				};
 			}}
 		>
+			<!-- Honeypot: hidden from people, filled by bots. -->
+			<div class="hidden" aria-hidden="true">
+				<label>Website <input name="website" tabindex="-1" autocomplete="off" /></label>
+			</div>
 			<div class="flex flex-col gap-1">
-				<label for="email">Email</label>
+				<label for="email">E-Mail</label>
 				<input
 					id="email"
 					name="email"
 					type="email"
 					bind:value={email}
 					required
+					autocomplete="email"
 					class="rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 px-3 py-2"
 				/>
 			</div>

@@ -20,8 +20,7 @@
 		{ src: '/payment/google-pay.svg', label: 'Google Pay' },
 		{ src: '/payment/visa.svg', label: 'Visa' },
 		{ src: '/payment/mastercard.svg', label: 'Mastercard' },
-		{ src: '/payment/eps.svg', label: 'EPS' },
-		{ src: '/payment/klarna.svg', label: 'Klarna' }
+		{ src: '/payment/eps.svg', label: 'EPS' }
 	];
 </script>
 
