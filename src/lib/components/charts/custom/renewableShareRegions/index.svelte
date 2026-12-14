@@ -17,6 +17,8 @@
 	import { tick, type Snippet } from 'svelte';
 	import { Button, Select } from '$lib/components/ui';
 	import ShareMap from './ShareMap.svelte';
+	import RegionDrilldown from '$lib/components/charts/RegionDrilldown.svelte';
+	import { isAggregateRegion } from '$lib/utils/regionAggregation';
 	import { COLORS, DARK_COLORS, classOf } from './shareClasses';
 	import { grow } from '$lib/components/charts/primitives/motion';
 	import { fetchChartData, type ShareRow } from './config';
@@ -287,7 +289,19 @@
 {#if ready && pool.length > 1}
 	<ChartMap default>
 		<div class="mb-3 max-w-xs">
-			<Select label="Kreis hervorheben" hideLabel small bind:value={selected} options={selectOptions} />
+			{#if isAggregateRegion(region)}
+				<!-- Metropolregion: the region menu of the other charts, Kreise only; picking the
+				     region itself drops the emphasis -->
+				<RegionDrilldown
+					{region}
+					activeId={selected || null}
+					onSelect={(r) => (selected = r.id === region?.id ? '' : r.id)}
+					depth="districts"
+					rootLabel="Region hervorheben"
+				/>
+			{:else}
+				<Select label="Kreis hervorheben" hideLabel small bind:value={selected} options={selectOptions} />
+			{/if}
 		</div>
 		<ShareMap
 			rows={pool}

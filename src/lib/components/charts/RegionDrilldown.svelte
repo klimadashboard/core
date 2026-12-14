@@ -30,7 +30,8 @@
 		compareMax = Infinity,
 		compareHint = 'als Vergleichslinie in „Kumulativ“',
 		depth = 'all',
-		levelsAbove = false
+		levelsAbove = false,
+		rootLabel = null
 	}: {
 		/** The card's region: the root of the tree */
 		region: Region | null;
@@ -46,6 +47,8 @@
 		depth?: 'all' | 'districts';
 		/** Also offer the larger regions around the card's region (Bundesland, Deutschland, …) */
 		levelsAbove?: boolean;
+		/** Button text while the root is picked, e.g. "Region hervorheben" for a map emphasis */
+		rootLabel?: string | null;
 	} = $props();
 
 	const uid = Math.random().toString(36).slice(2, 8);
@@ -146,6 +149,10 @@
 		}
 		return null;
 	});
+	// rootLabel replaces the name while the root is picked
+	const showRootLabel = $derived(
+		!!rootLabel && (!current || current.id === (tree?.root.id ?? region?.id))
+	);
 	const currentParent = $derived(
 		allNodes.find((n) => n.children.some((c) => c.id === currentId))?.region ?? null
 	);
@@ -430,8 +437,14 @@
 		>
 			<span class="text-gray-500 dark:text-gray-400">{@render icon('pin')}</span>
 			<!-- Same weight as the Switch labels next to it -->
-			<span class="truncate font-medium">{current?.name ?? region?.name}</span>
-			{#if !tree && onToggleCompare}
+			{#if showRootLabel}
+				<span class="truncate font-medium">{rootLabel}</span>
+			{:else}
+				<span class="truncate font-medium">{current?.name ?? region?.name}</span>
+			{/if}
+			{#if showRootLabel}
+				<!-- nothing picked yet: the label says it all -->
+			{:else if !tree && onToggleCompare}
 				<span class="hidden text-xs text-gray-500 sm:inline dark:text-gray-400">vergleichen</span>
 			{:else if !tree}
 				<span class="hidden truncate text-xs text-gray-500 sm:inline dark:text-gray-400">
@@ -506,7 +519,7 @@
 					{/if}
 					{#if visibleAbove.length}
 						<p
-							class="mt-2 mb-2 px-2 text-xs font-semibold tracking-wide text-gray-500 uppercase dark:text-gray-400"
+							class="mt-2 mb-2 border-t border-gray-200 px-2 pt-2.5 text-xs font-semibold tracking-wide text-gray-600 uppercase dark:border-gray-700 dark:text-gray-300"
 						>
 							Größere Regionen
 						</p>
@@ -533,7 +546,7 @@
 					{/if}
 					{#if onToggleCompare && visibleLevels.length}
 						<p
-							class="mt-2 mb-0.5 px-2 text-xs font-semibold tracking-wide text-gray-500 uppercase dark:text-gray-400"
+							class="mt-2 mb-0.5 border-t border-gray-200 px-2 pt-2.5 text-xs font-semibold tracking-wide text-gray-600 uppercase dark:border-gray-700 dark:text-gray-300"
 						>
 							Vergleichen mit
 						</p>
@@ -545,7 +558,7 @@
 					{/if}
 					{#if !q && pickedElsewhere.length}
 						<p
-							class="mt-2 mb-0.5 px-2 text-xs font-semibold tracking-wide text-gray-500 uppercase dark:text-gray-400"
+							class="mt-2 mb-0.5 border-t border-gray-200 px-2 pt-2.5 text-xs font-semibold tracking-wide text-gray-600 uppercase dark:border-gray-700 dark:text-gray-300"
 						>
 							Im Vergleich
 						</p>
@@ -562,7 +575,7 @@
 						<!-- One block per group so its heading stays on top while its rows scroll by -->
 						<div>
 						<p
-							class="sticky -top-1.5 z-10 mt-2 mb-0.5 bg-white px-2 py-1 text-xs font-semibold tracking-wide text-gray-500 uppercase dark:bg-gray-900 dark:text-gray-400"
+							class="sticky -top-1.5 z-10 mt-2 mb-0.5 border-t border-gray-200 bg-white px-2 pt-2.5 pb-1 text-xs font-semibold tracking-wide text-gray-600 uppercase dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300"
 						>
 							{g.label}
 						</p>
@@ -608,7 +621,7 @@
 					{/each}
 					{#if moreResults.length}
 						<p
-							class="mt-2 mb-0.5 px-2 text-xs font-semibold tracking-wide text-gray-500 uppercase dark:text-gray-400"
+							class="mt-2 mb-0.5 border-t border-gray-200 px-2 pt-2.5 text-xs font-semibold tracking-wide text-gray-600 uppercase dark:border-gray-700 dark:text-gray-300"
 						>
 							Weitere Regionen <span class="font-normal normal-case">· zum Vergleichen</span>
 						</p>
