@@ -22,7 +22,7 @@
 
 	// Map layer registry
 	const mapLayers = {
-		'car-density': { component: MapCarsDensity, title: 'PKW-Dichte' },
+		'car-density': { component: MapCarsDensity, title: 'Pkw-Dichte' },
 		'car-types': { component: MapCarTypes, title: 'PKW-Antriebsarten' },
 		'solar-installations': { component: MapSolar, title: 'Photovoltaik-Anlagen' },
 		'wind-power': { component: MapWind, title: 'Windkraftanlagen' }

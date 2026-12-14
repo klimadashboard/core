@@ -7,6 +7,32 @@
 
 import { readItems, readItem } from '@directus/sdk';
 import getDirectusInstance from './directus';
+import { PUBLIC_VERSION } from '$env/static/public';
+
+/**
+ * Charts left out of every region page of a version, whatever the Directus config lists
+ * (PKW-Flächenverbrauch: hidden on all German dashboards)
+ */
+const HIDDEN_CHARTS: Record<string, string[]> = {
+	de: ['b2b7fffc-48ed-4d5a-8d62-1e52114ea8b3']
+};
+
+/** Drop the version's hidden charts; rows and sections left empty go too */
+function withoutHiddenCharts(sections: ResolvedSection[]): ResolvedSection[] {
+	const hidden = new Set(HIDDEN_CHARTS[PUBLIC_VERSION.toLowerCase()] || []);
+	if (!hidden.size) return sections;
+	return sections
+		.map((section) => {
+			const rows = section.rows
+				.map((row) => {
+					const charts = row.charts.filter((c) => !hidden.has(c.id));
+					return { ...row, key: charts.map((c) => c.id).join('|'), charts };
+				})
+				.filter((row) => row.charts.length);
+			return { ...section, rows, charts: rows.flatMap((row) => row.charts) };
+		})
+		.filter((section) => section.charts.length);
+}
 
 export interface RegionPageConfigTranslation {
 	languages_code: string;
@@ -268,7 +294,7 @@ export async function getRegionConfig(
 						scroll_for_more_label: translation.scroll_for_more_label || '',
 						how_would_it_be_better_label: translation.how_would_it_be_better_label || '',
 						layout: config.layout || {},
-						sections: pageLayout?.sections || resolvedSections,
+						sections: withoutHiddenCharts(pageLayout?.sections || resolvedSections),
 						intro_tiles: pageLayout?.intro_tiles || [],
 						chart_labels: pageLayout?.chart_labels || {},
 						source_region: currentRegionId

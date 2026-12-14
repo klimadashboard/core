@@ -43,7 +43,7 @@
 		{
 			id: 'car-density',
 			titleKey: 'ui.map.carDensity',
-			titleFallback: 'PKW-Dichte',
+			titleFallback: 'Pkw-Dichte',
 			category: 'mobility',
 			icon: '🚗',
 			relatedChartId: '4895ac82-30f2-4afa-9fc5-76ef2c6eec55',
