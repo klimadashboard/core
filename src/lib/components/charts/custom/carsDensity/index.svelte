@@ -160,9 +160,17 @@
 	$: paddedSpan = dataMax - dataMin + 2 * yPad;
 	$: extra = Math.max(0, dataMax * MIN_SPAN_SHARE - paddedSpan) / 2;
 	// When the region is the upper line, the change label above its end value already makes room at
-	// the top, so the extra span goes below the data instead of between heading and line
-	$: yMinValue = Math.max(0, dataMin - yPad - (regionOnTop ? 2 * extra : extra));
+	// the top: no padding above the data, and only one share of the extra span below it
+	$: yMinValue = Math.max(0, dataMin - yPad - extra);
 	$: yMaxValue = dataMax + (regionOnTop ? 0 : yPad + extra);
+	// The plot shrinks by the span left out, so a car per 1,000 keeps the same height in px (the
+	// lines look as steep as with the full span) and only empty space goes
+	$: baseHeight = isMobile ? 180 : 200;
+	$: fullSpan = paddedSpan + 2 * extra;
+	$: chartHeight = (() => {
+		const inner = baseHeight - chartMargin.top - chartMargin.bottom;
+		return Math.round(chartMargin.top + chartMargin.bottom + (inner * (yMaxValue - yMinValue)) / fullSpan);
+	})();
 
 	$: xDomain = densitySeries.length
 		? [densitySeries[0].year, densitySeries[densitySeries.length - 1].year]
@@ -221,19 +229,19 @@
 
 	// Width of the line chart itself (beside the pictogram on wide cards, full width otherwise)
 	$: isMobile = containerWidth < 500;
-	// Country average, labelled with the average sign as in print charts ("⌀ Bund")
-	const nationalLabel = PUBLIC_VERSION === 'at' ? '⌀ Österreich' : '⌀ Bund';
+	// Country average, labelled with the average sign as in print charts ("⌀ Deutschland")
+	const nationalLabel = PUBLIC_VERSION === 'at' ? '⌀ Österreich' : '⌀ Deutschland';
 
-	// Left margin fits the start values; "⌀ Bund" sits under the country's number
+	// Left margin fits the start values (the line is named in the legend)
 	// Region ends above the country average (or alone): its change label goes above its end value
 	$: regionOnTop =
 		!showNational || nationalLast?.value == null || (regionLast?.value ?? 0) >= nationalLast.value;
 	$: chartMargin = {
 		// Room for the two-line change label above the region's end value
 		top: regionOnTop ? 46 : 14,
-		right: isMobile ? 58 : 64,
+		right: isMobile ? 62 : 64,
 		bottom: 24,
-		left: showNational ? (PUBLIC_VERSION === 'at' ? 74 : 48) : isMobile ? 34 : 40
+		left: isMobile ? 34 : 40
 	};
 
 	// Background behind the emphasized end points (ring that separates them from the line)
@@ -361,12 +369,40 @@
 				bind:clientWidth={containerWidth}
 			>
 				<h3 class="text-sm font-semibold text-gray-900 dark:text-gray-100">{unitLabel}</h3>
+				<!-- Small legend under the heading; line markers match the marks (solid / dashed). Kept clear of
+				     the right margin, where the change label of the pulled-up chart sits -->
+				<div
+					class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-600 dark:text-gray-300 {regionOnTop
+						? 'pr-16'
+						: ''}"
+				>
+					{#each legendItems as item (item.key)}
+						<span class="inline-flex items-center gap-1.5">
+							<svg width="16" height="4" aria-hidden="true">
+								<line
+									x1="1"
+									y1="2"
+									x2="15"
+									y2="2"
+									stroke={item.color}
+									stroke-width={item.dashed ? 1.5 : 3}
+									stroke-dasharray={item.dashed ? '3 2' : null}
+									stroke-linecap="round"
+								/>
+							</svg>
+							{item.label}
+						</span>
+					{/each}
+				</div>
 
+				<!-- Pulled up so the change label above the end value sits about level with the legend
+				     (they never meet: legend on the left, label in the right margin) -->
+				<div class={regionOnTop ? '-mt-6' : ''}>
 				<Chart
 					data={densitySeries}
 					x="year"
 					y={showNational ? ['region', 'national'] : 'region'}
-					height={isMobile ? 180 : 200}
+					height={chartHeight}
 					nice={false}
 					yMin={yMinValue}
 					yMax={yMaxValue}
@@ -465,16 +501,11 @@
 						<!-- Values at the line ends instead of a y-axis -->
 						{#if regionFirst?.value != null && regionLast?.value != null}
 							{@const showNat = showNational && nationalFirst?.value != null && nationalLast?.value != null}
-							<!-- The country start value carries its label on a second line ("574" / "⌀ Bund"),
-							     so it needs more room when the region value sits right below it -->
-							{@const regionBelowNational = showNat && regionFirst.value < nationalFirst.value}
 							{@const [yRegionStart, yNationalStart] = apart(
 								yScale(regionFirst.value),
 								showNat ? yScale(nationalFirst.value) : -999,
-								regionBelowNational ? 26 : 14
+								14
 							)}
-							<!-- Label under the number, above it when the plot ends right below -->
-							{@const nationalLabelDy = yNationalStart + 14 > innerHeight + 4 ? -13 : 13}
 							{@const [yRegionEnd, yNationalEnd] = apart(
 								yScale(regionLast.value),
 								showNat ? yScale(nationalLast.value) : -999,
@@ -507,11 +538,8 @@
 										text-anchor="end"
 										dominant-baseline="middle"
 										font-size="12"
-										fill={nationalColor}
+										fill={nationalColor}>{formatNumber(nationalFirst.value)}</text
 									>
-										<tspan x={xStart}>{formatNumber(nationalFirst.value)}</tspan>
-										<tspan x={xStart} dy={nationalLabelDy}>{nationalLabel}</tspan>
-									</text>
 								{/if}
 
 								<!-- Latest value of the region, big, with the change since the start -->
@@ -603,26 +631,6 @@
 						{/if}
 					</svelte:fragment>
 				</Chart>
-
-				<!-- Small legend below the chart; line markers match the marks (solid / dashed) -->
-				<div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-600 dark:text-gray-300">
-					{#each legendItems as item (item.key)}
-						<span class="inline-flex items-center gap-1.5">
-							<svg width="16" height="4" aria-hidden="true">
-								<line
-									x1="1"
-									y1="2"
-									x2="15"
-									y2="2"
-									stroke={item.color}
-									stroke-width={item.dashed ? 1.5 : 3}
-									stroke-dasharray={item.dashed ? '3 2' : null}
-									stroke-linecap="round"
-								/>
-							</svg>
-							{item.label}
-						</span>
-					{/each}
 				</div>
 			</section>
 		{/if}
