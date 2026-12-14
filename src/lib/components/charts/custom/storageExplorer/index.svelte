@@ -118,7 +118,7 @@
 		{/if}
 		<!-- Row 2: region (drill down to any Kreis / Gemeinde) -->
 		<div class="flex w-full flex-wrap items-center gap-x-4 gap-y-2 empty:hidden">
-			<RegionDrilldown {region} activeId={activeRegion?.id ?? null} onSelect={selectRegion} />
+			<RegionDrilldown {region} activeId={activeRegion?.id ?? null} onSelect={selectRegion} levelsAbove />
 		</div>
 	</ChartSettings>
 

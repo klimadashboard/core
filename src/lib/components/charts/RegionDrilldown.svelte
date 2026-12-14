@@ -266,21 +266,60 @@
 			closePanel();
 			return;
 		}
-		// Up/Down move between the region buttons (search field included)
-		if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+		const active = document.activeElement as HTMLElement | null;
+		const inSearch = active === searchEl;
+
+		// Right / Left on a Kreis: show / hide its Gemeinden; Left on a Gemeinde: back to its Kreis
+		if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !inSearch && active) {
+			const nodeLi = active.closest<HTMLElement>('li[data-node]');
+			if (!nodeLi) return;
+			const id = nodeLi.dataset.node!;
+			const onNodeRow = !active.closest('ul[id]');
+			const isOpen = expanded.has(id);
+			e.preventDefault();
+			if (e.key === 'ArrowRight' && !isOpen) toggleExpand(id);
+			else if (e.key === 'ArrowLeft') {
+				if (onNodeRow && isOpen) toggleExpand(id);
+				else if (!onNodeRow) nodeLi.querySelector<HTMLElement>('[data-pick]')?.focus();
+			}
+			return;
+		}
+
+		// Up/Down move between the region buttons (search field included), Home/End to the ends
+		const keys = ['ArrowDown', 'ArrowUp', ...(inSearch ? [] : ['Home', 'End'])];
+		if (!keys.includes(e.key)) return;
 		const items = [searchEl, ...(panelEl?.querySelectorAll<HTMLElement>('[data-pick]') ?? [])].filter(
 			Boolean
 		) as HTMLElement[];
-		const i = items.indexOf(document.activeElement as HTMLElement);
-		const next = items[Math.max(0, Math.min(items.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))];
+		const i = items.indexOf(active as HTMLElement);
+		const target =
+			e.key === 'Home'
+				? 1
+				: e.key === 'End'
+					? items.length - 1
+					: i + (e.key === 'ArrowDown' ? 1 : -1);
+		const next = items[Math.max(0, Math.min(items.length - 1, target))];
 		if (next) {
 			e.preventDefault();
 			next.focus();
+			next.scrollIntoView({ block: 'nearest' });
 		}
 	}
 
+	/** Under a group heading the layer suffix is redundant: "Ansbach (Kreisfreie Stadt)" → "Ansbach" */
+	const shortName = (r: ContextRegion) =>
+		r.layer_label && r.name.endsWith(` (${r.layer_label})`)
+			? r.name.slice(0, -(r.layer_label.length + 3))
+			: r.name;
+	/** "34 Kreise · 1.212 Gemeinden" for a Metropolregion, "46 Gemeinden" for a Kreis */
+	const rootSummary = $derived.by(() => {
+		if (!tree) return '';
+		if (tree.root.layer === 'district') return `${allNodes.length} Gemeinden`;
+		return `${allNodes.length} Kreise${gemeindenCount ? ` · ${gemeindenCount.toLocaleString('de-DE')} Gemeinden` : ''}`;
+	});
+
 	const rowBase =
-		'flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500';
+		'flex w-full min-w-0 scroll-mt-8 items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500';
 	const iconBtn =
 		'flex h-7 w-7 shrink-0 items-center justify-center rounded-md cursor-pointer text-gray-500 hover:bg-gray-100 hover:text-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white disabled:cursor-not-allowed disabled:opacity-40';
 </script>
@@ -358,7 +397,7 @@
 	</button>
 {/snippet}
 
-{#snippet row(r: ContextRegion, sub: string | null, indent: boolean)}
+{#snippet row(r: ContextRegion, sub: string | null, indent: boolean, grouped = false)}
 	{@const isCurrent = r.id === currentId}
 	<div class="flex items-center gap-1 {indent ? 'pl-9' : ''}">
 		<button
@@ -370,7 +409,7 @@
 			aria-current={isCurrent ? 'true' : undefined}
 			onclick={() => pick(r)}
 		>
-			<span class="truncate">{r.name}</span>
+			<span class="truncate">{grouped ? shortName(r) : r.name}</span>
 			{#if sub}<span class="shrink-0 text-xs font-normal text-gray-500 dark:text-gray-400">{sub}</span>{/if}
 			{#if isCurrent}<span class="ml-auto text-gray-900 dark:text-white">{@render icon('check')}</span>{/if}
 		</button>
@@ -409,7 +448,7 @@
 				</span>
 			{:else}
 				<span class="hidden text-xs text-gray-500 sm:inline dark:text-gray-400">
-					gesamt · {allNodes.length} Kreise{gemeindenCount ? ` · ${gemeindenCount} Gemeinden` : ''}
+					gesamt · {rootSummary}
 				</span>
 			{/if}
 			<span class="ml-0.5 text-gray-500 transition-transform dark:text-gray-400 {open ? 'rotate-180' : ''}"
@@ -461,19 +500,34 @@
 
 				<div bind:this={listEl} class="relative overflow-y-auto p-1.5">
 					{#if tree && !q}
-						{@render row(tree.root, 'gesamt', false)}
+						{@render row(tree.root, `gesamt · ${rootSummary}`, false)}
 					{:else if rootRegion && !q}
 						{@render row(rootRegion, rootRegion.layer_label ?? null, false)}
 					{/if}
 					{#if visibleAbove.length}
 						<p
-							class="mt-2 mb-0.5 px-2 text-xs font-semibold tracking-wide text-gray-500 uppercase dark:text-gray-400"
+							class="mt-2 mb-2 px-2 text-xs font-semibold tracking-wide text-gray-500 uppercase dark:text-gray-400"
 						>
 							Größere Regionen
 						</p>
-						<ul class="space-y-0.5">
+						<!-- One row of chips: the larger regions are picked rarely, the list below is the point -->
+						<ul class="flex flex-wrap gap-1.5 px-2 pb-1">
 							{#each visibleAbove as l (l.id)}
-								<li>{@render row(l, l.layer_label ?? null, false)}</li>
+								{@const isCurrent = l.id === currentId}
+								<li>
+									<button
+										type="button"
+										data-pick
+										class="inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 {isCurrent
+											? 'border-gray-900 bg-gray-900 font-semibold text-white dark:border-gray-100 dark:bg-gray-100 dark:text-gray-900'
+											: 'border-gray-300 text-gray-800 hover:border-gray-400 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-200 dark:hover:border-gray-500 dark:hover:bg-gray-800/60'}"
+										aria-current={isCurrent ? 'true' : undefined}
+										title={l.layer_label ?? undefined}
+										onclick={() => pick(l)}
+									>
+										{#if isCurrent}{@render icon('check')}{/if}{l.name}
+									</button>
+								</li>
 							{/each}
 						</ul>
 					{/if}
@@ -502,15 +556,20 @@
 						</ul>
 					{/if}
 					{#each visibleGroups as g (g.label)}
+						<!-- Rows line up with the chevrons only in groups that have any (Landkreise); Kreisfreie Städte
+						     or Kreise without Gemeinden start flush left, like the larger regions -->
+						{@const expandable = g.nodes.some((n) => n.node.children.length)}
+						<!-- One block per group so its heading stays on top while its rows scroll by -->
+						<div>
 						<p
-							class="mt-2 mb-0.5 px-2 text-xs font-semibold tracking-wide text-gray-500 uppercase dark:text-gray-400"
+							class="sticky -top-1.5 z-10 mt-2 mb-0.5 bg-white px-2 py-1 text-xs font-semibold tracking-wide text-gray-500 uppercase dark:bg-gray-900 dark:text-gray-400"
 						>
 							{g.label}
 						</p>
 						<ul class="space-y-0.5">
 							{#each g.nodes as { node, children, forceOpen } (node.region.id)}
 								{@const isOpen = forceOpen || expanded.has(node.region.id)}
-								<li>
+								<li data-node={node.children.length ? node.region.id : undefined}>
 									<div class="flex items-center gap-1">
 										{#if node.children.length}
 											<button
@@ -523,27 +582,29 @@
 											>
 												<span class="transition-transform {isOpen ? '' : '-rotate-90'}">{@render icon('chevron')}</span>
 											</button>
-										{:else}
+										{:else if expandable}
 											<span class="h-7 w-7 shrink-0" aria-hidden="true"></span>
 										{/if}
 										<div class="min-w-0 flex-1">
 											{@render row(
 												node.region,
 												node.children.length ? `${node.children.length} Gem.` : null,
-												false
+												false,
+												true
 											)}
 										</div>
 									</div>
 									{#if isOpen && children.length}
 										<ul id="{uid}-{node.region.id}" class="mt-0.5 space-y-0.5">
 											{#each children as c (c.id)}
-												<li>{@render row(c, null, true)}</li>
+												<li>{@render row(c, null, true, true)}</li>
 											{/each}
 										</ul>
 									{/if}
 								</li>
 							{/each}
 						</ul>
+						</div>
 					{/each}
 					{#if moreResults.length}
 						<p

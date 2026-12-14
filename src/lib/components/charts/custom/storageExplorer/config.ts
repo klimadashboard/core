@@ -216,7 +216,11 @@ export async function fetchStorageData(
 	region: Region | null,
 	group: 'year' | 'month' = 'year'
 ): Promise<StorageApiResponse> {
-	const regionCode = (await getAggregateCodes(region)) ?? (region?.codeShort || region?.code);
+	// The whole country is the endpoint's default: it knows no "de" and returns nothing for it
+	const regionCode =
+		region?.layer === 'country'
+			? null
+			: ((await getAggregateCodes(region)) ?? (region?.codeShort || region?.code));
 
 	let url = `https://base.klimadashboard.org/get-storage-growth?group=${group}`;
 	if (regionCode) url += `&region=${regionCode}`;

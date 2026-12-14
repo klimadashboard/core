@@ -1,7 +1,7 @@
 /**
  * The regions *inside* a region, for drilling down in a chart (RegionDrilldown):
  *
- * - Metropolregion → its Kreise (Landkreise / Kreisfreie Städte), each with its Gemeinden
+ * - Metropolregion → its Kreise (Kreisfreie Städte first, then Landkreise), each with its Gemeinden
  * - Kreis          → its Gemeinden
  * - anything else  → null (nothing to drill into)
  *
@@ -34,6 +34,11 @@ export interface RegionTree {
 const FIELDS = ['id', 'name', 'code', 'code_short', 'layer', 'layer_label', 'country', 'area', 'parents'];
 const CACHE_TTL = 60 * 60 * 1000;
 const cache = new Map<string, { data: Promise<RegionTree | null>; expires: number }>();
+
+/** Cities first (Kreisfreie Städte, Stadtkreise, Statutarstädte), then Landkreise and the rest */
+const isCityGroup = (label: string) => /st(a|ä)dt/i.test(label);
+const citiesFirst = (a: { label: string }, b: { label: string }) =>
+	Number(isCityGroup(b.label)) - Number(isCityGroup(a.label));
 
 async function municipalitiesOf(districts: ContextRegion[]): Promise<Map<string, ContextRegion[]>> {
 	const byDistrict = new Map<string, ContextRegion[]>(districts.map((d) => [d.id, []]));
@@ -71,7 +76,7 @@ async function loadTree(id: string): Promise<RegionTree | null> {
 		const gemeinden = await municipalitiesOf(districts);
 		return {
 			root: self,
-			groups: ctx.peers.map((g) => ({
+			groups: [...ctx.peers].sort(citiesFirst).map((g) => ({
 				label: g.label,
 				nodes: g.regions.map((d) => {
 					const children = gemeinden.get(d.id) ?? [];
