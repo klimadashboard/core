@@ -235,28 +235,6 @@
 		activeCategory = 'all';
 	}
 
-	// Auto-enable per-capita for Bavaria; switch it off again when leaving Bavaria,
-	// unless the user changed the checkbox themselves in the meantime
-	let lastLayer: string | null = null;
-	let autoPerCapita = false;
-	$: if (results.length > 0 && activeLayer && activeLayer !== lastLayer) {
-		lastLayer = activeLayer;
-		const selectedRegion = results.find((r) => r.key === activeLayer);
-		const isBavaria =
-			selectedRegion?.layer_label === 'Bundesland' && selectedRegion.name.includes('Bayern');
-		if (isBavaria && !showPerCapita) {
-			showPerCapita = true;
-			autoPerCapita = true;
-		} else if (!isBavaria && autoPerCapita) {
-			showPerCapita = false;
-			autoPerCapita = false;
-		}
-	}
-	// A manual toggle makes the current setting the user's choice
-	function onPerCapitaChange() {
-		autoPerCapita = false;
-	}
-
 	// Helper to get population for a specific region
 	function getPopulationForRegion(regionId: string): Record<number, number> {
 		return populationByYear[regionId] || {};
@@ -705,7 +683,6 @@
 				<input
 					type="checkbox"
 					bind:checked={showPerCapita}
-					on:change={onPerCapitaChange}
 					class="ml-1"
 				/>
 			</label>
