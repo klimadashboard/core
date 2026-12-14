@@ -171,6 +171,8 @@
 	// class name in its colour, current stock below
 	$: labelSize = isMobile ? 11 : 12;
 	const LABEL_GAP = 10;
+	/** Text distance from an end point (r 3.5): the name is centred on the dot */
+	const DOT_GAP = 10;
 	/** Right margin just wide enough for the longest name (approx. glyph width of the UI font) */
 	$: labelRoom = LABEL_GAP + Math.ceil(Math.max(...SERIES.map((s) => s.short.length)) * labelSize * 0.55) + 4;
 	/** Class colour darkened (light mode) or lightened (dark mode) so the name stays readable */
@@ -213,24 +215,26 @@
 		const year = hoverYear(x);
 		const i = dataIndex(year);
 		const g = goalValue(year);
-		return [
-			...(i >= 0
-				? [
-						...[...cumulativeSeries]
-							.reverse()
-							.map((s) => ({ label: s.label, value: formatNumber(s.points[i].value), color: s.color })),
-						{ label: 'Gesamt', value: formatNumber(cumulativeTotals[i].total) }
-					]
-				: // Goal-only years: today's stock above the goal, to see the gap
-					[
-						{
-							label: `Bestand ${data?.zubauUpdateDate ? formatDate(data.zubauUpdateDate) : cumulativeTotals[cumulativeTotals.length - 1].year}`,
-							value: formatNumber(cumulativeTotals[cumulativeTotals.length - 1].total)
-						}
-					]),
-			...(g != null && year >= (goal?.startYear ?? 0)
+		const goalItem =
+			g != null && year >= (goal?.startYear ?? 0)
 				? [{ label: `${goalKind(year)} 31.12.${year}`, value: formatNumber(Math.round(g)), color: GOAL_COLOR }]
-				: [])
+				: [];
+		if (i >= 0)
+			return [
+				...[...cumulativeSeries]
+					.reverse()
+					.map((s) => ({ label: s.label, value: formatNumber(s.points[i].value), color: s.color })),
+				{ label: 'Gesamt', value: formatNumber(cumulativeTotals[i].total) },
+				...goalItem
+			];
+		// Goal-only years: the goal first, today's stock below it to see the gap
+		const last = cumulativeTotals[cumulativeTotals.length - 1];
+		return [
+			...goalItem,
+			{
+				label: `Bestand ${data?.zubauUpdateDate ? formatDate(data.zubauUpdateDate) : last.year}`,
+				value: formatNumber(last.total)
+			}
 		];
 	}
 
@@ -411,11 +415,20 @@
 				     the classes are named by the legend above -->
 				{#if goalLine.length && cumulativeTotals.length}
 					{@const last = cumulativeTotals[cumulativeTotals.length - 1]}
-					{@const tx = (xScale as any)(last.year) + LABEL_GAP}
+					{@const tx = (xScale as any)(last.year) + DOT_GAP}
 					{@const ty = (yScale as any)(last.total / cumDivisor)}
+					<!-- Current stock: pulsing point as in the gas usage chart -->
+					<g transform="translate({(xScale as any)(last.year)},{ty})" class="pointer-events-none">
+						<circle r="3.5" class="fill-gray-900 dark:fill-white" />
+						<circle r="3.5" class="fill-gray-900 dark:fill-white">
+							<animate attributeName="r" from="3.5" to="8.5" dur="1.5s" repeatCount="indefinite" />
+							<animate attributeName="opacity" from="0.8" to="0" dur="1.5s" repeatCount="indefinite" />
+						</circle>
+					</g>
 					<text
 						x={tx}
-						y={ty - 2}
+						y={ty}
+						dominant-baseline="middle"
 						font-size={labelSize}
 						font-weight="600"
 						paint-order="stroke"
@@ -426,7 +439,8 @@
 					>
 					<text
 						x={tx}
-						y={ty + labelSize + 1}
+						y={ty + labelSize + 2}
+						dominant-baseline="middle"
 						font-size={labelSize}
 						paint-order="stroke"
 						stroke-width="3"
@@ -472,11 +486,23 @@
 				{/each}
 				<!-- Goal mark at the end of the goal path, in the same style: "Ziel 2030" and the target -->
 				{#if goal && goalLine.length}
-					{@const gx = (xScale as any)(goal.endYear) + LABEL_GAP}
+					{@const gx = (xScale as any)(goal.endYear) + DOT_GAP}
 					{@const gy = Math.max(labelSize, (yScale as any)(goal.target / cumDivisor))}
+					<!-- Goal end point, pulsing like the stock point -->
+					<g
+						transform="translate({(xScale as any)(goal.endYear)},{(yScale as any)(goal.target / cumDivisor)})"
+						class="pointer-events-none"
+					>
+						<circle r="3.5" fill={GOAL_COLOR} />
+						<circle r="3.5" fill={GOAL_COLOR}>
+							<animate attributeName="r" from="3.5" to="8.5" dur="1.5s" repeatCount="indefinite" />
+							<animate attributeName="opacity" from="0.8" to="0" dur="1.5s" repeatCount="indefinite" />
+						</circle>
+					</g>
 					<text
 						x={gx}
-						y={gy - 2}
+						y={gy}
+						dominant-baseline="middle"
 						font-size={labelSize}
 						font-weight="600"
 						style="--c: {textColor(GOAL_COLOR)}; --c-dark: {textColorDark(GOAL_COLOR)}"
@@ -488,7 +514,8 @@
 					>
 					<text
 						x={gx}
-						y={gy + labelSize + 1}
+						y={gy + labelSize + 2}
+						dominant-baseline="middle"
 						font-size={labelSize}
 						paint-order="stroke"
 						stroke-width="3"
