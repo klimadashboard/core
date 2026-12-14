@@ -15,6 +15,10 @@
 		getValue,
 		getMetricField,
 		LATE_REGISTRATION_MONTHS,
+		NOTE_SPACE,
+		capacityUnit,
+		formatCapacityDe,
+		niceTop,
 		aggregateToYears,
 		formatNumber,
 		formatPeriodLabel,
@@ -22,7 +26,7 @@
 		type StoragePeriodData,
 		type StorageCategory
 	} from './config';
-	import { formatCapacity } from '$lib/utils/formatters';
+	import BatteryIcon from './BatteryIcon.svelte';
 
 	export let region: Region | null = null;
 	export let regionLoading: boolean = false;
@@ -135,6 +139,25 @@
 	{:else if data.length === 0}
 		<div class="h-72 flex items-center justify-center text-gray-500">Keine Daten verfügbar</div>
 	{:else}
+		<!-- Legend above the bars, like the charging infrastructure chart. Toggle buttons:
+		     state via aria-pressed, hidden ones also struck through (not by transparency alone). -->
+		<div class="flex flex-wrap gap-1 text-sm" role="group" aria-label="Speicherarten ein- und ausblenden">
+			{#each activeCategories as cat}
+				{@const isHidden = hiddenCategories.has(cat.key)}
+				<button
+					type="button"
+					aria-pressed={!isHidden}
+					class="flex items-center gap-2 px-2 py-1 rounded transition-colors hover:bg-gray-100 dark:hover:bg-gray-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-gray-900 dark:focus-visible:outline-white {isHidden
+						? 'text-gray-500 line-through dark:text-gray-400'
+						: 'text-gray-900 dark:text-gray-100'}"
+					onclick={() => handleLegendClick(cat.key)}
+				>
+					<BatteryIcon color={cat.color} dimmed={isHidden} />
+					<span>{cat.label}</span>
+				</button>
+			{/each}
+		</div>
+
 		<Chart
 			data={stackedData}
 			x="period"
@@ -142,9 +165,9 @@
 			xType="band"
 			{xDomain}
 			{yMin}
-			{yMax}
-			height={280}
-			margin={{ top: 48, right: 15, bottom: 35, left: 32 }}
+			yMax={niceTop(yMax)}
+			height={300}
+			margin={{ top: NOTE_SPACE, right: 15, bottom: 28, left: 32 }}
 		>
 			<svelte:fragment
 				slot="default"
@@ -191,26 +214,28 @@
 					{@const overlayRight = (xScale(lastPeriod) ?? 0) + (xScale.bandwidth?.() ?? 0)}
 					<rect
 						x={overlayX}
-						y={-48}
+						y={-NOTE_SPACE}
 						width={Math.max(0, overlayRight - overlayX)}
-						height={innerHeight + 48}
+						height={innerHeight + NOTE_SPACE}
 						fill="currentColor"
 						opacity="0.06"
 						class="pointer-events-none"
 					/>
 					<text
 						text-anchor="end"
-						class="fill-gray-400 dark:fill-gray-500 pointer-events-none"
+						class="fill-gray-600 dark:fill-gray-400 pointer-events-none"
 						font-size="10"
 					>
-						<tspan x={overlayRight - 4} y={-20}>Nachmeldungen</tspan>
-						<tspan x={overlayRight - 4} dy="12">erwartet</tspan>
+						<tspan x={overlayRight - 4} y={-17}>Nachmeldungen</tspan><tspan x={overlayRight - 4} dy="11">erwartet</tspan>
 					</text>
 				{/if}
 			</svelte:fragment>
 
 			<svelte:fragment slot="tooltip" let:hover>
 				{@const periodData = stackedData.find((d) => d.period === hover.x)}
+				{@const stacks = periodData ? periodData.stacks.filter((s) => s.value > 0).reverse() : []}
+				<!-- Category rows share one unit; the total may use its own -->
+				{@const rowUnit = capacityUnit(stacks.map((s) => s.value))}
 				<Tooltip
 					visible={hover.x !== null}
 					x={hover.clientX}
@@ -218,23 +243,22 @@
 					title={hover.x !== null ? formatPeriodLabel(hover.x) : ''}
 					items={periodData
 						? [
-								...periodData.stacks
-									.filter((s) => s.value > 0)
-									.reverse()
-									.map((s) => ({
-										label: s.category.label,
-										value: metricMode === 'power'
-											? formatCapacity(s.value)
+								...stacks.map((s) => ({
+									label: s.category.label,
+									value:
+										metricMode === 'power'
+											? formatCapacityDe(s.value, rowUnit)
 											: formatNumber(s.value, 0),
-										color: s.category.color
-									})),
+									color: s.category.color
+								})),
 								...(periodData.total > 0
 									? [
 											{
 												label: 'Gesamt',
-												value: metricMode === 'power'
-													? formatCapacity(periodData.total)
-													: formatNumber(periodData.total, 0)
+												value:
+													metricMode === 'power'
+														? formatCapacityDe(periodData.total)
+														: formatNumber(periodData.total, 0)
 											}
 										]
 									: [])
@@ -244,19 +268,5 @@
 				/>
 			</svelte:fragment>
 		</Chart>
-
-		<!-- Legend -->
-		<div class="flex flex-wrap gap-1 mt-4 text-sm">
-			{#each activeCategories as cat}
-				{@const isHidden = hiddenCategories.has(cat.key)}
-				<button
-					class="flex items-center gap-2 px-2 py-1 rounded transition-colors hover:bg-gray-100 dark:hover:bg-gray-700 {isHidden ? 'opacity-40' : ''}"
-					onclick={() => handleLegendClick(cat.key)}
-				>
-					<div class="w-4 h-3 rounded-sm flex-shrink-0" style="background: {cat.color}"></div>
-					<span>{cat.label}</span>
-				</button>
-			{/each}
-		</div>
 	{/if}
 </div>

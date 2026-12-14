@@ -45,7 +45,7 @@ export const CARRIERS: Record<string, CarrierConfig> = {
 	hydro: stats('hydro', 'Wasserkraft'),
 	storage: {
 		label: 'Batteriespeicher',
-		metrics: ['capacity', 'power', 'units'],
+		metrics: ['capacity', 'units'],
 		// Heimspeicher colour of the storage charts (by far the largest category)
 		colors: ['#DCFCE7', categoryConfigs[0].color],
 		// Battery types only, like the storage charts (no pumped hydro etc.)

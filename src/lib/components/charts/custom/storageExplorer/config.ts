@@ -4,6 +4,7 @@ import type { Region } from '$lib/utils/getRegion';
 import { getAggregateCodes } from '$lib/utils/regionAggregation';
 import type { TableColumn, ChartData } from '$lib/components/charts/types';
 import { formatNumber } from '$lib/utils/formatters';
+import { tickStep } from 'd3-array';
 
 // ============================================================================
 // TYPES
@@ -45,6 +46,41 @@ export const MONTHLY_START = '2020-01';
 
 /** Number of recent months where late registrations are expected */
 export const LATE_REGISTRATION_MONTHS = 3;
+
+export type CapacityUnit = [divisor: number, label: string];
+
+/**
+ * One unit for a set of capacities (kWh) shown side by side, chosen by the smallest non-zero
+ * value so none reads "0,12 GWh" next to "1.430 MWh".
+ */
+export function capacityUnit(values: number[]): CapacityUnit {
+	const positive = values.filter((v) => v > 0);
+	const min = positive.length ? Math.min(...positive) : 0;
+	return min >= 1e6 ? [1e6, 'GWh'] : min >= 1e3 ? [1e3, 'MWh'] : [1, 'kWh'];
+}
+
+/**
+ * Capacity (kWh) in German notation, in the given unit or – on its own, e.g. a total – the
+ * one that fits its size. (formatCapacity in $lib/utils/formatters writes a decimal point.)
+ */
+export function formatCapacityDe(value: number, unit: CapacityUnit = capacityUnit([value])): string {
+	const [div, label] = unit;
+	const x = value / div;
+	return `${formatNumber(x, div === 1 || x >= 100 ? 0 : x >= 10 ? 1 : 2)} ${label}`;
+}
+
+/** Top of the late-registration note above the plot (two lines of 10 px), = the charts' top margin */
+export const NOTE_SPACE = 28;
+
+/**
+ * Upper y bound rounded up to the next axis tick (AxisY draws 5 ticks), so the topmost grid
+ * line sits at the top of the plot. Chart's own .nice() uses ~10 ticks and can stop between
+ * two grid lines (2.31 → 2.4 with lines at 2 and 2.5), leaving an empty band above the data.
+ */
+export function niceTop(max: number): number {
+	const step = tickStep(0, max, 5);
+	return step > 0 ? Math.ceil(max / step) * step : max;
+}
 
 /** Format a period value for display: "2020-01" → "Jan '20", number → "2020" */
 export function formatPeriodLabel(period: number | string): string {

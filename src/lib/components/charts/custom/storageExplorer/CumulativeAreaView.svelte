@@ -14,6 +14,10 @@
 		getValue,
 		getMetricField,
 		LATE_REGISTRATION_MONTHS,
+		NOTE_SPACE,
+		capacityUnit,
+		formatCapacityDe,
+		niceTop,
 		formatNumber,
 		formatPeriodLabel,
 		periodToNumber,
@@ -21,7 +25,7 @@
 		type StoragePeriodData,
 		type StorageCategory
 	} from './config';
-	import { formatCapacity } from '$lib/utils/formatters';
+	import { interpolateLab } from 'd3-interpolate';
 
 	export let region: Region | null = null;
 	export let regionLoading: boolean = false;
@@ -32,32 +36,57 @@
 	export let metricMode: MetricMode = 'power';
 
 	let containerEl: HTMLElement;
+	let containerWidth = 0;
 
 	$: activeCategories = getActiveCategories(data);
+	// All categories are always shown: the end labels replace the toggle legend here
+	$: displayCategories = activeCategories;
 
-	let hiddenCategories = new Set<string>();
-	let _prevData: StoragePeriodData[] = [];
-	$: if (data !== _prevData) { _prevData = data; hiddenCategories = new Set(); }
+	// End labels (like the Pkw-Entwicklung chart): name in the series colour, value below
+	$: isMobile = containerWidth < 500;
+	$: labelSize = isMobile ? 11 : 12;
+	const LABEL_GAP = 10;
+	/** Right margin just wide enough for the longest label (approx. glyph width of the UI font) */
+	$: longestLabel = Math.max(0, ...activeCategories.map((c) => c.label.length));
+	$: labelRoom = LABEL_GAP + Math.ceil(longestLabel * labelSize * 0.55) + 4;
+	/** Series colour darkened for text, ≥ 4.5:1 on white (the plain colours are too light) */
+	const textColor = (c: string) => interpolateLab(c, '#000000')(0.4);
+	const textColorDark = (c: string) => interpolateLab(c, '#ffffff')(0.35);
 
-	$: displayCategories = activeCategories.filter((c) => !hiddenCategories.has(c.key));
-
-	function handleLegendClick(catKey: string) {
-		const allKeys = activeCategories.map((c) => c.key);
-		const visibleKeys = allKeys.filter((k) => !hiddenCategories.has(k));
-		if (visibleKeys.length === allKeys.length) {
-			hiddenCategories = new Set(allKeys.filter((k) => k !== catKey));
-		} else if (visibleKeys.length === 1 && visibleKeys[0] === catKey) {
-			hiddenCategories = new Set();
-		} else {
-			const next = new Set(hiddenCategories);
-			if (next.has(catKey)) {
-				next.delete(catKey);
-			} else {
-				if (visibleKeys.filter((k) => k !== catKey).length === 0) { hiddenCategories = new Set(); return; }
-				next.add(catKey);
-			}
-			hiddenCategories = next;
+	/**
+	 * End label per category, centred on its band at the last data point, then pushed apart
+	 * so the two-line labels never overlap (thin bands like Gewerbespeicher sit close together).
+	 */
+	function endLabels(yScale: any, innerHeight: number, spacing: number) {
+		const labels = stackedSeries
+			.map((s) => {
+				const last = s.points[s.points.length - 1];
+				if (!last || last.value <= 0) return null;
+				const y = yScale((last.y0 + last.y1) / 2 / divisor);
+				return {
+					cat: s.category,
+					value: last.value,
+					y,
+					adjustedY: y
+				};
+			})
+			.filter((l): l is NonNullable<typeof l> => l !== null)
+			.sort((a, b) => a.y - b.y);
+		for (let i = 1; i < labels.length; i++) {
+			const min = labels[i - 1].adjustedY + spacing;
+			if (labels[i].adjustedY < min) labels[i].adjustedY = min;
 		}
+		const bottom = innerHeight - spacing / 2;
+		const overflow = labels.length ? labels[labels.length - 1].adjustedY - bottom : 0;
+		if (overflow > 0) labels.forEach((l) => (l.adjustedY -= overflow));
+		return labels;
+	}
+
+	/** One unit for all end labels */
+	$: endUnit = capacityUnit(stackedSeries.map((s) => s.points[s.points.length - 1]?.value ?? 0));
+
+	function formatEndValue(v: number): string {
+		return metricMode === 'power' ? formatCapacityDe(v, endUnit) : `${formatNumber(v, 0)} Anlagen`;
 	}
 
 	$: metricField = getMetricField('cumulative', metricMode);
@@ -146,7 +175,7 @@
 	}
 </script>
 
-<div bind:this={containerEl} class="cumulative-area-view">
+<div bind:this={containerEl} bind:clientWidth={containerWidth} class="cumulative-area-view">
 	{#if dataLoading || regionLoading}
 		<div class="h-72 bg-gray-100 dark:bg-gray-800 rounded animate-pulse"></div>
 	{:else if data.length === 0}
@@ -157,9 +186,9 @@
 			x="xNum"
 			y="value"
 			xType="linear"
-			yMax={yMax / divisor}
-			height={280}
-			margin={{ top: 48, right: 20, bottom: 40, left: 32 }}
+			yMax={niceTop(yMax / divisor)}
+			height={300}
+			margin={{ top: NOTE_SPACE, right: labelRoom, bottom: 28, left: 32 }}
 		>
 			<svelte:fragment
 				slot="default"
@@ -204,22 +233,46 @@
 					{@const overlayX = xScale(lateRegistrationXNum) ?? 0}
 					<rect
 						x={overlayX}
-						y={-48}
+						y={-NOTE_SPACE}
 						width={innerWidth - overlayX}
-						height={innerHeight + 48}
+						height={innerHeight + NOTE_SPACE}
 						fill="currentColor"
 						opacity="0.06"
 						class="pointer-events-none"
 					/>
 					<text
 						text-anchor="end"
-						class="fill-gray-400 dark:fill-gray-500 pointer-events-none"
+						class="fill-gray-600 dark:fill-gray-400 pointer-events-none"
 						font-size="10"
 					>
-						<tspan x={innerWidth - 4} y={-20}>Nachmeldungen</tspan>
-						<tspan x={innerWidth - 4} dy="12">erwartet</tspan>
+						<tspan x={innerWidth - 4} y={-17}>Nachmeldungen</tspan><tspan x={innerWidth - 4} dy="11">erwartet</tspan>
 					</text>
 				{/if}
+
+				<!-- End labels right of the areas (the chart's legend), like the Pkw-Entwicklung chart:
+				     name in the series colour, value below. A connector leads to labels that had to
+				     move off their band. -->
+				{#each endLabels(yScale, innerHeight, labelSize * 2 + 8) as l (l.cat.key)}
+					{@const lx = innerWidth + LABEL_GAP}
+					{#if Math.abs(l.adjustedY - l.y) > 2}
+						<path
+							d="M {innerWidth + 2} {l.y} L {lx - 3} {l.adjustedY}"
+							stroke={l.cat.color}
+							stroke-width="1"
+							fill="none"
+							class="pointer-events-none"
+						/>
+					{/if}
+					<text x={lx} y={l.adjustedY - 2} font-size={labelSize} font-weight="600"
+						style="--c: {textColor(l.cat.color)}; --c-dark: {textColorDark(l.cat.color)}"
+						class="fill-[var(--c)] dark:fill-[var(--c-dark)] pointer-events-none">{l.cat.label}</text>
+					<text
+						x={lx}
+						y={l.adjustedY + labelSize + 1}
+						font-size={labelSize}
+						class="fill-gray-600 dark:fill-gray-300 tabular-nums pointer-events-none">{formatEndValue(l.value)}</text
+					>
+				{/each}
 
 				<!-- Hover indicator: vertical line + circles -->
 				{#if hover.x !== null}
@@ -270,40 +323,39 @@
 						},
 						{ row: data[0], dist: Infinity }
 					).row}
-					{@const items = closestRow
+					{@const rows = closestRow
 						? displayCategories
-								.map((cat) => {
-									const value = getValue(closestRow, cat.key, metricField);
-									if (value === 0) return null;
-									return {
-										label: cat.label,
-										value: metricMode === 'power'
-											? formatCapacity(value)
-											: formatNumber(value, 0),
-										color: cat.color
-									};
-								})
-								.filter(Boolean)
+								.map((cat) => ({ cat, value: getValue(closestRow, cat.key, metricField) }))
+								.filter((r) => r.value !== 0)
 								.reverse()
 						: []}
-					{@const total = closestRow
-						? displayCategories.reduce(
-								(sum, cat) =>
-									sum + getValue(closestRow, cat.key, metricField),
-								0
-							)
-						: 0}
+					<!-- Category rows share one unit; the total may use its own -->
+					{@const rowUnit = capacityUnit(rows.map((r) => r.value))}
+					{@const total = rows.reduce((sum, r) => sum + r.value, 0)}
 					<Tooltip
 						visible={true}
 						x={hover.clientX}
 						y={hover.clientY}
 						title={closestRow ? formatPeriodLabel(closestRow.period) : ''}
 						items={[
-							...items,
+							...rows.map((r) => ({
+								label: r.cat.label,
+								value:
+									metricMode === 'power'
+										? formatCapacityDe(r.value, rowUnit)
+										: formatNumber(r.value, 0),
+								color: r.cat.color
+							})),
 							...(total > 0
-								? [{ label: 'Gesamt', value: metricMode === 'power'
-									? formatCapacity(total)
-									: formatNumber(total, 0) }]
+								? [
+										{
+											label: 'Gesamt',
+											value:
+												metricMode === 'power'
+													? formatCapacityDe(total)
+													: formatNumber(total, 0)
+										}
+									]
 								: [])
 						]}
 						container={containerEl}
@@ -311,19 +363,5 @@
 				{/if}
 			</svelte:fragment>
 		</Chart>
-
-		<!-- Legend -->
-		<div class="flex flex-wrap gap-1 mt-4 text-sm">
-			{#each activeCategories as cat}
-				{@const isHidden = hiddenCategories.has(cat.key)}
-				<button
-					class="flex items-center gap-2 px-2 py-1 rounded transition-colors hover:bg-gray-100 dark:hover:bg-gray-700 {isHidden ? 'opacity-40' : ''}"
-					onclick={() => handleLegendClick(cat.key)}
-				>
-					<div class="w-4 h-3 rounded-sm flex-shrink-0" style="background: {cat.color}"></div>
-					<span>{cat.label}</span>
-				</button>
-			{/each}
-		</div>
 	{/if}
 </div>

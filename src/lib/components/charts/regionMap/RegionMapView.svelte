@@ -13,7 +13,7 @@
 	import { readItems } from '@directus/sdk';
 	import * as maplibregl from '$lib/utils/maplibre';
 	import 'maplibre-gl/dist/maplibre-gl.css';
-	import { interpolateRgb, piecewise } from 'd3-interpolate';
+	import { interpolateLab, piecewise } from 'd3-interpolate';
 	import Switch from '$lib/components/Switch.svelte';
 	import { Toggle } from '$lib/components/ui';
 	import { cartoRasterTiles } from '$lib/utils/cartoBasemap';
@@ -113,25 +113,58 @@
 	$: thresholds = quantiles(numbers);
 	$: palette = makePalette(carrier.colors, isDark, thresholds.length + 1);
 	$: isAggregate = isAggregateRegion(r);
-	$: currentValue = code && hasData && !isAggregate ? valueOf(code) : null;
+	$: currentValue = !hasData
+		? null
+		: isAggregate
+			? aggregateDensity(members, valueOf)
+			: code
+				? valueOf(code)
+				: null;
 
+	/** Aggregate regions: density over all members (absolute sums are not comparable to districts) */
+	function aggregateDensity(m: string[] | null, ..._deps: unknown[]): number | null {
+		if (!m?.length || normalize !== 'area') return null;
+		let abs = 0;
+		let area = 0;
+		for (const ags of m) {
+			const v = values.get(ags);
+			if (!v) continue;
+			abs += (metric === 'capacity' ? v.capacity : v[metric]) ?? 0;
+			area += v.area ?? 0;
+		}
+		return area ? abs / area : null;
+	}
+
+	/** Quantile class breaks, rounded to readable values (1, 1.5, 2, 2.5, 3, 4, 5, 6, 8 × 10ⁿ) */
 	function quantiles(vals: number[]): number[] {
 		const s = [...vals].sort((a, b) => a - b);
 		const t: number[] = [];
 		for (let i = 1; i < CLASSES && s.length > 1; i++) {
-			const q = s[Math.floor((i / CLASSES) * s.length)];
-			if (q > s[0] && (!t.length || q > t[t.length - 1])) t.push(q); // no empty classes
+			const q = niceRound(s[Math.floor((i / CLASSES) * s.length)]);
+			// no empty classes
+			if (q > s[0] && q <= s[s.length - 1] && (!t.length || q > t[t.length - 1])) t.push(q);
 		}
 		return t;
 	}
 
-	/** Chart colours: pale → strong in light mode; on dark backgrounds dark grey → strong → pale */
+	const NICE = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10];
+	function niceRound(v: number): number {
+		if (v <= 0) return v;
+		const p = 10 ** Math.floor(Math.log10(v));
+		const m = v / p;
+		return NICE.reduce((a, b) => (Math.abs(b - m) < Math.abs(a - m) ? b : a)) * p;
+	}
+
+	/**
+	 * Chart colours, interpolated in Lab so the steps are evenly spaced in lightness:
+	 * light mode pale → strong → strong darkened, dark mode dark grey → strong → pale.
+	 */
 	function makePalette([pale, strong]: [string, string], dark: boolean, n: number): string[] {
 		const ramp = dark
-			? piecewise(interpolateRgb, ['#3F3F46', strong, pale])
-			: interpolateRgb(pale, strong);
+			? piecewise(interpolateLab, ['#3F3F46', strong, pale])
+			: piecewise(interpolateLab, [pale, strong, interpolateLab(strong, '#09090B')(0.55)]);
 		return Array.from({ length: n }, (_, i) =>
-			ramp(n === 1 ? 1 : dark ? 0.15 + (0.85 * i) / (n - 1) : 0.1 + (0.9 * i) / (n - 1))
+			ramp(n === 1 ? 0.5 : dark ? 0.2 + (0.8 * i) / (n - 1) : (0.95 * i) / (n - 1))
 		);
 	}
 
@@ -172,14 +205,18 @@
 			: normalize === 'area'
 				? `${formatNumberShort(v)} ${unit}/km²`
 				: formatAbsolute(v);
-	$: legend = palette.map((color, i) => ({
-		color,
-		label:
-			normalize === 'area' || metric === 'units'
-				? `${formatNumberShort(i === 0 ? Math.min(...numbers) : thresholds[i - 1])} – ${formatNumberShort(i === thresholds.length ? Math.max(...numbers) : thresholds[i])}`
-				: `${formatAbsolute(i === 0 ? Math.min(...numbers) : thresholds[i - 1])} – ${formatAbsolute(i === thresholds.length ? Math.max(...numbers) : thresholds[i])}`,
-		current: currentValue !== null && classOf(currentValue) === i
-	}));
+	$: formatTick = (v: number) =>
+		normalize === 'area' || metric === 'units' ? formatNumberShort(v) : formatAbsolute(v);
+	$: legendUnit = normalize === 'area' ? `${unit}/km²` : metric === 'units' ? 'Anlagen' : '';
+	/** Position (0–1) of the current region's value on the stepped legend bar */
+	$: currentPos = (() => {
+		if (currentValue === null || !numbers.length) return null;
+		const i = classOf(currentValue);
+		const lo = i === 0 ? Math.min(...numbers) : thresholds[i - 1];
+		const hi = i === thresholds.length ? Math.max(...numbers) : thresholds[i];
+		const f = hi > lo ? Math.min(1, Math.max(0, (currentValue - lo) / (hi - lo))) : 0.5;
+		return (i + f) / palette.length;
+	})();
 
 	// ------------------------------------------------------------------ map
 	const pageIsDark = () =>
@@ -259,6 +296,10 @@
 					...(filter && { filter })
 				});
 			add('fill', 'fill', withPoints ? { 'fill-opacity': 0.7 } : {});
+			// Outline of an aggregate region: a wide line around every member, then the members'
+			// fill on top of it – that hides the inner halves, only the outer boundary stays visible
+			add('agg-outline', 'line', { 'line-width': 5, 'line-opacity': 0 }, memberFilter());
+			add('fill-members', 'fill', withPoints ? { 'fill-opacity': 0.7 } : {}, memberFilter());
 			add('border', 'line', { 'line-width': 0.6 });
 			add('hover', 'line', {
 				'line-width': ['case', ['boolean', ['feature-state', 'hover'], false], 2, 0]
@@ -318,13 +359,15 @@
 				?.classList.remove('maplibregl-compact-show');
 			mapLoaded = true;
 			paint();
+			if (members?.length) map.on('idle', fitMembers);
 		});
 
 		darkObserver = new MutationObserver(() => (isDark = pageIsDark()));
 		for (const el of [document.documentElement, document.body])
 			darkObserver.observe(el, { attributes: true, attributeFilter: ['class'] });
 
-		if (center() && r?.layer !== 'country') {
+		// Name label for single regions; aggregates are marked by their outline
+		if (center() && r?.layer !== 'country' && !isAggregateRegion(r)) {
 			const el = document.createElement('div');
 			el.className =
 				'pointer-events-none rounded bg-white/90 px-1.5 py-0.5 text-xs font-semibold text-gray-900 shadow dark:bg-gray-900/90 dark:text-white';
@@ -332,6 +375,50 @@
 			el.setAttribute('aria-hidden', 'true');
 			marker = new maplibregl.Marker({ element: el }).setLngLat(c).addTo(map);
 		}
+	}
+
+	const memberFilter = (): any =>
+		members?.length
+			? ['in', ['get', 'AGS'], ['literal', members]]
+			: ['==', ['get', 'AGS'], '__none__'];
+
+	/**
+	 * Aggregate regions: fit the view to their members. Only loaded tiles can be queried, so refit
+	 * after each load until the bounds stop growing (at most a few passes).
+	 */
+	let fitted: number[] | null = null;
+	let fitPasses = 0;
+	function fitMembers() {
+		if (!map || !members?.length) return;
+		const b = [180, 90, -180, -90];
+		const visit = (c: any) => {
+			if (typeof c[0] === 'number') {
+				b[0] = Math.min(b[0], c[0]);
+				b[1] = Math.min(b[1], c[1]);
+				b[2] = Math.max(b[2], c[0]);
+				b[3] = Math.max(b[3], c[1]);
+			} else c.forEach(visit);
+		};
+		for (const f of map.querySourceFeatures('regions', {
+			sourceLayer: tileLayer,
+			filter: memberFilter()
+		}))
+			visit((f.geometry as any).coordinates);
+		const grew =
+			b[0] <= b[2] &&
+			(!fitted || b[0] < fitted[0] || b[1] < fitted[1] || b[2] > fitted[2] || b[3] > fitted[3]);
+		if (!grew || ++fitPasses > 4) {
+			if (fitted || fitPasses > 4) map.off('idle', fitMembers);
+			return;
+		}
+		fitted = b;
+		map.fitBounds(
+			[
+				[b[0], b[1]],
+				[b[2], b[3]]
+			],
+			{ padding: width < 500 ? 12 : 24, duration: 0, maxZoom: 9 }
+		);
 	}
 
 	function basemapTiles(kind: 'NoLabels' | 'LabelsOnly') {
@@ -377,6 +464,11 @@
 				? ['match', ['get', 'AGS'], members, fill, isDark ? '#27272A' : '#F4F4F5']
 				: fill
 		);
+		map.setFilter('agg-outline', memberFilter());
+		map.setFilter('fill-members', memberFilter());
+		map.setPaintProperty('fill-members', 'fill-color', fill);
+		map.setPaintProperty('agg-outline', 'line-color', strong);
+		map.setPaintProperty('agg-outline', 'line-opacity', members?.length ? 1 : 0);
 		map.setPaintProperty('border', 'line-color', line);
 		map.setPaintProperty('hover', 'line-color', strong);
 		map.setPaintProperty('current-casing', 'line-color', line);
@@ -448,7 +540,6 @@
 		{ key: 'area', label: 'pro km²', icon: ICONS.area },
 		{ key: 'absolute', label: 'absolut', icon: ICONS.absolute }
 	];
-	const swatch = 'inline-block h-3 w-5 rounded-sm border border-gray-300 dark:border-gray-600';
 </script>
 
 <div class="w-full" bind:clientWidth={width}>
@@ -562,24 +653,40 @@
 					{/if}
 				</div>
 			{/if}
-			<div
-				class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-700 dark:text-gray-300"
-			>
-				{#if normalize === 'area'}<span class="font-medium">{unit}/km²:</span>{/if}
-				{#each legend as item}
-					<span class="inline-flex items-center gap-1">
-						<span class={swatch} style="background: {item.color}"></span>
-						{item.label}{#if item.current}<span class="font-semibold" title="Klasse von {r?.name}"
-								>&nbsp;◆</span
-							>{/if}
-					</span>
-				{/each}
-				{#if r?.name && r.layer !== 'country' && !isAggregate}
-					<span class="inline-flex items-center gap-1">
+			<div class="mt-3 max-w-md text-xs text-gray-700 dark:text-gray-300">
+				{#if legendUnit}<div class="mb-1 font-medium">{legendUnit}</div>{/if}
+				<div class="relative">
+					{#if currentPos !== null}
+						<div
+							class="absolute -top-1.5 h-0 w-0 -translate-x-1/2 border-x-[5px] border-t-[6px] border-x-transparent border-t-gray-900 dark:border-t-white"
+							style="left: {currentPos * 100}%"
+							aria-hidden="true"
+						></div>
+					{/if}
+					<div class="flex h-3 overflow-hidden rounded-sm">
+						{#each palette as color}
+							<div class="flex-1" style="background: {color}"></div>
+						{/each}
+					</div>
+					<div class="relative h-4">
+						{#each thresholds as t, i}
+							<span
+								class="absolute top-0.5 -translate-x-1/2 whitespace-nowrap tabular-nums"
+								style="left: {((i + 1) / palette.length) * 100}%">{formatTick(t)}</span
+							>
+						{/each}
+					</div>
+				</div>
+				{#if r?.name && r.layer !== 'country'}
+					<div class="mt-1 flex items-center gap-1.5">
 						<span class="inline-block h-3 w-5 rounded-sm border-2 border-gray-900 dark:border-white"
 						></span>
-						◆ {r.name}
-					</span>
+						<span
+							>{r.name}{#if currentValue !== null}: <span class="font-semibold"
+									>{formatValue(currentValue)}</span
+								>{#if isAggregate}&nbsp;(Durchschnitt){/if}{/if}</span
+						>
+					</div>
 				{/if}
 			</div>
 		{/if}
