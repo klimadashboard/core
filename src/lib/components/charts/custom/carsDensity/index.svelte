@@ -159,18 +159,21 @@
 	const MIN_SPAN_SHARE = 0.2;
 	$: paddedSpan = dataMax - dataMin + 2 * yPad;
 	$: extra = Math.max(0, dataMax * MIN_SPAN_SHARE - paddedSpan) / 2;
-	// When the region is the upper line, the change label above its end value already makes room at
-	// the top: no padding above the data, and only one share of the extra span below it
-	$: yMinValue = Math.max(0, dataMin - yPad - extra);
-	$: yMaxValue = dataMax + (regionOnTop ? 0 : yPad + extra);
-	// The plot shrinks by the span left out, so a car per 1,000 keeps the same height in px (the
-	// lines look as steep as with the full span) and only empty space goes
+	// Scale: the full span (with the minimum share above) sets how many px a car per 1,000 gets, so
+	// the lines look as steep as on a chart of that span. The plot itself only spans the data plus a
+	// few px: empty space above and below the lines goes, the slopes stay
 	$: baseHeight = isMobile ? 180 : 200;
 	$: fullSpan = paddedSpan + 2 * extra;
-	$: chartHeight = (() => {
-		const inner = baseHeight - chartMargin.top - chartMargin.bottom;
-		return Math.round(chartMargin.top + chartMargin.bottom + (inner * (yMaxValue - yMinValue)) / fullSpan);
-	})();
+	$: pxPerUnit = (baseHeight - 14 - 24) / fullSpan;
+	// Room beside the region's end value for its change label: above it when the region is the
+	// upper line (in the top margin), else below it (inside the plot)
+	$: padTopPx = regionOnTop ? 0 : 8;
+	$: padBottomPx = regionOnTop ? 8 : 34;
+	$: yMinValue = Math.max(0, dataMin - padBottomPx / pxPerUnit);
+	$: yMaxValue = dataMax + padTopPx / pxPerUnit;
+	$: chartHeight = Math.round(
+		chartMargin.top + chartMargin.bottom + (yMaxValue - yMinValue) * pxPerUnit
+	);
 
 	$: xDomain = densitySeries.length
 		? [densitySeries[0].year, densitySeries[densitySeries.length - 1].year]
