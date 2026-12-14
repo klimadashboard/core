@@ -88,21 +88,42 @@
 			out.push({ year: label.year, lines, tipX, tipY, side, textX, baseline, width });
 		}
 
-		// Resolve overlaps: lift the earlier (higher) label above the later one
-		for (let i = out.length - 1; i > 0; i--) {
-			const a = out[i - 1];
-			const b = out[i];
-			const box = (p: Placed) => ({
-				x0: p.side === 'right' ? p.textX : p.textX - p.width,
-				x1: p.side === 'right' ? p.textX + p.width : p.textX,
-				y0: p.baseline - p.lines.length * LINE_HEIGHT,
-				y1: p.baseline + 4
-			});
-			const ba = box(a);
-			const bb = box(b);
-			const overlapX = ba.x0 < bb.x1 && bb.x0 < ba.x1;
-			const overlapY = ba.y0 < bb.y1 && bb.y0 < ba.y1;
-			if (overlapX && overlapY) a.baseline -= ba.y1 - bb.y0 + 2;
+		// Resolve overlaps between every pair of labels, and keep each label's text off the
+		// other labels' leaders. Labels only ever move up, so this settles after a few passes.
+		const box = (p: Placed) => ({
+			x0: p.side === 'right' ? p.textX : p.textX - p.width,
+			x1: p.side === 'right' ? p.textX + p.width : p.textX,
+			y0: p.baseline - p.lines.length * LINE_HEIGHT,
+			y1: p.baseline + 4
+		});
+		const spans = (p: Placed, x: number) => {
+			const b = box(p);
+			return b.x0 - 3 <= x && x <= b.x1 + 3;
+		};
+		// Moves p just above q's text
+		const lift = (p: Placed, q: Placed) => {
+			p.baseline -= box(p).y1 - box(q).y0 + 2;
+		};
+		for (let pass = 0; pass < 10; pass++) {
+			let moved = false;
+			for (const p of out) {
+				for (const q of out) {
+					if (p === q) continue;
+					const bp = box(p);
+					const bq = box(q);
+					// q's leader drops at q.tipX from below its text to its column top
+					const onLeader = spans(p, q.tipX) && bp.y0 < q.tipY && bp.y1 > q.baseline - 4;
+					const overlap = bp.x0 < bq.x1 && bq.x0 < bp.x1 && bp.y0 < bq.y1 && bq.y0 < bp.y1;
+					// A label spanning another's column sits above it, so that leader runs beneath;
+					// otherwise the earlier (higher) target's label goes on top
+					const pOnTop = spans(p, q.tipX) || (!spans(q, p.tipX) && p.year < q.year);
+					if (onLeader || (overlap && pOnTop)) {
+						lift(p, q);
+						moved = true;
+					}
+				}
+			}
+			if (!moved) break;
 		}
 		return out;
 	}
