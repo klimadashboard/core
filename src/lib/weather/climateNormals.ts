@@ -1,8 +1,7 @@
 /**
  * Reference values (climate normals) for day counts such as summer days, heat days, frost days
  * or snow cover days, following WMO-No. 1203 "WMO Guidelines on the Calculation of Climate
- * Normals" (2017 edition). Same method as the legacy temperature chart
- * (charts/custom/temperature/climateNormals.ts on main):
+ * Normals" (2017 edition). Same method as the former temperature chart on main (b6f1e3a4):
  *
  * - 4.3.1 (d) / 4.4.1 (d): the value of a single month is the share of observed days on which the
  *   event occurred. The month is missing if 11 or more days, or 5 or more consecutive days, are missing.

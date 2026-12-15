@@ -1,4 +1,5 @@
 <script>
+	import Switch from '$lib/components/Switch.svelte';
 	import Papa from 'papaparse';
 	import Chart from './Chart.svelte';
 	import { PUBLIC_VERSION } from '$env/static/public';
@@ -135,43 +136,32 @@
 		id="switch"
 		class="flex flex-wrap gap-4 items-center text-sm {PUBLIC_VERSION == 'at' ? 'hidden' : ''}"
 	>
-		<div class="flex gap-2 items-center bg-gray-100 rounded-full py-1 px-3">
-			<label class="flex items-center gap-1 {chosenProbability == 67 ? 'font-bold' : ''}">
-				<input type="radio" value={67} bind:group={chosenProbability} />
-				<span>67%</span>
-			</label>
-			{#if chosenTemperature == 1.5}
-				<label class="flex items-center gap-1 {chosenProbability == 50 ? 'font-bold' : ''}">
-					<input type="radio" value={50} bind:group={chosenProbability} />
-					<span>50%</span>
-				</label>
-			{/if}
+		<div class="flex gap-2 items-center">
+			<Switch
+				label="Eintrittswahrscheinlichkeit"
+				views={[
+					{ key: 67, label: '67%' },
+					...(chosenTemperature == 1.5 ? [{ key: 50, label: '50%' }] : [])
+				]}
+				activeView={chosenProbability}
+				on:itemClick={(e) => (chosenProbability = e.detail)}
+			/>
 			<span class="font-bold">Eintrittswahrscheinlichkeit</span>
 		</div>
-		<div>
-			<div class="flex gap-2 items-center bg-gray-100 rounded-full py-1 px-3">
-				<label class="flex items-center gap-1 {chosenTemperature == 1.5 ? 'font-bold' : ''}">
-					<input type="radio" name="goal" value={1.5} bind:group={chosenTemperature} />
-					<span>+1,5°C</span>
-				</label>
-				<!-- <label class="flex items-center gap-1 {chosenTemperature == 1.65 ? 'font-bold' : ''}">
-					<input type="radio" name="goal" value={1.65} bind:group={chosenTemperature} />
-					<span>+1,5°C (zwischenzeitlich 1.65°C)</span>
-				</label> -->
-				<label class="flex items-center gap-1 {chosenTemperature == 1.75 ? 'font-bold' : ''}">
-					<input
-						type="radio"
-						name="goal"
-						value={1.75}
-						bind:group={chosenTemperature}
-						on:click={() => {
-							chosenProbability = 67;
-						}}
-					/>
-					<span>+1,75°C</span>
-				</label>
-				<span class="font-bold">Temperaturlimit</span>
-			</div>
+		<div class="flex gap-2 items-center">
+			<Switch
+				label="Temperaturlimit"
+				views={[
+					{ key: 1.5, label: '+1,5°C' },
+					{ key: 1.75, label: '+1,75°C' }
+				]}
+				activeView={chosenTemperature}
+				on:itemClick={(e) => {
+					chosenTemperature = e.detail;
+					if (e.detail == 1.75) chosenProbability = 67;
+				}}
+			/>
+			<span class="font-bold">Temperaturlimit</span>
 		</div>
 		<div>
 			<div class="flex gap-2 items-center bg-gray-100 rounded-full py-1 px-3">

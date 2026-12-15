@@ -42,23 +42,14 @@
 
 	onMount(async () => {
 		const maplibregl = await import('$lib/utils/maplibre');
-		const { cartoRasterSource } = await import('$lib/utils/cartoBasemap');
+		const { basemapMapOptions, setBasemap } = await import('$lib/utils/basemap');
 		if (!container) return;
-		const basemapSource = (dark: boolean) =>
-			cartoRasterSource(dark ? 'darkNoLabels' : 'lightNoLabels', {
-				attribution: '© <a href="https://carto.com/attributions">CARTO</a> © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-			});
 
 		map = new maplibregl.Map({
 			container,
 			// Keep the WebGL buffer readable for the PNG/JPEG card export
 			canvasContextAttributes: { preserveDrawingBuffer: true },
-			style: {
-				version: 8,
-				glyphs: 'https://api.maptiler.com/fonts/{fontstack}/{range}.pbf?key=C9NLXahOLRDRQl9OB6yH',
-				sources: { basemap: basemapSource(isDark()) },
-				layers: [{ id: 'basemap', type: 'raster', source: 'basemap' }]
-			},
+			...basemapMapOptions(isDark() ? 'dark' : 'light', { labels: 'none' }),
 			center: IS_DE ? [10.5, 51.2] : [13.5, 47.6],
 			zoom: IS_DE ? 4.6 : 5.9,
 			minZoom: 4,
@@ -147,7 +138,7 @@
 		observer = new MutationObserver(() => {
 			if (!map || isDark() === theme) return;
 			theme = isDark();
-			(map.getSource('basemap') as any)?.setTiles(basemapSource(theme).tiles);
+			setBasemap(map, theme ? 'dark' : 'light');
 			for (const [k, v] of Object.entries(labelPaint(theme))) map.setPaintProperty('station-labels', k as any, v);
 		});
 		observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });

@@ -1,7 +1,7 @@
 <script>
+	import Switch from '$lib/components/Switch.svelte';
 	import Map from './Map.svelte';
 	import Inspector from './Inspector.svelte';
-	import { RadioGroup } from '$lib/components/ui';
 
 	let selectedRegion;
 	let selectedTiles;
@@ -65,10 +65,12 @@
 	<div
 		class="absolute top-3 left-3 z-20 max-w-xs rounded-xl bg-white/95 dark:bg-gray-900/95 border border-current/10 shadow p-3 backdrop-blur"
 	>
-		<RadioGroup
+		<p class="mb-1 text-sm font-medium text-gray-700 dark:text-gray-300">Stichtag der Erhebung</p>
+		<Switch
 			label="Stichtag der Erhebung"
-			bind:value={selectedDate}
-			options={surveys.map((s) => ({ value: s.value, label: s.label }))}
+			views={surveys.map((s) => ({ key: s.value, label: s.label }))}
+			activeView={selectedDate}
+			on:itemClick={(e) => (selectedDate = e.detail)}
 		/>
 		<p class="mt-2 text-xs leading-snug text-gray-600 dark:text-gray-400">
 			<span class="font-bold">{selectedSurvey.date}</span> — {selectedSurvey.description}

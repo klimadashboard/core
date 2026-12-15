@@ -75,7 +75,7 @@
 		quizQuestions[questionIndex].correct = selectedAnswer.is_true == true;
 
 		// Submit the clicked answer
-		submitAnswer(answerId, selectedAnswer.answer_count);
+		submitAnswer(answerId);
 	}
 
 	// Go to the next question
@@ -88,27 +88,13 @@
 		}
 	}
 
-	// Placeholder for submitting the answer
-	function submitAnswer(answerId, currentAnswerCount) {
-		const payload = {
-			id: answerId,
-			data: {
-				answer_count: (currentAnswerCount ?? 0) + 1
-			}
-		};
-
-		fetch('/api/items/quiz_answers/update', {
-			method: 'POST',
-			headers: {
-				'Content-Type': 'application/json'
-			},
-			body: JSON.stringify(payload)
-		})
+	// Count the vote (the server increments answer_count itself)
+	function submitAnswer(answerId) {
+		fetch(`/api/quiz-answers/${encodeURIComponent(answerId)}/vote`, { method: 'POST' })
 			.then((response) => {
 				if (!response.ok) {
 					throw new Error(`Failed to update answer count: ${response.statusText}`);
 				}
-				return response.json();
 			})
 			.catch((error) => {
 				console.error('Error updating answer count:', error);

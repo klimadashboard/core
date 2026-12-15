@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { getStripe, upsertStripeCustomer, createRecurringSubscription } from '$lib/server/stripe';
 import { calculateCardFee, MIN_DONATION_EUR } from '$lib/utils/donationFee';
 import { needsAddress, needsBirthdate } from '$lib/donationTax';
+import { guardPaymentCreation } from '$lib/server/donationGuard';
 
 const addressSchema = z.object({
 	addressLine: z.string().min(1),
@@ -25,7 +26,9 @@ const requestSchema = z
 		wantsReceipt: z.boolean(),
 		newsletter: z.boolean().default(false),
 		address: addressSchema.optional(),
-		message: z.string().max(2000).optional()
+		message: z.string().max(2000).optional(),
+		/** Solved ALTCHA proof-of-work, checked by guardPaymentCreation. */
+		altcha: z.string().max(20_000).optional()
 	})
 	.superRefine((data, ctx) => {
 		// Same rules as the form, from the same module — a mismatch here would let a
@@ -40,7 +43,8 @@ const requestSchema = z
 
 const debugId = () => Math.random().toString(36).slice(2, 8).toUpperCase();
 
-export const POST: RequestHandler = async ({ request }) => {
+export const POST: RequestHandler = async (event) => {
+	const { request } = event;
 	const dbg = debugId();
 	const raw = await request.json().catch(() => null);
 	const parsed = requestSchema.safeParse(raw);
@@ -61,6 +65,10 @@ export const POST: RequestHandler = async ({ request }) => {
 		address,
 		message
 	} = parsed.data;
+
+	// Card-testing defence: switch, proof-of-work and rate limits — all before
+	// anything reaches the payment provider.
+	await guardPaymentCreation(event, { altchaPayload: parsed.data.altcha, email, dbg });
 
 	const { fee } = calculateCardFee(amount);
 	const chargeAmount = coverFee ? amount + fee : amount;

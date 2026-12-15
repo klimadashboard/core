@@ -314,8 +314,12 @@ async function fetchNeuzulassungenData(
 		country === 'DE' ? 'Deutschland' : country === 'AT' ? 'Österreich' : country;
 
 	// Only rows for the region itself: the table holds single regions (e.g. Stuttgart), so
-	// summing all rows of a country would pass those regions off as the whole country
-	const url = `https://base.klimadashboard.org/items/mobility_cars_registrations?filter[region][_eq]=${region?.id || country}&filter[country][_eq]=${country}&sort=-period&limit=-1`;
+	// summing all rows of a country would pass those regions off as the whole country.
+	// Without a region id (bare country code) there is nothing to look up: `region` is a UUID field
+	if (!region?.id || region.id === country) {
+		return null;
+	}
+	const url = `https://base.klimadashboard.org/items/mobility_cars_registrations?filter[region][_eq]=${region.id}&filter[country][_eq]=${country}&sort=-period&limit=-1`;
 
 	const response = await fetch(url);
 	if (!response.ok) {

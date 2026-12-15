@@ -4,8 +4,8 @@
 	All regions of the current region's layer, coloured by installed power/capacity/units – per km²
 	by default – and centred on the current region (aggregate regions: their members, others dimmed).
 	Geometry from our own vector tiles, no glyphs. Driven by the `energy` key, see `CARRIERS` in
-	regionMapData.ts. Carriers with `points` (wind) also show the unit locations on a CARTO
-	basemap (raster, no labels below the choropleth, labels above it); the others have no basemap.
+	regionMapData.ts. Carriers with `points` (wind) also show the unit locations on an OpenFreeMap
+	basemap (below the choropleth, its labels above it); the others have no basemap.
 -->
 <script lang="ts">
 	import { onDestroy, tick } from 'svelte';
@@ -16,7 +16,12 @@
 	import { interpolateLab, piecewise } from 'd3-interpolate';
 	import Switch from '$lib/components/Switch.svelte';
 	import { Toggle } from '$lib/components/ui';
-	import { cartoRasterTiles } from '$lib/utils/cartoBasemap';
+	import {
+		basemapMapOptions,
+		basemapLabelsBeforeId,
+		setBasemap,
+		type BasemapTheme
+	} from '$lib/utils/basemap';
 	import {
 		fetchTurbineDetails,
 		type TurbineData
@@ -239,16 +244,9 @@
 			(width < 500 ? 0.7 : 0);
 		map = new maplibregl.Map({
 			container: mapContainer,
-			style: withPoints
-				? {
-						version: 8,
-						sources: {
-							basemap: { type: 'raster', tiles: basemapTiles('NoLabels'), tileSize: 256 },
-							labels: { type: 'raster', tiles: basemapTiles('LabelsOnly'), tileSize: 256 }
-						},
-						layers: [{ id: 'basemap', type: 'raster', source: 'basemap' }]
-					}
-				: { version: 8, sources: {}, layers: [] },
+			...(withPoints
+				? basemapMapOptions((basemapTheme = themeOf()), { labels: 'top' })
+				: { style: { version: 8 as const, sources: {}, layers: [] } }),
 			center: c,
 			zoom,
 			minZoom: 4,
@@ -270,7 +268,7 @@
 			map.addControl(
 				new maplibregl.AttributionControl({
 					compact: true,
-					customAttribution: '© OpenStreetMap-Mitwirkende © CARTO'
+					customAttribution: '© OpenStreetMap-Mitwirkende'
 				})
 			);
 
@@ -286,26 +284,40 @@
 				promoteId: { [tileLayer]: 'AGS' }
 			});
 			const own = ['==', ['get', 'AGS'], code];
-			const add = (id: string, type: any, paint: any, filter?: any) =>
-				map!.addLayer({
-					id,
-					type,
-					source: 'regions',
-					'source-layer': tileLayer,
-					paint,
-					...(filter && { filter })
-				});
-			add('fill', 'fill', withPoints ? { 'fill-opacity': 0.7 } : {});
+			// Regions go below the basemap labels, units and the current outline above them
+			const labelsId = withPoints ? basemapLabelsBeforeId(map) : undefined;
+			const add = (id: string, type: any, paint: any, filter?: any, beforeId?: string) =>
+				map!.addLayer(
+					{
+						id,
+						type,
+						source: 'regions',
+						'source-layer': tileLayer,
+						paint,
+						...(filter && { filter })
+					},
+					beforeId
+				);
+			add('fill', 'fill', withPoints ? { 'fill-opacity': 0.7 } : {}, undefined, labelsId);
 			// Outline of an aggregate region: a wide line around every member, then the members'
 			// fill on top of it – that hides the inner halves, only the outer boundary stays visible
-			add('agg-outline', 'line', { 'line-width': 5, 'line-opacity': 0 }, memberFilter());
-			add('fill-members', 'fill', withPoints ? { 'fill-opacity': 0.7 } : {}, memberFilter());
-			add('border', 'line', { 'line-width': 0.6 });
-			add('hover', 'line', {
-				'line-width': ['case', ['boolean', ['feature-state', 'hover'], false], 2, 0]
-			});
+			add('agg-outline', 'line', { 'line-width': 5, 'line-opacity': 0 }, memberFilter(), labelsId);
+			add(
+				'fill-members',
+				'fill',
+				withPoints ? { 'fill-opacity': 0.7 } : {},
+				memberFilter(),
+				labelsId
+			);
+			add('border', 'line', { 'line-width': 0.6 }, undefined, labelsId);
+			add(
+				'hover',
+				'line',
+				{ 'line-width': ['case', ['boolean', ['feature-state', 'hover'], false], 2, 0] },
+				undefined,
+				labelsId
+			);
 			if (withPoints) {
-				map.addLayer({ id: 'labels', type: 'raster', source: 'labels' });
 				map.addSource('units', { type: 'geojson', data: unitFeatures() });
 				map.addLayer({
 					id: 'units',
@@ -421,10 +433,8 @@
 		);
 	}
 
-	function basemapTiles(kind: 'NoLabels' | 'LabelsOnly') {
-		const dark = pageIsDark();
-		return cartoRasterTiles(`${dark ? 'dark' : 'light'}${kind}` as any, { retina: true });
-	}
+	let basemapTheme: BasemapTheme = 'light';
+	const themeOf = (): BasemapTheme => (pageIsDark() ? 'dark' : 'light');
 
 	function unitFeatures(): any {
 		return {
@@ -482,8 +492,11 @@
 			]);
 			map.setPaintProperty('units', 'circle-stroke-color', line);
 			map.setLayoutProperty('units', 'visibility', showPoints ? 'visible' : 'none');
-			(map.getSource('basemap') as any)?.setTiles(basemapTiles('NoLabels'));
-			(map.getSource('labels') as any)?.setTiles(basemapTiles('LabelsOnly'));
+			// Swap the basemap only when the theme changed (keeps own sources and layers)
+			if (themeOf() !== basemapTheme) {
+				basemapTheme = themeOf();
+				setBasemap(map, basemapTheme).catch((e) => console.error('Basemap:', e));
+			}
 		}
 	}
 

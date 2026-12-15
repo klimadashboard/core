@@ -13,6 +13,9 @@
 	export let showBim = true;
 	export let showBus = true;
 	export let showNachtbus = true;
+	export let selectedLine = '';
+	// incidents of other lines included because they lie on the selected line's route
+	export let sharedCount = 0;
 
 	const dispatch = createEventDispatcher();
 
@@ -453,15 +456,23 @@
 		<div>
 			<!-- Dynamic title -->
 			<p class="text-2xl leading-snug mb-4 text-balance">
-				{#if districtName}
-					In {districtName}
+				{#if selectedLine}
+					{yearLabel.charAt(0).toUpperCase() + yearLabel.slice(1)}
+					{totalCount === 1 ? 'stand' : 'standen'} in {districtName || 'Wien'}
+					<span class="text-red-600 dark:text-red-400">{totalCount.toLocaleString('de-AT')}</span>
+					Falschparker auf der Strecke der Linie {selectedLine}, mit einer Gesamtunterbrechung von
 				{:else}
-					In Wien
+					{#if districtName}
+						In {districtName}
+					{:else}
+						In Wien
+					{/if}
+					haben {yearLabel}
+					<span class="text-red-600 dark:text-red-400">{totalCount.toLocaleString('de-AT')}</span>
+					Falschparker den {modeLabel} gestört, mit einer Gesamtunterbrechung von
 				{/if}
-				haben {yearLabel}
-				<span class="text-red-600 dark:text-red-400">{totalCount.toLocaleString('de-AT')}</span>
-				Falschparker den {modeLabel} gestört, mit einer Gesamtunterbrechung von
-				<span class="text-red-600 dark:text-red-400">{formatMinutesSmart(totalDisruptionMinutes)}</span>.
+				<!-- "9 Std. 15 Min." already ends in a full stop -->
+				<span class="text-red-600 dark:text-red-400">{formatMinutesSmart(totalDisruptionMinutes)}</span>{formatMinutesSmart(totalDisruptionMinutes).endsWith('.') ? '' : '.'}
 				{#if selectedDistrict}
 					<button
 						class="text-sm text-blue-600 dark:text-blue-400 hover:underline cursor-pointer align-baseline"
@@ -474,8 +485,8 @@
 
 			<!-- Explainer text -->
 			<p class="text-sm opacity-70 mb-3">
-				Von {totalCount.toLocaleString('de-AT')} Vorfällen konnten
-				{geocodedCount.toLocaleString('de-AT')} geografisch verortet werden.
+				Von {totalCount.toLocaleString('de-AT')} Vorfällen{#if selectedLine && sharedCount}{' '}(davon {sharedCount.toLocaleString('de-AT')} anderer Linien auf derselben Strecke){/if}
+				konnten {geocodedCount.toLocaleString('de-AT')} geografisch verortet werden.
 			</p>
 
 			<!-- Table view switch -->
@@ -501,7 +512,7 @@
 									<th class="pb-1 pr-2 cursor-pointer select-none" on:click={() => toggleHotspotSort('label')}>
 										Ort {sortIcon(hotspotSort, 'label')}
 									</th>
-									<th class="pb-1 pr-1 cursor-pointer select-none" on:click={() => toggleHotspotSort('district')}>
+									<th class="pb-1 pr-1 cursor-pointer select-none whitespace-nowrap" on:click={() => toggleHotspotSort('district')}>
 										Bez. {sortIcon(hotspotSort, 'district')}
 									</th>
 									<th class="pb-1 pr-1 cursor-pointer select-none" on:click={() => toggleHotspotSort('count')}>
