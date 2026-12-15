@@ -435,21 +435,16 @@
 	// Tooltip: 15rem wide, kept inside the map; below the cursor near the top edge
 	$: tooltipLeft = tooltip ? Math.min(Math.max(tooltip.x, 124), width - 124) : 0;
 	$: tooltipBelow = tooltip ? tooltip.y < 170 : false;
+	// Bar of the tooltip: from 0 to 100 %, or further where the share is higher
+	$: scaleMax = Math.max(100, tooltip?.row.share ?? 0);
+	$: pos = (share: number) => (Math.max(0, share) / scaleMax) * 100;
 
 	const gwh = (mwh: number) => `${formatNumber(mwh / 1000, mwh < 10000 ? 1 : 0)} GWh`;
-
-	/** One sentence on what the share means */
-	function meaning(share: number): string {
-		if (share >= 200) return `erzeugt ${formatNumber(share / 100, 1)}-mal so viel erneuerbaren Strom, wie es verbraucht`;
-		if (share >= 100) return `erzeugt ${pct(share - 100)} mehr erneuerbaren Strom, als es verbraucht`;
-		return `deckt ${pct(share)} seines Verbrauchs rechnerisch mit erneuerbarem Strom aus der Region`;
-	}
 
 	$: tip = tooltip
 		? {
 				row: tooltip.row,
 				color: (isDark ? DARK_COLORS : COLORS)[classOf(tooltip.row.share)],
-				className: CLASS_LABELS[classOf(tooltip.row.share)],
 				consumption: tooltip.row.consumption,
 				production:
 					tooltip.row.consumption != null
@@ -518,17 +513,22 @@
 			style:left="{tooltipLeft}px"
 			style:top="{tooltipBelow ? tooltip.y + 16 : tooltip.y - 12}px"
 		>
-			<div class="flex items-baseline justify-between gap-2">
-				<span class="font-semibold text-gray-900 dark:text-gray-100">{tip.row.name}</span>
-				{#if isMember(tip.row)}
-					<span class="shrink-0 text-gray-500 dark:text-gray-400 tabular-nums"
-						>Platz {rankOf(tip.row)} / {rows.length}</span
-					>
-				{/if}
+			<!-- Name on its own line, the kind of district and the rank in grey below it -->
+			<div class="font-semibold text-gray-900 dark:text-gray-100 leading-snug">
+				{shortName(tip.row.name)}
 			</div>
-			{#if !isMember(tip.row) && regionName}
-				<div class="text-gray-500 dark:text-gray-400">außerhalb der {regionName}</div>
-			{/if}
+			<div class="text-gray-500 dark:text-gray-400 tabular-nums">
+				{[
+					tip.row.layerLabel,
+					isMember(tip.row)
+						? `Platz ${rankOf(tip.row)} von ${rows.length}`
+						: regionName
+							? `außerhalb der ${regionName}`
+							: ''
+				]
+					.filter(Boolean)
+					.join(' | ')}
+			</div>
 			<div class="mt-1 flex items-center gap-2">
 				<span
 					class="inline-block size-3 shrink-0 rounded-sm ring-1 ring-black/10 dark:ring-white/20"
@@ -538,29 +538,52 @@
 				<span class="text-base font-semibold text-gray-900 dark:text-gray-100 tabular-nums"
 					>{formatPercent(tip.row.share, 1)}</span
 				>
-				<span class="text-gray-500 dark:text-gray-400">({tip.className})</span>
 			</div>
-			<p class="mt-1 leading-snug">{shortName(tip.row.name)} {meaning(tip.row.share)}.</p>
-			{#if tip.consumption != null || tip.row.population}
-				<dl
-					class="mt-2 pt-2 border-t border-gray-200 dark:border-gray-700 grid grid-cols-[1fr_auto] gap-x-3 gap-y-0.5 tabular-nums"
-				>
-					{#if tip.production != null}
-						<dt>Erneuerbare Erzeugung</dt>
-						<dd class="text-right text-gray-900 dark:text-gray-100">{gwh(tip.production)}</dd>
-					{/if}
-					{#if tip.consumption != null}
-						<dt>Stromverbrauch</dt>
-						<dd class="text-right text-gray-900 dark:text-gray-100">{gwh(tip.consumption)}</dd>
-					{/if}
-					{#if tip.row.population}
-						<dt>Einwohner</dt>
-						<dd class="text-right text-gray-900 dark:text-gray-100">
-							{formatNumber(tip.row.population, 0)}
+			<!--
+				Bar: the generation against the consumption (the mark). Up to the mark in the colour of
+				the district, a surplus beyond it lighter.
+				The rows below name each part with the same symbol.
+			-->
+			<div class="relative mt-3 h-1.5 rounded-full bg-gray-200 dark:bg-gray-700" aria-hidden="true">
+				<div
+					class="absolute inset-y-0 left-0 rounded-l-full {tip.row.share >= 100 ? '' : 'rounded-r-full'}"
+					style:width="{pos(Math.min(tip.row.share, 100))}%"
+					style:background={tip.color}
+				></div>
+				{#if tip.row.share > 100}
+					<div
+						class="absolute inset-y-0 rounded-r-full opacity-40"
+						style:left="{pos(100)}%"
+						style:width="{pos(tip.row.share) - pos(100)}%"
+						style:background={tip.color}
+					></div>
+				{/if}
+				<div
+					class="absolute -top-1 -bottom-1 w-0.5 -translate-x-1/2 bg-gray-900 dark:bg-gray-100"
+					style:left="{pos(100)}%"
+				></div>
+			</div>
+			<dl class="mt-2.5 grid grid-cols-[0.75rem_1fr_auto] items-center gap-x-1.5 gap-y-0.5 tabular-nums">
+				{#if tip.production != null && tip.consumption != null}
+					<span class="h-1.5 w-3 rounded-full" style:background={tip.color} aria-hidden="true"></span>
+					<dt>Erneuerbare Erzeugung</dt>
+					<dd class="text-right text-gray-900 dark:text-gray-100">{gwh(tip.production)}</dd>
+					<span class="mx-auto h-3 w-0.5 bg-gray-900 dark:bg-gray-100" aria-hidden="true"></span>
+					<dt>Stromverbrauch</dt>
+					<dd class="text-right text-gray-900 dark:text-gray-100">{gwh(tip.consumption)}</dd>
+					{#if tip.production > tip.consumption}
+						<span
+							class="h-1.5 w-3 rounded-full opacity-40"
+							style:background={tip.color}
+							aria-hidden="true"
+						></span>
+						<dt>Überschuss</dt>
+						<dd class="text-right font-semibold text-gray-900 dark:text-gray-100">
+							+{gwh(tip.production - tip.consumption)}
 						</dd>
 					{/if}
-				</dl>
-			{/if}
+				{/if}
+			</dl>
 		</div>
 	{/if}
 
