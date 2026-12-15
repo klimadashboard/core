@@ -67,11 +67,28 @@ export function resolveType(data: ModalSplitRawData[], requested?: string | null
 	return types[0] ?? DEFAULT_TYPE;
 }
 
-/** Source(s) and latest update date of the rows shown */
+/**
+ * Source(s) and latest update date of the rows shown. Editions of one study are named once with
+ * their years: "Mobilität in Deutschland (MiD) 2017, Kreisdaten" and "… 2023, Kreisdaten" become
+ * "Mobilität in Deutschland (2017 & 2023)"; other sources are kept as they are.
+ */
 export function getSourceInfo(data: ModalSplitRawData[]): { source: string; updateDate: string } {
-	const sources = [...new Set(data.map((d) => d.source).filter(Boolean))];
+	const sources = [...new Set(data.map((d) => d.source).filter(Boolean))] as string[];
+	const studies = new Map<string, number[]>();
+	const other: string[] = [];
+	for (const source of sources) {
+		const m = source.match(/^(.*?)\s*(?:\([^)]*\))?\s*((?:19|20)\d{2})\b(?:\s*,.*)?$/);
+		if (!m) {
+			other.push(source);
+			continue;
+		}
+		studies.set(m[1], [...(studies.get(m[1]) ?? []), Number(m[2])]);
+	}
+	const named = [...studies].map(
+		([name, years]) => `${name} (${[...new Set(years)].sort().join(' & ')})`
+	);
 	const updates = data.map((d) => d.update).filter(Boolean).sort();
-	return { source: sources.join('; '), updateDate: updates.at(-1) ?? '' };
+	return { source: [...named, ...other].join('; '), updateDate: updates.at(-1) ?? '' };
 }
 
 /** Rows of one measurement basis */
