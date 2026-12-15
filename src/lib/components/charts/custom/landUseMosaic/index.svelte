@@ -484,8 +484,9 @@
 			{/if}
 			{#if region && drillable}
 				<!-- Region: drill down to a Kreis / Gemeinde of the card's region. On small screens it takes
-				     the room the year leaves and its name truncates, so both share one row. -->
-				<div class="order-first flex min-w-0 flex-1 items-center md:flex-none">
+				     shrinks (its name truncates) so both share one row, the year right beside it. -->
+				<!-- (at most the row minus the year's 8rem and the 1rem gap, else the row would wrap) -->
+				<div class="order-first flex min-w-0 max-w-[calc(100%-9rem)] items-center md:max-w-none [&>*]:min-w-0">
 					<RegionDrilldown {region} activeId={activeRegion?.id ?? null} onSelect={selectRegion} />
 				</div>
 			{/if}
@@ -836,22 +837,24 @@
 
 		<p class="mt-3 text-xs text-gray-600 dark:text-gray-400">
 			{#if data.net > 0}
-				Der linke Kreis steht für die Flächeninanspruchnahme {data.year}, den Nettozuwachs der
-				Siedlungs- und Verkehrsfläche gegenüber {data.previousYear}: {ha(data.net)}.
+				Flächeninanspruchnahme {data.year}: {ha(data.net)} mehr Siedlungs- und Verkehrsfläche als
+				{data.previousYear} (netto).
 			{:else}
 				Netto ist die Siedlungs- und Verkehrsfläche {data.year} gegenüber {data.previousYear} nicht
 				gewachsen ({ha(data.net)}). Rückgänge entstehen oft durch Umwidmungen oder Korrekturen im
 				Kataster, nicht unbedingt durch Entsiegelung.
 			{/if}
-			Die Keile zeigen nur Zuwächse je {partsLabel === 'Bundesländer'
+			Flächeninanspruchnahme ist nicht gleich Versiegelung: Zur Siedlungs- und Verkehrsfläche
+			zählen auch Gärten, Parks und Friedhöfe, versiegelt ist knapp die Hälfte davon.
+			Das Mosaik zeigt nur Zuwächse je {partsLabel === 'Bundesländer'
 				? 'Bundesland'
 				: partsLabel === 'Kreise'
 					? 'Kreis'
-					: 'Gemeinde'} und Nutzung, Rückgänge sind nicht dargestellt. Zusammen ergeben sie daher {ha(
-				gross
-			)} und nicht die {ha(data.net)} aus dem Titel.
-			{#if notToScale}Der Zielkreis ist hier nicht maßstäblich, da er sonst zu groß würde.{/if}
-			Ohne Bergbau und Tagebau; Verkehrsflächen zählen zu den übrigen Nutzungen.
+					: 'Gemeinde'} und Nutzung, ohne Rückgänge{Math.round(gross) !== Math.round(data.net)
+				? `, daher ${ha(gross)} statt ${ha(data.net)}`
+				: ''}.
+			{#if notToScale}Der Zielkreis ist nicht maßstäblich, da er sonst zu groß würde.{/if}
+			Verkehrsflächen zählen zu den übrigen Nutzungen.
 			{#each data.notes as note}{' '}{note}{/each}
 		</p>
 	{/if}
