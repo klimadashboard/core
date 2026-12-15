@@ -43,24 +43,26 @@
 			<h3 class="font-bold">{index.label}</h3>
 			<p>{index.description}</p>
 		</div>
-		<svg
-			class="ml-auto"
-			width="24"
-			height="24"
-			viewBox="0 0 24 24"
-			fill="none"
-			stroke="currentColor"
-			stroke-width="2"
-			stroke-linecap="round"
-			stroke-linejoin="round"
-			aria-hidden="true"
-			style="transform: rotate({angle}deg)"
-		>
-			<path d="M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0 -18" />
-			<path d="M16 12l-4 -4" />
-			<path d="M16 12h-8" />
-			<path d="M12 16l4 -4" />
-		</svg>
+		{#if reference != null}
+			<svg
+				class="ml-auto"
+				width="24"
+				height="24"
+				viewBox="0 0 24 24"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="2"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+				aria-hidden="true"
+				style="transform: rotate({angle}deg)"
+			>
+				<path d="M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0 -18" />
+				<path d="M16 12l-4 -4" />
+				<path d="M16 12h-8" />
+				<path d="M12 16l4 -4" />
+			</svg>
+		{/if}
 	</div>
 	<div class="p-2 grid grid-cols-2 gap-2">
 		<div class="flex items-end gap-2">
@@ -68,7 +70,7 @@
 				{reference == null ? '–' : formatNumber(reference)}
 			</p>
 			<p class="leading-tight font-semibold text-balance min-w-0 text-gray-800 dark:text-gray-200">
-				{referenceLabel}
+				{reference == null ? 'kein Schnitt: zu viele Datenlücken' : referenceLabel}
 			</p>
 		</div>
 		<div class="flex items-end gap-2">

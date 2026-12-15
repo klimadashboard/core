@@ -12,13 +12,13 @@
 	import IndexCard from '$lib/components/weather/IndexCard.svelte';
 	import {
 		CLIMATE_INDICES,
-		availablePeriods,
 		countPerYear,
 		formatDateLong,
 		formatMd,
 		recentEvent
 	} from '$lib/weather/analysis';
 	import { COUNTRY_NAME } from '$lib/weather/config';
+	import { countNormal, monthlyStats, referencePeriods } from '$lib/weather/climateNormals';
 	import { weatherChartData } from '$lib/weather/chartData';
 	import type { DailyRow, Station } from '$lib/weather/types';
 
@@ -41,7 +41,10 @@
 		: [];
 	$: selectedYear = yearOptions.some((o) => o.value === yearChoice) ? +yearChoice : defaultYear;
 
-	$: periods = availablePeriods(rows);
+	// Reference values follow the WMO guidelines for climate normals (climateNormals.ts); only
+	// periods for which both temperature fields meet the completeness criteria are offered
+	$: stats = monthlyStats(rows);
+	$: periods = referencePeriods(stats, ['tmax', 'tmin']);
 	$: periodOptions = periods.map(([s, e]) => ({ value: `${s}-${e}`, label: `Ø ${s}–${e}` }));
 	$: period = periods.find(([s, e]) => `${s}-${e}` === periodChoice) ?? periods[0] ?? null;
 
@@ -52,21 +55,18 @@
 	$: results = CLIMATE_INDICES.map((index) => {
 		const years = countPerYear(rows, index, untilMd);
 		const sel = years.find((r) => r.year === selectedYear);
-		let reference: number | null = null;
-		if (period) {
-			const ref = years.filter((r) => r.year >= period[0] && r.year <= period[1] && !r.incomplete && r.value != null);
-			if (ref.length >= 20) reference = ref.reduce((s, r) => s + (r.value ?? 0), 0) / ref.length;
-		}
+		// Null if the data do not meet the WMO criteria for this index's field (e.g. snow too patchy)
+		const normal = period ? countNormal(stats, index, period, untilMd) : null;
 		return {
 			index,
 			current: sel && !sel.incomplete ? sel.value : null,
 			missing: sel?.missing ?? 0,
-			reference: reference == null ? null : Math.round(reference)
+			reference: normal == null ? null : Math.round(normal)
 		};
 	});
 	$: yearIncomplete = !isRunning && results.every((r) => r.current == null);
 
-	$: referenceLabel = period ? `im Schnitt ${period[0]}–${period[1]}${untilMd ? ` bis ${formatMd(untilMd)}` : ''}` : 'kein Referenzzeitraum';
+	$: referenceLabel = period ? `im Schnitt ${period[0]}–${period[1]}${untilMd ? ` bis ${formatMd(untilMd)}` : ''}` : '';
 	$: currentLabel = isRunning ? `${selectedYear} bis ${formatMd(last.md)}` : `im Jahr ${selectedYear}`;
 
 	$: event = recentEvent(rows);
@@ -107,7 +107,8 @@
 					referencePeriod: period ? `${period[0]}–${period[1]}` : '',
 					...Object.fromEntries(results.map((r) => [`${r.index.key}Current`, r.current ?? ''])),
 					...Object.fromEntries(results.map((r) => [`${r.index.key}Reference`, r.reference ?? '']))
-				}
+				},
+				note: 'Durchschnitt nach WMO-Richtlinie (Anteil der gemessenen Tage je Monat; Monate mit 11 oder mehr bzw. 5 aufeinanderfolgenden fehlenden Messtagen zählen nicht, mindestens 24 von 30 Jahren je Monat).'
 			})
 		);
 	}

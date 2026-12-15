@@ -24,6 +24,17 @@ export interface ClimateIndex {
 const tmax = (d: DailyRow) => d.tmax ?? NaN;
 const tmin = (d: DailyRow) => d.tmin ?? NaN;
 
+/** Snow cover day (at least 1 cm): a climate index tile on .de, the snow chart's count everywhere */
+export const SNOW_COVER_INDEX: ClimateIndex = {
+	key: 'snowCoverDay',
+	label: 'Schneedeckentage',
+	labelDative: 'Schneedeckentagen',
+	description: 'mindestens 1 cm Schnee',
+	color: '#3F72A3',
+	field: 'snow',
+	test: (d) => (d.snow ?? 0) >= 1
+};
+
 export const CLIMATE_INDICES: ClimateIndex[] = [
 	{ key: 'summerDay', label: 'Sommertage', labelDative: 'Sommertagen', description: 'mindestens 25 °C', color: '#AD5A1C', field: 'tmax', test: (d) => tmax(d) >= 25 },
 	{ key: 'heatDay', label: 'Hitzetage', labelDative: 'Hitzetagen', description: 'mindestens 30 °C', color: '#C2412B', field: 'tmax', test: (d) => tmax(d) >= 30 },
@@ -32,9 +43,7 @@ export const CLIMATE_INDICES: ClimateIndex[] = [
 		: []),
 	{ key: 'tropicalNight', label: 'Tropennächte', labelDative: 'Tropennächten', description: 'nicht kühler als 20 °C', color: '#B33965', field: 'tmin', test: (d) => tmin(d) >= 20 },
 	{ key: 'frostDay', label: 'Frosttage', labelDative: 'Frosttagen', description: 'zwischenzeitlich unter 0 °C', color: '#237886', field: 'tmin', test: (d) => tmin(d) < 0 },
-	...(IS_DE
-		? [{ key: 'snowCoverDay', label: 'Schneedeckentage', labelDative: 'Schneedeckentagen', description: 'mindestens 1 cm Schnee', color: '#3F72A3', field: 'snow' as const, test: (d: DailyRow) => (d.snow ?? 0) >= 1 }]
-		: []),
+	...(IS_DE ? [SNOW_COVER_INDEX] : []),
 	{ key: 'iceDay', label: 'Eistage', labelDative: 'Eistagen', description: 'nie über 0 °C', color: '#004989', field: 'tmax', test: (d) => tmax(d) < 0 }
 ];
 
@@ -85,6 +94,10 @@ export interface YearCount {
 	incomplete: boolean;
 	/** Year still running (last year in the data) */
 	current: boolean;
+	/** Finished year without data or with too many missing days: drawn as 0 with a gap marker */
+	gap: boolean;
+	/** Value to plot (0 for gaps) */
+	plot: number;
 }
 
 /** Years with more missing days than this count as incomplete */
@@ -113,16 +126,26 @@ export function countPerYear(rows: DailyRow[], index: ClimateIndex, untilMd: str
 		const cutoff = current ? last.md : untilMd;
 		const expected = cutoff ? dayOfYear(year, cutoff) : daysInYear(year);
 		const missing = Math.max(0, expected - e.valid);
-		result.push({ year, value: e.valid ? e.count : null, missing, incomplete: missing > MAX_MISSING_DAYS, current });
+		const value = e.valid ? e.count : null;
+		const incomplete = missing > MAX_MISSING_DAYS;
+		const gap = !current && (value == null || incomplete);
+		result.push({ year, value, missing, incomplete, current, gap, plot: gap ? 0 : (value ?? 0) });
 	}
-	return result;
+	// Start at the first year with measurements; later years without data stay on the axis as gaps
+	const first = result.findIndex((r) => r.value != null);
+	return first === -1 ? [] : result.slice(first);
 }
 
-/** Average over the complete years of a period (null if fewer than `minYears`) */
-export function periodAverage(years: YearCount[], [start, end]: [number, number], minYears = 20): number | null {
-	const complete = years.filter((r) => r.year >= start && r.year <= end && !r.incomplete && r.value != null);
-	if (complete.length < minYears) return null;
-	return complete.reduce((s, r) => s + (r.value ?? 0), 0) / complete.length;
+/** Consecutive gap years merged into runs, each marked once along the x axis */
+export function gapRuns(rows: Array<{ year: number; gap: boolean }>): Array<{ start: number; end: number }> {
+	const runs: Array<{ start: number; end: number }> = [];
+	for (const r of rows) {
+		if (!r.gap) continue;
+		const last = runs[runs.length - 1];
+		if (last && last.end === r.year - 1) last.end = r.year;
+		else runs.push({ start: r.year, end: r.year });
+	}
+	return runs;
 }
 
 // ---------------------------------------------------------------------------
@@ -307,26 +330,37 @@ export interface Winter {
 	freshSnow: number;
 	/** Highest snow height, cm */
 	maxHeight: number;
-	/** Share of November–April days with a snow measurement */
-	coverage: number;
-	incomplete: boolean;
+	/**
+	 * Finished winter in which a core month (November–April) misses the WMO completeness
+	 * criteria for snow: drawn as 0 with a gap marker
+	 */
+	gap: boolean;
+	/** Value to plot (0 for gaps) */
+	plot: number;
 	current: boolean;
 }
 
 export const winterLabel = (year: number) => `${year}/${String(year + 1).slice(2)}`;
 
-export function winters(rows: DailyRow[]): Winter[] {
+const CORE_MONTHS = [11, 12, 1, 2, 3, 4];
+
+/**
+ * Snow per winter (July–June), from the first winter with snow measurements to the running one;
+ * winters without (enough) measurements stay on the axis as gaps. `monthValid` tells whether a
+ * month meets the WMO completeness criteria for snow (see climateNormals.ts).
+ */
+export function winters(rows: DailyRow[], monthValid: (year: number, month: number) => boolean): Winter[] {
 	if (!rows.length) return [];
-	const acc = new Map<number, { snowDays: number; fresh: number; max: number; coreValid: number; prev: number | null }>();
+	const acc = new Map<number, { snowDays: number; fresh: number; max: number; measured: number; prev: number | null }>();
 	for (const d of rows) {
 		const year = d.month >= 7 ? d.year : d.year - 1;
 		let e = acc.get(year);
-		if (!e) acc.set(year, (e = { snowDays: 0, fresh: 0, max: 0, coreValid: 0, prev: null }));
+		if (!e) acc.set(year, (e = { snowDays: 0, fresh: 0, max: 0, measured: 0, prev: null }));
 		if (d.snow == null) {
 			e.prev = null;
 			continue;
 		}
-		if (d.month >= 11 || d.month <= 4) e.coreValid++;
+		e.measured++;
 		if (d.snow >= 1) e.snowDays++;
 		if (d.snow > e.max) e.max = d.snow;
 		if (e.prev != null && d.snow > e.prev) e.fresh += d.snow - e.prev;
@@ -334,20 +368,22 @@ export function winters(rows: DailyRow[]): Winter[] {
 	}
 	const last = rows[rows.length - 1];
 	const currentYear = last.month >= 7 ? last.year : last.year - 1;
+	const firstYear = [...acc].filter(([, e]) => e.measured).map(([y]) => y).sort((a, b) => a - b)[0];
+	if (firstYear == null) return [];
 	const result: Winter[] = [];
-	for (const [year, e] of [...acc].sort((a, b) => a[0] - b[0])) {
-		if (!e.coreValid) continue; // no snow measurements at all
-		// November–April: 181 days, 182 in leap years
-		const coverage = e.coreValid / (181 + (isLeap(year + 1) ? 1 : 0));
+	for (let year = firstYear; year <= currentYear; year++) {
+		const e = acc.get(year);
 		const current = year === currentYear;
+		const gap = !current && (!e?.measured || CORE_MONTHS.some((m) => !monthValid(m >= 7 ? year : year + 1, m)));
+		const snowDays = e?.snowDays ?? 0;
 		result.push({
 			year,
 			label: winterLabel(year),
-			snowDays: e.snowDays,
-			freshSnow: Math.round(e.fresh),
-			maxHeight: e.max,
-			coverage,
-			incomplete: !current && coverage < MIN_COVERAGE,
+			snowDays,
+			freshSnow: Math.round(e?.fresh ?? 0),
+			maxHeight: e?.max ?? 0,
+			gap,
+			plot: gap ? 0 : snowDays,
 			current
 		});
 	}

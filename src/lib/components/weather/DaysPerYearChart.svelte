@@ -1,19 +1,26 @@
 <!--
 	Bar chart: days per year meeting a climate index (Sommertage, Hitzetage, …) at one station,
-	with the average of the first fully covered reference period as a dashed line, labelled
-	right of the last bar (like the end labels of the cumulative charging/storage views).
+	with the WMO normal of the selected reference period as a dashed line (see
+	$lib/weather/climateNormals.ts), labelled right of the last bar (like the end labels of the
+	cumulative charging/storage views). Every year stays on the axis; years with data gaps are
+	drawn as 0 with a hatched marker.
 -->
 <script lang="ts">
 	import { Chart, AxisX, AxisY, BarY, Tooltip, Legend, RuleY } from '$lib/components/charts/primitives';
 	import Switch from '$lib/components/Switch.svelte';
 	import ChartSettings from '$lib/components/charts/ChartSettings.svelte';
 	import { formatNumber } from '$lib/utils/formatters';
-	import { countPerYear, formatMd, periodAverage, type ClimateIndex, type YearCount } from '$lib/weather/analysis';
-	import { REFERENCE_PERIODS } from '$lib/weather/config';
+	import GapMarkers from './GapMarkers.svelte';
+	import { countPerYear, formatMd, gapRuns, type ClimateIndex, type YearCount } from '$lib/weather/analysis';
+	import { countNormal, type MonthlyStats, type Period } from '$lib/weather/climateNormals';
 	import type { DailyRow } from '$lib/weather/types';
 
 	export let rows: DailyRow[] = [];
 	export let index: ClimateIndex;
+	/** Monthly statistics of `rows` (monthlyStats) */
+	export let stats: MonthlyStats;
+	/** Reference period for the normal; null when none meets the WMO criteria */
+	export let period: Period | null = null;
 	export let mode: 'full' | 'ytd' = 'full';
 	/** Show the full-year / year-to-date switch */
 	export let showModeSwitch = true;
@@ -28,21 +35,14 @@
 	$: last = rows[rows.length - 1];
 	$: cutoffLabel = last ? formatMd(last.md) : '';
 	$: years = countPerYear(rows, index, mode === 'ytd' && last ? last.md : null);
-	$: reference = (() => {
-		// Oldest period first: it shows the change best
-		for (const period of REFERENCE_PERIODS.filter(([s, e]) => e < (last?.year ?? 0))) {
-			const value = periodAverage(years, period);
-			if (value != null) return { start: period[0], end: period[1], value };
-		}
-		return null;
-	})();
+	$: referenceValue = period && stats ? countNormal(stats, index, period, mode === 'ytd' && last ? last.md : null) : null;
+	$: reference = period && referenceValue != null ? { start: period[0], end: period[1], value: referenceValue } : null;
 
-	$: bars = years.filter((r) => r.value != null);
-	$: completeBars = bars.filter((r) => !r.current && !r.incomplete);
-	$: incompleteBars = bars.filter((r) => !r.current && r.incomplete);
-	$: currentBar = bars.find((r) => r.current);
-	$: hasAnyDay = bars.some((r) => (r.value ?? 0) > 0);
-	$: yMax = Math.max(5, reference?.value ?? 0, ...bars.map((r) => r.value ?? 0));
+	$: completeBars = years.filter((r) => !r.current && !r.gap);
+	$: currentBar = years.find((r) => r.current);
+	$: hasAnyDay = years.some((r) => (r.value ?? 0) > 0);
+	$: yMax = Math.max(5, reference?.value ?? 0, ...years.map((r) => r.plot));
+	$: gaps = gapRuns(years);
 
 	$: narrow = width < 500;
 	// Room right of the last bar for the reference label ("Ø 1961–1990" / value)
@@ -53,8 +53,8 @@
 	$: margin = { top: 34, right: labelRoom, bottom: 30, left: narrow ? 32 : 45 };
 	$: decadeStep = narrow ? 20 : 10;
 	$: lastYear = last?.year ?? 0;
-	$: minTickGap = Math.max(5, Math.ceil(bars.length / (narrow ? 8 : 15)));
-	$: yearTicks = [...bars.map((r) => r.year).filter((y) => y % decadeStep === 0 && lastYear - y >= minTickGap), lastYear];
+	$: minTickGap = Math.max(5, Math.ceil(years.length / (narrow ? 8 : 15)));
+	$: yearTicks = [...years.map((r) => r.year).filter((y) => y % decadeStep === 0 && lastYear - y >= minTickGap), lastYear];
 
 	$: modeOptions = [
 		{ value: 'full', label: 'Ganzes Jahr' },
@@ -70,7 +70,7 @@
 	function tooltipItems(row: YearCount) {
 		const period = row.current ? `bis ${cutoffLabel}${row.year}` : mode === 'ytd' ? `bis ${cutoffLabel}` : 'im ganzen Jahr';
 		const items: Array<{ label: string; value: string; color?: string }> = [
-			{ label: `${index.label} ${period}`, value: row.value == null ? 'keine Daten' : formatNumber(row.value), color: index.color }
+			{ label: `${index.label} ${period}`, value: row.gap ? 'Datenlücke' : formatNumber(row.value ?? 0), color: index.color }
 		];
 		if (row.missing > 0) items.push({ label: 'Fehlende Messtage', value: formatNumber(row.missing) });
 		if (reference)
@@ -86,7 +86,7 @@
 {/if}
 
 <div bind:clientWidth={width}>
-	{#if !bars.length}
+	{#if !years.length}
 		<div class="h-[300px] flex items-center justify-center text-gray-500 dark:text-gray-400">Keine Daten verfügbar</div>
 	{:else if !hasAnyDay}
 		<div class="h-[300px] flex items-center justify-center text-gray-500 dark:text-gray-400">
@@ -98,11 +98,16 @@
 				<Legend
 					items={[
 						{ key: 'complete', label: `Anzahl an ${index.labelDative}`, color: index.color },
-						...(incompleteBars.length ? [{ key: 'incomplete', label: 'Jahr mit Datenlücke', color: 'currentColor' }] : []),
 						...(reference ? [{ key: 'reference', label: `Durchschnitt ${reference.start}–${reference.end}`, color: REFERENCE_COLOR, dashed: true }] : [])
 					]}
 				/>
 			</div>
+			{#if gaps.length}
+				<div class="inline-flex items-center gap-1.5 text-sm">
+					<GapMarkers swatch />
+					<span class="text-gray-700 dark:text-gray-300">Datenlücke (keine Zählung)</span>
+				</div>
+			{/if}
 			{#if currentBar && mode === 'full'}
 				<div class="inline-flex items-center gap-1.5 text-sm">
 					<svg width="12" height="12" aria-hidden="true"><rect width="12" height="12" fill={`url(#${hatchId})`} /></svg>
@@ -110,7 +115,7 @@
 				</div>
 			{/if}
 		</div>
-		<Chart data={bars} x="year" y="value" xType="band" padding={0.15} height={300} yMin={0} {yMax} {margin}>
+		<Chart data={years} x="year" y="plot" xType="band" padding={0.15} height={300} yMin={0} {yMax} {margin}>
 			<svelte:fragment let:xScale let:yScale let:xDomain let:innerWidth let:innerHeight let:hover>
 				<defs>
 					<pattern id={hatchId} width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
@@ -121,11 +126,8 @@
 				<AxisY mode="grid" {yScale} {innerWidth} {innerHeight} />
 
 				<BarY data={completeBars} x="year" y="value" {xScale} {yScale} {hover} color={index.color} />
-				<g class="text-gray-300 dark:text-gray-600">
-					<BarY data={incompleteBars} x="year" y="value" {xScale} {yScale} {hover} color="currentColor" />
-				</g>
 				{#if currentBar}
-					<BarY data={[currentBar]} x="year" y="value" {xScale} {yScale} {hover} color={mode === 'full' ? `url(#${hatchId})` : index.color} />
+					<BarY data={[currentBar]} x="year" y="plot" {xScale} {yScale} {hover} color={mode === 'full' ? `url(#${hatchId})` : index.color} />
 					<text
 						x={barRight(xScale, currentBar.year)}
 						y="-12"
@@ -163,6 +165,7 @@
 				{/if}
 
 				<AxisX {xScale} {xDomain} {innerWidth} {innerHeight} tickCount={1} forceTicks={yearTicks} />
+				<GapMarkers {xScale} {innerHeight} runs={gaps} />
 				<AxisY mode="labels" {yScale} {innerWidth} {innerHeight} format={(v) => formatNumber(v)} unit="Tage" />
 			</svelte:fragment>
 
@@ -175,11 +178,5 @@
 				{/if}
 			</svelte:fragment>
 		</Chart>
-
-		{#if !reference}
-			<p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
-				Für diese Station gibt es keinen vollständig gemessenen Referenzzeitraum.
-			</p>
-		{/if}
 	{/if}
 </div>

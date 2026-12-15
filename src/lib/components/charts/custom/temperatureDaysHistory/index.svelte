@@ -7,6 +7,7 @@
 	import StationScope from '$lib/components/weather/StationScope.svelte';
 	import DaysPerYearChart from '$lib/components/weather/DaysPerYearChart.svelte';
 	import { CLIMATE_INDICES, getIndex, type YearCount } from '$lib/weather/analysis';
+	import { monthlyStats, referencePeriods } from '$lib/weather/climateNormals';
 	import { weatherChartData } from '$lib/weather/chartData';
 	import type { DailyRow, Station } from '$lib/weather/types';
 
@@ -18,6 +19,7 @@
 	let station: Station | null = null;
 	let rows: DailyRow[] = [];
 	let indexKey = 'heatDay';
+	let periodChoice = '';
 	let mode: 'full' | 'ytd' = 'full';
 	let years: YearCount[] = [];
 	let reference: { start: number; end: number; value: number } | null = null;
@@ -25,7 +27,13 @@
 	$: index = getIndex(indexKey);
 	$: indexOptions = CLIMATE_INDICES.map((i) => ({ value: i.key, label: `${i.label} (${i.description})` }));
 
-	$: complete = years.filter((r) => !r.incomplete && !r.current && r.value != null);
+	// Reference periods meeting the WMO criteria for the index's field (climateNormals.ts)
+	$: stats = monthlyStats(rows);
+	$: periods = referencePeriods(stats, [index.field]);
+	$: period = periods.find(([s, e]) => `${s}-${e}` === periodChoice) ?? periods[0] ?? null;
+	$: periodOptions = periods.map(([s, e]) => ({ value: `${s}-${e}`, label: `Ø ${s}–${e}` }));
+
+	$: complete = years.filter((r) => !r.gap && !r.current);
 	$: recentDecade = complete.slice(-10);
 	$: recentAverage = recentDecade.length >= 8 ? recentDecade.reduce((s, r) => s + (r.value ?? 0), 0) / recentDecade.length : null;
 	$: headline =
@@ -40,9 +48,10 @@
 				columns: [
 					{ key: 'year', label: 'Jahr' },
 					{ key: 'value', label: index.label, align: 'right', format: (v) => formatNumber(v) },
-					{ key: 'missing', label: 'Fehlende Messtage', align: 'right', format: (v) => formatNumber(v) }
+					{ key: 'missing', label: 'Fehlende Messtage', align: 'right', format: (v) => formatNumber(v) },
+					{ key: 'note', label: 'Hinweis' }
 				],
-				tableRows: [...years].reverse(),
+				tableRows: [...years].reverse().map((r) => ({ ...r, note: r.gap ? 'Datenlücke, nicht gezählt' : r.current ? 'läuft noch' : '' })),
 				filename: `${index.key}-pro-jahr`,
 				placeholders: {
 					headline,
@@ -50,7 +59,8 @@
 					referencePeriod: reference ? `${reference.start}–${reference.end}` : '',
 					referenceAverage: reference ? formatNumber(reference.value, 1) : '',
 					recentAverage: recentAverage != null ? formatNumber(recentAverage, 1) : ''
-				}
+				},
+				note: 'Durchschnitt nach WMO-Richtlinie (Anteil der gemessenen Tage je Monat; Monate mit 11 oder mehr bzw. 5 aufeinanderfolgenden fehlenden Messtagen zählen nicht, mindestens 24 von 30 Jahren je Monat).' + ' Jahre mit mehr als 5 fehlenden Messtagen gelten als Datenlücke und werden nicht gezählt.'
 			})
 		);
 	}
@@ -59,10 +69,20 @@
 <StationScope {region} {regionLoading} bind:station bind:rows onError={() => onChartData?.(null)}>
 	<svelte:fragment slot="controls">
 		<Select label="Kenntag" bind:value={indexKey} options={indexOptions} small hideLabel />
+		{#if periodOptions.length > 1}
+			<Select
+				label="Referenzzeitraum"
+				value={period ? `${period[0]}-${period[1]}` : ''}
+				options={periodOptions}
+				small
+				hideLabel
+				on:change={(e) => (periodChoice = e.detail)}
+			/>
+		{/if}
 	</svelte:fragment>
 
 	{#if headline && !chart?.content?.heading}
 		<p class="text-lg md:text-xl mb-3 text-balance">{headline}</p>
 	{/if}
-	<DaysPerYearChart {rows} {index} bind:mode bind:years bind:reference />
+	<DaysPerYearChart {rows} {index} {stats} {period} bind:mode bind:years bind:reference />
 </StationScope>
