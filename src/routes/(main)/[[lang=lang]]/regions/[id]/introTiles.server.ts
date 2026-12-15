@@ -24,7 +24,8 @@ import {
 	hasReduction
 } from '$lib/components/charts/custom/emissionsRegion/targetLabels';
 // Colours of the charts a tile links to, so its picture is in the colours of that chart
-import { categoryConfig as carCategories } from '$lib/components/charts/custom/carsHistoricLineChart/config';
+// Colours of the drive types as in the Pkw-Antriebsarten chart (light and dark mode)
+import { categoryConfig as carCategories } from '$lib/components/charts/custom/carsTypes/config';
 import { categoryColors as modeColours } from '$lib/components/charts/custom/modalSplit/config';
 import { getColor as carrierColour } from '$lib/components/charts/custom/renewablesExplorer/config';
 import type { ChartData, ChartFetchParams } from '$lib/components/charts/types';
@@ -87,6 +88,9 @@ const SHORT_NAMES: Record<string, string> = {
 	'Marktstammdatenregister der Bundesnetzagentur': 'Marktstammdatenregister'
 };
 
+/** Parts of a source the tile leaves out: the edition of a study (MiD "Kreisdaten") */
+const OMIT = /^kreisdaten$/i;
+
 /** A date on its own, or a month name left over from one */
 const DATE_ONLY = /^[\d.\s/-]*$|^(jan|feb|mär|mar|apr|mai|jun|jul|aug|sep|okt|nov|dez)[a-zä]*\.?$/i;
 
@@ -105,7 +109,7 @@ function shortSource(text: unknown) {
 				.replace(/\s+/g, ' ')
 				.trim()
 		)
-		.filter((part) => part && !DATE_ONLY.test(part))
+		.filter((part) => part && !DATE_ONLY.test(part) && !OMIT.test(part))
 		.map((part) => SHORT_NAMES[part] || part);
 	return [...new Set(names)].join(', ');
 }
@@ -222,7 +226,11 @@ const CAR_SERIES = [
 	{ key: 'Benzin', label: 'petrol', strong: false },
 	{ key: 'Diesel', label: 'diesel', strong: false },
 	{ key: 'Elektro', label: 'electric', strong: true }
-].map((s) => ({ ...s, color: carCategories[s.key].color }));
+].map((s) => ({
+	...s,
+	color: carCategories[s.key].color,
+	colorDark: carCategories[s.key].colorDark ?? carCategories[s.key].color
+}));
 
 function carsTile(
 	types: ChartData | null | undefined,
@@ -258,7 +266,8 @@ function carsTile(
 			})),
 			startLabel: pct((first.Elektro ?? 0) * 100)
 		},
-		source: sourceOf(types, types.placeholders?.lastUpdateDate || types.meta?.updateDate)
+		// The shares come from the KBA register; DESTATIS in the chart's source is not behind this figure
+		source: 'Kraftfahrt-Bundesamt'
 	};
 }
 

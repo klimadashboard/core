@@ -97,6 +97,35 @@
 		return classes.join(' ');
 	}
 
+	/** Number of tiles: 6 while they load (as many as the skeleton shows) */
+	let tileCount = 6;
+	$: Promise.resolve(tiles).then((list) => (tileCount = list?.length || 0));
+
+	/**
+	 * Rows of the grid per breakpoint: all equal (1fr, the height the tallest tile needs), except an
+	 * incomplete last row below the illustration, whose widened tiles have room enough to be lower:
+	 * that row takes only the height its tiles need (auto).
+	 * @param {number} n @param {boolean} noIll
+	 */
+	function gridRows(n, noIll) {
+		const ill = !noIll;
+		// Columns per breakpoint, and the last row the illustration reaches
+		const layouts = ill
+			? { md: [2, 3], lg: [3, 2], l: [4, 2], xl: [5, 2] }
+			: { md: [2, 0], lg: [2, 0], l: [3, 0], xl: [4, 0] };
+		return Object.entries(layouts)
+			.map(([bp, [cols, illEnd]]) => {
+				const cells = 2 + (ill ? 2 : 0) + n;
+				const rows = Math.ceil(cells / cols);
+				const lowLast = cells % cols !== 0 && rows > illEnd;
+				const value = lowLast
+					? `repeat(${rows - 1}, 1fr) auto`
+					: `repeat(${rows}, 1fr)`;
+				return `--rows-${bp}: ${value}`;
+			})
+			.join('; ');
+	}
+
 	// German labels for the slider's buttons and live region (Splide's own are English)
 	const SLIDER_I18N_DE = {
 		prev: 'Vorherige Illustration',
@@ -130,7 +159,8 @@
 	id="intro-grid"
 	class="grid grid-cols-2 {noIllustration
 		? 'min-[1200px]:grid-cols-3 min-[1400px]:grid-cols-4'
-		: 'min-[768px]:grid-cols-[minmax(0,1fr)_1.4fr] min-[1024px]:grid-cols-[repeat(2,minmax(0,1fr))_1.45fr] min-[1200px]:grid-cols-[repeat(3,minmax(0,1fr))_1.5fr] min-[1400px]:grid-cols-[repeat(4,minmax(0,1fr))_1.6fr]'} md:auto-rows-fr gap-1 p-1"
+		: 'min-[768px]:grid-cols-[minmax(0,1fr)_1.4fr] min-[1024px]:grid-cols-[repeat(2,minmax(0,1fr))_1.45fr] min-[1200px]:grid-cols-[repeat(3,minmax(0,1fr))_1.5fr] min-[1400px]:grid-cols-[repeat(4,minmax(0,1fr))_1.6fr]'} min-[768px]:[grid-template-rows:var(--rows-md)] min-[1024px]:[grid-template-rows:var(--rows-lg)] min-[1200px]:[grid-template-rows:var(--rows-l)] min-[1400px]:[grid-template-rows:var(--rows-xl)] gap-1 p-1"
+	style={gridRows(tileCount, noIllustration)}
 >
 	<!-- Welcome tile: two cells wide, one row high; outline beside the text from md, below it on phones -->
 	<div class="col-span-2">

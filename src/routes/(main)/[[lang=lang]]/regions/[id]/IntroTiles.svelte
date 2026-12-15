@@ -160,6 +160,11 @@
 	// Car lines: share 0–1 to y (0 % on the baseline at 132)
 	/** @param {number} share */
 	const carY = (share) => 104 - share * 140;
+	// Rendered size of the car drawing: the year labels are sized against its scale so they come out
+	// at 12px (text-xs), like the years under the other pictures
+	let carW = 245;
+	let carH = 122;
+	$: carYearSize = 12 / (Math.min(carW / 245, carH / 122) || 1);
 
 	const ink = 'text-gray-900 dark:text-gray-100';
 	const muted = 'text-gray-600 dark:text-gray-400';
@@ -189,7 +194,7 @@
 		>
 			<!-- Head: the icon in the colour of the tile and the title, which links to the chart -->
 			<h3
-				class="m-0 flex w-full min-h-[2.5rem] items-start gap-2 text-base leading-tight font-bold hyphens-auto {accent(
+				class="m-0 flex w-full items-start gap-2 text-base leading-tight font-bold hyphens-auto {accent(
 					tile.kind
 				)}"
 			>
@@ -215,14 +220,16 @@
 			     size, in the colour of the tile) and may run over two lines, so that no tile needs a
 			     row of its own below the number and every picture starts at the same height -->
 			<p
-				class="min-w-0 mt-3 mb-0 min-h-[4.5rem] flex flex-wrap content-center items-baseline gap-x-2 gap-y-1 leading-none"
+				class="min-w-0 mt-3 mb-0 min-h-[3.25rem] flex flex-wrap content-start items-baseline gap-x-2 gap-y-1 leading-none"
 			>
 				<span
 					class="text-4xl sm:text-5xl font-light font-condensed leading-[0.9] {accent(tile.kind)}"
 					>{tile.number}</span
 				>
 				{#if tile.unit || tile.caption}
-					<span class="min-w-0 flex-1 basis-[5.5rem] {tile.caption ? 'self-center' : ''}">
+					<span class="min-w-0 flex-1 basis-[5.5rem] {tile.caption
+							? 'self-center'
+							: 'self-end'}">
 						{#if tile.unit}
 							<span class="block text-base leading-tight {accent(tile.kind)}">{tile.unit}</span>
 						{/if}
@@ -262,7 +269,7 @@
 							{#if b.target}
 								<!-- Target of the emissions chart: its share of the first year, 0 % when climate-neutral -->
 								<div
-									class="flex-1 flex flex-col justify-end items-center min-w-0 text-red-700 dark:text-red-400"
+									class="flex-1 flex flex-col justify-end items-center min-w-0 {accent('cars')}"
 								>
 									<span class="mb-1 shrink-0 text-xs leading-tight font-bold whitespace-nowrap"
 										>{b.target.share}&nbsp;%</span
@@ -295,7 +302,7 @@
 					-->
 					<div
 						aria-hidden="true"
-						class="grid gap-[3px] max-w-[180px] {accent(tile.kind)}"
+						class="grid gap-2 w-full max-w-[280px] {accent(tile.kind)}"
 						style="grid-template-columns: repeat({d.cols}, minmax(0, 1fr))"
 					>
 						{#each Array(d.common) as _}<div
@@ -353,6 +360,8 @@
 						viewBox="0 0 245 122"
 						preserveAspectRatio="xMinYMid meet"
 						aria-hidden="true"
+						bind:clientWidth={carW}
+						bind:clientHeight={carH}
 						class="block w-full flex-1 min-h-[88px] overflow-visible"
 					>
 						<line
@@ -364,7 +373,11 @@
 							stroke-width="1"
 						/>
 						{#each l.series as s (s.key)}
-							<g style="color: {s.color}">
+							<!-- Colour of the drive type in the Pkw-Antriebsarten chart, with its dark-mode shade -->
+							<g
+								class="text-[var(--c)] dark:text-[var(--cd)]"
+								style="--c: {s.color}; --cd: {s.colorDark || s.color}"
+							>
 								<path
 									d="M16 {carY(s.start)} L142 {carY(s.end)}"
 									fill="none"
@@ -372,7 +385,8 @@
 									stroke-width={s.strong ? 3 : 2}
 									stroke-linecap="round"
 								/>
-								<circle cx="142" cy={carY(s.end)} r={s.strong ? 4.5 : 3} class="fill-current" />
+								<circle cx="16" cy={carY(s.start)} r="3" class="fill-current" />
+								<circle cx="142" cy={carY(s.end)} r="3" class="fill-current" />
 							</g>
 							<text
 								x="151"
@@ -383,13 +397,6 @@
 							>
 						{/each}
 						{#each l.series.filter((/** @type {any} */ s) => s.strong) as s}
-							<circle
-								cx="16"
-								cy={carY(s.start)}
-								r="4.5"
-								class="fill-current"
-								style="color: {s.color}"
-							/>
 							<text
 								x="16"
 								y={carY(s.start) - 10}
@@ -398,12 +405,18 @@
 								class="fill-gray-900 dark:fill-gray-100">{l.startLabel}</text
 							>
 						{/each}
-						<g font-size="12" text-anchor="middle" class="fill-gray-600 dark:fill-gray-400">
+						<g font-size={carYearSize} text-anchor="middle" class="fill-gray-600 dark:fill-gray-400">
 							<text x="16" y="119">{l.firstYear}</text>
 							<text x="142" y="119">{l.lastYear}</text>
 						</g>
 					</svg>
 				{:else if tile.kind === 'modal'}
+					<!-- Bracket over the part of the bar the big number counts (the number above names it) -->
+					<div
+						aria-hidden="true"
+						class="mb-1 h-1.5 shrink-0 border-[1.5px] border-b-0 border-current {accent(tile.kind)}"
+						style="width: {tile.ecoShare}%"
+					></div>
 					<!-- Segments in the colours of the modal-split chart, each named by its icon -->
 					<div
 						aria-hidden="true"
@@ -420,13 +433,6 @@
 								{/if}
 							</div>
 						{/each}
-					</div>
-					<!-- Bracket under the part of the bar the big number counts, named with its unit -->
-					<div class="mt-1 {accent(tile.kind)}" style="width: {tile.ecoShare}%">
-						<div aria-hidden="true" class="h-1.5 border-[1.5px] border-t-0 border-current"></div>
-						<span class="block mt-0.5 text-xs leading-tight font-medium whitespace-nowrap"
-							>{tile.number} {tile.unit}</span
-						>
 					</div>
 				{/if}
 			</div>
