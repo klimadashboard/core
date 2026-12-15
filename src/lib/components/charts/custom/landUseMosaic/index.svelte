@@ -800,25 +800,12 @@
 						{tip.wedge.name}
 					</div>
 					<div class="mt-0.5 font-semibold text-base">{tip.cell.name}</div>
-					<div class="mt-1 text-2xl font-semibold leading-none">+{ha(tip.cell.value)}</div>
+					<div class="mt-1 text-2xl font-semibold leading-none">
+						+{formatNumber(tip.cell.value)} Hektar
+						<span class="text-sm font-normal text-gray-600 dark:text-gray-400">in {data.year}</span>
+					</div>
 					<div class="text-gray-600 dark:text-gray-400">
 						≈ {formatNumber(tip.cell.value / FOOTBALL_PITCH_HA)} Fußballfelder
-					</div>
-					<div
-						class="mt-2 pt-2 border-t border-gray-200 dark:border-gray-700 grid gap-0.5 tabular-nums"
-					>
-						<span class="flex justify-between gap-3"
-							>Anteil an {tip.wedge.name}<b class="font-semibold whitespace-nowrap"
-								>{pct(tip.cell.value, tip.wedge.value)}</b
-							></span
-						>
-						{#if data.net > 0}
-							<span class="flex justify-between gap-3"
-								>Anteil an gesamter Flächeninanspruchnahme<b class="font-semibold whitespace-nowrap"
-									>{pct(tip.cell.value, data.net)}</b
-								></span
-							>
-						{/if}
 					</div>
 				</div>
 			{/if}
