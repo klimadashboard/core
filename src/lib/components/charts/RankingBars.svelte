@@ -81,7 +81,7 @@
 				: 'text-gray-700 dark:text-gray-300'}"
 			title={row.label}
 		>
-			{#if !reference}<span class="mr-1 tabular-nums font-normal text-gray-500 dark:text-gray-400">{ranked.indexOf(row) + 1}.</span>{/if}{row.label}{#if row.note}<span class="ml-1 font-normal text-gray-500 dark:text-gray-400">· {row.note}</span>{/if}
+			{#if !reference}<span class="mr-1 tabular-nums font-normal text-gray-500 dark:text-gray-400">{ranked.indexOf(row) + 1}.</span>{/if}{row.label}{#if row.note}<span class="ml-1 font-normal text-gray-500 dark:text-gray-400">| {row.note}</span>{/if}
 		</span>
 		<span class="flex flex-1 min-w-0 items-center gap-2">
 			<span class="relative h-4 flex-1 min-w-0">

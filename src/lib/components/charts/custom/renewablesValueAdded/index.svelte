@@ -174,7 +174,7 @@
 		<!-- horizontal bars per technology: measured year above (strong), estimate below (pale) -->
 		<div class="text-sm" role="figure" aria-label="Regionale Wertschöpfung in {colName}, {first} und {last}">
 			<p class="mb-3 text-xs text-gray-600 dark:text-gray-400">
-				{colName} · {SCENARIO_LABELS[scenario]}
+				{colName} | {SCENARIO_LABELS[scenario]}
 			</p>
 			{#if picked && !pickedValues}
 				<p class="mb-3 text-sm text-gray-700 dark:text-gray-300">Für {picked.name} liegen keine Daten vor.</p>

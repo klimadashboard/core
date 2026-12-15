@@ -4,7 +4,7 @@ import type { Skin } from './types';
 // CD-Manual (30.10.2023) in the tender documents. Logos are taken from the website.
 const skin: Skin = {
 	id: 'metropolregion-nuernberg',
-	label: 'Metropolregion Nürnberg · Klimapakt2030plus',
+	label: 'Metropolregion Nürnberg | Klimapakt2030plus',
 	site: 'de',
 	fonts: {
 		// Barlow Condensed (headings) + Barlow Semi Condensed (body), SIL OFL, self-hosted via

@@ -141,7 +141,7 @@
 
 	<p class="mb-2 text-sm">
 		<span class="font-bold">{t(translations, 'table.total')}: {fmt(data.totals[yearIndex])} {unit}</span>
-		{#if data.operator}<span class="opacity-70"> · {data.operator}</span>{/if}
+		{#if data.operator}<span class="opacity-70"> | {data.operator}</span>{/if}
 	</p>
 
 	<div bind:clientWidth={width} class="relative w-full select-none" style="height: {height}px">

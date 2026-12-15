@@ -294,7 +294,7 @@
 								<span class="text-base font-semibold text-gray-900 dark:text-white"
 									>{pitchCount(row.value)} Fußballfelder</span
 								>
-								· {ha(row.value)}
+								| {ha(row.value)}
 							</span>
 						</div>
 						<div class="mt-1 flex flex-wrap gap-[3px]" aria-hidden="true">
@@ -453,7 +453,7 @@
 										class="text-xs"
 										fill={TARGET_COLOR}
 									>
-										{ha(end.path30)} · {NATIONAL_TARGET_HA_PER_DAY} ha
+										{ha(end.path30)} | {NATIONAL_TARGET_HA_PER_DAY} ha
 									</text>
 								{/if}
 								{#if end?.path20 != null}
@@ -463,7 +463,7 @@
 										class="text-xs"
 										fill={TARGET_2030_COLOR}
 									>
-										{ha(end.path20)} · {NATIONAL_TARGET_2030_HA_PER_DAY} ha
+										{ha(end.path20)} | {NATIONAL_TARGET_2030_HA_PER_DAY} ha
 									</text>
 								{/if}
 							{/if}

@@ -406,7 +406,7 @@
 				'pointer-events-none rounded bg-white/90 px-1.5 py-0.5 text-xs text-gray-900 shadow dark:bg-gray-900/90 dark:text-white whitespace-nowrap';
 			el.innerHTML = `<span class="font-semibold"></span> <span class="tabular-nums"></span>`;
 			el.children[0].textContent = emphasised.name;
-			el.children[1].textContent = `${formatPercent(emphasised.share, 1)} · Platz ${rankOf(emphasised)}`;
+			el.children[1].textContent = `${formatPercent(emphasised.share, 1)} | Platz ${rankOf(emphasised)}`;
 			el.setAttribute('aria-hidden', 'true');
 			// Above the centre, so the outlined district itself stays visible
 			marker = new maplibregl.Marker({ element: el, anchor: 'bottom', offset: [0, -12] })

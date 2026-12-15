@@ -354,7 +354,7 @@
 		}));
 
 		return {
-			title: `${hoveredYear} · ${getTypeLabel(selectedType, page.data.translations)}`,
+			title: `${hoveredYear} | ${getTypeLabel(selectedType, page.data.translations)}`,
 			items
 		};
 	})();

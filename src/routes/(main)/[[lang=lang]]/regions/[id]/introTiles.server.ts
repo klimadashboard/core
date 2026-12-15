@@ -79,7 +79,7 @@ async function loadChartData(
 function sourceOf(d: ChartData, date: unknown) {
 	const source = d.meta?.source || '';
 	const day = date ? stand(date) : '';
-	return day && !source.includes(day) ? [source, day].filter(Boolean).join(' · ') : source;
+	return day && !source.includes(day) ? [source, day].filter(Boolean).join(' | ') : source;
 }
 
 /** Sources whose full name is longer than a tile line; the chart card gives it in full */
@@ -98,7 +98,7 @@ const DATE_ONLY = /^[\d.\s/-]*$|^(jan|feb|mär|mar|apr|mai|jun|jul|aug|sep|okt|n
 function shortSource(text: unknown) {
 	const names = String(text || '')
 		.replace(/\([^)]*\)/g, ' ')
-		.split(/[·;,]/)
+		.split(/[|·;,]/)
 		.map((part) =>
 			part
 				.replace(/\d{1,2}\.\d{1,2}\.\d{2,4}|\b\d{4}\b/g, '')
@@ -188,7 +188,7 @@ function emissionsTile(
 			share: Math.round(Math.min(share, 100)),
 			reduction: Math.round(Math.max(reduction, 0))
 		},
-		source: `${p.source || d.meta?.source || ''} · ${p.lastUpdateDate || stand(d.meta?.updateDate)}`
+		source: `${p.source || d.meta?.source || ''} | ${p.lastUpdateDate || stand(d.meta?.updateDate)}`
 	};
 }
 
@@ -315,7 +315,7 @@ function modalTile(
 			: tf(tr, 'ui.region.tile.modal.captionTrips', { year }, 'Verkehrsmittel nach Wegen, {year}'),
 		segments: segments.map((m) => ({ ...m, share: total ? m.value / total : 0 })),
 		ecoShare,
-		source: [d!.meta?.source, year].filter(Boolean).join(' · ')
+		source: [d!.meta?.source, year].filter(Boolean).join(' | ')
 	};
 }
 
@@ -456,7 +456,7 @@ async function summerTile(station: string, chart: string, fetch: Fetch, tr: Tran
 		scale: { anomaly, max: 3, reference: REFERENCE },
 		// One stripe per summer (warming stripes), coloured by its anomaly
 		stripes: rows.map((r) => ({ year: r.year, anomaly: r.avg! - refAvg })),
-		source: `${network.source} · ${stand(latest?.[0]?.date)}`,
+		source: `${network.source} | ${stand(latest?.[0]?.date)}`,
 		network: network.source
 	};
 }

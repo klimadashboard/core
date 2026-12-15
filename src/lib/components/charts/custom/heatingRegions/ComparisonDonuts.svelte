@@ -165,7 +165,7 @@
 			{#if values}
 				<span class="block text-xs tabular-nums text-gray-500 dark:text-gray-400">
 					{#each FOSSIL as f, i}
-						{#if i > 0}<span aria-hidden="true">{' · '}</span>{/if}<span class="text-[color:var(--text-color)] dark:text-[color:var(--text-color-dark)]" style={textColorVars(f.color)}
+						{#if i > 0}<span aria-hidden="true">{' | '}</span>{/if}<span class="text-[color:var(--text-color)] dark:text-[color:var(--text-color-dark)]" style={textColorVars(f.color)}
 							>{f.short} {formatNumber(values[i])} %</span
 						>
 					{/each}

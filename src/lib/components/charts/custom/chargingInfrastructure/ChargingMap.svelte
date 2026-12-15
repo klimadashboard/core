@@ -865,7 +865,7 @@
 					{#if tip.kind === 'cluster'}
 						<div class="font-semibold text-gray-900 dark:text-white">{formatNumber(tip.points)} Ladepunkte</div>
 						<div class="text-xs text-gray-700 dark:text-gray-300">
-							an {formatNumber(tip.stations)} Standorten · Klicken zum Vergrößern
+							an {formatNumber(tip.stations)} Standorten | Klicken zum Vergrößern
 						</div>
 					{:else if !tip.station}
 						<div class="text-gray-600 dark:text-gray-300">Lade Details…</div>

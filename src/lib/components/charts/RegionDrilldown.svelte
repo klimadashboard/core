@@ -318,11 +318,11 @@
 		r.layer_label && r.name.endsWith(` (${r.layer_label})`)
 			? r.name.slice(0, -(r.layer_label.length + 3))
 			: r.name;
-	/** "34 Kreise · 1.212 Gemeinden" for a Metropolregion, "46 Gemeinden" for a Kreis */
+	/** "34 Kreise | 1.212 Gemeinden" for a Metropolregion, "46 Gemeinden" for a Kreis */
 	const rootSummary = $derived.by(() => {
 		if (!tree) return '';
 		if (tree.root.layer === 'district') return `${allNodes.length} Gemeinden`;
-		return `${allNodes.length} Kreise${gemeindenCount ? ` · ${gemeindenCount.toLocaleString('de-DE')} Gemeinden` : ''}`;
+		return `${allNodes.length} Kreise${gemeindenCount ? ` | ${gemeindenCount.toLocaleString('de-DE')} Gemeinden` : ''}`;
 	});
 
 	const rowBase =
@@ -461,7 +461,7 @@
 				</span>
 			{:else}
 				<span class="hidden text-xs text-gray-500 sm:inline dark:text-gray-400">
-					gesamt · {rootSummary}
+					{rootSummary}
 				</span>
 			{/if}
 			<span class="ml-0.5 text-gray-500 transition-transform dark:text-gray-400 {open ? 'rotate-180' : ''}"
@@ -505,7 +505,7 @@
 					</label>
 					{#if onToggleCompare && hasTree}
 						<p class="mt-1.5 flex items-center gap-1 px-0.5 text-xs text-gray-600 dark:text-gray-400">
-							Name wählt die Region · <span class="inline-flex">{@render icon('plus')}</span> fügt sie {compareHint}
+							Name wählt die Region | <span class="inline-flex">{@render icon('plus')}</span> fügt sie {compareHint}
 							hinzu
 						</p>
 					{/if}
@@ -513,7 +513,7 @@
 
 				<div bind:this={listEl} class="relative overflow-y-auto p-1.5">
 					{#if tree && !q}
-						{@render row(tree.root, `gesamt · ${rootSummary}`, false)}
+						{@render row(tree.root, rootSummary, false)}
 					{:else if rootRegion && !q}
 						{@render row(rootRegion, rootRegion.layer_label ?? null, false)}
 					{/if}
@@ -623,7 +623,7 @@
 						<p
 							class="mt-2 mb-0.5 border-t border-gray-200 px-2 pt-2.5 text-xs font-semibold tracking-wide text-gray-600 uppercase dark:border-gray-700 dark:text-gray-300"
 						>
-							Weitere Regionen <span class="font-normal normal-case">· zum Vergleichen</span>
+							Weitere Regionen <span class="font-normal normal-case">| zum Vergleichen</span>
 						</p>
 						<ul class="space-y-0.5">
 							{#each moreResults as r (r.id)}

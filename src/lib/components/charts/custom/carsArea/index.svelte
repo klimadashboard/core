@@ -349,7 +349,7 @@
 			>
 				<h3 class={punchClass}>Alle Stellplätze{share ? ` ≈ ${share.short}` : ''}</h3>
 				<p class={numbersClass}>
-					{cityMap ? '' : `${area} · `}{formatNumber(totalCars)} Stellplätze ≈ {apts} Wohnungen
+					{cityMap ? '' : `${area} | `}{formatNumber(totalCars)} Stellplätze ≈ {apts} Wohnungen
 				</p>
 				{#if cityMap && city}
 					<div class="flex flex-1 items-center">

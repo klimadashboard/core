@@ -704,7 +704,7 @@ export function buildChartData(
 			? `${fallbackInfo.originalRegionName} (${originalLabel})`
 			: fallbackInfo.originalRegionName;
 		const disclaimer = `Daten für ${dataRegionDisplay} (nicht verfügbar für ${originalRegionDisplay})`;
-		sourceText = sourceText ? `${sourceText} · ${disclaimer}` : disclaimer;
+		sourceText = sourceText ? `${sourceText} | ${disclaimer}` : disclaimer;
 	}
 
 	return {

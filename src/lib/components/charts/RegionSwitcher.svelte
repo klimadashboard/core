@@ -492,7 +492,7 @@
 							<div class="flex flex-col gap-1.5">
 								{#each filteredLevels as r (r.id)}
 									<Checkbox
-										label={r.layer_label ? `${r.name} · ${r.layer_label}` : r.name}
+										label={r.layer_label ? `${r.name} | ${r.layer_label}` : r.name}
 										checked={isSelected(r, selected)}
 										disabled={disabled || (!isSelected(r, selected) && atMax)}
 										on:change={() => toggle(r)}
@@ -535,7 +535,7 @@
 							<div class="flex flex-col gap-1.5">
 								{#each menuExtra as r (r.id)}
 									<Checkbox
-										label={r.layer_label ? `${r.name} · ${r.layer_label}` : r.name}
+										label={r.layer_label ? `${r.name} | ${r.layer_label}` : r.name}
 										checked={isSelected(r, selected)}
 										disabled={disabled || (!isSelected(r, selected) && atMax)}
 										on:change={() => toggle(r)}

@@ -758,7 +758,7 @@ export function buildChartData(
 			? `${fallbackInfo.originalRegionName} (${originalLabel})`
 			: fallbackInfo.originalRegionName;
 		const disclaimer = `Daten für ${dataRegionDisplay} (nicht verfügbar für ${originalRegionDisplay})`;
-		sourceText = sourceText ? `${sourceText} · ${disclaimer}` : disclaimer;
+		sourceText = sourceText ? `${sourceText} | ${disclaimer}` : disclaimer;
 	}
 
 	// Build regionName with layer_label suffix for disambiguation (e.g., "Meißen (Landkreis)")
