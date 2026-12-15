@@ -107,17 +107,38 @@
 	let hoveredKey: string | null = null;
 	$: isDimmed = (key: string) => hoveredKey !== null && hoveredKey !== key;
 
-	// Square 10 x 10 grid (1 car = 1 %); on wide cards the legend sits beside it
+	// 100 cars (1 car = 1 %) in a 10 x 10 grid with a legend above it in two rows.
+	// Desktop (side): the grid sits centred with cars of a fixed size, the legend splits to its
+	// left and right, each category on the side where most of its block lies.
 	let containerWidth = 0;
 	$: wide = containerWidth >= 560;
+	$: side = containerWidth >= 820;
+	const rows = 10;
+	const cols = 10;
+	const CAR_W = 40;
+	const GAP = 10;
+	// Legend above the grid: two rows of equal columns across the width of the grid
+	$: legendColumns = Math.ceil(sortedWaffleData.length / 2);
+	// Side legend: a category goes left when the centre of its block is in the left half
+	$: sideLegend = (() => {
+		const left: VehicleShareData[] = [];
+		const right: VehicleShareData[] = [];
+		let start = 0;
+		for (const c of sortedWaffleData) {
+			const centre = (start + c.cells / 2) / rows;
+			start += c.cells;
+			(centre <= cols / 2 ? left : right).push(c);
+		}
+		return { left, right };
+	})();
 
 	// Snake order: even columns top to bottom, odd columns bottom to top,
 	// so each category forms one connected block
-	function cellPosition(index: number): string {
-		const col = Math.floor(index / 10);
-		const row = col % 2 === 0 ? index % 10 : 9 - (index % 10);
+	$: cellPosition = (index: number): string => {
+		const col = Math.floor(index / rows);
+		const row = col % 2 === 0 ? index % rows : rows - 1 - (index % rows);
 		return `grid-column: ${col + 1}; grid-row: ${row + 1};`;
-	}
+	};
 
 	// Light and dark color of a category as CSS variables
 	function colorVars(key: string, fallback = '#6B7280'): string {
@@ -324,7 +345,7 @@
 	}
 </script>
 
-<div class="vehicle-waffle">
+<div class="vehicle-waffle" bind:clientWidth={containerWidth}>
 	<!-- Settings: mode switch (only when both modes have data) and region drilldown; outside
 	     the loading state so focus stays on the dropdown while data reloads -->
 	{#if showSwitch || showDrilldown}
@@ -361,11 +382,65 @@
 			Keine Daten verfügbar
 		</div>
 	{:else}
-		<div class="waffle-container" class:wide bind:clientWidth={containerWidth}>
+		<div class="waffle-container" class:wide class:side>
+			<!-- One legend entry; hover or focus highlights the category -->
+			{#snippet legendItem(category: VehicleShareData)}
+				<button
+					type="button"
+					class="legend-item"
+					class:visible={isCategoryVisible(category.key)}
+					class:dimmed={isDimmed(category.key)}
+					style={colorVars(category.key, category.color)}
+					on:mouseenter={() => (hoveredKey = category.key)}
+					on:mouseleave={() => (hoveredKey = null)}
+					on:focus={() => (hoveredKey = category.key)}
+					on:blur={() => (hoveredKey = null)}
+				>
+					<svg viewBox="0 0 58 45" fill="currentColor" class="legend-car" aria-hidden="true">
+						<path d={CAR_PATH} />
+					</svg>
+					<div class="legend-content">
+						<span class="legend-label"
+							><span class="legend-name">{category.label}</span><span class="legend-sep">{": "}</span><span class="legend-share"
+								>{formatNumber(category.share * 100, 1)} %</span
+							></span
+						>
+						{#if category.absolute > 0}
+							<span class="legend-value">{formatNumber(category.absolute, 0)}</span>
+						{/if}
+					</div>
+				</button>
+			{/snippet}
+
+			{#if side}
+				<!-- Desktop: categories whose block lies left of the centre -->
+				<div class="side-legend left">
+					{#each sideLegend.left as category (category.key)}
+						{@render legendItem(category)}
+					{/each}
+				</div>
+			{:else}
+				<!-- Mobile and tablet: legend above the grid in two rows (grid order) -->
+				<div
+					class="waffle-legend"
+					style="grid-template-columns: repeat({legendColumns}, minmax(0, 1fr))"
+				>
+					{#each sortedWaffleData as category (category.key)}
+						{@render legendItem(category)}
+					{/each}
+				</div>
+			{/if}
+
 			<!-- Waffle grid: 100 cars, 1 car = 1 % -->
 			<div class="waffle-grid-wrap">
 				<!-- svelte-ignore a11y-no-static-element-interactions -->
-				<div class="waffle-grid" on:mouseleave={() => (hoveredKey = null)}>
+				<div
+					class="waffle-grid"
+					style="grid-template-columns: {side
+						? `repeat(${cols}, ${CAR_W}px); gap: ${GAP}px`
+						: `repeat(${cols}, minmax(0, 1fr))`}"
+					on:mouseleave={() => (hoveredKey = null)}
+				>
 					{#each columnGrid as cell, i}
 						<!-- svelte-ignore a11y-no-static-element-interactions -->
 						<div
@@ -383,32 +458,14 @@
 				</div>
 			</div>
 
-			<!-- Legend (grid order); hover or focus highlights the category -->
-			<div class="waffle-legend">
-				{#each sortedWaffleData as category}
-					<button
-						type="button"
-						class="legend-item"
-						class:visible={isCategoryVisible(category.key)}
-						class:dimmed={isDimmed(category.key)}
-						style={colorVars(category.key, category.color)}
-						on:mouseenter={() => (hoveredKey = category.key)}
-						on:mouseleave={() => (hoveredKey = null)}
-						on:focus={() => (hoveredKey = category.key)}
-						on:blur={() => (hoveredKey = null)}
-					>
-						<svg viewBox="0 0 58 45" fill="currentColor" class="legend-car" aria-hidden="true">
-							<path d={CAR_PATH} />
-						</svg>
-						<div class="legend-content">
-							<span class="legend-label">{category.label}: {formatNumber(category.share * 100, 1)}%</span>
-							{#if category.absolute > 0}
-								<span class="legend-value">{formatNumber(category.absolute, 0)}</span>
-							{/if}
-						</div>
-					</button>
-				{/each}
-			</div>
+			{#if side}
+				<!-- Desktop: categories whose block lies right of the centre -->
+				<div class="side-legend right">
+					{#each sideLegend.right as category (category.key)}
+						{@render legendItem(category)}
+					{/each}
+				</div>
+			{/if}
 		</div>
 	{/if}
 </div>
@@ -424,34 +481,103 @@
 		gap: 1rem;
 	}
 
-	.waffle-container.wide {
-		flex-direction: row;
-		align-items: center;
-		gap: 2.5rem;
-	}
-
-	/* Narrow view: breathing room to the card edges */
+	/* Narrow view: breathing room to the card edges, the same for legend and grid so they line up */
 	.waffle-container:not(.wide) .waffle-grid-wrap {
 		padding: 0.25rem 0.5rem;
 	}
 
-	.waffle-container.wide .waffle-grid-wrap {
-		flex: 0 1 540px;
+	.waffle-container:not(.wide) .waffle-legend {
+		padding: 0 0.5rem;
+	}
+
+	/* Narrow view: two lines per type, name with share and the number of cars, in a smaller size */
+	.waffle-container:not(.wide) .legend-item {
+		gap: 0.375rem;
+	}
+
+	.waffle-container:not(.wide) .legend-car {
+		width: 16px;
+	}
+
+	.waffle-container:not(.wide) .waffle-legend {
+		column-gap: 0.25rem;
+	}
+
+	.waffle-container:not(.wide) .legend-label {
+		font-size: 0.6875rem;
+		white-space: nowrap;
+	}
+
+	.waffle-container:not(.wide) .legend-value {
+		font-size: 0.6875rem;
+	}
+
+
+
+	/* Tablet: legend and grid share a moderate width, centred in the card */
+	.waffle-container.wide:not(.side) {
+		gap: 1.5rem;
+		max-width: 640px;
+		margin-inline: auto;
+	}
+
+	.waffle-container.wide:not(.side) .waffle-legend {
+		gap: 1rem 1.5rem;
+	}
+
+	/* Tablet: a little larger than the default legend, the same format ("Elektro: 4,1 %", cars below) */
+	.waffle-container.wide:not(.side) .legend-item {
+		gap: 0.625rem;
+	}
+
+	.waffle-container.wide:not(.side) .legend-car {
+		width: 24px;
+	}
+
+	.waffle-container.wide:not(.side) .legend-label {
+		font-size: 0.9375rem;
+	}
+
+	.waffle-container.wide:not(.side) .legend-value {
+		font-size: 0.8125rem;
+	}
+
+	.legend-value {
+		font-variant-numeric: tabular-nums;
+	}
+
+	/* Desktop: grid centred (car size and gap set inline), legend halves to its left and right */
+	.waffle-container.side {
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		gap: 2rem;
+	}
+
+	.side-legend {
+		flex: 1 1 0;
 		min-width: 0;
-	}
-
-	.waffle-container.wide .waffle-grid {
-		gap: 14px 20px;
-	}
-
-	.waffle-container.wide .waffle-legend {
+		display: flex;
 		flex-direction: column;
 		gap: 0.875rem;
 	}
 
+	/* Left half: entries right-aligned, the car icon next to the grid */
+	.side-legend.left {
+		align-items: flex-end;
+	}
+
+	.side-legend.left .legend-item {
+		flex-direction: row-reverse;
+		text-align: right;
+	}
+
+	.side-legend.right {
+		align-items: flex-start;
+	}
+
 	.waffle-grid {
 		display: grid;
-		grid-template-columns: repeat(10, 1fr);
 		gap: 10px 14px;
 	}
 
@@ -497,15 +623,15 @@
 	}
 
 	.waffle-legend {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.75rem 1.5rem;
+		display: grid;
+		gap: 0.75rem 0.5rem;
 	}
 
 	.legend-item {
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
+		min-width: 0;
 		text-align: left;
 		cursor: default;
 		border-radius: 4px;

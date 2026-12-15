@@ -590,6 +590,13 @@ export function getTableColumns(periodLabel?: string): TableColumn[] {
 	];
 }
 
+/** A word underlined in the colour of its category, light and dark (as in the heating title) */
+function underlined(word: string, key: string): string {
+	const c = categoryConfig[key];
+	const light = c?.color || 'currentColor';
+	return `<span class="underline underline-offset-4 decoration-[var(--c)] dark:decoration-[var(--cd)]" style="--c: ${light}; --cd: ${c?.colorDark || light}">${word}</span>`;
+}
+
 /** Generate dynamic title based on mode and electric share */
 function generateTitle(waffleData: VehicleShareData[], regionName: string, mode: DataMode): string {
 	const elektro = waffleData.find((c) => c.key === 'Elektro');
@@ -601,7 +608,7 @@ function generateTitle(waffleData: VehicleShareData[], regionName: string, mode:
 		const diesel = waffleData.find((c) => c.key === 'Diesel');
 		const fossilShare = (benzin?.share ?? 0) + (diesel?.share ?? 0);
 		const fossilPercent = Math.round(fossilShare * 100);
-		return `In ${regionName} werden ${fossilPercent}% der Autos mit fossilen Kraftstoffen betankt – Elektroautos machen bisher lediglich ${elektroPercent}% aus.`;
+		return `In ${regionName} fahren ${fossilPercent} % der Pkw mit ${underlined('Benzin', 'Benzin')} oder ${underlined('Diesel', 'Diesel')}, lediglich ${elektroPercent} % rein ${underlined('elektrisch', 'Elektro')}.`;
 	}
 
 	// For Neuzulassungen: dynamic phrasing based on electric share
