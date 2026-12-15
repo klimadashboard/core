@@ -1,10 +1,12 @@
 <!--
 	Bar chart: days per year meeting a climate index (Sommertage, Hitzetage, …) at one station,
-	with the average of the first fully covered reference period as a dashed line.
+	with the average of the first fully covered reference period as a dashed line, labelled
+	right of the last bar (like the end labels of the cumulative charging/storage views).
 -->
 <script lang="ts">
 	import { Chart, AxisX, AxisY, BarY, Tooltip, Legend, RuleY } from '$lib/components/charts/primitives';
 	import Switch from '$lib/components/Switch.svelte';
+	import ChartSettings from '$lib/components/charts/ChartSettings.svelte';
 	import { formatNumber } from '$lib/utils/formatters';
 	import { countPerYear, formatMd, periodAverage, type ClimateIndex, type YearCount } from '$lib/weather/analysis';
 	import { REFERENCE_PERIODS } from '$lib/weather/config';
@@ -43,7 +45,12 @@
 	$: yMax = Math.max(5, reference?.value ?? 0, ...bars.map((r) => r.value ?? 0));
 
 	$: narrow = width < 500;
-	$: margin = { top: 34, right: narrow ? 8 : 20, bottom: 30, left: narrow ? 32 : 45 };
+	// Room right of the last bar for the reference label ("Ø 1961–1990" / value)
+	$: labelSize = narrow ? 11 : 12;
+	const LABEL_GAP = 6;
+	$: referenceTitle = reference ? `Ø ${reference.start}–${reference.end}` : '';
+	$: labelRoom = reference ? LABEL_GAP + Math.ceil(referenceTitle.length * labelSize * 0.55) + 4 : narrow ? 8 : 20;
+	$: margin = { top: 34, right: labelRoom, bottom: 30, left: narrow ? 32 : 45 };
 	$: decadeStep = narrow ? 20 : 10;
 	$: lastYear = last?.year ?? 0;
 	$: minTickGap = Math.max(5, Math.ceil(bars.length / (narrow ? 8 : 15)));
@@ -56,7 +63,9 @@
 
 	// Slot scales are typed as a union (linear | band); here x is always a band scale
 	const barRight = (xScale: any, year: number): number => (xScale(year) ?? 0) + xScale.bandwidth();
-	const yPos = (yScale: any, value: number): number => yScale(value);
+	/** Reference label: centred on the line, kept clear of the x axis */
+	const labelY = (yScale: any, value: number, innerHeight: number, size: number): number =>
+		Math.min(yScale(value), innerHeight - size - 6);
 
 	function tooltipItems(row: YearCount) {
 		const period = row.current ? `bis ${cutoffLabel}${row.year}` : mode === 'ytd' ? `bis ${cutoffLabel}` : 'im ganzen Jahr';
@@ -70,13 +79,13 @@
 	}
 </script>
 
-<div bind:clientWidth={width}>
-	{#if showModeSwitch}
-		<div class="flex justify-end mb-2">
-			<Switch label="Zählweise" views={modeOptions.map((o) => ({ key: o.value, label: o.label }))} activeView={mode} on:itemClick={(e) => (mode = e.detail)} />
-		</div>
-	{/if}
+{#if showModeSwitch}
+	<ChartSettings>
+		<Switch label="Zählweise" views={modeOptions.map((o) => ({ key: o.value, label: o.label }))} activeView={mode} on:itemClick={(e) => (mode = e.detail)} />
+	</ChartSettings>
+{/if}
 
+<div bind:clientWidth={width}>
 	{#if !bars.length}
 		<div class="h-[300px] flex items-center justify-center text-gray-500 dark:text-gray-400">Keine Daten verfügbar</div>
 	{:else if !hasAnyDay}
@@ -84,6 +93,23 @@
 			An dieser Station wurden bisher keine {index.label} gemessen.
 		</div>
 	{:else}
+		<div class="flex flex-wrap items-center gap-x-4 gap-y-1 mb-2">
+			<div class="text-gray-300 dark:text-gray-600">
+				<Legend
+					items={[
+						{ key: 'complete', label: `Anzahl an ${index.labelDative}`, color: index.color },
+						...(incompleteBars.length ? [{ key: 'incomplete', label: 'Jahr mit Datenlücke', color: 'currentColor' }] : []),
+						...(reference ? [{ key: 'reference', label: `Durchschnitt ${reference.start}–${reference.end}`, color: REFERENCE_COLOR, dashed: true }] : [])
+					]}
+				/>
+			</div>
+			{#if currentBar && mode === 'full'}
+				<div class="inline-flex items-center gap-1.5 text-sm">
+					<svg width="12" height="12" aria-hidden="true"><rect width="12" height="12" fill={`url(#${hatchId})`} /></svg>
+					<span class="text-gray-700 dark:text-gray-300">{currentBar.year} (läuft noch)</span>
+				</div>
+			{/if}
+		</div>
 		<Chart data={bars} x="year" y="value" xType="band" padding={0.15} height={300} yMin={0} {yMax} {margin}>
 			<svelte:fragment let:xScale let:yScale let:xDomain let:innerWidth let:innerHeight let:hover>
 				<defs>
@@ -115,15 +141,25 @@
 
 				{#if reference}
 					<RuleY y={reference.value} {yScale} {innerWidth} stroke={REFERENCE_COLOR} strokeWidth={2} strokeDasharray="6 4" />
-					<text
-						x="4"
-						y={yPos(yScale, reference.value) - 6}
-						paint-order="stroke"
-						stroke-width="3"
-						class="text-xs font-semibold fill-gray-700 stroke-white dark:fill-gray-200 dark:stroke-gray-900"
-					>
-						Ø {reference.start}–{reference.end}: {formatNumber(reference.value, 1)}
-					</text>
+					<g class="pointer-events-none" font-size={labelSize} paint-order="stroke" stroke-width="3" stroke-linejoin="round">
+						<text
+							x={innerWidth + LABEL_GAP}
+							y={labelY(yScale, reference.value, innerHeight, labelSize)}
+							dominant-baseline="middle"
+							font-weight="600"
+							class="fill-gray-700 stroke-white dark:fill-gray-200 dark:stroke-gray-900"
+						>
+							{referenceTitle}
+						</text>
+						<text
+							x={innerWidth + LABEL_GAP}
+							y={labelY(yScale, reference.value, innerHeight, labelSize) + labelSize + 2}
+							dominant-baseline="middle"
+							class="fill-gray-600 stroke-white tabular-nums dark:fill-gray-300 dark:stroke-gray-900"
+						>
+							{formatNumber(reference.value, 1)} Tage
+						</text>
+					</g>
 				{/if}
 
 				<AxisX {xScale} {xDomain} {innerWidth} {innerHeight} tickCount={1} forceTicks={yearTicks} />
@@ -140,23 +176,6 @@
 			</svelte:fragment>
 		</Chart>
 
-		<div class="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2">
-			<div class="text-gray-300 dark:text-gray-600">
-				<Legend
-					items={[
-						{ key: 'complete', label: `Anzahl an ${index.labelDative}`, color: index.color },
-						{ key: 'incomplete', label: 'Jahr mit Datenlücke', color: 'currentColor' },
-						...(reference ? [{ key: 'reference', label: `Ø ${reference.start}–${reference.end}`, color: REFERENCE_COLOR, dashed: true }] : [])
-					]}
-				/>
-			</div>
-			{#if currentBar && mode === 'full'}
-				<div class="inline-flex items-center gap-1.5 text-sm">
-					<svg width="12" height="12" aria-hidden="true"><rect width="12" height="12" fill={`url(#${hatchId})`} /></svg>
-					<span class="text-gray-700 dark:text-gray-300">{currentBar.year} (läuft noch)</span>
-				</div>
-			{/if}
-		</div>
 		{#if !reference}
 			<p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
 				Für diese Station gibt es keinen vollständig gemessenen Referenzzeitraum.

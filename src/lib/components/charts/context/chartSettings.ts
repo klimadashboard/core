@@ -20,3 +20,11 @@ export function provideChartSettings(): Writable<ChartSetting[]> {
 export function getChartSettings(): Writable<ChartSetting[]> | undefined {
 	return getContext(KEY);
 }
+
+/**
+ * For components that bundle several charts in one Card (e.g. the legacy "temperature"
+ * chart): their <ChartSettings> render in place instead of all landing in the Card's bar.
+ */
+export function detachChartSettings(): void {
+	setContext(KEY, undefined);
+}

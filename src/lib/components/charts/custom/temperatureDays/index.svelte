@@ -116,19 +116,17 @@
 <StationScope {region} {regionLoading} bind:station bind:rows onError={() => onChartData?.(null)}>
 	<svelte:fragment slot="controls">
 		{#if yearOptions.length}
-			<div class="flex items-end gap-2">
-				<Select label="Jahr" value={String(selectedYear)} options={yearOptions} small hideLabel on:change={(e) => (yearChoice = e.detail)} />
-				{#if periodOptions.length}
-					<Select
-						label="Referenzzeitraum"
-						value={period ? `${period[0]}-${period[1]}` : ''}
-						options={periodOptions}
-						small
-						hideLabel
-						on:change={(e) => (periodChoice = e.detail)}
-					/>
-				{/if}
-			</div>
+			<Select label="Jahr" value={String(selectedYear)} options={yearOptions} small hideLabel on:change={(e) => (yearChoice = e.detail)} />
+			{#if periodOptions.length}
+				<Select
+					label="Referenzzeitraum"
+					value={period ? `${period[0]}-${period[1]}` : ''}
+					options={periodOptions}
+					small
+					hideLabel
+					on:change={(e) => (periodChoice = e.detail)}
+				/>
+			{/if}
 		{/if}
 	</svelte:fragment>
 

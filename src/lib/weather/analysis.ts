@@ -294,29 +294,6 @@ export function rollingMean(means: PeriodMean[], window: number): Array<{ year: 
 }
 
 // ---------------------------------------------------------------------------
-// Records
-// ---------------------------------------------------------------------------
-
-export function topDays(rows: DailyRow[], field: 'tmax' | 'tmin', order: 'desc' | 'asc', n = 10): DailyRow[] {
-	const valid = rows.filter((d) => d[field] != null);
-	valid.sort((a, b) => (order === 'desc' ? b[field]! - a[field]! : a[field]! - b[field]!));
-	return valid.slice(0, n);
-}
-
-/** Day of the year (ignoring the year) on which a test was first met, across all years */
-export function earliestInYear(rows: DailyRow[], test: (d: DailyRow) => boolean): DailyRow | null {
-	let best: DailyRow | null = null;
-	for (const d of rows) if (test(d) && (!best || d.md < best.md)) best = d;
-	return best;
-}
-
-export function latestInYear(rows: DailyRow[], test: (d: DailyRow) => boolean): DailyRow | null {
-	let best: DailyRow | null = null;
-	for (const d of rows) if (test(d) && (!best || d.md > best.md)) best = d;
-	return best;
-}
-
-// ---------------------------------------------------------------------------
 // Snow: winters (July–June)
 // ---------------------------------------------------------------------------
 

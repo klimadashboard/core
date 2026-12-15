@@ -49,7 +49,14 @@
 				: '';
 
 	$: narrow = width < 500;
-	$: margin = { top: 15, right: narrow ? 8 : 20, bottom: 30, left: narrow ? 32 : 45 };
+	// Room right of the last bar for the reference label, as in the Kenntage chart
+	$: labelSize = narrow ? 11 : 12;
+	const LABEL_GAP = 6;
+	$: referenceTitle = reference ? `Ø ${reference.start}–${reference.end}` : '';
+	$: labelRoom = reference ? LABEL_GAP + Math.ceil(referenceTitle.length * labelSize * 0.55) + 4 : narrow ? 8 : 20;
+	$: margin = { top: 15, right: labelRoom, bottom: 30, left: narrow ? 32 : 45 };
+	const labelY = (yScale: any, value: number, innerHeight: number, size: number): number =>
+		Math.min(yScale(value), innerHeight - size - 6);
 	$: yMax = Math.max(10, reference?.value ?? 0, ...winters.map((w) => w.snowDays));
 
 	function tooltipItems(w: Winter) {
@@ -97,6 +104,23 @@
 		{#if headline && !chart?.content?.heading}
 			<p class="text-lg md:text-xl mb-3 text-balance">{headline}</p>
 		{/if}
+		<div class="flex flex-wrap items-center gap-x-4 gap-y-1 mb-2">
+			<div class="text-gray-300 dark:text-gray-600">
+				<Legend
+					items={[
+						{ key: 'complete', label: 'Tage mit mindestens 1 cm Schnee', color: SNOW_COLOR },
+						...(incomplete.length ? [{ key: 'incomplete', label: 'Winter mit Messlücken', color: 'currentColor' }] : []),
+						...(reference ? [{ key: 'reference', label: `Durchschnitt ${reference.start}–${reference.end}`, color: REFERENCE_COLOR, dashed: true }] : [])
+					]}
+				/>
+			</div>
+			{#if currentWinter}
+				<div class="inline-flex items-center gap-1.5 text-sm">
+					<svg width="12" height="12" aria-hidden="true"><rect width="12" height="12" fill={`url(#${hatchId})`} /></svg>
+					<span class="text-gray-700 dark:text-gray-300">Winter {currentWinter.label} (läuft noch)</span>
+				</div>
+			{/if}
+		</div>
 		<div bind:clientWidth={width}>
 			<Chart data={winters} x="year" y="snowDays" xType="band" padding={0.15} height={300} yMin={0} {yMax} {margin}>
 				<svelte:fragment let:xScale let:yScale let:xDomain let:innerWidth let:innerHeight let:hover>
@@ -115,6 +139,25 @@
 					{/if}
 					{#if reference}
 						<RuleY y={reference.value} {yScale} {innerWidth} stroke={REFERENCE_COLOR} strokeWidth={2} strokeDasharray="6 4" />
+						<g class="pointer-events-none" font-size={labelSize} paint-order="stroke" stroke-width="3" stroke-linejoin="round">
+							<text
+								x={innerWidth + LABEL_GAP}
+								y={labelY(yScale, reference.value, innerHeight, labelSize)}
+								dominant-baseline="middle"
+								font-weight="600"
+								class="fill-gray-700 stroke-white dark:fill-gray-200 dark:stroke-gray-900"
+							>
+								{referenceTitle}
+							</text>
+							<text
+								x={innerWidth + LABEL_GAP}
+								y={labelY(yScale, reference.value, innerHeight, labelSize) + labelSize + 2}
+								dominant-baseline="middle"
+								class="fill-gray-600 stroke-white tabular-nums dark:fill-gray-300 dark:stroke-gray-900"
+							>
+								{formatNumber(reference.value)} Tage
+							</text>
+						</g>
 					{/if}
 					<AxisX {xScale} {xDomain} {innerWidth} {innerHeight} tickCount={narrow ? 4 : 8} format={(y) => winterLabel(y)} />
 					<AxisY mode="labels" {yScale} {innerWidth} {innerHeight} format={(v) => formatNumber(v)} unit="Tage" />
@@ -128,23 +171,6 @@
 					{/if}
 				</svelte:fragment>
 			</Chart>
-		</div>
-		<div class="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2">
-			<div class="text-gray-300 dark:text-gray-600">
-				<Legend
-					items={[
-						{ key: 'complete', label: 'Tage mit mindestens 1 cm Schnee', color: SNOW_COLOR },
-						...(incomplete.length ? [{ key: 'incomplete', label: 'Winter mit Messlücken', color: 'currentColor' }] : []),
-						...(reference ? [{ key: 'reference', label: `Ø ${reference.start}–${reference.end}`, color: REFERENCE_COLOR, dashed: true }] : [])
-					]}
-				/>
-			</div>
-			{#if currentWinter}
-				<div class="inline-flex items-center gap-1.5 text-sm">
-					<svg width="12" height="12" aria-hidden="true"><rect width="12" height="12" fill={`url(#${hatchId})`} /></svg>
-					<span class="text-gray-700 dark:text-gray-300">Winter {currentWinter.label} (läuft noch)</span>
-				</div>
-			{/if}
 		</div>
 	{/if}
 </StationScope>

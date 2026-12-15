@@ -17,9 +17,12 @@ const HIDDEN_CHARTS: Record<string, string[]> = {
 	de: ['b2b7fffc-48ed-4d5a-8d62-1e52114ea8b3']
 };
 
+/** Charts whose component was removed, left out on every version (Temperaturrekorde) */
+const REMOVED_CHARTS = ['fdae7172-2cac-4aa3-aee7-21be3d921383'];
+
 /** Drop the version's hidden charts; rows and sections left empty go too */
 function withoutHiddenCharts(sections: ResolvedSection[]): ResolvedSection[] {
-	const hidden = new Set(HIDDEN_CHARTS[PUBLIC_VERSION.toLowerCase()] || []);
+	const hidden = new Set([...REMOVED_CHARTS, ...(HIDDEN_CHARTS[PUBLIC_VERSION.toLowerCase()] || [])]);
 	if (!hidden.size) return sections;
 	return sections
 		.map((section) => {

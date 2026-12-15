@@ -1,6 +1,7 @@
 <!--
 	Wraps a weather chart: resolves the page-wide station, loads its daily data and renders
-	the station dropdown (plus the chart's own controls) above the chart.
+	the station dropdown (plus the chart's own controls) in the Card's settings area
+	(<ChartSettings>; outside a Card above the chart).
 
 	<StationScope {region} {regionLoading} bind:station bind:rows>
 		<svelte:fragment slot="controls"> …chart-specific controls… </svelte:fragment>
@@ -16,6 +17,7 @@
 	import type { Region } from '$lib/utils/getRegion';
 	import { formatNumber } from '$lib/utils/formatters';
 	import StationSelect from './StationSelect.svelte';
+	import ChartSettings from '$lib/components/charts/ChartSettings.svelte';
 	import { initStation, stationSelection } from '$lib/weather/station';
 	import { isSnowStation, loadStationRows, loadStations, stationsByDistance } from '$lib/weather/data';
 	import { SNOW_COVERAGE_MIN } from '$lib/weather/config';
@@ -97,20 +99,20 @@
 				: '';
 </script>
 
-<div class="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 mb-3">
-	<div class="flex flex-col gap-1 min-w-0">
-		<StationSelect stations={choices} value={station} />
-		{#if substitute && selected}
-			<p class="text-xs text-gray-600 dark:text-gray-400 max-w-md">
-				{selected.name} hat keine durchgehenden Schneemessungen – gezeigt wird die nächstgelegene Station mit
-				Schneedaten ({formatNumber(substitute.km)} km entfernt).
-			</p>
-		{:else if reasonNote}
-			<p class="text-xs text-gray-600 dark:text-gray-400">{reasonNote}</p>
-		{/if}
-	</div>
+<!-- Station dropdown and the chart's own controls go to the Card's settings area (rendered in
+     place outside a Card): left-aligned, wrapping -->
+<ChartSettings>
+	<StationSelect stations={choices} value={station} />
 	<slot name="controls" {station} {rows} />
-</div>
+	{#if substitute && selected}
+		<p class="order-last basis-full text-xs text-gray-600 dark:text-gray-400">
+			{selected.name} hat keine durchgehenden Schneemessungen – gezeigt wird die nächstgelegene Station mit
+			Schneedaten ({formatNumber(substitute.km)} km entfernt).
+		</p>
+	{:else if reasonNote}
+		<p class="order-last basis-full text-xs text-gray-600 dark:text-gray-400">{reasonNote}</p>
+	{/if}
+</ChartSettings>
 
 {#if error}
 	<div class="flex items-center justify-center text-red-700 dark:text-red-400" style="height: {height}px">{error}</div>

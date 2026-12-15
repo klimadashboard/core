@@ -100,33 +100,31 @@
 
 <StationScope {region} {regionLoading} bind:station bind:rows onError={() => onChartData?.(null)}>
 	<svelte:fragment slot="controls">
-		<div class="flex flex-wrap items-end gap-2">
-			<Switch
-				label="Zeitraum"
-				views={[
-					{ key: 'year', label: 'Jahr' },
-					{ key: 'season', label: 'Jahreszeit' },
-					{ key: 'month', label: 'Monat' }
-				]}
-				activeView={resolution}
-				on:itemClick={(e) => (resolution = e.detail)}
+		<Switch
+			label="Zeitraum"
+			views={[
+				{ key: 'year', label: 'Jahr' },
+				{ key: 'season', label: 'Jahreszeit' },
+				{ key: 'month', label: 'Monat' }
+			]}
+			activeView={resolution}
+			on:itemClick={(e) => (resolution = e.detail)}
+		/>
+		{#if resolution === 'season'}
+			<Select label="Jahreszeit" bind:value={seasonChoice} options={SEASONS.map((s) => ({ value: String(s.key), label: s.label }))} small hideLabel />
+		{:else if resolution === 'month'}
+			<Select
+				label="Monat"
+				value={String(part)}
+				options={MONTH_NAMES.map((m, i) => ({ value: String(i + 1), label: m }))}
+				small
+				hideLabel
+				on:change={(e) => (monthChoice = e.detail)}
 			/>
-			{#if resolution === 'season'}
-				<Select label="Jahreszeit" bind:value={seasonChoice} options={SEASONS.map((s) => ({ value: String(s.key), label: s.label }))} small hideLabel />
-			{:else if resolution === 'month'}
-				<Select
-					label="Monat"
-					value={String(part)}
-					options={MONTH_NAMES.map((m, i) => ({ value: String(i + 1), label: m }))}
-					small
-					hideLabel
-					on:change={(e) => (monthChoice = e.detail)}
-				/>
-			{/if}
-			{#if periodOptions.length > 1}
-				<Select label="Referenzzeitraum" value={period ? `${period[0]}-${period[1]}` : ''} options={periodOptions} small hideLabel on:change={(e) => (periodChoice = e.detail)} />
-			{/if}
-		</div>
+		{/if}
+		{#if periodOptions.length > 1}
+			<Select label="Referenzzeitraum" value={period ? `${period[0]}-${period[1]}` : ''} options={periodOptions} small hideLabel on:change={(e) => (periodChoice = e.detail)} />
+		{/if}
 	</svelte:fragment>
 
 	{#if !period}
