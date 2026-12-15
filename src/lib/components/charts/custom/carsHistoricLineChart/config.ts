@@ -13,6 +13,7 @@ import { PRIVACY_THRESHOLD } from '$lib/components/charts/utils/privacyFilter';
 import { readItems } from '@directus/sdk';
 import getDirectusInstance from '$lib/utils/directus';
 import { getAggregateMembers } from '$lib/utils/regionAggregation';
+import { categoryConfig as carTypeColors } from '$lib/components/charts/custom/carsTypes/config';
 
 export type DataMode = 'neuzulassungen' | 'bestand';
 
@@ -89,6 +90,8 @@ export interface SeriesConfig {
 	key: string;
 	label: string;
 	color: string;
+	/** Colour in dark mode (falls back to color) */
+	colorDark?: string;
 }
 
 // Category configuration with colors and display order
@@ -628,13 +631,18 @@ export function getPlaceholders(
 	};
 }
 
-/** Build series configs from categories */
+/** Build series configs from categories; colours as in the Pkw-Antriebsarten chart (carsTypes) */
 export function buildSeriesConfigs(categories: string[]): SeriesConfig[] {
-	return categories.map((cat, i) => ({
-		key: cat,
-		label: categoryConfig[cat]?.label || cat,
-		color: categoryConfig[cat]?.color || categoryColors[i % categoryColors.length]
-	}));
+	return categories.map((cat, i) => {
+		const shared = carTypeColors[cat] ?? (cat === 'Sonstige Kraftstoffarten' ? carTypeColors.Sonstige : undefined);
+		const color = shared?.color || categoryConfig[cat]?.color || categoryColors[i % categoryColors.length];
+		return {
+			key: cat,
+			label: categoryConfig[cat]?.label || cat,
+			color,
+			colorDark: shared?.colorDark || color
+		};
+	});
 }
 
 /** Check which data modes are available for a region */

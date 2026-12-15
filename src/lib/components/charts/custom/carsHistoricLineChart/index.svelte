@@ -15,6 +15,7 @@
 	import { fetchRegion } from '$lib/utils/getRegion';
 	import type { ContextRegion } from '$lib/utils/regionContext';
 	import { PUBLIC_VERSION } from '$env/static/public';
+	import { formatNumber } from '$lib/utils/formatters';
 	import {
 		fetchDataWithFallback,
 		buildChartData,
@@ -175,9 +176,10 @@
 						key: series.key,
 						label: series.label,
 						color: series.color,
+						colorDark: series.colorDark,
 						x: lastRow?.date.getTime() || 0,
 						y: value,
-						displayValue: `${(value * 100).toFixed(1)}%`
+						displayValue: `${formatNumber(value * 100, 1)} %`
 					};
 				})
 			: [];
@@ -205,12 +207,14 @@
 			}
 		}
 
-		// If labels went off the bottom, push everything up
-		const maxY = Math.max(...sorted.map((l) => l.adjustedY));
-		const chartBottom = yScale(0);
-		if (maxY > chartBottom - 10) {
-			const shift = maxY - (chartBottom - 10);
-			sorted.forEach((l) => (l.adjustedY -= shift));
+		// If labels went off the bottom, push them back up from below, moving only those that
+		// would overlap: labels far above (e.g. Benzin, Diesel) stay next to their line end
+		const limit = yScale(0) - 10;
+		const last = sorted[sorted.length - 1];
+		if (last.adjustedY > limit) last.adjustedY = limit;
+		for (let i = sorted.length - 2; i >= 0; i--) {
+			const below = sorted[i + 1].adjustedY - minSpacing;
+			if (sorted[i].adjustedY > below) sorted[i].adjustedY = below;
 		}
 
 		return sorted;
@@ -448,17 +452,24 @@
 						}))
 						.filter((d) => d.value != null)}
 					{@const isHighlighted = series.key === activeHighlight}
+					<!-- All lines at full strength (3:1 against the card); only hovering another series dims them -->
+					{@const isDimmed = hoveredSeries !== null && series.key !== hoveredSeries}
 
-					<g class="transition-opacity duration-200" opacity={isHighlighted ? 1 : 0.6}>
+					<g
+						class="transition-opacity duration-200 text-[var(--c)] dark:text-[var(--cd)]"
+						style="--c: {series.color}; --cd: {series.colorDark || series.color}"
+						opacity={isDimmed ? 0.25 : 1}
+					>
 						<Line
 							data={seriesData}
 							x="timestamp"
 							y="value"
 							{xScale}
 							{yScale}
-							stroke={series.color}
+							stroke="currentColor"
 							strokeWidth={isHighlighted ? 2.5 : 2}
 							curve="monotone"
+							dotRadius={1.5}
 							{hover}
 						/>
 					</g>
@@ -470,18 +481,25 @@
 					{@const labelX = xScale(label.x)}
 					{@const originalY = yScale(label.y)}
 					{@const isHighlighted = label.key === activeHighlight}
+					{@const isDimmed = hoveredSeries !== null && label.key !== hoveredSeries}
+					{@const isMain = label.key === defaultHighlight}
 					{#if labelX != null}
-						<!-- Connector line if label was moved -->
+					<!-- Dot, connector and text in the colour of the line, all at full strength;
+					     only Elektro in bold -->
+					<g
+						class="text-[var(--c)] dark:text-[var(--cd)] transition-opacity duration-200"
+						style="--c: {label.color}; --cd: {label.colorDark || label.color}"
+						opacity={isDimmed ? 0.3 : 1}
+					>
+						<!-- Connector from the line end to the label, if the label was moved -->
 						{#if Math.abs(label.adjustedY - originalY) > 2}
 							<line
 								x1={labelX}
 								y1={originalY}
 								x2={labelX + 6}
 								y2={label.adjustedY}
-								stroke={label.color}
+								stroke="currentColor"
 								stroke-width="1"
-								opacity={isHighlighted ? 0.5 : 0.2}
-								class="transition-opacity duration-200"
 							/>
 						{/if}
 						<!-- Dot at data point -->
@@ -489,20 +507,20 @@
 							cx={labelX}
 							cy={originalY}
 							r={isHighlighted ? 4 : 3}
-							fill={label.color}
-							opacity={isHighlighted ? 1 : 0.35}
+							fill="currentColor"
 							class="transition-all duration-200"
 						/>
-						<!-- Label text (interactive) -->
+						<!-- Label text (interactive): the line colour, lightened in dark mode and darkened in
+						     light mode only as far as needed for 4.5:1 text contrast -->
+						<!-- Elektro stands out: semibold and 1px larger than the other labels -->
 						<text
 							x={labelX + 8}
 							y={label.adjustedY}
-							fill={label.color}
-							font-size={isMobile ? '11' : '13'}
-							font-weight={isHighlighted ? '600' : '500'}
+							font-size={(isMobile ? 11 : 13) + (isMain ? 1 : 0)}
+							font-weight={isMain ? '600' : '400'}
 							dominant-baseline="middle"
-							opacity={isHighlighted ? 1 : 0.35}
-							class="transition-all duration-200 cursor-pointer select-none"
+							fill="currentColor"
+							class="cursor-pointer select-none [fill:oklch(from_var(--c)_min(l,0.5)_c_h)] dark:[fill:oklch(from_var(--cd)_max(l,0.74)_c_h)]"
 							on:mouseenter={() => (hoveredSeries = label.key)}
 							on:mouseleave={() => (hoveredSeries = null)}
 							role="button"
@@ -512,6 +530,7 @@
 						>
 							{label.label} ({label.displayValue})
 						</text>
+					</g>
 					{/if}
 				{/each}
 			</svelte:fragment>
@@ -528,7 +547,7 @@
 									return typeof value === 'number'
 										? {
 												label: s.label,
-												value: `${(value * 100).toFixed(1)}%`,
+												value: `${formatNumber(value * 100, 1)} %`,
 												color: s.color
 											}
 										: null;
