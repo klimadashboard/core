@@ -40,12 +40,9 @@
 	let chartData: ChartData | null = null;
 	let showDownloadMenu = false;
 	let showEmbedModal = false;
-	let textPanelMaxHeight = 280;
-
-	// Calculate available height for text panel when switching to text tab
-	$: if (activeTab === 'text' && contentEl && panelsEl) {
-		textPanelMaxHeight = Math.max(200, contentEl.clientHeight - panelsEl.offsetTop - 12);
-	}
+	// Fixed height for the info text, same as the table: deriving it from the card's current
+	// height made it tiny when coming from a low chart (and larger when coming from the table)
+	const textPanelMaxHeight = 400;
 
 	// Controls a chart wraps in <ChartSettings> show up in the settings area
 	const chartSettings = provideChartSettings();
