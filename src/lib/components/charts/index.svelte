@@ -17,6 +17,8 @@
 	export let hideWrapper = false;
 	export let expandContent = false;
 	export let snapshot = null;
+	/** Level of the card title (2 = h2); the headline and method follow one level below */
+	export let headingLevel = 2;
 
 	const dispatch = createEventDispatcher();
 
@@ -82,7 +84,7 @@
 		{#if hideWrapper || type == 'small'}
 			<svelte:component this={c.chartComponent} chart={c.chart} {type} {options} />
 		{:else if type == 'card'}
-			<Card chart={c.chart} {span} {expandContent} {snapshot} let:region let:regionLoading let:onChartData let:snapshotData on:dataAvailable>
+			<Card chart={c.chart} {span} {expandContent} {snapshot} {headingLevel} let:region let:regionLoading let:onChartData let:snapshotData on:dataAvailable>
 				<svelte:component
 					this={c.chartComponent}
 					chart={c.chart}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { graphicLineVars } from '$lib/utils/themedColor';
 	import type { ChartData } from '$lib/components/charts/types';
 	import type { Region } from '$lib/utils/getRegion';
 	import {
@@ -216,7 +217,11 @@
 			const c = v / 255;
 			return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
 		});
-		return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.4 ? '#111827' : '#ffffff';
+		// Whichever of white and black has the higher contrast: one of them always reaches
+		// 4.58:1 (WCAG 1.4.3). A fixed luminance threshold put white on mid-tones like
+		// #4880a8 (4.3:1) or #9a9db8 (2.7:1)
+		const l = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+		return (l + 0.05) / 0.05 >= 1.05 / (l + 0.05) ? '#000000' : '#ffffff';
 	}
 
 	function tooltipItems(year: string | null) {
@@ -386,9 +391,10 @@
 									this={carrierIcons[row.key]}
 									size={16}
 									stroke={2}
-									color={row.color}
+									color="currentColor"
+									style={graphicLineVars(row.color)}
 									aria-hidden="true"
-									class="shrink-0"
+									class="shrink-0 text-[color:var(--graphic-line)] dark:text-[color:var(--graphic-line-dark)]"
 								/>
 							{/if}
 							<!-- Long compounds break at a soft hyphen instead of running into the first data column -->
@@ -457,9 +463,10 @@
 										this={carrierIcons[cat.key]}
 										size={16}
 										stroke={2}
-										color={cat.color}
+										color="currentColor"
+										style={graphicLineVars(cat.color)}
 										aria-hidden="true"
-										class="shrink-0"
+										class="shrink-0 text-[color:var(--graphic-line)] dark:text-[color:var(--graphic-line-dark)]"
 									/>
 								{/if}
 								<span class="truncate">{cat.label}</span>

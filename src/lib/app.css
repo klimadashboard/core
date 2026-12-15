@@ -576,3 +576,8 @@ sub {
 .splide__arrow:hover {
 	@apply text-black;
 }
+
+/* Hover tooltips can be dismissed with Escape (WCAG 1.4.13), see $lib/utils/tooltipDismiss */
+.kd-tooltips-hidden .kd-tooltip {
+	display: none !important;
+}

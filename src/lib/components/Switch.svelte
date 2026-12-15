@@ -1,6 +1,7 @@
 <!--
 	Segmented control / tab-style switcher — WCAG 2.1 AA compliant
-	Uses role="tablist" with arrow-key navigation.
+	Uses role="tablist" with arrow-key navigation when it controls tabpanels (`panelPrefix`),
+	otherwise role="radiogroup" (a tablist without tabpanels misleads screen readers, WCAG 4.1.2).
 
 	Item fields: key, label, optional iconComponent / icon (always shown, tinted by color),
 	activeIcon (component shown only while the item is selected), disabled.
@@ -161,7 +162,7 @@
 		bind:this={container}
 		on:scroll={updateScrollIndicators}
 		on:wheel|nonpassive={handleWheel}
-		role="tablist"
+		role={panelPrefix ? 'tablist' : 'radiogroup'}
 		aria-label={label || undefined}
 		class="relative inline-flex rounded-full overflow-x-auto max-w-full scrollbar-none p-0.5 border {accent
 			? ''
@@ -192,8 +193,9 @@
 				on:click={() => handleClick(view)}
 				on:keydown={(e) => handleKeydown(e, i)}
 				disabled={view.disabled}
-				role="tab"
-				aria-selected={isActive}
+				role={panelPrefix ? 'tab' : 'radio'}
+				aria-selected={panelPrefix ? isActive : undefined}
+				aria-checked={panelPrefix ? undefined : isActive}
 				tabindex={isActive ? 0 : -1}
 				class="relative z-10 flex items-center gap-1 rounded-full {iconOnly
 					? 'px-1.5 lg:px-2.5'

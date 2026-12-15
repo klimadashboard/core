@@ -1,5 +1,6 @@
 <!-- $lib/components/charts/primitives/marks/Line.svelte -->
 <script lang="ts">
+	import { graphicLineVars } from '$lib/utils/themedColor';
 	import { line as d3Line, area as d3Area, curveLinear, curveMonotoneX } from 'd3-shape';
 	import type { HoverState } from '../../types';
 	import { wipe } from '../motion';
@@ -65,6 +66,7 @@
 		{/if}
 	</defs>
 
+	<!-- The line keeps its hue but is darkened/lightened to 3:1 where needed (WCAG 1.4.11) -->
 	<g class="mark-line" in:wipe|global>
 		{#if fillGradient && areaD}
 			<path d={areaD} fill="url(#{gradientId})" />
@@ -74,6 +76,8 @@
 			d={pathD}
 			fill="none"
 			{stroke}
+			style={graphicLineVars(stroke)}
+			class="stroke-[color:var(--graphic-line)] dark:stroke-[color:var(--graphic-line-dark)]"
 			stroke-width={strokeWidth}
 			stroke-dasharray={strokeDasharray}
 			stroke-linecap="round"

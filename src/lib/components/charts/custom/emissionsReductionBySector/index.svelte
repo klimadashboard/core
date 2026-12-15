@@ -371,8 +371,7 @@
 						on:mouseenter={(e) => handleMouseEnter(e, sector.sector)}
 						on:mousemove={handleMouseMove}
 						on:mouseleave={handleMouseLeave}
-						role="button"
-						tabindex="0"
+						role="presentation"
 					>
 						<!-- Sector label -->
 						<div class="w-32 flex-shrink-0 text-sm leading-none text-right pr-2">
@@ -403,8 +402,8 @@
 							<!-- Percentage label inside bar -->
 							<span
 								class="absolute top-1/2 -translate-y-1/2 text-[11px] font-semibold whitespace-nowrap {isNegative
-									? 'text-[#ef4444]'
-									: 'text-[color:var(--themed-color)] dark:text-[color:var(--themed-color-dark)]'}"
+									? 'text-red-700 dark:text-red-400'
+									: 'text-gray-900 dark:text-gray-100'}"
 								style="left: {isNegative ? '6px' : `calc(${animatedProgress}% + 6px)`};"
 							>
 								{Math.round(sector.contributionPercent)}%

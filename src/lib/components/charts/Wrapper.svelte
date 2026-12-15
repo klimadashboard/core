@@ -98,10 +98,10 @@
 				href="https://klimadashboard.org"
 				target="_blank"
 				aria-label="Klimadashboard.org"
-				class="flex-shrink-0 opacity-80 hover:opacity-100 transition flex items-center gap-2"
+				class="group/credit flex-shrink-0 flex items-center gap-2"
 				on:click={(e) => e.stopPropagation()}
 			>
-				<span class="text-sm font-bold text-[#28A889]">Klimadashboard.{PUBLIC_VERSION}</span>
+				<span class="text-sm font-bold text-[#1d7a64] dark:text-[#5cc9a7] group-hover/credit:underline underline-offset-2">Klimadashboard.{PUBLIC_VERSION}</span>
 				<svg
 					width="256"
 					height="256"

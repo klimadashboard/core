@@ -20,6 +20,7 @@
 	import { provideChartMap } from '$lib/components/charts/context/chartMap';
 	import type { ChartData } from '$lib/components/charts/types';
 	import { t } from '$lib/utils/t';
+	import { chartSvgAlt } from '$lib/utils/chartSvgAlt';
 	import { getSkin } from '$lib/skins';
 
 	export let chart: any;
@@ -28,6 +29,8 @@
 	export let regionId: string | null = null;
 	export let expandContent: boolean = false;
 	export let snapshot: any = null;
+	/** Level of the card title (2 = h2); under a section h2 (region page) pass 3 (WCAG 1.3.1) */
+	export let headingLevel = 2;
 
 	const dispatch = createEventDispatcher();
 
@@ -233,6 +236,25 @@
 			'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>'
 		)
 	};
+	// Name for chart SVGs without one of their own (see chartSvgAlt): title, headline, where the values are
+	$: svgAltLabel = [
+		title || chart.content?.title,
+		String(heading || '')
+			.replace(/<[^>]*>/g, '')
+			.replace(/\s+/g, ' ')
+			.trim(),
+		showTable && !expandContent
+			? (page.data.translations?.['ui.card.valuesInTable'] ??
+				(String(page.data.language?.code ?? 'de').startsWith('de')
+					? 'Alle Werte im Tab „Tabelle“'
+					: 'All values in the “Table” tab'))
+			: ''
+	]
+		.filter(Boolean)
+		.join('. ')
+		.replace(/\.\./g, '.')
+		.replace(/\{\{[^}]*\}\}/g, '');
+
 	$: tabs = [
 		{ id: 'chart' as TabId, label: t(page.data.translations, 'ui.card.tabChart'), show: true },
 		{
@@ -626,11 +648,12 @@
 				class:opacity-0={showSkeleton}
 			>
 				{#if !embedHideTitle}
-					<h2
+					<svelte:element
+						this={`h${headingLevel}`}
 						class="kd-card-title text-sm font-bold text-gray-900 dark:text-white flex-1 leading-tight text-balance"
 					>
 						{title || chart.content?.title}
-					</h2>
+					</svelte:element>
 				{/if}
 				<div class="flex-shrink-0 flex flex-wrap items-center justify-end gap-x-3 gap-y-2 self-end sm:self-auto">
 				{#if skin?.logos?.length}
@@ -651,11 +674,12 @@
 					target="_blank"
 					aria-label="Klimadashboard.{siteVersion}"
 					title={compactAttribution ? `Klimadashboard.${siteVersion}` : undefined}
-					class="flex-shrink-0 opacity-80 hover:opacity-100 transition flex items-center gap-2"
+					class="group/credit flex-shrink-0 flex items-center gap-2 rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-gray-900"
 					on:click={(e) => e.stopPropagation()}
 				>
 					{#if !compactAttribution}
-						<span class="text-sm font-bold text-[#28A889] text-right"
+						<!-- Darker / lighter shade of the brand green: ≥ 4.5:1 on white and on gray-900 (1.4.3) -->
+						<span class="text-sm font-bold text-[#1d7a64] dark:text-[#5cc9a7] text-right group-hover/credit:underline underline-offset-2"
 							>Klimadashboard.{siteVersion}</span
 						>
 					{/if}
@@ -701,9 +725,16 @@
 			</div>
 
 			{#if heading && !embedHideTitle}
-				<h3 class="kd-card-heading text-xl md:text-2xl mb-4 text-balance" class:opacity-0={showSkeleton}>
+				<!-- While loading it is invisible but keeps its space; hide it from screen readers too,
+				     or they read unresolved {{placeholders}} -->
+				<svelte:element
+					this={`h${headingLevel + 1}`}
+					class="kd-card-heading text-xl md:text-2xl mb-4 text-balance"
+					class:opacity-0={showSkeleton}
+					aria-hidden={showSkeleton ? 'true' : undefined}
+				>
 					{@html heading}
-				</h3>
+				</svelte:element>
 			{/if}
 
 			<!-- 2. Tab bar (views + actions), then the chart's own controls in a tinted strip -->
@@ -870,6 +901,7 @@
 					tabindex="0"
 					aria-labelledby="tab-{chart.id}-chart"
 					hidden={activeTab !== 'chart'}
+					use:chartSvgAlt={{ label: svgAltLabel }}
 					class="rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-4 dark:focus-visible:ring-offset-gray-900"
 				>
 					<div class="relative">
@@ -992,7 +1024,9 @@
 					{/if}
 					{#if methods}
 						<div class="mt-4 text-base max-w-xl">
-							<h3 class="font-bold">{t(page.data.translations, 'method')}</h3>
+							<svelte:element this={`h${headingLevel + 1}`} class="font-bold"
+								>{t(page.data.translations, 'method')}</svelte:element
+							>
 							{@html methods}
 						</div>
 					{/if}
@@ -1094,6 +1128,7 @@
 {#if showEmbedModal}
 	<EmbedModal
 		chartId={chart.id}
+		chartTitle={title || chart.content?.title || ''}
 		{currentRegionId}
 		availableOptions={{ view: hasViewOption, region: !!currentRegionId }}
 		customEmbedOptions={chartData?.embedOptions || []}

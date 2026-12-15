@@ -3,6 +3,7 @@
 	Follows the page-wide station selection (highlight + fly to).
 -->
 <script lang="ts">
+	import { mapLocale, labelMapCanvas } from '$lib/utils/mapLocale';
 	import { onMount, onDestroy } from 'svelte';
 	import type { Map as MaplibreMap } from 'maplibre-gl';
 	import { IS_DE } from '$lib/weather/config';
@@ -54,9 +55,11 @@
 			zoom: IS_DE ? 4.6 : 5.9,
 			minZoom: 4,
 			maxZoom: 11,
-			cooperativeGestures: true
+			cooperativeGestures: true,
+			locale: mapLocale(document.documentElement.lang)
 		});
 		map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+		labelMapCanvas(map, 'Karte: Wetterstationen');
 
 		map.on('load', () => {
 			if (!map) return;

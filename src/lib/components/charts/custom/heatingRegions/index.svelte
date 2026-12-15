@@ -1,6 +1,9 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { Splide, SplideSlide, SplideTrack } from '@splidejs/svelte-splide';
+	// Track and slides as plain divs: Splide gives each slide role="tabpanel", which is not
+	// allowed on the <li> that SplideSlide renders (WCAG 4.1.2)
+	import { Splide } from '@splidejs/svelte-splide';
+	import { splideA11y } from '$lib/utils/splideI18n';
 	import '@splidejs/svelte-splide/css/core';
 	import { textColorVars } from '$lib/utils/themedColor';
 	import { getRegions } from '$lib/utils/regions';
@@ -271,16 +274,20 @@
 								gap: '0.75rem',
 								padding: { right: '2rem' },
 								pagination: true,
-								arrows: false
+								arrows: false,
+								...splideA11y(typeof document === 'undefined' ? 'de' : document.documentElement.lang, {
+									label: 'Austausch bis ' + targetYear,
+									item: 'Karte'
+								})
 							}}
 						>
-							<SplideTrack>
+							<div class="splide__track"><div class="splide__list">
 								{#each exchangeCards as card}
-									<SplideSlide>
+									<div class="splide__slide">
 										<ExchangeCard {...card} {targetYear} />
-									</SplideSlide>
+									</div>
 								{/each}
-							</SplideTrack>
+							</div></div>
 							<div class="splide__pagination mt-2"></div>
 						</Splide>
 						<div class="mt-3">{@render calculationNote()}</div>

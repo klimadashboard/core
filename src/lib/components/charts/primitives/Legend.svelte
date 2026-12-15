@@ -68,7 +68,7 @@
 	<span class="text-gray-700 dark:text-gray-300">{item.label}</span>
 {/snippet}
 
-<div class="flex flex-wrap gap-x-4 gap-y-1" role={interactive ? 'group' : undefined} aria-label={interactive ? 'Toggle chart series' : undefined}>
+<div class="flex flex-wrap gap-x-4 gap-y-1" role={interactive ? 'group' : undefined} aria-label={interactive ? 'Datenreihen ein- und ausblenden' : undefined}>
 	{#each items as item (item.key)}
 		{@const isHidden = hidden.has(item.key)}
 		{#if interactive}

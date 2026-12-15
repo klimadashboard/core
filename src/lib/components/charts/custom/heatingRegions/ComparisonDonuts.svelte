@@ -29,7 +29,10 @@
 </script>
 
 <script lang="ts">
-	import { Splide, SplideSlide, SplideTrack } from '@splidejs/svelte-splide';
+	// Track and slides as plain divs: Splide gives each slide role="tabpanel", which is not
+	// allowed on the <li> that SplideSlide renders (WCAG 4.1.2)
+	import { Splide } from '@splidejs/svelte-splide';
+	import { splideA11y } from '$lib/utils/splideI18n';
 	import { textColorVars } from '$lib/utils/themedColor';
 
 	/** The card's own region: listed first, so a click on it switches back */
@@ -88,19 +91,27 @@
 {#if perPage}
 	<Splide
 		hasTrack={false}
-		options={{ perPage: 1, gap: '0.75rem', pagination: true, arrows: false }}
+		options={{
+			perPage: 1,
+			gap: '0.75rem',
+			pagination: true,
+			arrows: false,
+			...splideA11y(typeof document === 'undefined' ? 'de' : document.documentElement.lang, {
+				label: 'Vergleich mit anderen Regionen'
+			})
+		}}
 	>
-		<SplideTrack>
+		<div class="splide__track"><div class="splide__list">
 			{#each pages as page}
-				<SplideSlide>
+				<div class="splide__slide">
 					<ul class="grid gap-1">
 						{#each page as r (r.id)}
 							<li class="min-w-0">{@render row(r)}</li>
 						{/each}
 					</ul>
-				</SplideSlide>
+				</div>
 			{/each}
-		</SplideTrack>
+		</div></div>
 		<div class="splide__pagination mt-2"></div>
 	</Splide>
 {:else}
@@ -120,9 +131,6 @@
 		class="group flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:hover:bg-gray-800
 					{active ? 'bg-gray-100 dark:bg-gray-800' : ''}"
 		aria-pressed={active}
-		aria-label={values
-			? `${r.name}: ${formatNumber(values[0])} Prozent Gas, ${formatNumber(values[1])} Prozent Öl`
-			: r.name}
 		onclick={() => onSelect(r)}
 	>
 		<svg
@@ -165,7 +173,7 @@
 			{#if values}
 				<span class="block text-xs tabular-nums text-gray-500 dark:text-gray-400">
 					{#each FOSSIL as f, i}
-						{#if i > 0}<span aria-hidden="true">{' | '}</span>{/if}<span class="text-[color:var(--text-color)] dark:text-[color:var(--text-color-dark)]" style={textColorVars(f.color)}
+						{#if i > 0}<span aria-hidden="true">{' | '}</span><span class="sr-only">, </span>{/if}<span class="text-[color:var(--text-color)] dark:text-[color:var(--text-color-dark)]" style={textColorVars(f.color)}
 							>{f.short} {formatNumber(values[i])} %</span
 						>
 					{/each}
@@ -176,6 +184,7 @@
 		</span>
 		{#if values}
 			<span class="shrink-0 text-base font-semibold tabular-nums text-gray-900 dark:text-white">
+				<span class="sr-only">, zusammen</span>
 				{formatNumber(values[0] + values[1])} %
 			</span>
 		{/if}

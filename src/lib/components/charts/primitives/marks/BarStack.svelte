@@ -8,6 +8,7 @@
 		<BarStack {data} x="label" {xScale} {yScale} {hover} />
 -->
 <script lang="ts">
+	import { graphicVars } from '$lib/utils/themedColor';
 	import type { HoverState } from '../../types';
 	import { grow, stagger } from '../motion';
 
@@ -59,7 +60,9 @@
 						opacity={isHovered && hoverOpacity !== null ? hoverOpacity : dimmed ? opacity * 0.4 : opacity}
 						rx={isTop && radius ? radius : 0}
 						ry={isTop && radius ? radius : 0}
-						class="transition-opacity duration-100"
+						stroke-width="1"
+						style={graphicVars(seg.color, opacity)}
+						class="transition-opacity duration-100 stroke-[color:var(--graphic-outline)] dark:stroke-[color:var(--graphic-outline-dark)]"
 					>
 						<title>{seg.label || seg.key}: {seg.value.toLocaleString('de-AT')}</title>
 					</rect>

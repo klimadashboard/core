@@ -7,6 +7,7 @@
 	import { onMount } from 'svelte';
 	import { PUBLIC_VERSION } from '$env/static/public';
 	import { serializeJsonLd } from '$lib/utils/jsonld';
+	import { installTooltipDismiss } from '$lib/utils/tooltipDismiss';
 	import dayjs from 'dayjs';
 	import 'dayjs/locale/de';
 	import 'dayjs/locale/en';
@@ -58,7 +59,8 @@
 	);
 
 	let title = $state(
-		page.data.content?.seo?.title ||
+		(page.data.embedTitle && page.data.embedTitle + ' | ' + page.data.site.translations[0]?.title) ||
+			page.data.content?.seo?.title ||
 			page.data.content?.title + ' | ' + page.data.site.translations[0]?.title
 	);
 	let image = $state(
@@ -81,9 +83,11 @@
 		}
 
 		document.addEventListener('click', handleGlobalClick);
+		const removeTooltipDismiss = installTooltipDismiss();
 
 		return () => {
 			document.removeEventListener('click', handleGlobalClick);
+			removeTooltipDismiss();
 		};
 	});
 

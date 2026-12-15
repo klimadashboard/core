@@ -1,5 +1,6 @@
 <!-- $lib/components/charts/custom/emissionsBySector/index.svelte -->
 <script lang="ts">
+	import { themedColorVars, graphicVars } from '$lib/utils/themedColor';
 	import { page } from '$app/state';
 	import { fade } from 'svelte/transition';
 	import { scaleLinear } from 'd3-scale';
@@ -55,6 +56,16 @@
 
 	// State
 	let containerEl: HTMLElement;
+	// Space above the bars for target labels that don't fit into the top margin (narrow screens)
+	let labelOverflow = 0;
+	let sectorLabelOverflow = 0;
+	let targetSummary: { year: number; text: string }[] = [];
+	let sectorTargetSummary: { year: number; text: string }[] = [];
+	// Annotations that would reach far above the plot (narrow screens) become a list below the
+	// chart instead of being cut off (WCAG 1.4.10); a little overflow is absorbed by padding
+	const MAX_LABEL_PAD = 40;
+	$: listTargets = Math.max(labelOverflow, sectorLabelOverflow) > MAX_LABEL_PAD;
+	$: labelPad = isHorizontal || listTargets ? 0 : Math.max(labelOverflow, sectorLabelOverflow);
 	let width = 0;
 
 	let views: { key: string; label: string }[] = [];
@@ -280,6 +291,7 @@
 		: [];
 	// Reduction labels for targets ("−65 % ggü. 1990"), only for target rows that declare a reference year
 	$: targetLabels = selectedRegion ? getTargetLabels(selectedRegion.data) : [];
+	$: if (!targetLabels.length) labelOverflow = 0;
 	$: targetNote = getTargetNote(targetLabels);
 	$: displayedCategories = selectedRegion
 		? getDisplayedCategories(selectedRegion.data, sortedCategoryOrder)
@@ -384,6 +396,7 @@
 					.map((l) => ({ ...l, reductionPercent: null, baseYear: null }))
 			: [];
 	$: sectorNeutralTargets = sectorNeutralLabels.map((l) => ({ year: l.year, value: 0 }));
+	$: if (!sectorNeutralLabels.length) sectorLabelOverflow = 0;
 	$: trendEnd = trend && trend.points.length >= 2 ? trend.points[trend.points.length - 1] : null;
 	$: trendReachesZero = !!trend && trend.zeroYear !== null && trend.zeroYear <= trend.targetYear;
 	// Trend label at the line's end, right-aligned left of the end point; it may cross the line.
@@ -693,7 +706,7 @@
 	<div
 		bind:this={containerEl}
 		class="relative select-none w-full"
-		style="height: {isHorizontal ? horizontalHeight : height}px;"
+		style="height: {(isHorizontal ? horizontalHeight : height) + labelPad}px; padding-top: {labelPad}px;"
 	>
 		{#if width > 0}
 			{#if isHorizontal}
@@ -706,9 +719,11 @@
 							width={Math.max(0, horizontalXScale(d.value))}
 							height={horizontalHeight}
 							fill={d.category_color}
+							stroke-width="1"
+							style={graphicVars(d.category_color)}
 							transform="translate(0,{margin.top})"
 							opacity={hoveredSector === null || hoveredSector === d.category ? 1 : 0.4}
-							class="transition-opacity cursor-pointer"
+							class="transition-opacity cursor-pointer stroke-[color:var(--graphic-outline)] dark:stroke-[color:var(--graphic-outline-dark)]"
 							role="presentation"
 								on:mouseenter={(e) => handleHorizontalMouseMove(e, d.category)}
 							on:mousemove={(e) => {
@@ -721,7 +736,7 @@
 				</svg>
 			{:else}
 				<!-- Vertical stacked bars -->
-				<svg {width} {height}>
+				<svg {width} {height} class="overflow-visible">
 					<!-- X axis -->
 					<g transform="translate({margin.left},{margin.top + innerHeight})">
 						{#each xScale.ticks(width > 600 ? 10 : 5) as tick}
@@ -787,8 +802,10 @@
 												width={barWidth}
 												height={Math.max(0, yScale(s.start) - yScale(s.end))}
 												fill={s.color}
+												stroke-width="1"
+												style={graphicVars(s.color)}
 												opacity={hoveredYear === null || hoveredYear === yearData.year ? 1 : 0.4}
-												class="transition-opacity cursor-pointer"
+												class="transition-opacity cursor-pointer stroke-[color:var(--graphic-outline)] dark:stroke-[color:var(--graphic-outline-dark)]"
 												role="presentation"
 								on:mouseenter={(e) => handleMouseMove(e, yearData.year)}
 												on:mousemove={(e) => handleMouseMove(e, yearData.year)}
@@ -805,8 +822,10 @@
 												width={barWidth}
 												height={Math.max(0, innerHeight - yScale(s.value))}
 												fill={s.color}
+												stroke-width="1"
+												style={graphicVars(s.color)}
 												opacity={hoveredYear === null || hoveredYear === yearData.year ? 1 : 0.4}
-												class="transition-opacity cursor-pointer"
+												class="transition-opacity cursor-pointer stroke-[color:var(--graphic-outline)] dark:stroke-[color:var(--graphic-outline-dark)]"
 												role="presentation"
 								on:mouseenter={(e) => handleMouseMove(e, yearData.year)}
 												on:mousemove={(e) => handleMouseMove(e, yearData.year)}
@@ -934,6 +953,10 @@
 									{latestYear}
 									{latestTotal}
 									marginRight={margin.right}
+									marginTop={margin.top}
+									bind:overflowTop={labelOverflow}
+									bind:summary={targetSummary}
+									listOnly={listTargets}
 									avoid={trendAvoid}
 								/>
 							{/if}
@@ -950,6 +973,10 @@
 								{hoveredYear}
 								latestYear={null}
 								marginRight={margin.right}
+								marginTop={margin.top}
+								bind:overflowTop={sectorLabelOverflow}
+								bind:summary={sectorTargetSummary}
+								listOnly={listTargets}
 								avoid={trendAvoid}
 							/>
 						</g>
@@ -1003,6 +1030,18 @@
 		{/if}
 	</div>
 
+	<!-- Targets as text when the annotations don't fit above the bars (narrow screens) -->
+	{#if listTargets && !isHorizontal}
+		{@const items = sectorTargetSummary.length ? sectorTargetSummary : targetSummary}
+		{#if items.length}
+			<ul class="mt-2 space-y-0.5 text-xs text-gray-700 dark:text-gray-300" aria-label="Ziele">
+				{#each items as item (item.year)}
+					<li><span class="font-semibold tabular-nums">{item.year}:</span> {item.text}</li>
+				{/each}
+			</ul>
+		{/if}
+	{/if}
+
 	<!-- Category switch (only for vertical chart) -->
 	{#if !isHorizontal}
 		<div class="mt-4">
@@ -1012,6 +1051,22 @@
 				activeView={activeCategory}
 				on:itemClick={(e) => (activeCategory = e.detail)}
 			/>
+			<!-- Below lg the switch shows only icons: spell out which colour is which sector
+			     (screen readers get the names from the switch itself) -->
+			<ul
+				class="lg:hidden flex flex-wrap gap-x-3 gap-y-1 mt-2 text-xs text-gray-700 dark:text-gray-300"
+				aria-hidden="true"
+			>
+				{#each displayedCategories as c (c.key)}
+					<li class="flex items-center gap-1.5">
+						<span
+							class="w-2.5 h-2.5 rounded-sm shrink-0 bg-[color:var(--themed-color)] dark:bg-[color:var(--themed-color-dark)]"
+							style={themedColorVars(c.color)}
+						></span>
+						{c.label}
+					</li>
+				{/each}
+			</ul>
 		</div>
 
 		<!-- 5-Jahres-Trend legend -->

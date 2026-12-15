@@ -20,6 +20,14 @@
 	export let latestTotal = 0; // its total, in display units
 	// Pixel y of a line the labels must stay above (e.g. the trend), or null where it has none
 	export let avoid: ((x: number) => number | null) | null = null;
+	// Top margin of the plot; `overflowTop` reports how far labels lifted out of it reach above
+	// the SVG, so the chart can reserve that space on narrow screens (WCAG 1.4.10)
+	export let marginTop = 0;
+	export let overflowTop = 0;
+	// With `listOnly`, the annotations are laid out (so `overflowTop` stays current) but not
+	// drawn; the chart lists `summary` as text below instead
+	export let listOnly = false;
+	export let summary: { year: number; text: string }[] = [];
 
 	const LINE_HEIGHT = 14;
 	const RISE = 26; // vertical distance from the column top to the text's last baseline
@@ -129,6 +137,13 @@
 	}
 
 	$: placed = layout(labels, targets, xScale, yScale, innerWidth, marginRight, avoid);
+	$: summary = placed.map((p) => ({ year: p.year, text: p.lines.map((l) => l.text).join(' ') }));
+	$: overflowTop = placed.length
+		? Math.max(
+				0,
+				Math.ceil(-Math.min(...placed.map((p) => p.baseline - p.lines.length * LINE_HEIGHT)) - marginTop)
+			)
+		: 0;
 
 	// Leader: leaves the text horizontally, bends, and arrives vertically at the column top
 	function leader(p: Placed): string {
@@ -160,7 +175,7 @@
 	/>
 {/if}
 
-{#each placed as p (p.year)}
+{#each listOnly ? [] : placed as p (p.year)}
 	<g
 		class="pointer-events-none text-xs transition-opacity"
 		opacity={hoveredYear === null || hoveredYear === p.year ? 1 : 0.5}

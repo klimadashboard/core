@@ -1,6 +1,6 @@
 <!-- $lib/components/charts/primitives/Chart.svelte -->
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { scaleLinear, scaleBand } from 'd3-scale';
 	import { min, max } from 'd3-array';
 	import { page } from '$app/state';
@@ -105,6 +105,55 @@
 		hover = { x: null, clientX: 0, clientY: 0 };
 	}
 
+	// Keyboard (WCAG 2.1.1): with a tooltip slot, the chart is one Tab stop and the arrow keys
+	// step through the x values, showing the same tooltip as the mouse
+	const hasTooltip = !!$$slots.tooltip;
+	$: keyValues =
+		xType === 'band'
+			? (xDomain as unknown[])
+			: [...new Set(xValues.filter((v) => v != null))].sort((a, b) => Number(a) - Number(b));
+
+	function hoverAt(value: unknown) {
+		if (!containerEl || !xScale) return;
+		const rect = containerEl.getBoundingClientRect();
+		// eslint-disable-next-line @typescript-eslint/no-explicit-any
+		const scale = xScale as any;
+		const px: number =
+			xType === 'band' ? (scale(value) ?? 0) + bandwidth / 2 : Number(scale(value));
+		hover = {
+			x: value,
+			clientX: rect.left + margin.left + px,
+			clientY: rect.top + margin.top + innerHeight / 3
+		};
+	}
+
+	function handleKeydown(e: KeyboardEvent) {
+		const n = keyValues.length;
+		if (!n) return;
+		const i = keyValues.indexOf(hover.x);
+		let next: number;
+		if (e.key === 'ArrowRight' || e.key === 'ArrowUp') next = i < 0 ? 0 : Math.min(i + 1, n - 1);
+		else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') next = i < 0 ? n - 1 : Math.max(i - 1, 0);
+		else if (e.key === 'Home') next = 0;
+		else if (e.key === 'End') next = n - 1;
+		else return;
+		e.preventDefault();
+		// An earlier Escape hid all tooltips; stepping on brings them back
+		document.documentElement.classList.remove('kd-tooltips-hidden');
+		hoverAt(keyValues[next]);
+		announce();
+	}
+
+	// Screen readers get the tooltip text through a live region, only when stepping by keyboard
+	// (the tooltip itself is portalled to <body> and only shown)
+	let liveText = '';
+	async function announce() {
+		await tick();
+		const tips = [...document.querySelectorAll<HTMLElement>('.kd-tooltip')];
+		const text = tips.at(-1)?.innerText.replace(/\s+/g, ' ').trim();
+		if (text) liveText = text;
+	}
+
 	onMount(() => {
 		const measure = () => {
 			if (containerEl) {
@@ -128,10 +177,27 @@
 	});
 </script>
 
+<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 <div
 	bind:this={containerEl}
-	class="chart-container relative w-full select-none"
+	class="chart-container relative w-full select-none rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-gray-900"
 	style="height: {height}px;"
+	tabindex={hasTooltip ? 0 : undefined}
+	role={hasTooltip ? 'group' : undefined}
+	aria-label={hasTooltip ? t(page.data.translations, 'ui.chart.keyboardHint') === 'ui.chart.keyboardHint'
+		? 'Diagramm: Pfeiltasten links und rechts zeigen die Werte einzeln an'
+		: t(page.data.translations, 'ui.chart.keyboardHint') : undefined}
+	on:keydown={hasTooltip ? handleKeydown : undefined}
+	on:focus={() => {
+		if (hasTooltip && hover.x == null && keyValues.length) {
+			hoverAt(keyValues[keyValues.length - 1]);
+			announce();
+		}
+	}}
+	on:blur={() => {
+		handleMouseLeave();
+		liveText = '';
+	}}
 >
 	{#if ready && width > 0 && innerWidth > 0 && height > 0 && xScale && yScale && data.length > 0}
 		<svg {width} {height} class="overflow-visible">
@@ -162,6 +228,9 @@
 		</svg>
 
 		<slot name="tooltip" {hover} {data} {x} {xScale} {yScale} {margin} />
+		{#if hasTooltip}
+			<span class="sr-only" aria-live="polite">{liveText}</span>
+		{/if}
 	{:else if ready && data.length === 0}
 		<div class="flex items-center justify-center h-full text-gray-400">{t(page.data.translations, 'status.noData')}</div>
 	{:else}

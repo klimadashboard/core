@@ -7,6 +7,7 @@
 	1 km plus the distance to the closest one.
 -->
 <script lang="ts">
+	import { mapLocale, labelMapCanvas } from '$lib/utils/mapLocale';
 	import { onDestroy, onMount, tick } from 'svelte';
 	import * as maplibregl from '$lib/utils/maplibre';
 	import 'maplibre-gl/dist/maplibre-gl.css';
@@ -407,16 +408,13 @@
 			dragRotate: false,
 			pitchWithRotate: false,
 			cooperativeGestures: true,
-			locale: {
-				'CooperativeGesturesHandler.WindowsHelpText': 'Strg + Scrollen zum Zoomen',
-				'CooperativeGesturesHandler.MacHelpText': '⌘ + Scrollen zum Zoomen',
-				'CooperativeGesturesHandler.MobileHelpText': 'Mit zwei Fingern verschieben'
-			},
+			locale: mapLocale(document.documentElement.lang),
 			// Keep the drawing buffer so the Card's PNG export captures the map
 			canvasContextAttributes: { preserveDrawingBuffer: true }
 		});
 		map.touchZoomRotate.disableRotation();
 		map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+		labelMapCanvas(map, `Karte: Ladepunkte${region?.name ? ` in ${region.name}` : ''}`);
 		map.addControl(
 			new maplibregl.AttributionControl({ compact: true, customAttribution: '© OpenStreetMap-Mitwirkende' })
 		);
@@ -864,7 +862,7 @@
 
 			{#if tip}
 				<div
-					class="pointer-events-none absolute z-10 min-w-[11rem] max-w-[16rem] rounded border border-gray-200 bg-white px-3 py-2 text-sm shadow-lg dark:border-gray-700 dark:bg-gray-800"
+					class="kd-tooltip pointer-events-none absolute z-10 min-w-[11rem] max-w-[16rem] rounded border border-gray-200 bg-white px-3 py-2 text-sm shadow-lg dark:border-gray-700 dark:bg-gray-800"
 					style="left: {Math.min(tip.x + 12, width - 270)}px; top: {Math.max(tip.y - 12, 0)}px"
 				>
 					{#if tip.kind === 'cluster'}

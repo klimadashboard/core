@@ -83,14 +83,20 @@ export async function load({ fetch, url }) {
 	]);
 
 	const active = url.searchParams.get('active');
+	const chartList = ids.map((id) => ({
+		id,
+		title: snapshots[id]?.title || translatedTitle(byId[id], lang) || id,
+		snapshot: snapshots[id] || null
+	}));
 	return {
 		// `id` is what the single-chart embed provides too
 		id: ids[0],
-		charts: ids.map((id) => ({
-			id,
-			title: snapshots[id]?.title || translatedTitle(byId[id], lang) || id,
-			snapshot: snapshots[id] || null
-		})),
+		charts: chartList,
+		// Document title of the iframe page (WCAG 2.4.2), see the root layout
+		embedTitle: chartList
+			.map((c) => String(c.title).replace(/\{\{[^}]*\}\}/g, '').trim())
+			.filter(Boolean)
+			.join(' / '),
 		active: active && ids.includes(active) ? active : ids[0],
 		regionSlug
 	};

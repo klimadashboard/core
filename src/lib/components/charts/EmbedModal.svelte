@@ -11,6 +11,8 @@
 	import { t } from '$lib/utils/t';
 
 	export let chartId: string;
+	/** Chart title, used as the iframe's accessible name */
+	export let chartTitle = '';
 	export let currentRegionId: string | null = null;
 	export let availableOptions: {
 		view?: boolean;
@@ -60,7 +62,8 @@
 		region: includeRegion && currentRegionId ? currentRegionId : undefined,
 		view: availableOptions.view && viewMode !== 'full' ? viewMode : undefined,
 		hideTitle: hideTitle || undefined,
-		customParams
+		customParams,
+		title: chartTitle
 	} satisfies EmbedOptions;
 
 	$: embedCode =
@@ -154,9 +157,10 @@
 				<div class="flex gap-2">
 					<button
 						on:click={() => (embedType = 'script')}
+						aria-pressed={embedType === 'script'}
 						class="flex-1 px-3 py-2 rounded-lg border text-sm font-medium transition
 							{embedType === 'script'
-							? 'border-[#28A889] bg-[#28A889]/10 text-[#28A889]'
+							? 'border-[#1d7a64] bg-[#28A889]/10 text-[#1d7a64] dark:border-[#5cc9a7] dark:text-[#5cc9a7]'
 							: 'border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800'}"
 					>
 						<span class="block font-mono text-xs mb-0.5">script</span>
@@ -164,9 +168,10 @@
 					</button>
 					<button
 						on:click={() => (embedType = 'iframe')}
+						aria-pressed={embedType === 'iframe'}
 						class="flex-1 px-3 py-2 rounded-lg border text-sm font-medium transition
 							{embedType === 'iframe'
-							? 'border-[#28A889] bg-[#28A889]/10 text-[#28A889]'
+							? 'border-[#1d7a64] bg-[#28A889]/10 text-[#1d7a64] dark:border-[#5cc9a7] dark:text-[#5cc9a7]'
 							: 'border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800'}"
 					>
 						<span class="block font-mono text-xs mb-0.5">iframe</span>
@@ -187,7 +192,7 @@
 							<input
 								type="checkbox"
 								bind:checked={includeRegion}
-								class="w-4 h-4 rounded border-gray-300 text-[#28A889] focus:ring-[#28A889]"
+								class="w-4 h-4 rounded border-gray-300 text-[#1d7a64] focus:ring-[#1d7a64]"
 							/>
 							<span class="text-sm text-gray-700 dark:text-gray-300">
 								{t(page.data.translations, 'ui.embed.preselectRegion')}
@@ -202,7 +207,7 @@
 									type="checkbox"
 									checked={viewMode === 'simple'}
 									on:change={(e) => (viewMode = e.currentTarget.checked ? 'simple' : 'full')}
-									class="w-4 h-4 rounded border-gray-300 text-[#28A889] focus:ring-[#28A889]"
+									class="w-4 h-4 rounded border-gray-300 text-[#1d7a64] focus:ring-[#1d7a64]"
 								/>
 								<span class="text-sm text-gray-700 dark:text-gray-300">
 									{t(page.data.translations, 'ui.embed.simpleView')}
@@ -215,7 +220,7 @@
 						<input
 							type="checkbox"
 							bind:checked={hideTitle}
-							class="w-4 h-4 rounded border-gray-300 text-[#28A889] focus:ring-[#28A889]"
+							class="w-4 h-4 rounded border-gray-300 text-[#1d7a64] focus:ring-[#1d7a64]"
 						/>
 						<span class="text-sm text-gray-700 dark:text-gray-300">
 							{t(page.data.translations, 'ui.embed.hideTitle') || 'Hide headline'}
@@ -231,7 +236,7 @@
 									type="checkbox"
 									checked={state?.enabled ?? true}
 									on:change={() => toggleCustomOption(option.key)}
-									class="w-4 h-4 rounded border-gray-300 text-[#28A889] focus:ring-[#28A889]"
+									class="w-4 h-4 rounded border-gray-300 text-[#1d7a64] focus:ring-[#1d7a64]"
 								/>
 								<span class="text-sm text-gray-700 dark:text-gray-300">
 									{option.label}
@@ -242,9 +247,10 @@
 									{#each option.choices as choice}
 										<button
 											on:click={() => setCustomOptionValue(option.key, choice.value)}
+											aria-pressed={state?.value === choice.value}
 											class="px-3 py-1.5 rounded text-sm font-medium transition
 												{state?.value === choice.value
-												? 'bg-[#28A889]/10 text-[#28A889] border border-[#28A889]'
+												? 'bg-[#28A889]/10 text-[#1d7a64] border border-[#1d7a64] dark:text-[#5cc9a7] dark:border-[#5cc9a7]'
 												: 'border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800'}"
 										>
 											{choice.label}
@@ -271,7 +277,7 @@
 			<!-- Copy button -->
 			<button
 				on:click={handleCopy}
-				class="w-full px-4 py-2.5 bg-[#28A889] hover:bg-[#1f8a6f] text-white rounded-lg font-medium transition flex items-center justify-center gap-2"
+				class="w-full px-4 py-2.5 bg-[#1d7a64] hover:bg-[#17614f] text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-gray-900 rounded-lg font-medium transition flex items-center justify-center gap-2"
 			>
 				{#if copied}
 					<svg

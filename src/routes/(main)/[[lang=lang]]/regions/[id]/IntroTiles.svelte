@@ -98,8 +98,8 @@
 		// Green the modal-split chart gives the Umweltverbund
 		modal: 'text-[#047857] dark:text-[#34d399]',
 		// Warm end of the temperature ramp (ColorBrewer Reds, as in the anomaly chart)
-		heat: 'text-[#a50f15] dark:text-[#ef3b2c]',
-		summer: 'text-[#a50f15] dark:text-[#ef3b2c]',
+		heat: 'text-[#a50f15] dark:text-[#f0503f]',
+		summer: 'text-[#a50f15] dark:text-[#f0503f]',
 		// Backup tiles: the colour the climate charts give each index (CLIMATE_INDICES in
 		// $lib/weather/analysis), lightened for dark mode so the title keeps its 4.5:1
 		tropicalNights: 'text-[#B33965] dark:text-[#C26184]',

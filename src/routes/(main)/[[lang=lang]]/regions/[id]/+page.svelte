@@ -362,6 +362,7 @@
 												id={chart.id}
 												span={12}
 												type="card"
+												headingLevel={3}
 												snapshot={data.chartSnapshots?.[chart.id]}
 												on:dataAvailable={(e) => handleDataAvailable(chart.id, e)}
 											/>

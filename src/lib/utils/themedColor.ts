@@ -113,3 +113,72 @@ export function textColorVars(color: string | null | undefined): string {
 	if (!color) return '';
 	return `--text-color: ${readableTextColor(color, 'light')}; --text-color-dark: ${readableTextColor(color, 'dark')};`;
 }
+
+// ---- Data marks (WCAG 1.4.11) ----
+// Bars, areas and lines need 3:1 against the card background. Light fills like amber #F5AF4A
+// (1.9:1 on white) or dark ones like industry #373949 (1.6:1 on gray-900) fall short. Rather
+// than change the palette, `graphicVars` gives such a mark a 1 px outline in the same hue,
+// moved just far enough in lightness; fills that already pass get a transparent outline, so
+// nothing changes for them. Lines use the same colour directly (`graphicColor`).
+
+/** Card backgrounds the marks sit on: white and gray-900 */
+const CARD_LIGHT: [number, number, number] = [255, 255, 255];
+const CARD_DARK: [number, number, number] = [24, 24, 27];
+
+function parseColor(color: string): [number, number, number] | null {
+	const hex = hexToRgb(color.length === 4 ? color.replace(/^#(.)(.)(.)$/, '#$1$1$2$2$3$3') : color);
+	if (hex) return hex;
+	const m = /^rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)/i.exec(color);
+	return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
+}
+
+/** `rgb` drawn with `opacity` over `bg` */
+function blend(rgb: number[], bg: number[], opacity: number): number[] {
+	return rgb.map((c, i) => c * opacity + bg[i] * (1 - opacity));
+}
+
+/**
+ * `color`, or the same hue moved in lightness until it reaches 3:1 against the card background
+ * of `mode` when drawn with `opacity`. Returns null if `color` already passes (or can't be read).
+ */
+export function graphicColor(
+	color: string | null | undefined,
+	mode: 'light' | 'dark' = 'light',
+	opacity = 1
+): string | null {
+	const rgb = color ? parseColor(color) : null;
+	if (!rgb) return null;
+	const bg = mode === 'light' ? CARD_LIGHT : CARD_DARK;
+	const bgL = relativeLuminance(bg);
+	// 3.1 rather than 3: the result is rounded to whole HSL percentages, which can land a hair below 3
+	const passes = (c: number[]) => contrast(relativeLuminance(blend(c, bg, opacity)), bgL) >= 3.1;
+	if (passes(rgb)) return null;
+	const [h, s, l0] = rgbToHsl(rgb[0], rgb[1], rgb[2]);
+	const step = mode === 'light' ? -0.01 : 0.01;
+	for (let l = l0; l >= 0 && l <= 1; l += step) {
+		if (passes(hslToRgb(h, s, l))) {
+			const pct = mode === 'light' ? Math.floor(l * 100) : Math.ceil(l * 100);
+			return `hsl(${Math.round(h)} ${Math.round(s * 100)}% ${pct}%)`;
+		}
+	}
+	return mode === 'light' ? '#000000' : '#ffffff';
+}
+
+/**
+ * CSS custom properties `--graphic-outline` / `--graphic-outline-dark` for a data mark; use with
+ * `stroke-[color:var(--graphic-outline)] dark:stroke-[color:var(--graphic-outline-dark)]`
+ * and a stroke width of 1. Transparent where the fill passes on its own.
+ */
+export function graphicVars(color: string | null | undefined, opacity = 1): string {
+	if (!color) return '';
+	return `--graphic-outline: ${graphicColor(color, 'light', opacity) ?? 'transparent'}; --graphic-outline-dark: ${graphicColor(color, 'dark', opacity) ?? 'transparent'};`;
+}
+
+/**
+ * CSS custom properties `--graphic-line` / `--graphic-line-dark` for a line in `color`; use with
+ * `stroke-[color:var(--graphic-line)] dark:stroke-[color:var(--graphic-line-dark)]`.
+ */
+export function graphicLineVars(color: string | null | undefined, opacity = 1): string {
+	if (!color) return '';
+	return `--graphic-line: ${graphicColor(color, 'light', opacity) ?? color}; --graphic-line-dark: ${graphicColor(color, 'dark', opacity) ?? color};`;
+}

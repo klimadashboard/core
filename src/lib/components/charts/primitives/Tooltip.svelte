@@ -84,8 +84,9 @@
 	<div
 		use:portal
 		bind:this={tooltipEl}
-		class="fixed z-[9999] bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg px-3 py-2 pointer-events-none whitespace-nowrap"
+		class="kd-tooltip fixed z-[9999] bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg px-3 py-2 pointer-events-none whitespace-nowrap"
 		{style}
+		role="tooltip"
 		transition:fade={{ duration: 80 }}
 	>
 		{#if title}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { graphicColor, graphicLineVars } from '$lib/utils/themedColor';
 	import type { ChartData } from '$lib/components/charts/types';
 	import type { Region } from '$lib/utils/getRegion';
 	import ChartSettings from '$lib/components/charts/ChartSettings.svelte';
@@ -41,6 +42,9 @@
 		return `#${ch(1)}${ch(3)}${ch(5)}`;
 	}
 	const COLOR = Object.fromEntries(USES.map((u) => [u.key, u.color]));
+	/** Light tones fall under 3:1 on white (1.4.11): there they are darkened, keeping the hue */
+	const cellFillVars = (fill: string) =>
+		`--cell-fill: ${graphicColor(fill, 'light') ?? fill}; --cell-fill-dark: ${graphicColor(fill, 'dark') ?? fill};`;
 	const ICON = {
 		industry: IconBuildingFactory2,
 		residential: IconHome,
@@ -540,7 +544,8 @@
 							<path
 								d={roundedPath(c.polygon, px(10))}
 								fill={shade(COLOR[w.key], c.rank === 1 ? 0.82 : TONES[c.rank % TONES.length])}
-								class="stroke-white dark:stroke-gray-900 outline-none hover:opacity-80 focus:opacity-80 focus-visible:stroke-gray-900 dark:focus-visible:stroke-white cursor-default"
+								style={cellFillVars(shade(COLOR[w.key], c.rank === 1 ? 0.82 : TONES[c.rank % TONES.length]))}
+								class="fill-[color:var(--cell-fill)] dark:fill-[color:var(--cell-fill-dark)] stroke-white dark:stroke-gray-900 outline-none hover:opacity-80 focus:opacity-80 focus-visible:stroke-gray-900 dark:focus-visible:stroke-white cursor-default"
 								stroke-width={px(3)}
 								stroke-linejoin="round"
 								tabindex={`${w.key}:${c.id}` === tabCell ? 0 : -1}
@@ -603,6 +608,8 @@
 							: 0} 1 {e[0]},{e[1]}"
 						fill="none"
 						stroke={COLOR[w.key]}
+						style={graphicLineVars(COLOR[w.key])}
+						class="stroke-[color:var(--graphic-line)] dark:stroke-[color:var(--graphic-line-dark)]"
 						stroke-width={px(4)}
 						stroke-linecap="round"
 					/>
@@ -623,6 +630,8 @@
 							d="M{start[0]},{start[1]} L{elbow[0]},{elbow[1]} L{end[0]},{end[1]}"
 							fill="none"
 							stroke={COLOR[w.key]}
+							style={graphicLineVars(COLOR[w.key])}
+							class="stroke-[color:var(--graphic-line)] dark:stroke-[color:var(--graphic-line-dark)]"
 							stroke-width={px(3)}
 							stroke-linecap="round"
 							stroke-linejoin="round"
@@ -635,7 +644,9 @@
 							y={elbow[1] - px(8) - iconSize + px(3)}
 							size={iconSize}
 							stroke={1.8}
-							color={COLOR[w.key]}
+							color="currentColor"
+							style={graphicLineVars(COLOR[w.key])}
+							class="text-[color:var(--graphic-line)] dark:text-[color:var(--graphic-line-dark)]"
 						/>
 						<text
 							x={iconX + iconSize + px(8)}
@@ -791,7 +802,7 @@
 				{@const right = tip.x > (figEl?.clientWidth ?? 0) - 290}
 				{@const TipIcon = ICON[tip.wedge.key as keyof typeof ICON]}
 				<div
-					class="absolute z-10 pointer-events-none w-[17rem] rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-lg p-3 text-sm text-gray-900 dark:text-gray-100"
+					class="kd-tooltip absolute z-10 pointer-events-none w-[17rem] rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-lg p-3 text-sm text-gray-900 dark:text-gray-100"
 					style="left: {right ? tip.x - 288 : tip.x + 16}px; top: {tip.y + 16}px"
 					role="tooltip"
 				>
@@ -816,7 +827,13 @@
 			{#each wedges as w (w.key)}
 				{@const LegendIcon = ICON[w.key as keyof typeof ICON]}
 				<span class="inline-flex items-center gap-1.5">
-					<LegendIcon size={18} stroke={1.8} color={COLOR[w.key]} />
+					<LegendIcon
+						size={18}
+						stroke={1.8}
+						color="currentColor"
+						style={graphicLineVars(COLOR[w.key])}
+						class="text-[color:var(--graphic-line)] dark:text-[color:var(--graphic-line-dark)]"
+					/>
 					{w.name}: {ha(w.value)} ({pct(w.value, gross)})
 				</span>
 			{/each}

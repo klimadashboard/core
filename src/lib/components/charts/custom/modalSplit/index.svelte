@@ -1,5 +1,6 @@
 <!-- $lib/components/charts/custom/modalSplit/index.svelte -->
 <script lang="ts">
+	import { graphicLineVars } from '$lib/utils/themedColor';
 	import type { ChartData } from '$lib/components/charts/types';
 	import type { Region } from '$lib/utils/getRegion';
 	import { scaleLinear } from 'd3-scale';
@@ -470,7 +471,7 @@
 				{formatPercent(total)}
 				{t(page.data.translations, 'domain.transport.sustainable')}
 			</span>
-			<svg width={w} height="12" class="overflow-visible stroke-current {below ? '-scale-y-100' : ''}">
+			<svg width={w} height="12" aria-hidden="true" class="overflow-visible stroke-current {below ? '-scale-y-100' : ''}">
 				<line x1="0" y1="0" x2="0" y2="8" stroke-width="2" />
 				<line x1="0" y1="0" x2={w} y2="0" stroke-width="2" />
 				<line x1={w} y1="8" x2={w} y2="0" stroke-width="2" />
@@ -496,7 +497,7 @@
 {#snippet connector(fromSustainable: Span, fromMotorized: Span, toSustainable: Span, toMotorized: Span)}
 	<div class="relative flex" style="height: {CONNECTOR_HEIGHT}px;">
 		<div class="flex-shrink-0" style="width: {labelWidth}px;"></div>
-		<svg class="flex-1 rounded-lg overflow-hidden" style="width: {chartWidth}px; height: {CONNECTOR_HEIGHT}px;">
+		<svg aria-hidden="true" class="flex-1 rounded-lg overflow-hidden" style="width: {chartWidth}px; height: {CONNECTOR_HEIGHT}px;">
 			<polygon
 				points="{fromSustainable[0]},0 {fromSustainable[1]},0 {toSustainable[1]},{CONNECTOR_HEIGHT} {toSustainable[0]},{CONNECTOR_HEIGHT}"
 				fill="#047857"
@@ -517,7 +518,12 @@
 		<span class="font-bold text-gray-700 dark:text-gray-300">{title}:</span>
 		{#each categories as cat}
 			<div class="flex items-center gap-1.5">
-				<span class="shrink-0" style="color: {categoryColors[cat].main};" aria-hidden="true">
+				<!-- Darker sky/pink fall just under 3:1 on the dark card: lighten them there (1.4.11) -->
+				<span
+					class="shrink-0 text-[color:var(--themed-color)] dark:text-[color:var(--graphic-line-dark)]"
+					style="--themed-color: {categoryColors[cat].main}; {graphicLineVars(categoryColors[cat].main)}"
+					aria-hidden="true"
+				>
 					<TransportIcons category={cat} size={16} />
 				</span>
 				<span class="text-gray-600 dark:text-gray-400">{categoryMeta[cat].label}</span>

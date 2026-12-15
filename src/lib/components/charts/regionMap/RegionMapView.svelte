@@ -8,6 +8,7 @@
 	basemap (below the choropleth, its labels above it); the others have no basemap.
 -->
 <script lang="ts">
+	import { mapLocale, labelMapCanvas } from '$lib/utils/mapLocale';
 	import { onDestroy, tick } from 'svelte';
 	import { page } from '$app/state';
 	import { readItems } from '@directus/sdk';
@@ -41,6 +42,15 @@
 	export let regionLoading = false;
 	/** Carrier key: 'solar', 'wind', 'storage', 'biomass', 'hydro' */
 	export let energy = 'solar';
+
+	// Name of the map canvas for screen readers
+	const ENERGY_LABEL: Record<string, string> = {
+		solar: 'Photovoltaik',
+		wind: 'Windkraft',
+		storage: 'Batteriespeicher',
+		biomass: 'Biomasse',
+		hydro: 'Wasserkraft'
+	};
 	export let height = 380;
 
 	const CLASSES = 5;
@@ -254,16 +264,13 @@
 			dragRotate: false,
 			pitchWithRotate: false,
 			cooperativeGestures: true,
-			locale: {
-				'CooperativeGesturesHandler.WindowsHelpText': 'Strg + Scrollen zum Zoomen',
-				'CooperativeGesturesHandler.MacHelpText': '⌘ + Scrollen zum Zoomen',
-				'CooperativeGesturesHandler.MobileHelpText': 'Mit zwei Fingern verschieben'
-			},
+			locale: mapLocale(document.documentElement.lang),
 			// Keep the drawing buffer so the Card's PNG export captures the map.
 			canvasContextAttributes: { preserveDrawingBuffer: true }
 		});
 		map.touchZoomRotate.disableRotation();
 		map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+		labelMapCanvas(map, `Karte: ${ENERGY_LABEL[energy] ?? 'Anlagen'}${region?.name ? ` in ${region.name}` : ''}`);
 		if (withPoints)
 			map.addControl(
 				new maplibregl.AttributionControl({

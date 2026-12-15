@@ -43,7 +43,7 @@
 			var embedUrl = baseUrl + '/embed/' + chartId + '?auto=true';
 
 			// Forward all data-* attributes (except reserved ones) as URL parameters
-			var reservedAttrs = ['chart', 'target', 'processed'];
+			var reservedAttrs = ['chart', 'target', 'processed', 'title'];
 			Object.keys(script.dataset).forEach(function (key) {
 				if (reservedAttrs.indexOf(key) === -1 && script.dataset[key]) {
 					embedUrl += '&' + encodeURIComponent(key) + '=' + encodeURIComponent(script.dataset[key]);
@@ -53,6 +53,8 @@
 			var iframe = document.createElement('iframe');
 			iframe.src = embedUrl;
 			iframe.id = 'kd-iframe-' + chartId + '-' + Math.random().toString(36).slice(2, 6);
+			// Accessible name of the frame (WCAG 4.1.2): data-title, else a generic one
+			iframe.title = script.dataset.title || 'Klimadashboard-Grafik';
 			iframe.style.cssText = 'width:100%;border:none;display:block;min-height:400px;';
 			iframe.setAttribute('loading', 'lazy');
 			iframe.setAttribute('allowfullscreen', '');

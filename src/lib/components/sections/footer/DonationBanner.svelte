@@ -71,7 +71,9 @@
 	render one, which is how this would otherwise slip through.
 -->
 {#if visible}
-	<div
+	<!-- Own landmark, so screen readers find (and can skip) it (WCAG 1.3.1) -->
+	<aside
+		aria-label="Spendenaufruf"
 		in:fly={{ y: 40, duration: 300 }}
 		out:fly={{ y: 40, duration: 200 }}
 		class="z-[100] fixed bottom-0 left-0 right-0 py-4 bg-amber-400 text-black 0 shadow-2xl border-t border-t-current/10"
@@ -150,5 +152,5 @@
 				></button
 			>
 		</div>
-	</div>
+	</aside>
 {/if}

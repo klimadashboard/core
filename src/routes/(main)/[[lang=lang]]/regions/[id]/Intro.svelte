@@ -16,7 +16,9 @@
 -->
 <script>
 	import { withLayerLabel } from '$lib/utils/getRegion';
-	import { Splide, SplideSlide, SplideTrack } from '@splidejs/svelte-splide';
+	// Track and slides as plain divs: Splide gives each slide role="tabpanel", which is not
+	// allowed on the <li> that SplideSlide renders (WCAG 4.1.2)
+	import { Splide } from '@splidejs/svelte-splide';
 	import '@splidejs/svelte-splide/css/core';
 	import IntroIllustration from './IntroIllustration.svelte';
 	import IntroWelcome from './IntroWelcome.svelte';
@@ -151,6 +153,7 @@
 		pauseOnHover: true,
 		pauseOnFocus: true,
 		interval: 7500,
+		label: (data.language?.code || 'de').startsWith('de') ? 'Illustrationen' : 'Illustrations',
 		...((data.language?.code || 'de').startsWith('de') ? { i18n: SLIDER_I18N_DE } : {})
 	};
 </script>
@@ -174,16 +177,16 @@
 			class="intro-illustration order-last min-[768px]:order-none col-span-2 aspect-[2/3] min-[768px]:aspect-auto min-[768px]:col-span-1 min-[768px]:col-start-2 min-[768px]:row-start-2 min-[768px]:row-span-2 min-[1024px]:col-start-3 min-[1024px]:row-start-1 min-[1200px]:col-start-4 min-[1200px]:row-start-1 min-[1400px]:col-start-5 min-h-0 rounded-xl overflow-hidden relative bg-gray-100 dark:bg-gray-800"
 		>
 			<Splide hasTrack={false} options={sliderOptions}>
-				<SplideTrack class="h-full">
+				<div class="splide__track h-full"><div class="splide__list h-full">
 					{#each illustrations as illustration}
-						<SplideSlide class="h-full">
+						<div class="splide__slide h-full">
 							<IntroIllustration
 								data={illustration}
 								howWouldItBeBetterLabel={regionConfig.how_would_it_be_better_label}
 							/>
-						</SplideSlide>
+						</div>
 					{/each}
-				</SplideTrack>
+				</div></div>
 				<!-- Pause/play for the autoplay (WCAG 2.2.2); Splide sets its label and state -->
 				<button
 					type="button"

@@ -13,6 +13,7 @@
 	class.
 	Geometry from our own vector tiles (no basemap, no glyphs), framed on the districts' centres. -->
 <script lang="ts">
+	import { mapLocale, labelMapCanvas } from '$lib/utils/mapLocale';
 	import { COLORS, DARK_COLORS, classOf } from './shareClasses';
 	import { onDestroy } from 'svelte';
 	import * as maplibregl from '$lib/utils/maplibre';
@@ -215,11 +216,7 @@
 			dragRotate: false,
 			pitchWithRotate: false,
 			cooperativeGestures: true,
-			locale: {
-				'CooperativeGesturesHandler.WindowsHelpText': 'Strg + Scrollen zum Zoomen',
-				'CooperativeGesturesHandler.MacHelpText': '⌘ + Scrollen zum Zoomen',
-				'CooperativeGesturesHandler.MobileHelpText': 'Mit zwei Fingern verschieben'
-			},
+			locale: mapLocale(document.documentElement.lang),
 			// Keep the drawing buffer so the Card's PNG export captures the map
 			canvasContextAttributes: { preserveDrawingBuffer: true }
 		});
@@ -452,18 +449,24 @@
 						: null
 			}
 		: null;
+
+	$: mapSummary = `Karte: ${label}. ${
+		emphasised
+			? `${emphasised.name} ${formatPercent(emphasised.share, 1)}, Platz ${rankOf(emphasised)} von ${rows.length}.`
+			: ''
+	} ${annotationText}. Alle Werte in der Tabelle.`;
+	$: if (map) labelMapCanvas(map, `Karte: ${label}`);
 </script>
 
 <div class="relative" bind:clientWidth={width}>
 	<div class="relative">
+		<!-- The map is interactive (canvas, zoom buttons), so it can't be role="img" (WCAG 4.1.2);
+		     its summary is a text alternative right before it, the canvas carries the map name -->
+		<p class="sr-only">{mapSummary}</p>
 		<div
 			bind:this={mapContainer}
 			class="w-full rounded overflow-hidden"
 			style:height="{height}px"
-			role="img"
-			aria-label="Karte: {label}. {emphasised
-				? `${emphasised.name} ${formatPercent(emphasised.share, 1)}, Platz ${rankOf(emphasised)} von ${rows.length}.`
-				: ''} {annotationText}. Alle Werte in der Tabelle."
 		></div>
 
 		<!-- Note on the highest share: in the corner nearest to the district, arrow to it -->
@@ -507,7 +510,7 @@
 
 	{#if tooltip && tip}
 		<div
-			class="absolute z-10 pointer-events-none w-60 -translate-x-1/2 {tooltipBelow
+			class="kd-tooltip absolute z-10 pointer-events-none w-60 -translate-x-1/2 {tooltipBelow
 				? ''
 				: '-translate-y-full'} rounded-md bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-lg px-3 py-2 text-xs text-gray-700 dark:text-gray-300"
 			style:left="{tooltipLeft}px"
