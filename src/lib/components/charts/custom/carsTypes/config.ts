@@ -314,8 +314,12 @@ async function fetchNeuzulassungenData(
 		country === 'DE' ? 'Deutschland' : country === 'AT' ? 'Österreich' : country;
 
 	// Only rows for the region itself: the table holds single regions (e.g. Stuttgart), so
-	// summing all rows of a country would pass those regions off as the whole country
-	const url = `https://base.klimadashboard.org/items/mobility_cars_registrations?filter[region][_eq]=${region?.id || country}&filter[country][_eq]=${country}&sort=-period&limit=-1`;
+	// summing all rows of a country would pass those regions off as the whole country.
+	// Without a region id (bare country code) there is nothing to look up: `region` is a UUID field
+	if (!region?.id || region.id === country) {
+		return null;
+	}
+	const url = `https://base.klimadashboard.org/items/mobility_cars_registrations?filter[region][_eq]=${region.id}&filter[country][_eq]=${country}&sort=-period&limit=-1`;
 
 	const response = await fetch(url);
 	if (!response.ok) {
@@ -586,6 +590,13 @@ export function getTableColumns(periodLabel?: string): TableColumn[] {
 	];
 }
 
+/** A word underlined in the colour of its category, light and dark (as in the heating title) */
+function underlined(word: string, key: string): string {
+	const c = categoryConfig[key];
+	const light = c?.color || 'currentColor';
+	return `<span class="underline underline-offset-4 decoration-[var(--c)] dark:decoration-[var(--cd)]" style="--c: ${light}; --cd: ${c?.colorDark || light}">${word}</span>`;
+}
+
 /** Generate dynamic title based on mode and electric share */
 function generateTitle(waffleData: VehicleShareData[], regionName: string, mode: DataMode): string {
 	const elektro = waffleData.find((c) => c.key === 'Elektro');
@@ -597,7 +608,7 @@ function generateTitle(waffleData: VehicleShareData[], regionName: string, mode:
 		const diesel = waffleData.find((c) => c.key === 'Diesel');
 		const fossilShare = (benzin?.share ?? 0) + (diesel?.share ?? 0);
 		const fossilPercent = Math.round(fossilShare * 100);
-		return `In ${regionName} werden ${fossilPercent}% der Autos mit fossilen Kraftstoffen betankt – Elektroautos machen bisher lediglich ${elektroPercent}% aus.`;
+		return `In ${regionName} fahren ${fossilPercent} % der Pkw mit ${underlined('Benzin', 'Benzin')} oder ${underlined('Diesel', 'Diesel')}, lediglich ${elektroPercent} % rein ${underlined('elektrisch', 'Elektro')}.`;
 	}
 
 	// For Neuzulassungen: dynamic phrasing based on electric share

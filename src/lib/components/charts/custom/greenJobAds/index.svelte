@@ -6,7 +6,7 @@
 	import type { ChartData } from '$lib/components/charts/types';
 	import RankingBars from '$lib/components/charts/RankingBars.svelte';
 	import ChartSettings from '$lib/components/charts/ChartSettings.svelte';
-	import { RadioGroup } from '$lib/components/ui';
+	import Switch from '$lib/components/Switch.svelte';
 	import { formatNumber, formatPercent } from '$lib/utils/formatters';
 	import { loadGreenJobAds, buildChartData, type GreenJobAdsData, type Reference } from './config';
 
@@ -76,13 +76,14 @@
 	{/if}
 	{#if data.states.length}
 		<ChartSettings>
-			<RadioGroup
+			<Switch
 				label="Ebene"
-				bind:value={level}
-				options={[
-					{ value: 'district', label: 'Kreise' },
-					{ value: 'state', label: 'Bundesländer' }
+				views={[
+					{ key: 'district', label: 'Kreise' },
+					{ key: 'state', label: 'Bundesländer' }
 				]}
+				activeView={level}
+				on:itemClick={(e) => (level = e.detail)}
 			/>
 		</ChartSettings>
 	{/if}

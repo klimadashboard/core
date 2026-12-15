@@ -10,7 +10,12 @@
 	import { onDestroy, onMount, tick } from 'svelte';
 	import * as maplibregl from '$lib/utils/maplibre';
 	import 'maplibre-gl/dist/maplibre-gl.css';
-	import { cartoRasterTiles } from '$lib/utils/cartoBasemap';
+	import {
+		basemapMapOptions,
+		basemapLabelsBeforeId,
+		setBasemap,
+		type BasemapTheme
+	} from '$lib/utils/basemap';
 	import { formatNumber, formatDate } from '$lib/utils/formatters';
 	import { getAggregateCodes, isAggregateRegion } from '$lib/utils/regionAggregation';
 	import { CHARGING_CLASSES } from './config';
@@ -83,7 +88,6 @@
 		ctx.stroke(new Path2D(PIN.bolt));
 		return ctx.getImageData(0, 0, canvas.width, canvas.height);
 	}
-	const MAPTILER_KEY = 'C9NLXahOLRDRQl9OB6yH';
 	const TILE_LAYER: Record<string, string> = { state: 'states', district: 'districts', municipality: 'municipalities' };
 	const ZOOM: Record<string, number> = { state: 6.4, district: 8.6, municipality: 10.5 };
 
@@ -147,8 +151,8 @@
 
 	const pageIsDark = () =>
 		document.documentElement.classList.contains('dark') || document.body.classList.contains('dark');
-	const basemap = (kind: 'NoLabels' | 'LabelsOnly') =>
-		cartoRasterTiles(`${pageIsDark() ? 'dark' : 'light'}${kind}` as any, { retina: true });
+	const themeOf = (): BasemapTheme => (pageIsDark() ? 'dark' : 'light');
+	let basemapTheme: BasemapTheme = 'light';
 
 	/**
 	 * Which locations belong to the region, by the district (Kreis AGS as a number) the endpoint
@@ -394,15 +398,8 @@
 			(width < 500 ? 0.7 : 0);
 		map = new maplibregl.Map({
 			container: mapContainer,
-			style: {
-				version: 8,
-				glyphs: `https://api.maptiler.com/fonts/{fontstack}/{range}.pbf?key=${MAPTILER_KEY}`,
-				sources: {
-					basemap: { type: 'raster', tiles: basemap('NoLabels'), tileSize: 256 },
-					labels: { type: 'raster', tiles: basemap('LabelsOnly'), tileSize: 256 }
-				},
-				layers: [{ id: 'basemap', type: 'raster', source: 'basemap' }]
-			},
+			// Basemap labels above the region outline, below bubbles and pins
+			...basemapMapOptions((basemapTheme = themeOf()), { labels: 'top' }),
 			center: center(),
 			zoom,
 			minZoom: 4,
@@ -421,12 +418,13 @@
 		map.touchZoomRotate.disableRotation();
 		map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
 		map.addControl(
-			new maplibregl.AttributionControl({ compact: true, customAttribution: '© OpenStreetMap-Mitwirkende © CARTO' })
+			new maplibregl.AttributionControl({ compact: true, customAttribution: '© OpenStreetMap-Mitwirkende' })
 		);
 
 		map.on('load', () => {
 			if (!map || !data) return;
 			const dark = pageIsDark();
+			const labelsId = basemapLabelsBeforeId(map);
 
 			// Outline of the current region (members of an aggregate region), below the bubbles
 			if (tileLayer && (code || members)) {
@@ -437,24 +435,29 @@
 					maxzoom: 12
 				});
 				const filter: any = members ? ['in', ['get', 'AGS'], ['literal', members.split(',')]] : ['==', ['get', 'AGS'], code];
-				map.addLayer({
-					id: 'region-fill',
-					type: 'fill',
-					source: 'regions',
-					'source-layer': tileLayer,
-					filter,
-					paint: { 'fill-color': BUBBLE, 'fill-opacity': 0.06 }
-				});
-				map.addLayer({
-					id: 'region-line',
-					type: 'line',
-					source: 'regions',
-					'source-layer': tileLayer,
-					filter,
-					paint: { 'line-color': dark ? '#F4F4F5' : '#18181B', 'line-width': 1.2, 'line-opacity': 0.6 }
-				});
+				map.addLayer(
+					{
+						id: 'region-fill',
+						type: 'fill',
+						source: 'regions',
+						'source-layer': tileLayer,
+						filter,
+						paint: { 'fill-color': BUBBLE, 'fill-opacity': 0.06 }
+					},
+					labelsId
+				);
+				map.addLayer(
+					{
+						id: 'region-line',
+						type: 'line',
+						source: 'regions',
+						'source-layer': tileLayer,
+						filter,
+						paint: { 'line-color': dark ? '#F4F4F5' : '#18181B', 'line-width': 1.2, 'line-opacity': 0.6 }
+					},
+					labelsId
+				);
 			}
-			map.addLayer({ id: 'labels', type: 'raster', source: 'labels' });
 
 			map.addSource('stations', {
 				type: 'geojson',
@@ -714,8 +717,10 @@
 		});
 
 		darkObserver = new MutationObserver(() => {
-			(map?.getSource('basemap') as any)?.setTiles(basemap('NoLabels'));
-			(map?.getSource('labels') as any)?.setTiles(basemap('LabelsOnly'));
+			if (map && themeOf() !== basemapTheme) {
+				basemapTheme = themeOf();
+				setBasemap(map, basemapTheme).catch((e) => console.error('Basemap:', e));
+			}
 			if (map?.getLayer('region-line')) map.setPaintProperty('region-line', 'line-color', pageIsDark() ? '#F4F4F5' : '#18181B');
 		});
 		for (const el of [document.documentElement, document.body])

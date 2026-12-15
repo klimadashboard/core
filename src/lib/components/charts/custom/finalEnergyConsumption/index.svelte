@@ -10,7 +10,8 @@
 		Tooltip,
 		Legend
 	} from '$lib/components/charts/primitives';
-	import { RadioGroup, Toggle, Checkbox } from '$lib/components/ui';
+	import { Toggle, Checkbox } from '$lib/components/ui';
+	import Switch from '$lib/components/Switch.svelte';
 	import { formatNumber, formatPercent } from '$lib/utils/formatters';
 	import { scaleLinear } from 'd3-scale';
 	import { theme } from '$lib/stores/theme';
@@ -85,9 +86,9 @@
 
 	// Matrix view only where the region has a carrier × sector split
 	$: viewOptions = [
-		...(matrix ? [{ value: 'matrix', label: 'Sektoren', iconComponent: IconChartBubble }] : []),
-		{ value: 'multiples', label: 'Energieträger', iconComponent: IconActivity },
-		{ value: 'stacked', label: 'Gestapelt', icon: BAR_ICON }
+		...(matrix ? [{ key: 'matrix', label: 'Sektoren', iconComponent: IconChartBubble }] : []),
+		{ key: 'multiples', label: 'Energieträger', iconComponent: IconActivity },
+		{ key: 'stacked', label: 'Gestapelt', icon: BAR_ICON }
 	];
 
 	$: isMobile = containerWidth < 500;
@@ -271,7 +272,12 @@
 		</div>
 	{:else}
 		<div class="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-			<RadioGroup label="Ansicht" hideLabel bind:value={view} options={viewOptions} />
+			<Switch
+				label="Ansicht"
+				views={viewOptions}
+				activeView={view}
+				on:itemClick={(e) => (view = e.detail)}
+			/>
 			{#if view === 'multiples'}
 				<Toggle label="Gleiche Skala für alle" bind:checked={sharedScale} />
 			{:else if view === 'matrix'}

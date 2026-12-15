@@ -13,6 +13,7 @@ import { PRIVACY_THRESHOLD } from '$lib/components/charts/utils/privacyFilter';
 import { readItems } from '@directus/sdk';
 import getDirectusInstance from '$lib/utils/directus';
 import { getAggregateMembers } from '$lib/utils/regionAggregation';
+import { categoryConfig as carTypeColors } from '$lib/components/charts/custom/carsTypes/config';
 
 export type DataMode = 'neuzulassungen' | 'bestand';
 
@@ -89,6 +90,8 @@ export interface SeriesConfig {
 	key: string;
 	label: string;
 	color: string;
+	/** Colour in dark mode (falls back to color) */
+	colorDark?: string;
 }
 
 // Category configuration with colors and display order
@@ -329,9 +332,13 @@ export async function fetchNeuzulassungenData(
 ): Promise<{ data: VehicleRawData[]; categories: string[]; updateDate: string; source: string; regionName?: string; hasPrivacySuppression?: boolean }> {
 	const country = getCountryCode();
 
-	// Only rows of the region itself. Registrations exist for single cities only (DE: Stuttgart),
-	// so summing all rows of a country would pass one city off as the whole country (as carsTypes).
-	const url = `https://base.klimadashboard.org/items/mobility_cars_registrations?filter[region][_eq]=${region?.id || country}&filter[country][_eq]=${country}&sort=period&limit=-1`;
+	// Only rows for the region itself: the table holds single regions (e.g. Stuttgart), so
+	// summing all rows of a country would pass those regions off as the whole country.
+	// Without a region id (bare country code) there is nothing to look up: `region` is a UUID field
+	if (!region?.id || region.id === country) {
+		return { data: [], categories: [], updateDate: new Date().toISOString(), source: '', regionName: region?.name };
+	}
+	const url = `https://base.klimadashboard.org/items/mobility_cars_registrations?filter[region][_eq]=${region.id}&filter[country][_eq]=${country}&sort=period&limit=-1`;
 
 	const response = await fetch(url);
 	if (!response.ok) {
@@ -624,13 +631,18 @@ export function getPlaceholders(
 	};
 }
 
-/** Build series configs from categories */
+/** Build series configs from categories; colours as in the Pkw-Antriebsarten chart (carsTypes) */
 export function buildSeriesConfigs(categories: string[]): SeriesConfig[] {
-	return categories.map((cat, i) => ({
-		key: cat,
-		label: categoryConfig[cat]?.label || cat,
-		color: categoryConfig[cat]?.color || categoryColors[i % categoryColors.length]
-	}));
+	return categories.map((cat, i) => {
+		const shared = carTypeColors[cat] ?? (cat === 'Sonstige Kraftstoffarten' ? carTypeColors.Sonstige : undefined);
+		const color = shared?.color || categoryConfig[cat]?.color || categoryColors[i % categoryColors.length];
+		return {
+			key: cat,
+			label: categoryConfig[cat]?.label || cat,
+			color,
+			colorDark: shared?.colorDark || color
+		};
+	});
 }
 
 /** Check which data modes are available for a region */

@@ -5,7 +5,8 @@
 <script lang="ts">
 	import audit from './chartAudit.json';
 	import ChartPreview from './ChartPreview.svelte';
-	import { Select, RadioGroup } from '$lib/components/ui';
+	import { Select } from '$lib/components/ui';
+	import Switch from '$lib/components/Switch.svelte';
 	import { onMount } from 'svelte';
 	import getDirectusInstance from '$lib/utils/directus';
 	import { readItems } from '@directus/sdk';
@@ -213,16 +214,16 @@
 	<!-- Grafiken einzeln -->
 	<h3 class="text-xl font-semibold mt-12">Alle Grafiken einzeln</h3>
 	<div class="flex flex-wrap items-end gap-4 mt-4">
-		<RadioGroup
+		<Switch
 			label="Bewertung"
-			small
-			bind:value={grade}
-			options={[
-				{ value: 'all', label: 'Alle' },
-				{ value: 'überarbeiten', label: 'Überarbeiten' },
-				{ value: 'ok', label: 'Ok' },
-				{ value: 'gut', label: 'Gut' }
+			views={[
+				{ key: 'all', label: 'Alle' },
+				{ key: 'überarbeiten', label: 'Überarbeiten' },
+				{ key: 'ok', label: 'Ok' },
+				{ key: 'gut', label: 'Gut' }
 			]}
+			activeView={grade}
+			on:itemClick={(e) => (grade = e.detail)}
 		/>
 		<Select
 			label="Art des Befunds"
