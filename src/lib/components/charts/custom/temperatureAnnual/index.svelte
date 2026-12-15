@@ -97,11 +97,7 @@
 					firstYear: first?.year ?? '',
 					warmestYear: warmest?.year ?? '',
 					warming: trendStart && trendEnd ? formatNumber(trendEnd.trend! - trendStart.trend!, 1) : ''
-				},
-				note:
-					'Jahresmittel: Mittel der Tagesmitteltemperaturen in 2 m Höhe, nur abgeschlossene Jahre. ' +
-					`Linie: gleitendes ${WINDOW}-jähriges Mittel, gezeigt sobald mindestens ${Math.round(WINDOW * 0.8)} dieser Jahre vollständig gemessen sind. ` +
-					'Jahre, in denen an mehr als 10 % der Tage Messwerte fehlen, werden ausgelassen.'
+				}
 			})
 		);
 	}

@@ -59,8 +59,7 @@
 					referencePeriod: reference ? `${reference.start}–${reference.end}` : '',
 					referenceAverage: reference ? formatNumber(reference.value, 1) : '',
 					recentAverage: recentAverage != null ? formatNumber(recentAverage, 1) : ''
-				},
-				note: 'Durchschnitt nach WMO-Richtlinie (Anteil der gemessenen Tage je Monat; Monate mit 11 oder mehr bzw. 5 aufeinanderfolgenden fehlenden Messtagen zählen nicht, mindestens 24 von 30 Jahren je Monat).' + ' Jahre mit mehr als 5 fehlenden Messtagen gelten als Datenlücke und werden nicht gezählt.'
+				}
 			})
 		);
 	}

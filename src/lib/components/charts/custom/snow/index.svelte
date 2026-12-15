@@ -96,11 +96,7 @@
 					lastWinterLabel: lastComplete?.label ?? '',
 					lastWinterDays: lastComplete?.snowDays ?? 0,
 					hasRecordWinter: !!record
-				},
-				note:
-					'Schneedeckentag: mindestens 1 cm Schnee. Ein Winter reicht von Juli bis Juni. ' +
-					'Durchschnitt nach WMO-Richtlinie (Anteil der gemessenen Tage je Monat, mindestens 24 von 30 Jahren je Monat); ' +
-					'Winter, in denen ein Monat von November bis April 11 oder mehr bzw. 5 aufeinanderfolgende Messtage fehlen, gelten als Datenlücke.'
+				}
 			})
 		);
 	}

@@ -107,8 +107,7 @@
 					referencePeriod: period ? `${period[0]}–${period[1]}` : '',
 					...Object.fromEntries(results.map((r) => [`${r.index.key}Current`, r.current ?? ''])),
 					...Object.fromEntries(results.map((r) => [`${r.index.key}Reference`, r.reference ?? '']))
-				},
-				note: 'Durchschnitt nach WMO-Richtlinie (Anteil der gemessenen Tage je Monat; Monate mit 11 oder mehr bzw. 5 aufeinanderfolgenden fehlenden Messtagen zählen nicht, mindestens 24 von 30 Jahren je Monat).'
+				}
 			})
 		);
 	}

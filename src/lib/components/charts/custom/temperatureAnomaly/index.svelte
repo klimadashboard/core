@@ -91,8 +91,7 @@
 					latestAnomaly: latest ? fmtAnomaly(latest.anomaly!) : '',
 					referencePeriod: period ? `${period[0]}–${period[1]}` : '',
 					referenceMean: result.reference != null ? formatNumber(result.reference, 1) : ''
-				},
-				note: 'Zeiträume, in denen an mehr als 10 % der Tage Messwerte fehlen, werden ausgelassen.'
+				}
 			})
 		);
 	}
