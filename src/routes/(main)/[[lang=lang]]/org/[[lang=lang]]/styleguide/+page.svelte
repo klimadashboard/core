@@ -10,7 +10,8 @@
 	import ChartAnatomy from './ChartAnatomy.svelte';
 	import ChartTypes from './ChartTypes.svelte';
 	import IconInventory from './IconInventory.svelte';
-	import { Button, Toggle, Select, RadioGroup, RangeSlider, Checkbox } from '$lib/components/ui';
+	import { Button, Toggle, Select, RangeSlider, Checkbox } from '$lib/components/ui';
+	import Switch from '$lib/components/Switch.svelte';
 	import { formatNumber, formatPercent, formatCO2, formatPower, formatPopulation, formatDate } from '$lib/utils/formatters';
 	import {
 		IconBolt,
@@ -504,8 +505,8 @@
 			</p>
 			<p class="text-sm text-gray-700 dark:text-gray-300">
 				Abweichung: Die Filterleiste nutzt eigene Pills, Datumsfelder und Checkboxen statt
-				<code class="font-mono">RadioGroup</code>, <code class="font-mono">Checkbox</code> und
-				<code class="font-mono">Select</code> aus <code class="font-mono">$lib/components/ui</code>. Neue Analysen nutzen
+				<code class="font-mono">Switch</code>, <code class="font-mono">Checkbox</code> und
+				<code class="font-mono">Select</code> aus <code class="font-mono">$lib/components</code>. Neue Analysen nutzen
 				die gemeinsamen Bedienelemente.
 			</p>
 		</div>
@@ -547,14 +548,15 @@
 		<h3 class="text-xl font-semibold mt-10">Bedienelemente</h3>
 		<div class="grid md:grid-cols-2 gap-8 mt-4">
 			<div class="space-y-5">
-				<RadioGroup
+				<Switch
 					label="Ansicht"
-					bind:value={view}
-					options={[
-						{ value: 'total', label: 'Gesamt' },
-						{ value: 'sectors', label: 'Sektoren' },
-						{ value: 'percapita', label: 'Pro Kopf' }
+					views={[
+						{ key: 'total', label: 'Gesamt' },
+						{ key: 'sectors', label: 'Sektoren' },
+						{ key: 'percapita', label: 'Pro Kopf' }
 					]}
+					activeView={view}
+					on:itemClick={(e) => (view = e.detail)}
 				/>
 				<Select
 					label="Jahr"

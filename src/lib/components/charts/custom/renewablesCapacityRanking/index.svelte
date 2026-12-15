@@ -4,7 +4,8 @@
 	import type { ChartData } from '$lib/components/charts/types';
 	import type { Region } from '$lib/utils/getRegion';
 	import { Tooltip } from '$lib/components/charts/primitives';
-	import { Button, RadioGroup, Toggle } from '$lib/components/ui';
+	import { Button, Toggle } from '$lib/components/ui';
+	import Switch from '$lib/components/Switch.svelte';
 	import { IconSolarPanel, IconWindmill, IconLeaf, IconDroplet } from '@tabler/icons-svelte-runes';
 	import ChartSettings from '$lib/components/charts/ChartSettings.svelte';
 	import { grow, stagger } from '$lib/components/charts/primitives/motion';
@@ -115,14 +116,15 @@
 	</div>
 {:else}
 	<ChartSettings>
-		<RadioGroup
+		<Switch
 			label="Energieträger"
 			compact
-			bind:value={carrier}
-			options={[
-				{ value: 'all', label: 'Gesamt' },
+			activeView={carrier}
+			on:itemClick={(e) => (carrier = e.detail)}
+			views={[
+				{ key: 'all', label: 'Gesamt' },
 				...carriers.map((c) => ({
-					value: c.key,
+					key: c.key,
 					label: c.label,
 					iconComponent: carrierIcons[c.key],
 					color: c.color
@@ -130,18 +132,18 @@
 			]}
 		/>
 		{#if kinds.length > 1}
-			<RadioGroup
+			<Switch
 				label="Auswahl"
-				bind:value={kind}
-				on:change={() => (expanded = false)}
-				options={[{ value: 'all', label: 'Alle' }, ...kinds.map((k) => ({ value: k, label: k }))]}
+				activeView={kind}
+				on:itemClick={(e) => {
+					kind = e.detail;
+					expanded = false;
+				}}
+				views={[{ key: 'all', label: 'Alle' }, ...kinds.map((k) => ({ key: k, label: k }))]}
 			/>
 		{/if}
 		{#if hasArea}
-			<!-- Bottom-aligned and centred on the 34px segmented controls, not on their labels -->
-			<div class="self-end pb-1">
-				<Toggle label="pro km²" bind:checked={perArea} />
-			</div>
+			<Toggle label="pro km²" bind:checked={perArea} />
 		{/if}
 	</ChartSettings>
 

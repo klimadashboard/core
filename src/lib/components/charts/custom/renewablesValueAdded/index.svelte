@@ -5,7 +5,7 @@
 	import type { Region } from '$lib/utils/getRegion';
 	import type { ChartData } from '$lib/components/charts/types';
 	import ChartSettings from '$lib/components/charts/ChartSettings.svelte';
-	import { RadioGroup } from '$lib/components/ui';
+	import Switch from '$lib/components/Switch.svelte';
 	import { formatNumber } from '$lib/utils/formatters';
 	import { memberLabel } from '$lib/utils/regionAggregation';
 	import RegionDrilldown from '$lib/components/charts/RegionDrilldown.svelte';
@@ -132,20 +132,20 @@
 		</p>
 	{/if}
 	<ChartSettings>
-		<RadioGroup
+		<Switch
 			label="Ansicht"
-			hideLabel
-			bind:value={view}
-			options={[
-				{ value: 'overview', label: 'Gesamt' },
-				{ value: 'ranking', label: 'Ranking' }
+			views={[
+				{ key: 'overview', label: 'Gesamt' },
+				{ key: 'ranking', label: 'Ranking' }
 			]}
+			activeView={view}
+			on:itemClick={(e) => (view = e.detail)}
 		/>
-		<RadioGroup
+		<Switch
 			label="Szenario"
-			hideLabel
-			bind:value={scenario}
-			options={(['minimum', 'potential'] as Scenario[]).map((s) => ({ value: s, label: SCENARIO_LABELS[s] }))}
+			views={(['minimum', 'potential'] as Scenario[]).map((s) => ({ key: s, label: SCENARIO_LABELS[s] }))}
+			activeView={scenario}
+			on:itemClick={(e) => (scenario = e.detail)}
 		/>
 		{#if view === 'overview' && showDrilldown}
 			<div class="order-first flex w-full flex-wrap items-center gap-x-4 gap-y-2">
@@ -159,13 +159,14 @@
 			</div>
 		{/if}
 		{#if view === 'ranking' && data.states.length}
-			<RadioGroup
+			<Switch
 				label="Ebene"
-				bind:value={level}
-				options={[
-					{ value: 'district', label: 'Kreise' },
-					{ value: 'state', label: 'Bundesländer' }
+				views={[
+					{ key: 'district', label: 'Kreise' },
+					{ key: 'state', label: 'Bundesländer' }
 				]}
+				activeView={level}
+				on:itemClick={(e) => (level = e.detail)}
 			/>
 		{/if}
 	</ChartSettings>

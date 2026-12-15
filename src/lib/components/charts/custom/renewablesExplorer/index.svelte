@@ -8,7 +8,6 @@
 	import CumulativeLineView from './CumulativeLineView.svelte';
 	import RegionDrilldown from '$lib/components/charts/RegionDrilldown.svelte';
 	import { fetchRegion } from '$lib/utils/getRegion';
-	import { RadioGroup } from '$lib/components/ui';
 	import ChartSettings from '$lib/components/charts/ChartSettings.svelte';
 	import type { ContextRegion } from '$lib/utils/regionContext';
 	import { MAX_COMPARISONS } from './comparison';
@@ -242,16 +241,17 @@
 				compareMax={MAX_COMPARISONS}
 			/>
 			{#if showsComparison && currentMetric === 'power'}
-				<RadioGroup
+				<Switch
 					label="Einheit"
-					hideLabel
-					small
-					bind:value={selectedUnit}
-					options={[
-						{ value: 'absolute', label: 'absolut' },
-						{ value: 'perArea', label: 'pro km²' }
+					views={[
+						{ key: 'absolute', label: 'absolut' },
+						{ key: 'perArea', label: 'pro km²' }
 					]}
-					on:change={() => (unitTouched = true)}
+					activeView={selectedUnit}
+					on:itemClick={(e) => {
+						selectedUnit = e.detail;
+						unitTouched = true;
+					}}
 				/>
 			{:else if !showsComparison && comparisons.length}
 				<button

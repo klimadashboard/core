@@ -3,7 +3,7 @@
 	together with the view switch and the download options:
 
 		<ChartSettings>
-			<RadioGroup label="Kennzahl" bind:value={metric} options={...} />
+			<Switch label="Kennzahl" views={...} activeView={metric} on:itemClick={(e) => (metric = e.detail)} />
 		</ChartSettings>
 
 	Less important controls go into <ChartSettings secondary>: the Card keeps them behind a

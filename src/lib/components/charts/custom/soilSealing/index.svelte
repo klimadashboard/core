@@ -10,7 +10,7 @@
 		Tooltip,
 		Legend
 	} from '$lib/components/charts/primitives';
-	import { RadioGroup } from '$lib/components/ui';
+	import Switch from '$lib/components/Switch.svelte';
 	import ChartSettings from '$lib/components/charts/ChartSettings.svelte';
 	import RegionDrilldown from '$lib/components/charts/RegionDrilldown.svelte';
 	import { fetchRegion } from '$lib/utils/getRegion';
@@ -259,28 +259,28 @@
 		</div>
 	{:else}
 		<ChartSettings>
-			<RadioGroup
+			<Switch
 				label="Ansicht"
-				hideLabel
-				bind:value={view}
-				options={[
-					{ value: 'trend', label: 'Verlauf' },
-					{ value: 'pitches', label: 'Fußballfelder' }
+				views={[
+					{ key: 'trend', label: 'Verlauf' },
+					{ key: 'pitches', label: 'Fußballfelder' }
 				]}
+				activeView={view}
+				on:itemClick={(e) => (view = e.detail)}
 			/>
 		</ChartSettings>
 
 		{#if view === 'pitches'}
 			<!-- Pictograms -->
-			<RadioGroup
+			<Switch
 				label="Zeitraum"
-				hideLabel
-				bind:value={period}
-				options={[
-					{ value: 'day', label: 'pro Tag' },
-					{ value: 'year', label: `im Jahr ${last}` },
-					{ value: 'total', label: `seit ${first}` }
+				views={[
+					{ key: 'day', label: 'pro Tag' },
+					{ key: 'year', label: `im Jahr ${last}` },
+					{ key: 'total', label: `seit ${first}` }
 				]}
+				activeView={period}
+				on:itemClick={(e) => (period = e.detail)}
 			/>
 			<div class="mt-3 grid gap-3">
 				{#each rows as row (row.label)}
