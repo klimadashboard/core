@@ -19,6 +19,8 @@
 	export let format: (v: number) => string = String;
 	/** Small tick marks under the track, one per step */
 	export let ticks: boolean = false;
+	/** Smaller, plainer label and value, as in Select's `small` */
+	export let small: boolean = false;
 	export let id: string = `slider-${Math.random().toString(36).slice(2, 8)}`;
 
 	const dispatch = createEventDispatcher();
@@ -28,14 +30,18 @@
 	<div class="flex items-center justify-between">
 		<label
 			for={id}
-			class="text-sm font-medium text-gray-700 dark:text-gray-300"
+			class={small
+				? 'text-xs text-gray-500 dark:text-gray-400'
+				: 'text-sm font-medium text-gray-700 dark:text-gray-300'}
 			class:sr-only={hideLabel}
 		>
 			{label}
 		</label>
 		<output
 			for={id}
-			class="text-sm font-medium tabular-nums text-gray-900 dark:text-gray-100"
+			class={small
+				? 'text-xs tabular-nums text-gray-700 dark:text-gray-300'
+				: 'text-sm font-medium tabular-nums text-gray-900 dark:text-gray-100'}
 		>
 			{format(value)}
 		</output>

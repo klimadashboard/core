@@ -120,7 +120,7 @@
 	// Wide: room right of the target circle for its ring, or for half its headline when that is
 	// wider (small targets). The headline keeps its screen size, so its room depends on k = W / figWidth.
 	$: tHalf = data?.target2030
-		? (`Ziel: ${perDay(data.target2030)} Hektar pro Tag`.length * 22 * 0.55) / 2 + 12
+		? (`Ziel: ${perDay(data.target2030)} Hektar pro Tag`.length * 22 * 0.45) / 2 + 12 // ≈ 0.43 em per char measured
 		: 0;
 	// Smallest k (largest drawing): the figure at most MAX_H high, the two circles at most MAX_RADII
 	$: kHeight = Math.max((2 * RMAX + 120) / (MAX_H - 96), (R + r2) / MAX_RADII);
@@ -150,7 +150,9 @@
 	$: HEAD = px(wide ? 96 : 76);
 	$: c1 = [LABEL + R, (wide ? RMAX : R) + 18 + HEAD + 12] as Point;
 	$: c2 = (wide ? [c1[0] + R + GAP + gx + r2, c1[1]] : [c1[0], c1[1] + R + GAP + r2]) as Point;
-	$: H = wide ? c1[1] + RMAX + 90 : c2[1] + (r2 || 0) + 18 + px(76);
+	$: H = wide
+		? c1[1] + Math.max(RMAX + 90, tBelow ? r2 + 18 + px(76) : 0)
+		: c2[1] + (r2 || 0) + 18 + px(76);
 
 	/**
 	 * Polygon with rounded corners: each corner is cut at `radius` along both edges (at most a
@@ -289,15 +291,20 @@
 		}
 		return labels;
 	};
-	/** Extra gap between the circles the right-hand labels need, for a given k */
-	$: gapFor = (kk: number) => {
+	/** Extra gap between the circles the right-hand labels need, for a given k, with the target
+	 * headline above (default) or below the target circle */
+	$: gapAt = (kk: number, below: boolean) => {
 		if (!wide || !r2) return 0;
 		const p = (n: number) => n * kk;
-		const tTop = -(r2 + 18 + p(96)); // target headline, top to bottom
+		// Target headline, top to bottom
+		const tTop = below ? r2 + 18 : -(r2 + 18 + p(96));
 		const tBottom = tTop + p(72);
+		// Right edge of the figure, relative to the mosaic's centre, without the extra gap
+		const right = Math.max(R + GAP + 2 * r2 + 40, R + GAP + r2 + tHalf * kk);
 		let need = 0;
 		for (const l of placeLabels(kk)) {
 			if (l.dir < 0) continue;
+			need = Math.max(need, l.end + p(8) - right); // the label itself inside the figure
 			// Distance left of the target's centre that must stay free at the label's height
 			let free = Math.sqrt(Math.max(0, (r2 + 18) ** 2 - l.dy ** 2));
 			if (l.ry - p(24) < tBottom && l.ry > tTop) free = Math.max(free, tHalf * kk);
@@ -308,8 +315,26 @@
 		need = Math.max(need, p(150) - (GAP - 36));
 		return need;
 	};
+	// The target headline goes below the target circle when a right-hand label sits beside the
+	// headline's place above it (e.g. a top-right group) and below needs less room
+	$: tBelowFor = (kk: number) => gapAt(kk, true) < gapAt(kk, false) - 1;
+	$: gapFor = (kk: number) => gapAt(kk, tBelowFor(kk));
+	$: tBelow = tBelowFor(k);
 	$: gx = gapFor(k);
 	$: labelMap = Object.fromEntries(placeLabels(k).map((l) => [l.key, l]));
+	// The "x-mal" text (from -22 to +19 px around the band's middle, about 55 px either side) moves
+	// up or down when a right-hand label in the band reaches it
+	$: bandDy = (() => {
+		if (!wide || !band) return 0;
+		let dy = 0;
+		for (const l of Object.values(labelMap)) {
+			if (l.dir < 0 || c1[0] + l.end + px(8) < band.mid[0] - px(55)) continue;
+			const top = l.ry - px(30), bottom = l.ry + px(9); // the label's text and rule, with a gap
+			if (bottom <= dy - px(22) || top >= dy + px(19)) continue;
+			dy = l.ry >= 0 ? Math.min(dy, top - px(19)) : Math.max(dy, bottom + px(22));
+		}
+		return dy;
+	})();
 
 	function inside([x, y]: Point, poly: Point[]) {
 		let hit = false;
@@ -442,8 +467,8 @@
 	{#if (region && drillable) || years.length > 1}
 		<ChartSettings>
 			{#if years.length > 1}
-				<!-- Year: narrow, below the region picker on small screens and beside it on wide ones -->
-				<div class="w-48">
+				<!-- Year: narrow, right of the region picker (narrower on small screens, to share its row) -->
+				<div class="w-32 shrink-0 md:w-48">
 					<RangeSlider
 						label="Jahr"
 						bind:value={sliderYear}
@@ -451,14 +476,16 @@
 						max={Number(years.at(-1))}
 						step={1}
 						ticks
+						small
 						format={(v) => String(v)}
 						on:input={(e) => (selectedYear = String(e.detail))}
 					/>
 				</div>
 			{/if}
 			{#if region && drillable}
-				<!-- Region: drill down to a Kreis / Gemeinde of the card's region (own row above the year on small screens) -->
-				<div class="order-first flex w-full flex-wrap items-center gap-x-4 gap-y-2 md:w-auto">
+				<!-- Region: drill down to a Kreis / Gemeinde of the card's region. On small screens it takes
+				     the room the year leaves and its name truncates, so both share one row. -->
+				<div class="order-first flex min-w-0 flex-1 items-center md:flex-none">
 					<RegionDrilldown {region} activeId={activeRegion?.id ?? null} onSelect={selectRegion} />
 				</div>
 			{/if}
@@ -697,8 +724,9 @@
 							class="fill-white">2030-Ziel</text
 						>
 					{/if}
-					<!-- Wide: above the target circle, as far from its ring as the left title from the mosaic's. Narrow: below it. -->
-					{@const ty = wide ? c2[1] - r2 - 18 - HEAD + px(22) : c2[1] + r2 + 18 + px(26)}
+					<!-- Wide: above the target circle, as far from its ring as the left title from the mosaic's
+					     (below it when a group label needs that room). Narrow: below it. -->
+					{@const ty = wide && !tBelow ? c2[1] - r2 - 18 - HEAD + px(22) : c2[1] + r2 + 18 + px(26)}
 					<text
 						x={c2[0]}
 						y={ty}
@@ -730,7 +758,7 @@
 					{#if band}
 						<text
 							x={band.mid[0]}
-							y={band.mid[1] - px(2)}
+							y={band.mid[1] + bandDy - px(2)}
 							text-anchor="middle"
 							font-size={px(24)}
 							font-weight="600"
@@ -744,7 +772,7 @@
 						</text>
 						<text
 							x={band.mid[0]}
-							y={band.mid[1] + px(16)}
+							y={band.mid[1] + bandDy + px(16)}
 							text-anchor="middle"
 							font-size={px(12)}
 							class="fill-gray-600 dark:fill-gray-400"
