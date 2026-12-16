@@ -2,7 +2,7 @@
 	// Emissions of one university over time (stacked by sector), with key figures and context.
 	// The sub-sector breakdown lives in its own chart: universityEmissionsBreakdown.
 	import { page } from '$app/state';
-	import { Chart, AxisX, AxisY, BarStack, Tooltip } from '$lib/components/charts/primitives';
+	import { Chart, AxisX, AxisY, Tooltip } from '$lib/components/charts/primitives';
 	import { formatNumber } from '$lib/utils/formatters';
 	import type { ChartData } from '$lib/components/charts/types';
 	import type { Region } from '$lib/utils/getRegion';
@@ -65,6 +65,17 @@
 	$: if (years.length && selectedYear !== years.at(-1)) {
 		selectedYear = years.at(-1) ?? null;
 	}
+
+	// Bar design: capped width, rounded top corners, thin gaps between the sectors
+	const MAX_BAR_WIDTH = 140;
+	const BAR_RADIUS = 8;
+	const SEGMENT_GAP = 2;
+	const clipId = `ue-bar-${Math.random().toString(36).slice(2, 9)}`; // unique per chart instance
+	/** Bar outline from the baseline up to `top`, with only the top corners rounded */
+	const barOutline = (x: number, top: number, w: number, bottom: number) => {
+		const r = Math.max(0, Math.min(BAR_RADIUS, w / 2, bottom - top));
+		return `M${x},${bottom}V${top + r}Q${x},${top} ${x + r},${top}H${x + w - r}Q${x + w},${top} ${x + w},${top + r}V${bottom}Z`;
+	};
 
 	// Position of a 20px icon centred in a stacked-bar segment
 	const iconGeom = (xs: any, ys: any, label: string, seg: { y0: number; y1: number }, bw: number) => {
@@ -340,13 +351,38 @@
 						let:bandwidth
 					>
 						<AxisY mode="grid" {yScale} {innerWidth} {innerHeight} />
-						<BarStack data={stacked} x="label" {xScale} {yScale} {hover} radius={2} />
+						{@const barWidth = Math.min(bandwidth, MAX_BAR_WIDTH)}
+						{#each stacked as bar (bar.label)}
+							{@const barX = (xScale(bar.label) ?? 0) + (bandwidth - barWidth) / 2}
+							<clipPath id="{clipId}-{bar.label}">
+								<path d={barOutline(barX, yScale(bar.total), barWidth, yScale(0))} />
+							</clipPath>
+							<g
+								clip-path="url(#{clipId}-{bar.label})"
+								opacity={hover.x !== null && hover.x !== bar.label ? 0.4 : 1}
+								class="transition-opacity duration-100"
+							>
+								{#each bar.segments as seg, i (seg.key)}
+									{@const h = Math.max(0, yScale(seg.y0) - yScale(seg.y1))}
+									<!-- The gap is taken from the upper segment; very thin segments stay visible -->
+									<rect
+										x={barX}
+										y={yScale(seg.y1)}
+										width={barWidth}
+										height={i ? Math.max(h - SEGMENT_GAP, Math.min(h, 1)) : h}
+										fill={seg.color}
+									>
+										<title>{seg.label}: {formatT(seg.value)}</title>
+									</rect>
+								{/each}
+							</g>
+						{/each}
 						{#each stacked as bar (bar.label)}
 							{#each bar.segments as seg (seg.key)}
 								{@const g = iconGeom(xScale, yScale, bar.label, seg, bandwidth)}
 								{#if drillCat}
 									<!-- Sub-sector name inside the segment (not colour alone) -->
-									{@const text = fit(seg.label, bandwidth)}
+									{@const text = fit(seg.label, barWidth)}
 									{#if g.h >= 16 && text}
 										<text
 											x={g.x + 10}
