@@ -53,16 +53,35 @@
 		{ id: 'barrierefreiheit', title: 'Barrierefreiheit', icon: IconAccessible }
 	];
 
+	// Datenfarben erreichen mit einem Wert ≥ 3:1 auf der hellen (Weiß) und der dunklen Karte (gray-900).
+	// `before`: Wert vor der Umstellung am 16.12.2026 (zu hell oder zu dunkel für einen der Modi).
 	const sectors = [
 		{ name: 'Energie', hex: '#BD3737', token: 'energy', icon: IconBolt },
 		{ name: 'Gebäude', hex: '#4880A8', token: 'buildings', icon: IconHome },
-		{ name: 'Industrie', hex: '#373949', token: 'industry', icon: IconBuildingFactory2 },
+		{ name: 'Industrie', hex: '#616480', token: 'industry', icon: IconBuildingFactory2, before: '#373949' },
 		{ name: 'Landwirtschaft', hex: '#65987D', token: 'agriculture', icon: IconPlant2 },
-		{ name: 'Verkehr', hex: '#F5AF4A', token: 'mobility / transport', icon: IconCar },
+		{ name: 'Verkehr', hex: '#D47D00', token: 'mobility / transport', icon: IconCar, before: '#F5AF4A' },
 		{ name: 'Abfall', hex: '#B7693D', token: 'waste', icon: IconRecycle },
-		{ name: 'F-Gase', hex: '#7CAFBA', token: 'fgases', icon: null },
-		{ name: 'Wirtschaft', hex: '#64AE9C', token: 'economy', icon: null }
+		{ name: 'F-Gase', hex: '#4D9DAE', token: 'fgases', icon: null, before: '#7CAFBA' },
+		{ name: 'Wirtschaft', hex: '#47A28C', token: 'economy', icon: null, before: '#64AE9C' }
 	];
+	// Weitere Kategorien aus Directus (emissions_category, energy_final_consumption_category, transport_modes)
+	const categories = [
+		{ name: 'Gesamt', hex: '#49688F', token: 'emissions_category · total', before: '#18222F' },
+		{ name: 'GHD / S-Bahn', hex: '#0DA67A', token: 'ghdi, bisko_ghd, suburban_train', before: '#20AA82' },
+		{ name: 'Industrie (BISKO)', hex: '#B43469', token: 'bisko_industrie', before: '#8E2953' },
+		{ name: 'Unternehmen', hex: '#BB2D5E', token: 'bisko_unternehmen', before: '#B92D5D' },
+		{ name: 'Strom', hex: '#BD8A00', token: 'strom', before: '#F5C33B' },
+		{ name: 'Kraftstoffe fossil', hex: '#AF4044', token: 'treibstoff_fossil', before: '#A63D40' },
+		{ name: 'Kraftstoffe biogen', hex: '#D47A72', token: 'treibstoff_biogen', before: '#D9A5A0' },
+		{ name: 'Kohle', hex: '#8C8C8C', token: 'kohle' },
+		{ name: 'Dienstleistungen', hex: '#E35169', token: 'services' },
+		{ name: 'Städt. Liegenschaften', hex: '#675BB6', token: 'bisko_staedtliegenschaften' },
+		{ name: 'Bus', hex: '#8E5BB5', token: 'transport_modes · bus' },
+		{ name: 'Photovoltaik', hex: '#E0A906', token: 'Ausnahme, siehe unten' }
+	];
+	// ColorBrewer-Stufen, die auf beiden Karten ≥ 3:1 erreichen
+	const scaleMarkSteps: Record<string, number[]> = { green: [700], blue: [600, 700], red: [600, 700] };
 
 	const steps = [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000];
 	const palettes = {
@@ -240,14 +259,57 @@
 		</p>
 		<div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-4 mt-4">
 			{#each sectors as s}
-				<Swatch hex={s.hex} name={s.name} token={s.token} />
+				<Swatch hex={s.hex} name={s.name} token={s.token} before={s.before} />
 			{/each}
 		</div>
+
+		<h3 class="text-xl font-semibold mt-10">Datenfarben: barrierefrei an der Quelle</h3>
+		<div class="mt-2 max-w-2xl space-y-2 text-gray-700 dark:text-gray-300">
+			<p>
+				Jede Farbe, die in einer Grafik Daten trägt (Balken, Linie, Fläche, Legendenfeld), erreicht
+				<strong>mit einem einzigen Wert</strong> mindestens 3:1 auf der hellen Karte (Weiß) und auf der
+				dunklen Karte (gray-900, #18181B). Es gibt keine eigene Dunkelmodus-Variante.
+			</p>
+			<p>
+				Das gilt dort, wo die Farbe festgelegt wird: in <code class="font-mono text-sm">tailwind.config.cjs</code>,
+				in den Farbfeldern der Directus-Kategorien und in Konstanten im Code. Neue Farben vor dem Eintragen hier
+				prüfen: Unter jedem Feld muss hell und dunkel mindestens <em>Grafik</em> stehen.
+			</p>
+			<p class="text-sm text-gray-600 dark:text-gray-400">
+				Sicherheitsnetz: <code class="font-mono">graphicFillVars</code> und
+				<code class="font-mono">graphicLineVars</code> aus <code class="font-mono">$lib/utils/themedColor</code>
+				dunkeln (hell) oder hellen (dunkel) eine Farbe, die trotzdem unter 3:1 liegt, zur Laufzeit im selben
+				Farbton ab. Das ist nur ein Auffangnetz, kein Ersatz für eine passende Quellfarbe.
+			</p>
+		</div>
+
+		<h4 class="font-semibold mt-6">Weitere Kategorien</h4>
+		<p class="text-sm text-gray-600 dark:text-gray-400 mt-1 max-w-2xl">
+			Aus Directus (Emissionskategorien, Endenergie, Verkehrsmittel). Durchgestrichen: Wert vor der
+			Umstellung am 16.12.2026.
+		</p>
+		<div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-4 mt-4">
+			{#each categories as c}
+				<Swatch hex={c.hex} name={c.name} token={c.token} before={c.before} />
+			{/each}
+		</div>
+		<p class="text-sm text-gray-600 dark:text-gray-400 mt-3 max-w-2xl">
+			<strong>Ausnahme Photovoltaik (#E0A906):</strong> Auf 3:1 abgedunkelt wirkt das Gelb senfig. Es bleibt
+			deshalb bewusst bei etwa 2:1 auf Weiß. Die Werte sind über Tooltip und Tabelle zugänglich. Keine
+			weiteren Ausnahmen ohne Absprache.
+		</p>
 
 		<h3 class="text-xl font-semibold mt-10">Datenpaletten (ColorBrewer)</h3>
 		<p class="text-sm text-gray-600 dark:text-gray-400 mt-1 max-w-2xl">
 			Für Reihen ohne Sektorbezug und für Karten. Sequenziell: eine Palette von hell nach dunkel.
 			Divergierend: Blau gegen Rot, nie Rot gegen Grün.
+		</p>
+		<p class="text-sm text-gray-600 dark:text-gray-400 mt-1 max-w-2xl">
+			Skalen bleiben unverändert, denn ihre hellen und dunklen Enden gehören zur Aussage. Als einzelne
+			Datenfarbe (Balken, Linie) eignen sich nur Stufen, die auf beiden Karten 3:1 erreichen:
+			{#each Object.entries(scaleMarkSteps) as [key, list], i}{i ? ', ' : ''}<code class="font-mono">{key}-{list.join('/')}</code>{/each}.
+			Hellere oder dunklere Stufen nur in Karten und Heatmaps mit Legende oder als Fläche, deren Grenze
+			eine kontrastreiche Linie zeigt.
 		</p>
 		{#each Object.entries(palettes) as [key, hexes]}
 			<div class="mt-4">

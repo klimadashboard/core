@@ -33,11 +33,11 @@
 			items: [
 				{ key: 'energy', label: 'Energie', color: '#BD3737', iconComponent: IconBolt },
 				{ key: 'buildings', label: 'Gebäude', color: '#4880A8', iconComponent: IconHome2 },
-				{ key: 'industry', label: 'Industrie', color: '#373949', iconComponent: IconBuildingFactory2 },
-				{ key: 'transport', label: 'Verkehr', color: '#F5AF4A', iconComponent: IconCar },
+				{ key: 'industry', label: 'Industrie', color: '#616480', iconComponent: IconBuildingFactory2 },
+				{ key: 'transport', label: 'Verkehr', color: '#D47D00', iconComponent: IconCar },
 				{ key: 'agriculture', label: 'Landwirtschaft', color: '#65987D', iconComponent: IconTractor },
 				{ key: 'waste', label: 'Abfall', color: '#B7693D', iconComponent: IconRecycle },
-				{ key: 'fgases', label: 'F-Gase', color: '#7CAFBA', iconComponent: IconWind }
+				{ key: 'fgases', label: 'F-Gase', color: '#4D9DAE', iconComponent: IconWind }
 			]
 		},
 		{
@@ -45,27 +45,27 @@
 			source: 'emissionsRegion für Städte und Landkreise · bisko_*',
 			items: [
 				{ key: 'wohnen', label: 'Wohnen', color: '#4880A8', iconComponent: IconHome2 },
-				{ key: 'verkehr', label: 'Verkehr', color: '#F5AF4A', iconComponent: IconCar },
-				{ key: 'industrie', label: 'Industrie', color: '#8E2953', iconComponent: IconBuildingFactory2 },
-				{ key: 'ghd', label: 'Gewerbe, Handel, Dienstleistungen', color: '#21AB82', iconComponent: IconBuildingStore },
-				{ key: 'ghdi', label: 'GHD und Industrie', color: '#373949', iconComponent: IconBuildingFactory2 },
+				{ key: 'verkehr', label: 'Verkehr', color: '#D47D00', iconComponent: IconCar },
+				{ key: 'industrie', label: 'Industrie', color: '#B43469', iconComponent: IconBuildingFactory2 },
+				{ key: 'ghd', label: 'Gewerbe, Handel, Dienstleistungen', color: '#0EA77A', iconComponent: IconBuildingStore },
+				{ key: 'ghdi', label: 'GHD und Industrie', color: '#616480', iconComponent: IconBuildingFactory2 },
 				{ key: 'liegenschaften', label: 'Städtische Liegenschaften', color: '#675BB6', iconComponent: IconBuildingCommunity },
-				{ key: 'unternehmen', label: 'Unternehmen', color: '#B92D5D', iconComponent: IconBriefcase }
+				{ key: 'unternehmen', label: 'Unternehmen', color: '#BB2D5E', iconComponent: IconBriefcase }
 			]
 		},
 		{
 			title: 'Energieträger (Endenergie)',
 			source: 'finalEnergyConsumption · energy_final_consumption_category',
 			items: [
-				{ key: 'strom', label: 'Strom', color: '#F5C33B', iconComponent: IconBolt },
+				{ key: 'strom', label: 'Strom', color: '#BD8A00', iconComponent: IconBolt },
 				{ key: 'erdgas', label: 'Erdgas', color: '#4880A8', iconComponent: IconFlame },
 				{ key: 'fernwaerme', label: 'Fernwärme', color: '#B7693D', iconComponent: IconTemperature },
-				{ key: 'heizoel', label: 'Heizöl', color: '#373949', iconComponent: IconBarrel },
+				{ key: 'heizoel', label: 'Heizöl', color: '#616480', iconComponent: IconBarrel },
 				{ key: 'kohle', label: 'Kohle', color: '#8C8C8C', iconComponent: IconPick },
-				{ key: 'umweltwaerme', label: 'Wärmepumpen', color: '#7CAFBA', iconComponent: IconTemperatureSun },
+				{ key: 'umweltwaerme', label: 'Wärmepumpen', color: '#4D9DAE', iconComponent: IconTemperatureSun },
 				{ key: 'ee_waerme', label: 'Erneuerbare Wärme', color: '#65987D', iconComponent: IconLeaf },
-				{ key: 'treibstoff_fossil', label: 'Kraftstoffe (fossil)', color: '#A63D40', iconComponent: IconGasStation },
-				{ key: 'treibstoff_biogen', label: 'Kraftstoffe (biogen)', color: '#D9A5A0', iconComponent: IconPlant }
+				{ key: 'treibstoff_fossil', label: 'Kraftstoffe (fossil)', color: '#AF4044', iconComponent: IconGasStation },
+				{ key: 'treibstoff_biogen', label: 'Kraftstoffe (biogen)', color: '#D47A72', iconComponent: IconPlant }
 			]
 		},
 		{
@@ -73,8 +73,8 @@
 			source: 'finalEnergyConsumption, Ansicht „Sektoren“',
 			items: [
 				{ key: 'haushalte', label: 'Haushalte', color: '#4880A8', iconComponent: IconHome2 },
-				{ key: 'ghdi', label: 'Gewerbe, Handel, Dienstleistungen, Industrie', color: '#20AA82', iconComponent: IconBuildingFactory2 },
-				{ key: 'verkehr', label: 'Verkehr', color: '#F5AF4A', iconComponent: IconCar }
+				{ key: 'ghdi', label: 'Gewerbe, Handel, Dienstleistungen, Industrie', color: '#0DA67A', iconComponent: IconBuildingFactory2 },
+				{ key: 'verkehr', label: 'Verkehr', color: '#D47D00', iconComponent: IconCar }
 			]
 		}
 	];

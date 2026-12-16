@@ -50,7 +50,7 @@
 		{
 			label: 'Industrie',
 			color: 'industry',
-			colorCode: '#373949',
+			colorCode: '#616480',
 			colorCodeHighlighted: '#21222c',
 			colorCodeLight: '#e2e3e9',
 			iconComponent: IconBuildingFactory2

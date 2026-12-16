@@ -173,13 +173,15 @@ Semantic sector colors (match Tailwind config):
 |---|---|
 | Energy | `#BD3737` |
 | Buildings | `#4880A8` |
-| Industry | `#373949` |
+| Industry | `#616480` |
 | Agriculture | `#65987D` |
-| Mobility/Transport | `#F5AF4A` |
+| Mobility/Transport | `#D47D00` |
 | Waste | `#B7693D` |
-| F-gases | `#7CAFBA` |
+| F-gases | `#4D9DAE` |
 
-For multi-series without sector semantics, use the ColorBrewer-derived palettes in `tailwind.config.cjs`: green (100–1000), blue (100–1000), red (100–1000).
+Every colour that carries data (bar, line, area, legend swatch) must reach **3:1 on both the light card (white) and the dark card (gray-900 `#18181B`) with one value** — fix it at the source (Tailwind config, Directus category colour, code constant), not with a dark-mode variant. The styleguide (`/org/styleguide`, "Farben") shows the ratios. Only exception: PV yellow `#E0A906`. `graphicFillVars`/`graphicLineVars` in `$lib/utils/themedColor` are a runtime safety net, not a substitute.
+
+For multi-series without sector semantics, use the ColorBrewer-derived palettes in `tailwind.config.cjs`: green (100–1000), blue (100–1000), red (100–1000). As a single data colour only steps that pass 3:1 on both cards: green-700, blue-600/700, red-600/700; lighter or darker steps only in maps/heatmaps with a legend.
 
 **A11y rules:**
 - Never differentiate series by color alone — also vary line dash, labels, or marker shape

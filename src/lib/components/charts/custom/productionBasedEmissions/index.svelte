@@ -54,7 +54,7 @@
 		{
 			key: 'Industrie',
 			label: 'Industrie',
-			color: '#373949',
+			color: '#616480',
 			iconComponent: IconBuildingFactory2
 		},
 		{
@@ -66,7 +66,7 @@
 		{
 			key: 'Verkehr',
 			label: 'Verkehr',
-			color: '#F5AF4A',
+			color: '#D47D00',
 			iconComponent: IconCar
 		},
 		{
@@ -84,7 +84,7 @@
 		{
 			key: 'F-Gase',
 			label: 'Fluorierte Gase',
-			color: '#7CAFBA',
+			color: '#4D9DAE',
 			iconComponent: IconWind
 		}
 	];

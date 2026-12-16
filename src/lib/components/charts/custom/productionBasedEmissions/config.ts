@@ -7,12 +7,12 @@ const SOURCES = ['BLI 2025 (1990-2023)', 'OLI 2025 (1990-2024)', 'Abschätzung U
 
 export const SECTORS = [
 	{ key: 'Energie', label: 'Energie', color: '#BD3737' },
-	{ key: 'Industrie', label: 'Industrie', color: '#373949' },
+	{ key: 'Industrie', label: 'Industrie', color: '#616480' },
 	{ key: 'Gebäude', label: 'Gebäude', color: '#4880A8' },
-	{ key: 'Verkehr', label: 'Verkehr', color: '#F5AF4A' },
+	{ key: 'Verkehr', label: 'Verkehr', color: '#D47D00' },
 	{ key: 'Landwirtschaft', label: 'Landwirtschaft', color: '#65987D' },
 	{ key: 'Müll', label: 'Abfallwirtschaft', color: '#B7693D' },
-	{ key: 'F-Gase', label: 'Fluorierte Gase', color: '#7CAFBA' }
+	{ key: 'F-Gase', label: 'Fluorierte Gase', color: '#4D9DAE' }
 ];
 
 export async function fetchChartData({
