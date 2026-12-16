@@ -172,7 +172,8 @@ const fmtChange = (v: number | null) =>
 	v == null ? '–' : `${v >= 0 ? '+' : '−'}${formatNumber(Math.abs(v) * 100, 1)} %`;
 export { fmtJobs, fmtChange };
 
-export function buildChartData(data: JobsData): ChartData {
+/** `focus`: the region the heading describes (the picker's choice; default the page region's state) */
+export function buildChartData(data: JobsData, focus: StateSeries = data.focus): ChartData {
 	const first = data.years[0];
 	const last = data.years.at(-1)!;
 	const changeFrom = baseYear(data.years);
@@ -193,9 +194,9 @@ export function buildChartData(data: JobsData): ChartData {
 	const ranked = [...data.states].sort(
 		(a, b) => (b.years.get(last)?.total ?? 0) - (a.years.get(last)?.total ?? 0)
 	);
-	const focusLast = data.focus.years.get(last) ?? empty();
+	const focusLast = focus.years.get(last) ?? empty();
 	const topTech = [...TECH_CONFIG].sort((a, b) => focusLast[b.key] - focusLast[a.key])[0];
-	const rank = ranked.findIndex((s) => s.id === data.focus.id);
+	const rank = ranked.findIndex((s) => s.id === focus.id);
 
 	return {
 		raw: rows,
@@ -204,9 +205,9 @@ export function buildChartData(data: JobsData): ChartData {
 			year: last,
 			firstYear: first,
 			changeFrom,
-			stateName: data.focus.name,
+			stateName: focus.name,
 			stateJobs: fmtJobs(focusLast.total),
-			stateChange: fmtChange(change(data.focus, changeFrom, last)),
+			stateChange: fmtChange(change(focus, changeFrom, last)),
 			stateRank: rank >= 0 ? rank + 1 : null,
 			stateTopTech: topTech.label,
 			stateTopTechJobs: fmtJobs(focusLast[topTech.key]),

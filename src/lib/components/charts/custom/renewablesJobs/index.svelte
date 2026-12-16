@@ -41,8 +41,9 @@
 			if (data) {
 				year = String(data.years.at(-1));
 				lineId = data.focus.id;
+			} else {
+				onChartData?.(null);
 			}
-			onChartData?.(data ? buildChartData(data) : null);
 		} catch (e) {
 			if (current !== request) return;
 			console.error('[renewablesJobs]', e);
@@ -65,6 +66,8 @@
 	$: lineSeries = data
 		? ([data.germany, ...data.states].find((s) => s.id === lineId) ?? data.focus)
 		: null;
+	// the heading ({{stateName}}, {{stateJobs}}, …) follows the region picked in the line view
+	$: if (data && lineSeries) onChartData?.(buildChartData(data, lineSeries));
 	$: yearOptions = (data?.years ?? []).slice().reverse().map((y) => ({ value: String(y), label: String(y) }));
 </script>
 
