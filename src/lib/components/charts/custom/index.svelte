@@ -5,15 +5,17 @@
 	export let regionLoading = false;
 	export let onChartData = undefined;
 
+	// Load only the chart this card shows (not all charts at once): less code per page,
+	// far fewer files for Vite to resolve. Rendering is unchanged – it already waited for this promise.
 	const chartComponents = import.meta.glob('./*/index.svelte', {
-		import: 'default',
-		eager: true
+		import: 'default'
 	});
 
 	let ChartComponent;
 
 	$: getChart = async function () {
-		ChartComponent = await chartComponents['./' + chart.custom_sveltestring + '/index.svelte'];
+		const load = chartComponents['./' + chart.custom_sveltestring + '/index.svelte'];
+		ChartComponent = load ? await load() : undefined;
 	};
 
 	$: promise = getChart();

@@ -9,18 +9,16 @@
 	import Switch from '$lib/components/Switch.svelte';
 	import { fade } from 'svelte/transition';
 	import formatPercentage from '$lib/stores/formatPercentage';
-	import {
-		IconBolt,
-		IconBuildingFactory2,
-		IconCar,
-		IconHome2,
-		IconTractor,
-		IconRecycle,
-		IconWind,
-		IconPlayerPlay,
-		IconPlayerPause,
-		IconMap
-	} from '@tabler/icons-svelte-runes';
+	import IconBolt from '@tabler/icons-svelte-runes/icons/bolt';
+	import IconBuildingFactory2 from '@tabler/icons-svelte-runes/icons/building-factory-2';
+	import IconCar from '@tabler/icons-svelte-runes/icons/car';
+	import IconHome2 from '@tabler/icons-svelte-runes/icons/home-2';
+	import IconTractor from '@tabler/icons-svelte-runes/icons/tractor';
+	import IconRecycle from '@tabler/icons-svelte-runes/icons/recycle';
+	import IconWind from '@tabler/icons-svelte-runes/icons/wind';
+	import IconPlayerPlay from '@tabler/icons-svelte-runes/icons/player-play';
+	import IconPlayerPause from '@tabler/icons-svelte-runes/icons/player-pause';
+	import IconMap from '@tabler/icons-svelte-runes/icons/map';
 
 	export let maxYear;
 	export let data;

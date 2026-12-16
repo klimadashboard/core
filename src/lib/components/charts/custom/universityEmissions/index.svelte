@@ -27,7 +27,7 @@
 	import { onDestroy } from 'svelte';
 	import { selection, selectedSlugNow } from './selection';
 	import { tint, textOn } from './colors';
-	import { IconArrowLeft } from '@tabler/icons-svelte-runes';
+	import IconArrowLeft from '@tabler/icons-svelte-runes/icons/arrow-left';
 
 	export let region: Region | null = null;
 	export let onChartData: ((data: ChartData | null) => void) | undefined = undefined;

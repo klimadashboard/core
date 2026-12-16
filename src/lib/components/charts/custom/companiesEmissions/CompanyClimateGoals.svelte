@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { IconCheck, IconX } from '@tabler/icons-svelte-runes';
+	import IconCheck from '@tabler/icons-svelte-runes/icons/check';
+	import IconX from '@tabler/icons-svelte-runes/icons/x';
 	import type { CompanyMetaData } from './types';
 
 	export let companiesGoalData: CompanyMetaData[] = [];

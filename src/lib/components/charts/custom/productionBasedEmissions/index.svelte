@@ -8,15 +8,13 @@
 	import Select from '$lib/components/ui/Select.svelte';
 	import Toggle from '$lib/components/ui/Toggle.svelte';
 	import { Chart, AxisX, AxisY, Tooltip } from '$lib/components/charts/primitives';
-	import {
-		IconBolt,
-		IconBuildingFactory2,
-		IconHome2,
-		IconCar,
-		IconTractor,
-		IconRecycle,
-		IconWind
-	} from '@tabler/icons-svelte-runes';
+	import IconBolt from '@tabler/icons-svelte-runes/icons/bolt';
+	import IconBuildingFactory2 from '@tabler/icons-svelte-runes/icons/building-factory-2';
+	import IconHome2 from '@tabler/icons-svelte-runes/icons/home-2';
+	import IconCar from '@tabler/icons-svelte-runes/icons/car';
+	import IconTractor from '@tabler/icons-svelte-runes/icons/tractor';
+	import IconRecycle from '@tabler/icons-svelte-runes/icons/recycle';
+	import IconWind from '@tabler/icons-svelte-runes/icons/wind';
 
 	export const chart = undefined;
 	export let v;

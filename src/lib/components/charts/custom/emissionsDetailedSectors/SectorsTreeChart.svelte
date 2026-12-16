@@ -2,7 +2,7 @@
 	// import { fade, scale } from 'svelte/transition';
 	import { tweened } from 'svelte/motion';
 	import { cubicInOut } from 'svelte/easing';
-	import { IconX } from '@tabler/icons-svelte-runes';
+	import IconX from '@tabler/icons-svelte-runes/icons/x';
 
 	export let sortedData;
 

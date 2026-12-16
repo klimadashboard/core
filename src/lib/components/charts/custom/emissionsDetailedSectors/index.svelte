@@ -7,24 +7,22 @@
 	import { page } from '$app/state';
 	import { Select, RangeSlider, Toggle } from '$lib/components/ui';
 	import { loadDataset } from './config';
-	import {
-		IconBuildingFactory2,
-		IconCar,
-		IconBolt,
-		IconHome2,
-		IconTractor,
-		IconRecycle,
-		IconWind,
-		IconPlane,
-		IconTruck,
-		IconTruckDelivery,
-		IconDropletPin,
-		IconFlame,
-		IconMeat,
-		IconChevronRight,
-		IconCircle,
-		IconCircleArrowLeft
-	} from '@tabler/icons-svelte-runes';
+	import IconBuildingFactory2 from '@tabler/icons-svelte-runes/icons/building-factory-2';
+	import IconCar from '@tabler/icons-svelte-runes/icons/car';
+	import IconBolt from '@tabler/icons-svelte-runes/icons/bolt';
+	import IconHome2 from '@tabler/icons-svelte-runes/icons/home-2';
+	import IconTractor from '@tabler/icons-svelte-runes/icons/tractor';
+	import IconRecycle from '@tabler/icons-svelte-runes/icons/recycle';
+	import IconWind from '@tabler/icons-svelte-runes/icons/wind';
+	import IconPlane from '@tabler/icons-svelte-runes/icons/plane';
+	import IconTruck from '@tabler/icons-svelte-runes/icons/truck';
+	import IconTruckDelivery from '@tabler/icons-svelte-runes/icons/truck-delivery';
+	import IconDropletPin from '@tabler/icons-svelte-runes/icons/droplet-pin';
+	import IconFlame from '@tabler/icons-svelte-runes/icons/flame';
+	import IconMeat from '@tabler/icons-svelte-runes/icons/meat';
+	import IconChevronRight from '@tabler/icons-svelte-runes/icons/chevron-right';
+	import IconCircle from '@tabler/icons-svelte-runes/icons/circle';
+	import IconCircleArrowLeft from '@tabler/icons-svelte-runes/icons/circle-arrow-left';
 
 	export let chart = undefined;
 	export let onChartData = undefined;

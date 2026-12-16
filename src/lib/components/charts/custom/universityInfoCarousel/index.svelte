@@ -5,27 +5,25 @@
 	// Meant for a page block with "hidewrapper" (white panel); inside a Card it renders plainly.
 	import { onDestroy, onMount } from 'svelte';
 	import { fade } from 'svelte/transition';
-	import {
-		IconPlug,
-		IconBuildingFactory2,
-		IconSnowflake,
-		IconFlame,
-		IconGasStation,
-		IconPlane,
-		IconBus,
-		IconBike,
-		IconWorld,
-		IconCar,
-		IconCrane,
-		IconAirConditioning,
-		IconDeviceLaptop,
-		IconFileText,
-		IconToolsKitchen2,
-		IconChevronLeft,
-		IconChevronRight,
-		IconPlayerPause,
-		IconPlayerPlay
-	} from '@tabler/icons-svelte-runes';
+	import IconPlug from '@tabler/icons-svelte-runes/icons/plug';
+	import IconBuildingFactory2 from '@tabler/icons-svelte-runes/icons/building-factory-2';
+	import IconSnowflake from '@tabler/icons-svelte-runes/icons/snowflake';
+	import IconFlame from '@tabler/icons-svelte-runes/icons/flame';
+	import IconGasStation from '@tabler/icons-svelte-runes/icons/gas-station';
+	import IconPlane from '@tabler/icons-svelte-runes/icons/plane';
+	import IconBus from '@tabler/icons-svelte-runes/icons/bus';
+	import IconBike from '@tabler/icons-svelte-runes/icons/bike';
+	import IconWorld from '@tabler/icons-svelte-runes/icons/world';
+	import IconCar from '@tabler/icons-svelte-runes/icons/car';
+	import IconCrane from '@tabler/icons-svelte-runes/icons/crane';
+	import IconAirConditioning from '@tabler/icons-svelte-runes/icons/air-conditioning';
+	import IconDeviceLaptop from '@tabler/icons-svelte-runes/icons/device-laptop';
+	import IconFileText from '@tabler/icons-svelte-runes/icons/file-text';
+	import IconToolsKitchen2 from '@tabler/icons-svelte-runes/icons/tools-kitchen-2';
+	import IconChevronLeft from '@tabler/icons-svelte-runes/icons/chevron-left';
+	import IconChevronRight from '@tabler/icons-svelte-runes/icons/chevron-right';
+	import IconPlayerPause from '@tabler/icons-svelte-runes/icons/player-pause';
+	import IconPlayerPlay from '@tabler/icons-svelte-runes/icons/player-play';
 	import type { ChartData } from '$lib/components/charts/types';
 	import type { Region } from '$lib/utils/getRegion';
 	import { CATEGORIES, SUBCATEGORY_LABELS, fetchSubcategoryInfo } from '../universityEmissions/config';

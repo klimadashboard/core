@@ -4,7 +4,9 @@
 	import { page } from '$app/state';
 	import { Toggle } from '$lib/components/ui';
 	import Switch from '$lib/components/Switch.svelte';
-	import { IconArrowUp, IconArrowDown, IconArrowRight } from '@tabler/icons-svelte-runes';
+	import IconArrowUp from '@tabler/icons-svelte-runes/icons/arrow-up';
+	import IconArrowDown from '@tabler/icons-svelte-runes/icons/arrow-down';
+	import IconArrowRight from '@tabler/icons-svelte-runes/icons/arrow-right';
 	import { formatNumber, formatPercent } from '$lib/utils/formatters';
 	import type { ChartData } from '$lib/components/charts/types';
 	import type { Region } from '$lib/utils/getRegion';

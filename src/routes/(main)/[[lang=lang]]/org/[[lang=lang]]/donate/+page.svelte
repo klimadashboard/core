@@ -3,7 +3,7 @@
 	import Projects from './Projects.svelte';
 	import Checkout from './Checkout.svelte';
 	import PaymentMethods from '$lib/components/PaymentMethods.svelte';
-	import { IconLock } from '@tabler/icons-svelte-runes';
+	import IconLock from '@tabler/icons-svelte-runes/icons/lock';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import getDirectusInstance from '$lib/utils/directus';
