@@ -2,7 +2,6 @@
 
 import type { Region } from '$lib/utils/getRegion';
 import { getAggregateCodes } from '$lib/utils/regionAggregation';
-import { regionPhrases } from '$lib/utils/regionPhrase';
 
 export interface StorageTypeConfig {
 	key: string;
@@ -152,7 +151,9 @@ export function getPlaceholders(
 
 	return {
 		regionName: region?.name || 'Deutschland',
-		...regionPhrases(region?.name ? region : 'Deutschland'),
+		// layer + label: withRegionPhrases() builds "im Landkreis Fürth" in the page language
+		regionLayer: region?.layer ?? '',
+		regionLayerLabel: region?.layer_label ?? '',
 		totalUnits: formatNumber(totalUnits),
 		totalPowerKw: formatNumber(totalPower),
 		totalPowerMW: formatNumber(Math.round(totalPower / 1000)),

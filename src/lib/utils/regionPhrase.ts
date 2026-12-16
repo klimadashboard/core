@@ -213,7 +213,8 @@ export function inRegion(
 
 /**
  * Add inRegion, InRegion, forRegion, fromRegion, theRegion, TheRegion to chart placeholders,
- * derived from `regionName`, unless the chart sets them itself.
+ * derived from `regionName` (+ optional `regionLayer` / `regionLayerLabel`) in the page
+ * language, unless the chart sets them itself.
  */
 export function withRegionPhrases<T extends Record<string, any>>(
 	placeholders: T,
@@ -221,7 +222,15 @@ export function withRegionPhrases<T extends Record<string, any>>(
 ): T & Partial<RegionPhrases> {
 	const name = placeholders?.regionName;
 	if (typeof name !== 'string' || !name) return placeholders;
-	return { ...regionPhrases(name, lang), ...placeholders };
+	// Charts whose regionName is the bare name ("Fürth") pass layer and label separately
+	const layer = placeholders.regionLayer;
+	const label = placeholders.regionLayerLabel;
+	const input: RegionPhraseInput = {
+		name,
+		layer: typeof layer === 'string' ? layer : null,
+		layer_label: typeof label === 'string' ? label : null
+	};
+	return { ...regionPhrases(input, lang), ...placeholders };
 }
 
 /**
