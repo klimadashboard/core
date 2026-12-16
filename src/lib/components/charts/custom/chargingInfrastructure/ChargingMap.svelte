@@ -7,6 +7,7 @@
 	1 km plus the distance to the closest one.
 -->
 <script lang="ts">
+	import { regionPhrases } from '$lib/utils/regionPhrase';
 	import { onDestroy, onMount, tick } from 'svelte';
 	import * as maplibregl from '$lib/utils/maplibre';
 	import 'maplibre-gl/dist/maplibre-gl.css';
@@ -859,7 +860,7 @@
 				bind:this={mapContainer}
 				class="h-full w-full"
 				role="img"
-				aria-label="Karte der {formatNumber(shownStations ?? data?.count ?? 0)} öffentlichen Ladeeinrichtungen in {region?.name ?? 'Deutschland'}, zu Bubbles mit der Zahl ihrer Ladepunkte zusammengefasst"
+				aria-label="Karte der {formatNumber(shownStations ?? data?.count ?? 0)} öffentlichen Ladeeinrichtungen {regionPhrases(region?.name ? region : 'Deutschland').inRegion}, zu Bubbles mit der Zahl ihrer Ladepunkte zusammengefasst"
 			></div>
 
 			{#if tip}
@@ -932,7 +933,7 @@
 			{#if shownStations !== null}
 				<span class="text-gray-500 dark:text-gray-400">
 					{formatNumber(shownStations)} Ladeeinrichtungen in Betrieb{region?.name && region.layer !== 'country'
-						? ` in ${region.name}`
+						? ` ${regionPhrases(region).inRegion}`
 						: ''}{data?.updateDate ? `, Stand ${formatDate(data.updateDate)}` : ''}
 				</span>
 			{/if}

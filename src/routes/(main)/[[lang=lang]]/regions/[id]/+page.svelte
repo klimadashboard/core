@@ -5,6 +5,7 @@
 -->
 <script>
 	import { withLayerLabel } from '$lib/utils/getRegion';
+	import { fillRegionName } from '$lib/utils/regionPhrase';
 	import { tick } from 'svelte';
 	import { page } from '$app/stores';
 	import Intro from './Intro.svelte';
@@ -127,13 +128,18 @@
 
 	$: lang = $page.data.language?.code || 'de';
 	$: regionDisplayName = withLayerLabel(data.page.name, data.page.layer_label);
+	$: regionPhraseInput = {
+		name: regionDisplayName,
+		layer: data.page.layer,
+		layer_label: data.page.layer_label
+	};
 
 	// Sections from the region config (page_layout), with the {regionName} placeholder filled in.
 	// Folded rows always come after the visible ones of their section (each group keeps its order).
 	/** @type {SectionConfig[]} */
 	$: sections = (data.regionConfig?.sections || []).map((/** @type {SectionConfig} */ section) => ({
 		...section,
-		description: section.description?.replace('{regionName}', regionDisplayName) || '',
+		description: fillRegionName(section.description, regionPhraseInput, lang),
 		rows: section.rows && [
 			...section.rows.filter((row) => !row.collapsed),
 			...section.rows.filter((row) => row.collapsed)
@@ -280,7 +286,12 @@
 		}}
 	/>
 
-	<SectionQuestions {sections} regionName={data.page.name} />
+	<SectionQuestions
+		{sections}
+		regionName={data.page.name}
+		regionLayer={data.page.layer}
+		regionLayerLabel={data.page.layer_label}
+	/>
 
 	<Navigation sections={navSections} onChart={goToChart} onSection={updateHash} />
 

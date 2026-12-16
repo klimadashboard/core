@@ -10,6 +10,11 @@
 	import dayjs from 'dayjs';
 	import 'dayjs/locale/de';
 	import 'dayjs/locale/en';
+	import { setRegionNameOverrides } from '$lib/utils/regionPhrase';
+
+	// Before any chart builds its texts: "in der Metropolregion Nürnberg", "im Saarland" …
+	setRegionNameOverrides(page.data.regionNameOverrides);
+	$effect.pre(() => setRegionNameOverrides(page.data.regionNameOverrides));
 
 	const isEmbed = $derived(page.url.pathname.startsWith('/embed/'));
 

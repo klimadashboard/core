@@ -5,6 +5,7 @@
 	pipelineHeadline); assumptions and comparisons into the info text. Region drill-down like
 	the renewablesExplorer. -->
 <script lang="ts">
+	import { regionPhrases } from '$lib/utils/regionPhrase';
 	import type { ChartData } from '$lib/components/charts/types';
 	import type { Region } from '$lib/utils/getRegion';
 	import { fetchRegion } from '$lib/utils/getRegion';
@@ -137,11 +138,11 @@
 		<div class="flex h-48 items-center justify-center text-gray-500">{error}</div>
 	{:else if !data}
 		<div class="flex h-48 items-center justify-center text-center text-gray-500">
-			Für {name} liegen keine Daten zu Windkraftanlagen vor.
+			{regionPhrases(name).forRegion.replace(/^f/, 'F')} liegen keine Daten zu Windkraftanlagen vor.
 		</div>
 	{:else if data.operating.units + data.planned.units === 0}
 		<div class="flex h-48 items-center justify-center text-center text-gray-500">
-			In {name} gibt es keine Windräder an Land, und es sind auch keine geplant.
+			{regionPhrases(name).InRegion} gibt es keine Windräder an Land, und es sind auch keine geplant.
 		</div>
 	{:else}
 		<div class="bars text-sm" on:mouseleave={() => (hovered = null)} role="presentation">
@@ -214,7 +215,7 @@
 
 		{#if pace}
 			<p class="mt-4 text-sm text-gray-700 dark:text-gray-300">
-				In den letzten zwölf Monaten gingen in {name} Windräder mit {formatPowerDe(data.lastYear.power_kw)}
+				In den letzten zwölf Monaten gingen {regionPhrases(name).inRegion} Windräder mit {formatPowerDe(data.lastYear.power_kw)}
 				ans Netz. In diesem Tempo dauert es rund {formatNumber(pace, pace < 10 ? 1 : 0)} Jahre, bis alle geplanten
 				Windräder laufen.
 			</p>

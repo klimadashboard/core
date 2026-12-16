@@ -12,6 +12,7 @@
 	import { theme } from '$lib/stores/theme';
 	import { page } from '$app/state';
 	import { t } from '$lib/utils/t';
+	import { fillRegionName, type RegionPhraseInput } from '$lib/utils/regionPhrase';
 	import { PUBLIC_VERSION } from '$env/static/public';
 	import { min, max } from 'd3-array';
 	import { area as d3Area, curveMonotoneX } from 'd3-shape';
@@ -265,7 +266,7 @@
 
 <!-- One pictogram row: one car per 100 cars per 1,000 inhabitants (= per 10 people), the last
      one filled only partly; the unfilled rest gets a faint fill plus outline -->
-{#snippet carRow(key: string, per1000: number, color: string, name: string)}
+{#snippet carRow(key: string, per1000: number, color: string, name: string | RegionPhraseInput)}
 	{@const perTen = per1000 / 100}
 	{@const full = Math.floor(perTen)}
 	{@const fraction = perTen - full}
@@ -297,8 +298,12 @@
 		</div>
 		<span class="text-xs leading-tight min-w-0" style="color: {color}">
 			{formatNumber(Math.round(per1000))}
-			{t(page.data.translations, 'domain.transport.carsIn')}
-			{name}
+			<!-- "Autos in {regionName}" → "Autos in der Metropolregion Nürnberg" -->
+			{fillRegionName(
+				`${t(page.data.translations, 'domain.transport.carsIn')} {regionName}`,
+				name,
+				page.data.language?.code
+			)}
 		</span>
 	</div>
 {/snippet}
@@ -358,7 +363,7 @@
 			</div>
 
 			<!-- Row 2: cars in the region; row 3: in the country (grey, like its line in the chart) -->
-			{@render carRow("region", latestData?.carsPer1000 ?? 0, carsColor, data.region.name)}
+			{@render carRow("region", latestData?.carsPer1000 ?? 0, carsColor, data.region)}
 			{#if showNational}
 				{@render carRow("national", nationalLatest?.carsPer1000 ?? 0, nationalColor, data.country.name)}
 			{/if}

@@ -3,6 +3,7 @@ import type { ChartData, ChartFetchParams, TableColumn } from '$lib/components/c
 import { formatNumber, formatPercent } from '$lib/utils/formatters';
 import getDirectusInstance from '$lib/utils/directus';
 import { readItem, readItems } from '@directus/sdk';
+import { regionPhrases } from '$lib/utils/regionPhrase';
 
 export interface EnergyCategory {
 	key: string;
@@ -209,6 +210,7 @@ export function buildChartData(data: FinalEnergyData, region: Region | null): Ch
 		},
 		placeholders: {
 			regionName: region?.name ?? '',
+			...(region?.name ? regionPhrases(region) : {}),
 			firstYear: first,
 			lastYear: last,
 			firstTotalTWh: formatNumber(firstTotal / 1e6, 1),

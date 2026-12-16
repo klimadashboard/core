@@ -14,6 +14,7 @@ import { readItems } from '@directus/sdk';
 import getDirectusInstance from '$lib/utils/directus';
 import { getAggregateMembers } from '$lib/utils/regionAggregation';
 import { categoryConfig as carTypeColors } from '$lib/components/charts/custom/carsTypes/config';
+import { regionPhrases } from '$lib/utils/regionPhrase';
 
 export type DataMode = 'neuzulassungen' | 'bestand';
 
@@ -715,7 +716,7 @@ export function buildChartData(
 		const originalRegionDisplay = originalLabel
 			? `${fallbackInfo.originalRegionName} (${originalLabel})`
 			: fallbackInfo.originalRegionName;
-		const disclaimer = `Daten für ${dataRegionDisplay} (nicht verfügbar für ${originalRegionDisplay})`;
+		const disclaimer = `Daten ${regionPhrases(dataRegionDisplay).forRegion} (nicht verfügbar ${regionPhrases(originalRegionDisplay).forRegion})`;
 		sourceText = sourceText ? `${sourceText} | ${disclaimer}` : disclaimer;
 	}
 

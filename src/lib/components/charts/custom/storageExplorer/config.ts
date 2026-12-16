@@ -5,6 +5,7 @@ import { getAggregateCodes } from '$lib/utils/regionAggregation';
 import type { TableColumn, ChartData } from '$lib/components/charts/types';
 import { formatNumber } from '$lib/utils/formatters';
 import { tickStep } from 'd3-array';
+import { regionPhrases } from '$lib/utils/regionPhrase';
 
 // ============================================================================
 // TYPES
@@ -347,6 +348,7 @@ export function getPlaceholders(
 
 	return {
 		regionName: region?.name || 'Deutschland',
+		...regionPhrases(region?.name ? region : 'Deutschland'),
 		currentYear,
 		totalCumulativePowerKw: Math.round(totalCumulativePower),
 		totalCumulativePowerMW: formatNumber(Math.round(totalCumulativePower / 1000)),

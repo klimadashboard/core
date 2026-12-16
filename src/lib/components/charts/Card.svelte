@@ -21,6 +21,11 @@
 	import type { ChartData } from '$lib/components/charts/types';
 	import { t } from '$lib/utils/t';
 	import { getSkin } from '$lib/skins';
+	import {
+		resolveRegionPrepositions,
+		withRegionPhrases,
+		lookupPlaceholder
+	} from '$lib/utils/regionPhrase';
 
 	export let chart: any;
 	export let span = 12;
@@ -81,6 +86,9 @@
 		placeholders: Record<string, any> | undefined
 	): string {
 		if (!raw || !placeholders) return raw || '';
+		// "in {{regionName}}" → "in der Metropolregion Nürnberg" / "im Landkreis Fürth"
+		// (see $lib/utils/regionPhrase.ts)
+		raw = resolveRegionPrepositions(raw);
 		// Match both straight quotes and HTML-encoded &quot; (rich text editors encode quotes)
 		let result = raw.replace(
 			/\{\{#if\s+(?:(not\s+)?(\w+)|(\w+)\s*==\s*(?:"|&quot;)(.*?)(?:"|&quot;))\}\}([\s\S]*?)\{\{\/if\}\}/g,
@@ -101,16 +109,19 @@
 			}
 		);
 		result = result.replace(/\{\{([\w-]+)\}\}/g, (_: string, k: string) => {
-			const v = placeholders[k];
+			const v = lookupPlaceholder(placeholders, k);
 			return v !== undefined ? String(v) : `{{${k}}}`;
 		});
 		return result;
 	}
 
-	$: resolvedPlaceholders = {
-		...chartData?.placeholders,
-		regionId: currentRegionId ?? regionId ?? ''
-	};
+	$: resolvedPlaceholders = withRegionPhrases(
+		{
+			...chartData?.placeholders,
+			regionId: currentRegionId ?? regionId ?? ''
+		},
+		page.data.language?.code
+	);
 	$: heading = resolveText(chart.content?.heading, resolvedPlaceholders);
 	$: text = resolveText(chart.content?.text, resolvedPlaceholders);
 	$: methods = resolveText(chart.content?.methods, resolvedPlaceholders);

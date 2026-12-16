@@ -19,6 +19,7 @@ import {
 	withRegionPopulation,
 	type PopulationPoint
 } from '$lib/utils/population';
+import { regionPhrases } from '$lib/utils/regionPhrase';
 
 /**
  * Population year that goes with a car stock period: the population figure closest to the
@@ -49,6 +50,7 @@ export interface RegionShape {
 	code_short?: string;
 	name: string;
 	layer: string;
+	layer_label?: string | null;
 	country: string;
 	population: number;
 	center?: [number, number];
@@ -469,6 +471,7 @@ async function buildAggregate(
 		code_short: parentRegion.codeShort,
 		name: parentRegion.name,
 		layer: parentRegion.layer,
+		layer_label: (parentRegion as any).layer_label ?? null,
 		country: countryCode,
 		population: totalPopulation,
 		center: parentRegion.center as [number, number] | undefined,
@@ -564,6 +567,7 @@ function buildRegionWithDataFromRaw(
 		code_short: inputRegion.codeShort,
 		name: inputRegion.name,
 		layer: inputRegion.layer,
+		layer_label: inputRegion.layer_label ?? null,
 		country: '',
 		population,
 		center: inputRegion.center as [number, number] | undefined,
@@ -1249,7 +1253,7 @@ export function getPlaceholders(
 		densityTrendDescriptionEn,
 		vsNationalSentenceEn,
 		latestStichtagEn: isDe ? `1 January ${latest.period}` : latest.period,
-		title: `In ${regionName} kommen ${formatNumber(per1000)} Pkw auf 1.000 Einwohner:innen. Seit ${densityFirst?.period ?? periods[0]} ist die Pkw-Dichte ${densityTrendDescription}.`,
+		title: `${regionPhrases(regionName).InRegion} kommen ${formatNumber(per1000)} Pkw auf 1.000 Einwohner:innen. Seit ${densityFirst?.period ?? periods[0]} ist die Pkw-Dichte ${densityTrendDescription}.`,
 		dataYearStart: periods[0],
 		dataYearEnd: latest.period
 	};
@@ -1260,7 +1264,7 @@ export function generateTitle(placeholders: Record<string, string | number>): st
 	const { regionName, totalCars, population } = placeholders;
 	const formattedCars = Number(totalCars).toLocaleString('de-DE');
 	const formattedPop = Number(population).toLocaleString('de-DE');
-	return `In ${regionName} kommen ${formattedCars} Autos auf ${formattedPop} Einwohner:innen.`;
+	return `${regionPhrases(String(regionName)).InRegion} kommen ${formattedCars} Autos auf ${formattedPop} Einwohner:innen.`;
 }
 
 /** Generate dynamic subtitle */
@@ -1268,7 +1272,7 @@ export function generateSubtitle(placeholders: Record<string, string | number>):
 	const { carsPer1000, nationalCarsPer1000, vsNational, regionName } = placeholders;
 	const comparison = Number(vsNational) > 0 ? 'mehr' : 'weniger';
 	const diff = Math.abs(Number(vsNational));
-	return `Mit ${carsPer1000} Autos pro 1000 Einwohner:innen liegt ${regionName} ${diff.toFixed(0)} ${comparison} als der Bundesdurchschnitt (${nationalCarsPer1000}).`;
+	return `Mit ${carsPer1000} Autos pro 1000 Einwohner:innen liegt ${regionPhrases(String(regionName)).theRegion} ${diff.toFixed(0)} ${comparison} als der Bundesdurchschnitt (${nationalCarsPer1000}).`;
 }
 
 // =============================================================================

@@ -16,6 +16,8 @@
 -->
 <script>
 	import { withLayerLabel } from '$lib/utils/getRegion';
+	import { fillRegionName } from '$lib/utils/regionPhrase';
+	import { page } from '$app/stores';
 	import { Splide, SplideSlide, SplideTrack } from '@splidejs/svelte-splide';
 	import '@splidejs/svelte-splide/css/core';
 	import IntroIllustration from './IntroIllustration.svelte';
@@ -34,7 +36,11 @@
 
 	$: regionConfig = data.regionConfig;
 	$: displayName = withLayerLabel(data.page.name, data.page.layer_label);
-	$: introText = regionConfig.intro_text.replace('{regionName}', displayName);
+	$: introText = fillRegionName(
+		regionConfig.intro_text,
+		{ name: displayName, layer: data.page.layer, layer_label: data.page.layer_label },
+		$page.data.language?.code
+	);
 
 	/** Illustrations matching the region (from the page load) */
 	$: illustrations = data.illustrations || [];

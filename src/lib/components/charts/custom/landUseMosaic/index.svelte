@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { regionPhrases } from '$lib/utils/regionPhrase';
 	import type { ChartData } from '$lib/components/charts/types';
 	import type { Region } from '$lib/utils/getRegion';
 	import ChartSettings from '$lib/components/charts/ChartSettings.svelte';
@@ -507,7 +508,7 @@
 				viewBox="0 0 {W} {H}"
 				class="block w-full h-auto"
 				role="group"
-				aria-label="Zuwachs der Siedlungs- und Verkehrsfläche {data.year} in {data.regionName} nach Nutzung, aufgeteilt auf {partsLabel}"
+				aria-label="Zuwachs der Siedlungs- und Verkehrsfläche {data.year} {regionPhrases(data.regionName).inRegion} nach Nutzung, aufgeteilt auf {partsLabel}"
 			>
 				{#if band}
 					<defs>

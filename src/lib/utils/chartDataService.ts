@@ -19,6 +19,8 @@
 import getDirectusInstance from './directus';
 import { readItems, readTranslations } from '@directus/sdk';
 import { resolvePlaceholders } from './placeholderUtils';
+import { resolveRegionPrepositions, withRegionPhrases, lookupPlaceholder } from './regionPhrase';
+import { loadRegionNameOverrides } from './regionPhrase.server';
 import type { ChartData, ChartFetchParams, EmbedOption, EmbedOptionDeclaration } from '$lib/components/charts/types';
 
 export interface SnapshotTableColumn {
@@ -322,6 +324,9 @@ export async function getChartSnapshots(
 	// Chart configs receive this transparently via ChartFetchParams.fetch.
 	const cachedFetch = createCachedFetch(fetch);
 	const textOnly = options?.textOnly ?? false;
+	// Page loads run in parallel with the root layout, so make sure the region name
+	// overrides ("im Saarland", …) are there before chart texts are built
+	await loadRegionNameOverrides(fetch);
 	// Text-only and full generations of the same snapshot run separately
 	const inflightKey = (cacheKey: string) => (textOnly ? `${cacheKey}-text` : cacheKey);
 
@@ -504,7 +509,7 @@ async function generateChartSnapshot(
 
 		if (chartData) {
 			// Step 3: Resolve chart-specific placeholders in text
-			const resolved = resolveChartPlaceholders(resolvedText, chartData.placeholders);
+			const resolved = resolveChartPlaceholders(resolvedText, chartData.placeholders, lang);
 
 			// Step 4: Build serialized table
 			const table = buildSnapshotTable(chartData);
@@ -600,13 +605,16 @@ async function getChartTTL(chartType: string): Promise<number> {
 /** Resolve chart-specific placeholders ({{key}}) in text fields */
 function resolveChartPlaceholders(
 	text: Record<string, string>,
-	placeholders: Record<string, string | number | boolean | null> | undefined
+	placeholders: Record<string, string | number | boolean | null> | undefined,
+	lang: string = 'de'
 ): Record<string, string> {
 	if (!placeholders) return text;
+	// "in {{regionName}}" → "in der Metropolregion Nürnberg" (see $lib/utils/regionPhrase.ts)
+	placeholders = withRegionPhrases(placeholders, lang);
 
 	const result: Record<string, string> = {};
 	for (const [field, value] of Object.entries(text)) {
-		let resolved = value;
+		let resolved = resolveRegionPrepositions(value);
 		// Resolve conditional blocks: {{#if key}}, {{#if not key}} and {{#if key == "value"}}
 		// (as in Card.svelte; rich text editors encode the quotes as &quot;)
 		resolved = resolved.replace(
@@ -627,7 +635,7 @@ function resolveChartPlaceholders(
 		);
 		// Resolve {{placeholder}} values
 		resolved = resolved.replace(/\{\{(\w+)\}\}/g, (_: string, k: string) => {
-			const v = placeholders[k];
+			const v = lookupPlaceholder(placeholders!, k);
 			return v !== undefined && v !== null ? String(v) : `{{${k}}}`;
 		});
 		result[field] = resolved;

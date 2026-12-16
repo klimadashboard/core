@@ -4,6 +4,7 @@ import { formatNumber, formatPower, formatPercent, formatDate } from '$lib/utils
 import { getAggregateCodes, getAggregateMembers } from '$lib/utils/regionAggregation';
 import getDirectusInstance from '$lib/utils/directus';
 import { readItem } from '@directus/sdk';
+import { regionPhrases } from '$lib/utils/regionPhrase';
 
 const ENDPOINT = 'https://base.klimadashboard.org/get-charging-growth';
 const FIRST_YEAR = 2015;
@@ -255,6 +256,7 @@ export function getPlaceholders(data: ChargingRawData, region: Region | null): R
 		goalYear: goal?.targetYear ?? '',
 		goalPerYear: goal ? formatNumber(Math.round(goal.perYear)) : '',
 		regionName: region?.name || 'Deutschland',
+		...regionPhrases(region?.name ? region : 'Deutschland'),
 		chargingPoints: formatNumber(latest.charging_points),
 		fastChargingPoints: formatNumber(latest.charging_points_fast),
 		fastShare: formatPercent((latest.charging_points_fast / latest.charging_points) * 100, 0),
