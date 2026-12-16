@@ -71,8 +71,12 @@
 					>
 						<p class="text-2xl font-bold">{euro(sub.amount)} <span class="text-base font-normal opacity-70">/ Monat</span></p>
 						<p class="text-sm opacity-80 mt-1">
-							Seit {date(sub.startDate)}{#if sub.nextPaymentDate}
-								· nächste Abbuchung am {date(sub.nextPaymentDate)}{/if}
+							{[
+								new Date(sub.startDate) <= new Date() ? `Seit ${date(sub.startDate)}` : '',
+								sub.nextPaymentDate ? `Nächste Abbuchung am ${date(sub.nextPaymentDate)}` : ''
+							]
+								.filter(Boolean)
+								.join(' · ')}
 							{#if sub.status === 'suspended'}
 								· <span class="text-amber-800 dark:text-amber-300"
 									>pausiert — die letzte Abbuchung ist fehlgeschlagen</span

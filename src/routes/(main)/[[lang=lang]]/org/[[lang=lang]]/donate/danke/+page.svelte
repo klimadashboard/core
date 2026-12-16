@@ -94,14 +94,16 @@
 			>
 		</div>
 	{:else if status === 'canceled'}
-		<h1 class="text-3xl mb-3">Zahlung abgebrochen</h1>
+		<h1 class="text-3xl mb-3">Zahlung nicht abgeschlossen</h1>
 		<p class="text-lg opacity-80">
 			Kein Problem — es wurde nichts abgebucht. Du kannst es jederzeit noch einmal versuchen oder
 			ganz ohne Gebühren per Überweisung spenden.
 		</p>
 		<div class="mt-6 flex flex-wrap gap-3 justify-center">
-			<a href="/donate" class="px-5 py-3 rounded-full bg-green-700 text-white font-bold"
-				>Nochmal versuchen</a
+			<a
+				href={data.resumeUrl ?? '/donate'}
+				class="px-5 py-3 rounded-full bg-green-700 text-white font-bold"
+				>{data.resumeUrl ? 'Zur Zahlung zurück' : 'Nochmal versuchen'}</a
 			>
 			<a
 				href="/donate#ueberweisung"

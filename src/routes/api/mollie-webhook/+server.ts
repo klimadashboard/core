@@ -14,9 +14,11 @@ import {
 	donationUrls,
 	maybeSubscribeToNewsletter,
 	parseDonor,
+	receiptNumberFor,
 	sendThankYouEmail
 } from '$lib/server/donations';
 import { alertTeam, recordFailedPayment } from '$lib/server/donationGuard';
+import { taxRegime } from '$lib/donationTax';
 
 /**
  * Mollie webhook — the only place a donation gets booked into Campai.
@@ -32,6 +34,8 @@ import { alertTeam, recordFailedPayment } from '$lib/server/donationGuard';
 // Campai receipt-number check in bookPayment takes over.
 const inFlight = new Set<string>();
 const alertedChargebacks = new Set<string>();
+// Test-mode payments that already went through the dry run, so retries stay quiet.
+const testHandled = new Set<string>();
 
 const ok = () => new Response('ok', { status: 200 });
 
@@ -77,8 +81,22 @@ async function handlePayment(fetch: Fetch, payment: Payment, origin: string) {
 		case 'failed':
 			// Renewals fail for ordinary reasons (empty account, expired card) and
 			// Mollie retries them itself; only checkout failures hint at card testing.
-			if (payment.sequenceType !== 'recurring') recordFailedPayment(dbg);
+			if (payment.sequenceType !== 'recurring') recordFailedPayment(payment.id, dbg);
 			console.warn(`[${dbg}] payment failed`, { ...log, sequence: payment.sequenceType });
+			return;
+		case 'expired':
+			// In Mollie's hosted checkout a declined card doesn't fail the payment: it
+			// stays open for another try and later expires. A failure reason on an
+			// expired payment is the card-testing signal, so it counts as well.
+			if (payment.details?.failureReason && payment.sequenceType !== 'recurring') {
+				recordFailedPayment(payment.id, dbg);
+				console.warn(`[${dbg}] payment expired after failed attempt`, {
+					...log,
+					reason: payment.details.failureReason
+				});
+			} else {
+				console.info(`[${dbg}] payment expired`, log);
+			}
 			return;
 		default:
 			// open / pending / authorized: wait for the next call. canceled / expired:
@@ -99,6 +117,23 @@ async function handlePaid(fetch: Fetch, payment: Payment, origin: string, dbg: s
 	const isFirstMonthly = !isRenewal && payment.metadata?.type === 'recurring';
 
 	if (isFirstMonthly) await ensureSubscription(fetch, payment, origin, dbg);
+
+	// Test payments (test_ key) must never reach the books, the Finanzamt record or
+	// a donor's inbox: log what would have happened instead.
+	if (payment.mode === 'test') {
+		if (testHandled.has(payment.id)) return;
+		testHandled.add(payment.id);
+		console.info(`[${dbg}] TEST MODE — not booked, no emails sent`, {
+			payment: payment.id,
+			wouldBook: receiptNumberFor(payment.id),
+			amount: payment.amount.value,
+			regime: taxRegime(donor.country),
+			kind: isRenewal ? 'renewal' : isFirstMonthly ? 'first-monthly' : 'one-time',
+			wouldEmail: !isRenewal,
+			wouldSubscribeNewsletter: !isRenewal && donor.newsletter
+		});
+		return;
+	}
 
 	const booked = await bookPayment({
 		fetch,
@@ -185,6 +220,6 @@ function reportReversal(payment: Payment, dbg: string) {
 		`<p>Zahlung <b>${payment.id}</b> (${payment.mode}): ${
 			chargedBack > 0 ? `€${chargedBack.toFixed(2)} zurückgebucht` : `€${refunded.toFixed(2)} erstattet`
 		}.</p>
-		<p>Bitte in Campai den Beleg <b>SPENDE-M-${payment.id.replace(/^tr_/, '')}</b> stornieren und — bei Spenden aus Österreich — die Meldung ans Finanzamt korrigieren. Mehrere Rückbuchungen kurz hintereinander deuten auf Card Testing hin.</p>`
+		<p>Bitte in Campai den Beleg <b>${receiptNumberFor(payment.id)}</b> stornieren und — bei Spenden aus Österreich — die Meldung ans Finanzamt korrigieren. Mehrere Rückbuchungen kurz hintereinander deuten auf Card Testing hin.</p>`
 	);
 }

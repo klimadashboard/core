@@ -172,9 +172,14 @@ export function parseDonor(meta: Record<string, string> | null | undefined): Don
 
 // ───────────────────────────────── Campai booking
 
-/** Unique per Mollie payment; alphanumeric so Campai's fuzzy search finds it exactly. */
+/**
+ * Unique per Mollie payment; alphanumeric so Campai's fuzzy search finds it exactly.
+ * Campai caps receipt numbers at 30 characters and today's Mollie ids are 21 after
+ * "tr_", so the prefix stays short: "SPENDE-" + id = 28. (Stripe-era receipts are
+ * "SPENDE-<13 digits>" — no clash.)
+ */
 export function receiptNumberFor(paymentId: string): string {
-	return `SPENDE-M-${paymentId.replace(/^tr_/, '')}`;
+	return `SPENDE-${paymentId.replace(/^tr_/, '')}`.slice(0, 30);
 }
 
 /**

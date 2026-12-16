@@ -50,6 +50,8 @@ export interface Payment {
 	subscriptionId?: string;
 	createdAt: string;
 	paidAt?: string;
+	/** Method-specific; for cards it carries the last failed attempt's reason. */
+	details?: { failureReason?: string; failureMessage?: string } | null;
 	_links: { checkout?: { href: string } };
 }
 

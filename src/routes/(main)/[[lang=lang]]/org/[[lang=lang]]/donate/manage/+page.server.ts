@@ -1,6 +1,6 @@
 import type { Actions } from './$types';
 import { fail } from '@sveltejs/kit';
-import { findCustomersByEmail, listSubscriptions, mollieConfigured } from '$lib/server/mollie';
+import { findCustomersByEmail, listSubscriptions, mollieConfigured, mollieMode } from '$lib/server/mollie';
 import { sendTransactionalEmail } from '$lib/server/brevo';
 import { allowManageRequest, createManageToken } from '$lib/server/donationGuard';
 import { donationUrls } from '$lib/server/donations';
@@ -38,6 +38,11 @@ export const actions: Actions = {
 			}
 			if (hasSubscription) {
 				const link = `${donationUrls(event.url.origin).base}/donate/manage/${createManageToken(email)}`;
+				// Test customers are test data: log the link rather than email it.
+				if (mollieMode() === 'test') {
+					console.info('[donate/manage] TEST MODE — manage link not emailed:', link);
+					return { success: true, message: GENERIC_MESSAGE };
+				}
 				await sendTransactionalEmail({
 					fetch: event.fetch,
 					to: email,

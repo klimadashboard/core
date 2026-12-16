@@ -56,10 +56,17 @@ let failureTimes: number[] = [];
 let pausedUntil = 0;
 
 /** Called by the webhook for every payment Mollie reports as failed. */
-export function recordFailedPayment(dbg: string) {
+// Each failed payment counts once: the webhook can be called by anyone with a
+// payment id, so repeated calls for one failure must not trip the breaker.
+const countedFailures = new CappedMap<string, boolean>({ maxSize: 10_000 });
+
+export function recordFailedPayment(paymentId: string, dbg: string) {
+	if (countedFailures.has(paymentId)) return;
+	countedFailures.set(paymentId, true);
 	const now = Date.now();
 	failureTimes = failureTimes.filter((t) => now - t < FAILURE_WINDOW_MS);
 	failureTimes.push(now);
+	console.warn(`[${dbg}] failed payment counted: ${failureTimes.length}/${FAILURES_TO_TRIP} in the last hour`);
 	if (failureTimes.length >= FAILURES_TO_TRIP && now >= pausedUntil) {
 		pausedUntil = now + PAUSE_MS;
 		console.error(
