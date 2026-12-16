@@ -257,8 +257,8 @@
 
 			<!-- Development over time -->
 			<section class="flex flex-col gap-2" aria-label="Entwicklung der Emissionen (t CO₂e)">
-				<div class="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
-					{#if drillCat}
+				{#if drillCat}
+					<div class="flex">
 						<button
 							type="button"
 							class="flex items-center gap-1 rounded-full px-2 py-1 -mx-2 text-sm font-medium hover:bg-gray-100 dark:hover:bg-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
@@ -267,13 +267,7 @@
 							<IconArrowLeft size={16} aria-hidden="true" />
 							Alle Sektoren
 						</button>
-					{:else}
-						<p class="text-sm text-gray-600 dark:text-gray-300">
-							Auf einen Sektor im Diagramm klicken, um ihn aufzuschlüsseln.
-						</p>
-					{/if}
-				</div>
-				{#if drillCat}
+					</div>
 					<!-- Sub-sector legend of the drilled sector -->
 					<div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
 						<span class="flex items-center gap-1.5 font-semibold">
@@ -306,9 +300,9 @@
 						<li>
 							<button
 								type="button"
-								class="flex items-center gap-1.5 rounded-full px-2 py-1 -mx-0.5 hover:bg-gray-100 dark:hover:bg-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 {shown
+								class="flex items-center gap-1.5 rounded-full bg-gray-100 dark:bg-gray-800 py-1 pl-1.5 pr-2.5 hover:bg-gray-200 dark:hover:bg-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 {shown
 									? ''
-									: 'text-gray-500 dark:text-gray-400 line-through'}"
+									: 'text-gray-600 dark:text-gray-400 line-through'}"
 								aria-pressed={shown}
 								title={shown ? `${item.label} ausblenden` : `${item.label} einblenden`}
 								on:click={() => toggleCategory(item.key)}
