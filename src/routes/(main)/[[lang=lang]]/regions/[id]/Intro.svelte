@@ -6,6 +6,7 @@
 	import getDirectusInstance from '@/lib/utils/directus';
 	import { readItems } from '@directus/sdk';
 	import { page } from '$app/stores';
+	import { fillRegionName } from '$lib/utils/regionPhrase';
 	import IntroPanel from './IntroPanel.svelte';
 	import IntroIllustration from './IntroIllustration.svelte';
 	import IntroWelcome from './IntroWelcome.svelte';
@@ -17,7 +18,11 @@
 	$: displayName = data.page.layer_label
 		? `${data.page.name} (${data.page.layer_label})`
 		: data.page.name;
-	$: introText = regionConfig.intro_text.replace('{regionName}', displayName);
+	$: introText = fillRegionName(
+		regionConfig.intro_text,
+		{ name: displayName, layer: data.page.layer, layer_label: data.page.layer_label },
+		$page.data.language?.code
+	);
 
 	let panels = [];
 	let illustrationsSlider;

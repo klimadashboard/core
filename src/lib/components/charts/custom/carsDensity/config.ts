@@ -10,6 +10,7 @@ import { getRegions } from '$lib/utils/regions';
 import { PUBLIC_VERSION } from '$env/static/public';
 import { PRIVACY_THRESHOLD } from '$lib/components/charts/utils/privacyFilter';
 import { getAggregateMembers } from '$lib/utils/regionAggregation';
+import { regionPhrases } from '$lib/utils/regionPhrase';
 
 // =============================================================================
 // Types
@@ -975,7 +976,7 @@ export function getPlaceholders(
 		vsNationalPercent,
 		carsTrend,
 		trendDescription,
-		title: `In ${regionName} kommen ${(Math.round(carsPerTen * 10) / 10).toLocaleString('de-DE')} Autos auf 10 Einwohner:innen. Zuletzt ist die Anzahl der Autos ${trendDescription}.`,
+		title: `${regionPhrases(String(regionName)).InRegion} kommen ${(Math.round(carsPerTen * 10) / 10).toLocaleString('de-DE')} Autos auf 10 Einwohner:innen. Zuletzt ist die Anzahl der Autos ${trendDescription}.`,
 		dataYearStart: periods[0],
 		dataYearEnd: latest.period
 	};
@@ -986,7 +987,7 @@ export function generateTitle(placeholders: Record<string, string | number>): st
 	const { regionName, totalCars, population } = placeholders;
 	const formattedCars = Number(totalCars).toLocaleString('de-DE');
 	const formattedPop = Number(population).toLocaleString('de-DE');
-	return `In ${regionName} kommen ${formattedCars} Autos auf ${formattedPop} Einwohner:innen.`;
+	return `${regionPhrases(String(regionName)).InRegion} kommen ${formattedCars} Autos auf ${formattedPop} Einwohner:innen.`;
 }
 
 /** Generate dynamic subtitle */
@@ -994,7 +995,7 @@ export function generateSubtitle(placeholders: Record<string, string | number>):
 	const { carsPer1000, nationalCarsPer1000, vsNational, regionName } = placeholders;
 	const comparison = Number(vsNational) > 0 ? 'mehr' : 'weniger';
 	const diff = Math.abs(Number(vsNational));
-	return `Mit ${carsPer1000} Autos pro 1000 Einwohner:innen liegt ${regionName} ${diff.toFixed(0)} ${comparison} als der Bundesdurchschnitt (${nationalCarsPer1000}).`;
+	return `Mit ${carsPer1000} Autos pro 1000 Einwohner:innen liegt ${regionPhrases(String(regionName)).theRegion} ${diff.toFixed(0)} ${comparison} als der Bundesdurchschnitt (${nationalCarsPer1000}).`;
 }
 
 // =============================================================================

@@ -1,5 +1,6 @@
 <!-- $lib/components/charts/custom/carsDensity/index.svelte -->
 <script lang="ts">
+	import { fillRegionName } from '$lib/utils/regionPhrase';
 	import { formatNumber } from '$lib/utils/formatters';
 	import type { ChartData } from '$lib/components/charts/types';
 	import type { Region } from '$lib/utils/getRegion';
@@ -258,8 +259,11 @@
 							style="color: {carsColor}"
 						>
 							{carsPerTenRegion.toFixed(1)}
-							{t(page.data.translations, 'domain.transport.carsIn')}
-							{data.region.name}
+							{fillRegionName(
+								`${t(page.data.translations, 'domain.transport.carsIn')} {regionName}`,
+								data.region,
+								page.data.language?.code
+							)}
 						</span>
 					</div>
 

@@ -1,4 +1,5 @@
 <script>
+	import { fillRegionName } from '$lib/utils/regionPhrase';
 	import { onMount } from 'svelte';
 	import Scroller from '@sveltejs/svelte-scroller';
 	import { browser } from '$app/environment';
@@ -45,7 +46,11 @@
 		: data.page.name;
 	$: sections = (data.regionConfig?.sections || []).map((section, i) => ({
 		...section,
-		description: section.description?.replace('{regionName}', regionDisplayName) || '',
+		description: fillRegionName(
+			section.description,
+			{ name: regionDisplayName, layer: data.page.layer, layer_label: data.page.layer_label },
+			$page.data.language?.code
+		),
 		active: i === index
 	}));
 

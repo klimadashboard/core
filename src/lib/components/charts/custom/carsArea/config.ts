@@ -13,6 +13,7 @@ import {
 	getColor,
 	type CarDensityData
 } from '$lib/components/charts/custom/carsDensity/config';
+import { regionPhrases } from '$lib/utils/regionPhrase';
 
 // Re-export shared utilities
 export { fetchData, getColor, type CarDensityData };
@@ -64,7 +65,7 @@ export function getPlaceholders(
 		sqmPerCar: SQM_PER_CAR,
 		pitchAreaSqm: formatNumber(PITCH_AREA_SQM),
 		source: source || '',
-		title: `${formatNumber(totalCars)} Autos in ${regionName} verbrauchen eine Fläche von ${formatNumber(Math.round(footballPitches))} Fußballfeldern.`
+		title: `${formatNumber(totalCars)} Autos ${regionPhrases(String(regionName)).inRegion} verbrauchen eine Fläche von ${formatNumber(Math.round(footballPitches))} Fußballfeldern.`
 	};
 }
 

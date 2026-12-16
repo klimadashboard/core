@@ -1,5 +1,6 @@
 <!-- $lib/components/charts/custom/renewablesChart/MapView.svelte -->
 <script lang="ts">
+	import { regionPhrases } from '$lib/utils/regionPhrase';
 	import { onMount, onDestroy, createEventDispatcher } from 'svelte';
 	import { page } from '$app/state';
 	import * as maplibregl from '$lib/utils/maplibre';
@@ -561,7 +562,7 @@
 			const totalCumulativeUnits = lastEntry?.cumulative_units || 0;
 
 			if (totalCumulativeUnits === 0) {
-				return `In ${regionDisplayName} ist aktuell kein Windrad in Betrieb.`;
+				return `${regionPhrases(effectiveRegion?.name ? effectiveRegion : regionDisplayName).InRegion} ist aktuell kein Windrad in Betrieb.`;
 			}
 
 			// Find the most recent year with new installations
@@ -569,7 +570,7 @@
 				.reverse()
 				.find((d) => (d.added_units || 0) > 0);
 			if (lastYearWithInstallation) {
-				return `Zuletzt wurde im Jahr ${lastYearWithInstallation.year} ein Windrad in ${regionDisplayName} in Betrieb genommen.`;
+				return `Zuletzt wurde im Jahr ${lastYearWithInstallation.year} ein Windrad ${regionPhrases(effectiveRegion?.name ? effectiveRegion : regionDisplayName).inRegion} in Betrieb genommen.`;
 			}
 
 			// Has cumulative but no yearly data - fallback
@@ -585,7 +586,7 @@
 			!internalRegionLoading &&
 			!dataLoading
 		) {
-			return `In ${regionDisplayName} ist aktuell kein Windrad in Betrieb.`;
+			return `${regionPhrases(effectiveRegion?.name ? effectiveRegion : regionDisplayName).InRegion} ist aktuell kein Windrad in Betrieb.`;
 		} else if (totalTurbines > 0) {
 			return `In ${regionDisplayName} sind Windräder in Betrieb.`;
 		}

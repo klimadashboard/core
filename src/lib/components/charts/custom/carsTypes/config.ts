@@ -13,6 +13,7 @@ import { filterCategoryValues } from '$lib/components/charts/utils/privacyFilter
 import { readItems } from '@directus/sdk';
 import getDirectusInstance from '$lib/utils/directus';
 import { getAggregateMembers } from '$lib/utils/regionAggregation';
+import { regionPhrases } from '$lib/utils/regionPhrase';
 
 export type DataMode = 'bestand' | 'neuzulassungen';
 
@@ -569,7 +570,7 @@ function generateTitle(waffleData: VehicleShareData[], regionName: string, mode:
 		const diesel = waffleData.find((c) => c.key === 'Diesel');
 		const fossilShare = (benzin?.share ?? 0) + (diesel?.share ?? 0);
 		const fossilPercent = Math.round(fossilShare * 100);
-		return `In ${regionName} werden ${fossilPercent}% der Autos mit fossilen Kraftstoffen betankt – Elektroautos machen bisher lediglich ${elektroPercent}% aus.`;
+		return `${regionPhrases(String(regionName)).InRegion} werden ${fossilPercent}% der Autos mit fossilen Kraftstoffen betankt – Elektroautos machen bisher lediglich ${elektroPercent}% aus.`;
 	}
 
 	// For Neuzulassungen: dynamic phrasing based on electric share
@@ -578,35 +579,35 @@ function generateTitle(waffleData: VehicleShareData[], regionName: string, mode:
 	const sharePercent = elektroShare * 100;
 
 	if (sharePercent >= 50) {
-		return `Mehr als jeder zweite Neuwagen in ${regionName} ist ein E-Auto.`;
+		return `Mehr als jeder zweite Neuwagen ${regionPhrases(String(regionName)).inRegion} ist ein E-Auto.`;
 	} else if (sharePercent === 50) {
-		return `Jeder zweite Neuwagen in ${regionName} ist ein E-Auto.`;
+		return `Jeder zweite Neuwagen ${regionPhrases(String(regionName)).inRegion} ist ein E-Auto.`;
 	} else if (sharePercent >= 45) {
-		return `Fast jeder zweite Neuwagen in ${regionName} ist ein E-Auto.`;
+		return `Fast jeder zweite Neuwagen ${regionPhrases(String(regionName)).inRegion} ist ein E-Auto.`;
 	} else if (sharePercent >= 40) {
-		return `Zwei von fünf Neuwagen in ${regionName} sind E-Autos.`;
+		return `Zwei von fünf Neuwagen ${regionPhrases(String(regionName)).inRegion} sind E-Autos.`;
 	} else if (sharePercent > 33.33) {
-		return `Mehr als jeder dritte Neuwagen in ${regionName} ist ein E-Auto.`;
+		return `Mehr als jeder dritte Neuwagen ${regionPhrases(String(regionName)).inRegion} ist ein E-Auto.`;
 	} else if (sharePercent >= 30) {
-		return `Fast jeder dritte Neuwagen in ${regionName} ist ein E-Auto.`;
+		return `Fast jeder dritte Neuwagen ${regionPhrases(String(regionName)).inRegion} ist ein E-Auto.`;
 	} else if (sharePercent > 25) {
-		return `Mehr als jeder vierte Neuwagen in ${regionName} ist ein E-Auto.`;
+		return `Mehr als jeder vierte Neuwagen ${regionPhrases(String(regionName)).inRegion} ist ein E-Auto.`;
 	} else if (sharePercent >= 23) {
-		return `Fast jeder vierte Neuwagen in ${regionName} ist ein E-Auto.`;
+		return `Fast jeder vierte Neuwagen ${regionPhrases(String(regionName)).inRegion} ist ein E-Auto.`;
 	} else if (sharePercent > 20) {
-		return `Mehr als jeder fünfte Neuwagen in ${regionName} ist ein E-Auto.`;
+		return `Mehr als jeder fünfte Neuwagen ${regionPhrases(String(regionName)).inRegion} ist ein E-Auto.`;
 	} else if (sharePercent >= 18) {
-		return `Fast jeder fünfte Neuwagen in ${regionName} ist ein E-Auto.`;
+		return `Fast jeder fünfte Neuwagen ${regionPhrases(String(regionName)).inRegion} ist ein E-Auto.`;
 	} else if (sharePercent > 16.67) {
-		return `Mehr als jeder sechste Neuwagen in ${regionName} ist ein E-Auto.`;
+		return `Mehr als jeder sechste Neuwagen ${regionPhrases(String(regionName)).inRegion} ist ein E-Auto.`;
 	} else if (sharePercent >= 14) {
-		return `Fast jeder sechste Neuwagen in ${regionName} ist ein E-Auto.`;
+		return `Fast jeder sechste Neuwagen ${regionPhrases(String(regionName)).inRegion} ist ein E-Auto.`;
 	} else if (sharePercent > 10) {
-		return `Mehr als jeder zehnte Neuwagen in ${regionName} ist ein E-Auto.`;
+		return `Mehr als jeder zehnte Neuwagen ${regionPhrases(String(regionName)).inRegion} ist ein E-Auto.`;
 	} else if (sharePercent >= 8) {
-		return `Fast jeder zehnte Neuwagen in ${regionName} ist ein E-Auto.`;
+		return `Fast jeder zehnte Neuwagen ${regionPhrases(String(regionName)).inRegion} ist ein E-Auto.`;
 	} else {
-		return `${elektroPercent}% der Neuwagen in ${regionName} sind E-Autos.`;
+		return `${elektroPercent}% der Neuwagen ${regionPhrases(String(regionName)).inRegion} sind E-Autos.`;
 	}
 }
 

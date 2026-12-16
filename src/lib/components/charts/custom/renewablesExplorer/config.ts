@@ -7,6 +7,7 @@ import { readItem } from '@directus/sdk';
 import getDirectusInstance from '$lib/utils/directus';
 import { formatPower, formatNumber, getPowerUnit, convertPowerUnit } from '$lib/utils/formatters';
 import { getAggregateCodes } from '$lib/utils/regionAggregation';
+import { regionPhrases } from '$lib/utils/regionPhrase';
 
 async function fetchJson(url: string) {
 	const response = await fetch(url);
@@ -541,15 +542,15 @@ export function getPlaceholders(
 
 		if (totalCumulativeUnits === 0) {
 			// No wind turbines in operation
-			titleWind = `In ${regionName} ist aktuell kein Windrad in Betrieb.`;
+			titleWind = `${regionPhrases(String(regionName)).InRegion} ist aktuell kein Windrad in Betrieb.`;
 		} else {
 			// Find the most recent year with new installations
 			const lastYearWithInstallation = [...data].reverse().find((d) => (d.added_units || 0) > 0);
 			if (lastYearWithInstallation) {
-				titleWind = `Zuletzt wurde im Jahr ${lastYearWithInstallation.year} ein Windrad in ${regionName} in Betrieb genommen.`;
+				titleWind = `Zuletzt wurde im Jahr ${lastYearWithInstallation.year} ein Windrad ${regionPhrases(String(regionName)).inRegion} in Betrieb genommen.`;
 			} else {
 				// Has cumulative but no yearly data - fallback
-				titleWind = `In ${regionName} sind Windräder in Betrieb.`;
+				titleWind = `${regionPhrases(String(regionName)).InRegion} sind Windräder in Betrieb.`;
 			}
 		}
 	}

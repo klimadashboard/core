@@ -10,6 +10,7 @@
  * meta description and intro paragraph at zero extra request cost.
  */
 
+import { inRegion, regionPhrases, type RegionPhraseInput } from '$lib/utils/regionPhrase';
 import { formatPopulation, formatArea } from '$lib/utils/formatters';
 
 interface RegionParent {
@@ -62,9 +63,10 @@ export function getCategories(sections: SectionLike[] | null | undefined): strin
 function locationPhrase(region: RegionLike, lang: string): string {
 	const typeLabel = (region?.layer_label ?? '').trim();
 	const state = getStateName(region);
-	const inWord = lang === 'en' ? 'in' : 'in';
-	if (typeLabel && state) return `${typeLabel} ${inWord} ${state}`;
-	if (state) return `${inWord} ${state}`;
+	// "im Saarland", "in der Steiermark" (see $lib/utils/regionPhrase.ts)
+	const inState = state ? inRegion({ name: state, layer: 'state' }, lang) : '';
+	if (typeLabel && state) return `${typeLabel} ${inState}`;
+	if (state) return inState;
 	return typeLabel;
 }
 
@@ -127,7 +129,7 @@ export function buildRegionIntro(
 	if (area) facts.push(`eine Fläche von ${formatArea(area)}`);
 	const factPart = facts.length ? ` hat ${joinList(facts, lang)}` : '';
 	const dataPart = catList
-		? ` Auf dem Klimadashboard findest du aktuelle Daten zu ${catList} für ${name}.`
+		? ` Auf dem Klimadashboard findest du aktuelle Daten zu ${catList} ${regionPhrases(region as RegionPhraseInput, lang).forRegion}.`
 		: '';
 	return `${name}${where ? `, ${where},` : ''}${factPart}.${dataPart}`.trim();
 }
