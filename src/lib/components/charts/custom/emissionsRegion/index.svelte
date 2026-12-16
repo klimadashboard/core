@@ -1,6 +1,6 @@
 <!-- $lib/components/charts/custom/emissionsBySector/index.svelte -->
 <script lang="ts">
-	import { themedColorVars, graphicVars } from '$lib/utils/themedColor';
+	import { graphicFillVars } from '$lib/utils/themedColor';
 	import { page } from '$app/state';
 	import { fade } from 'svelte/transition';
 	import { scaleLinear } from 'd3-scale';
@@ -719,11 +719,10 @@
 							width={Math.max(0, horizontalXScale(d.value))}
 							height={horizontalHeight}
 							fill={d.category_color}
-							stroke-width="1"
-							style={graphicVars(d.category_color)}
+							style={graphicFillVars(d.category_color)}
 							transform="translate(0,{margin.top})"
 							opacity={hoveredSector === null || hoveredSector === d.category ? 1 : 0.4}
-							class="transition-opacity cursor-pointer stroke-[color:var(--graphic-outline)] dark:stroke-[color:var(--graphic-outline-dark)]"
+							class="transition-opacity cursor-pointer fill-[color:var(--graphic-fill)] dark:fill-[color:var(--graphic-fill-dark)]"
 							role="presentation"
 								on:mouseenter={(e) => handleHorizontalMouseMove(e, d.category)}
 							on:mousemove={(e) => {
@@ -802,10 +801,9 @@
 												width={barWidth}
 												height={Math.max(0, yScale(s.start) - yScale(s.end))}
 												fill={s.color}
-												stroke-width="1"
-												style={graphicVars(s.color)}
+												style={graphicFillVars(s.color)}
 												opacity={hoveredYear === null || hoveredYear === yearData.year ? 1 : 0.4}
-												class="transition-opacity cursor-pointer stroke-[color:var(--graphic-outline)] dark:stroke-[color:var(--graphic-outline-dark)]"
+												class="transition-opacity cursor-pointer fill-[color:var(--graphic-fill)] dark:fill-[color:var(--graphic-fill-dark)]"
 												role="presentation"
 								on:mouseenter={(e) => handleMouseMove(e, yearData.year)}
 												on:mousemove={(e) => handleMouseMove(e, yearData.year)}
@@ -822,10 +820,9 @@
 												width={barWidth}
 												height={Math.max(0, innerHeight - yScale(s.value))}
 												fill={s.color}
-												stroke-width="1"
-												style={graphicVars(s.color)}
+												style={graphicFillVars(s.color)}
 												opacity={hoveredYear === null || hoveredYear === yearData.year ? 1 : 0.4}
-												class="transition-opacity cursor-pointer stroke-[color:var(--graphic-outline)] dark:stroke-[color:var(--graphic-outline-dark)]"
+												class="transition-opacity cursor-pointer fill-[color:var(--graphic-fill)] dark:fill-[color:var(--graphic-fill-dark)]"
 												role="presentation"
 								on:mouseenter={(e) => handleMouseMove(e, yearData.year)}
 												on:mousemove={(e) => handleMouseMove(e, yearData.year)}
@@ -1060,8 +1057,8 @@
 				{#each displayedCategories as c (c.key)}
 					<li class="flex items-center gap-1.5">
 						<span
-							class="w-2.5 h-2.5 rounded-sm shrink-0 bg-[color:var(--themed-color)] dark:bg-[color:var(--themed-color-dark)]"
-							style={themedColorVars(c.color)}
+							class="w-2.5 h-2.5 rounded-sm shrink-0 bg-[color:var(--graphic-fill)] dark:bg-[color:var(--graphic-fill-dark)]"
+							style={graphicFillVars(c.color)}
 						></span>
 						{c.label}
 					</li>
@@ -1116,7 +1113,7 @@
 								on:mouseenter={(e) => handleHorizontalMouseMove(e, sector.category)}
 					on:mouseleave={handleMouseLeave}
 				>
-					<span class="w-3 h-3 rounded-sm" style="background-color: {sector.category_color}"></span>
+					<span class="w-3 h-3 rounded-sm bg-[color:var(--graphic-fill)] dark:bg-[color:var(--graphic-fill-dark)]" style={graphicFillVars(sector.category_color)}></span>
 					<span>{sector.category_label}</span>
 					<span class="text-gray-500">({formatNumber(sector.value)} {unit})</span>
 				</div>

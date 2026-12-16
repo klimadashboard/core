@@ -10,7 +10,7 @@
 -->
 <script lang="ts">
 	import { createEventDispatcher } from 'svelte';
-	import { themedColorVars } from '$lib/utils/themedColor';
+	import { themedColorVars, graphicFillVars, graphicLineVars } from '$lib/utils/themedColor';
 
 	/** `iconComponent` (e.g. a Tabler icon) replaces the colour square, tinted with `color` */
 	export let items: Array<{
@@ -48,7 +48,17 @@
 {#snippet marker(item: (typeof items)[number])}
 	{#if item.dashed}
 		<svg width="16" height="3" aria-hidden="true">
-			<line x1="0" y1="1.5" x2="16" y2="1.5" stroke={item.color} stroke-width="2" stroke-dasharray="4 2" />
+			<line
+				x1="0"
+				y1="1.5"
+				x2="16"
+				y2="1.5"
+				stroke={item.color}
+				style={graphicLineVars(item.color)}
+				class="stroke-[color:var(--graphic-line)] dark:stroke-[color:var(--graphic-line-dark)]"
+				stroke-width="2"
+				stroke-dasharray="4 2"
+			/>
 		</svg>
 	{:else if item.iconComponent}
 		<span
@@ -60,8 +70,8 @@
 		</span>
 	{:else}
 		<span
-			class="w-3 h-3 rounded-sm flex-shrink-0"
-			style="background-color: {item.color};"
+			class="w-3 h-3 rounded-sm flex-shrink-0 bg-[color:var(--graphic-fill)] dark:bg-[color:var(--graphic-fill-dark)]"
+			style="background-color: {item.color}; {graphicFillVars(item.color)}"
 			aria-hidden="true"
 		></span>
 	{/if}

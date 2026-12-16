@@ -4,7 +4,7 @@
 	Origin: rear end on top of the rails/road (y = 0); the vehicle extends right and upwards.
 -->
 <script lang="ts">
-	import { graphicVars } from '$lib/utils/themedColor';
+	import { graphicFillVars } from '$lib/utils/themedColor';
 	import type { Vehicle } from './config';
 
 	export let vehicle: Vehicle;
@@ -201,8 +201,8 @@
 		};
 	})();
 
-	// Light vehicle colours get an outline in their hue (WCAG 1.4.11)
-	$: outline = graphicVars(color);
+	// Vehicle colours that miss 3:1 against the card are drawn in the nearest shade that passes
+	$: fillVars = graphicFillVars(color);
 </script>
 
 {#if convoy && convoy.length > 1}
@@ -217,11 +217,11 @@
 	<g aria-hidden="true">
 		{#if L > 30}
 			<!-- roof units -->
-			<rect x={L * 0.12} y={top - 1.4} width={L * 0.13} height="1.8" rx="0.5" fill={color} />
-			<rect x={L * 0.7} y={top - 1.4} width={L * 0.13} height="1.8" rx="0.5" fill={color} />
+			<rect x={L * 0.12} y={top - 1.4} width={L * 0.13} height="1.8" rx="0.5" fill={color} style={fillVars} class="fill-[color:var(--graphic-fill)] dark:fill-[color:var(--graphic-fill-dark)]" />
+			<rect x={L * 0.7} y={top - 1.4} width={L * 0.13} height="1.8" rx="0.5" fill={color} style={fillVars} class="fill-[color:var(--graphic-fill)] dark:fill-[color:var(--graphic-fill-dark)]" />
 		{/if}
 
-		<rect x="0" y={top} width={L} height={s.height} rx="1.5" fill={color} stroke-width="1" style={outline} class="stroke-[color:var(--graphic-outline)] dark:stroke-[color:var(--graphic-outline-dark)]" />
+		<rect x="0" y={top} width={L} height={s.height} rx="1.5" fill={color} style={fillVars} class="fill-[color:var(--graphic-fill)] dark:fill-[color:var(--graphic-fill-dark)]" />
 		<!-- roof edge with light strip -->
 		<rect x="0" y={top} width={L} height="2.2" rx="1" fill={DARK} opacity="0.18" />
 		{#if L > 30}
@@ -334,7 +334,7 @@
 			/>
 		{/if}
 
-		<path d={body} fill={color} stroke-width="1" style={outline} class="stroke-[color:var(--graphic-outline)] dark:stroke-[color:var(--graphic-outline-dark)]" />
+		<path d={body} fill={color} style={fillVars} class="fill-[color:var(--graphic-fill)] dark:fill-[color:var(--graphic-fill-dark)]" />
 
 		<!-- light stripe along the bottom -->
 		<rect

@@ -116,10 +116,9 @@ export function textColorVars(color: string | null | undefined): string {
 
 // ---- Data marks (WCAG 1.4.11) ----
 // Bars, areas and lines need 3:1 against the card background. Light fills like amber #F5AF4A
-// (1.9:1 on white) or dark ones like industry #373949 (1.6:1 on gray-900) fall short. Rather
-// than change the palette, `graphicVars` gives such a mark a 1 px outline in the same hue,
-// moved just far enough in lightness; fills that already pass get a transparent outline, so
-// nothing changes for them. Lines use the same colour directly (`graphicColor`).
+// (1.9:1 on white) or dark ones like industry #373949 (1.6:1 on gray-900) fall short. Such a
+// colour is drawn in the nearest shade of the same hue that passes (`graphicColor`), per mode;
+// colours that already pass stay exactly as they are.
 
 /** Card backgrounds the marks sit on: white and gray-900 */
 const CARD_LIGHT: [number, number, number] = [255, 255, 255];
@@ -153,7 +152,9 @@ export function graphicColor(
 	// 3.1 rather than 3: the result is rounded to whole HSL percentages, which can land a hair below 3
 	const passes = (c: number[]) => contrast(relativeLuminance(blend(c, bg, opacity)), bgL) >= 3.1;
 	if (passes(rgb)) return null;
-	const [h, s, l0] = rgbToHsl(rgb[0], rgb[1], rgb[2]);
+	const [h, s0, l0] = rgbToHsl(rgb[0], rgb[1], rgb[2]);
+	// Darkened colours lose vividness (yellow turns olive), so they get a little more saturation
+	const s = mode === 'light' ? Math.min(1, s0 * 1.25) : s0;
 	const step = mode === 'light' ? -0.01 : 0.01;
 	for (let l = l0; l >= 0 && l <= 1; l += step) {
 		if (passes(hslToRgb(h, s, l))) {
@@ -165,13 +166,18 @@ export function graphicColor(
 }
 
 /**
- * CSS custom properties `--graphic-outline` / `--graphic-outline-dark` for a data mark; use with
- * `stroke-[color:var(--graphic-outline)] dark:stroke-[color:var(--graphic-outline-dark)]`
- * and a stroke width of 1. Transparent where the fill passes on its own.
+ * CSS custom properties `--graphic-fill` / `--graphic-fill-dark` for a data mark filled with
+ * `color`; use with `fill-[color:var(--graphic-fill)] dark:fill-[color:var(--graphic-fill-dark)]`
+ * (only when the result is non-empty). A translucent fill that can't reach 3:1 in any shade
+ * keeps its colour.
  */
-export function graphicVars(color: string | null | undefined, opacity = 1): string {
+export function graphicFillVars(color: string | null | undefined, opacity = 1): string {
 	if (!color) return '';
-	return `--graphic-outline: ${graphicColor(color, 'light', opacity) ?? 'transparent'}; --graphic-outline-dark: ${graphicColor(color, 'dark', opacity) ?? 'transparent'};`;
+	const shade = (mode: 'light' | 'dark') => {
+		const c = graphicColor(color, mode, opacity);
+		return !c || (opacity < 1 && (c === '#000000' || c === '#ffffff')) ? color : c;
+	};
+	return `--graphic-fill: ${shade('light')}; --graphic-fill-dark: ${shade('dark')};`;
 }
 
 /**

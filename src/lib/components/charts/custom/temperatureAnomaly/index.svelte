@@ -3,7 +3,7 @@
 	year, season or month compared with the same period's average in a reference period.
 -->
 <script lang="ts">
-	import { graphicVars } from '$lib/utils/themedColor';
+	import { graphicFillVars } from '$lib/utils/themedColor';
 	import { scaleLinear } from 'd3-scale';
 	import type { Region } from '$lib/utils/getRegion';
 	import type { ChartData } from '$lib/components/charts/types';
@@ -151,9 +151,8 @@
 							height={r.height}
 							fill={color(b.anomaly ?? 0)}
 							opacity={hover.x !== null && hover.x !== b.year ? 0.4 : 1}
-							stroke-width="1"
-							style={graphicVars(color(b.anomaly ?? 0))}
-							class="stroke-[color:var(--graphic-outline)] dark:stroke-[color:var(--graphic-outline-dark)]"
+							style={graphicFillVars(color(b.anomaly ?? 0))}
+							class="fill-[color:var(--graphic-fill)] dark:fill-[color:var(--graphic-fill-dark)]"
 						/>
 					{/each}
 					<RuleY y={0} {yScale} {innerWidth} stroke="currentColor" opacity={0.5} />

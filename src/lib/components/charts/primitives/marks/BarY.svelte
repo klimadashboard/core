@@ -1,6 +1,6 @@
 <!-- $lib/components/charts/primitives/marks/BarY.svelte -->
 <script lang="ts">
-	import { graphicVars } from '$lib/utils/themedColor';
+	import { graphicFillVars } from '$lib/utils/themedColor';
 	import type { HoverState } from '../../types';
 	import { grow, stagger } from '../motion';
 
@@ -55,11 +55,11 @@
 				})
 			: [];
 
-	$: outlineVars = graphicVars(color, opacity);
+	// Fills that miss 3:1 against the card are drawn in the nearest shade that passes (WCAG 1.4.11)
+	$: fillVars = graphicFillVars(color, opacity);
 </script>
 
 {#if xScale && yScale && data.length > 0}
-	<!-- Without an explicit stroke, light/dark fills get a 1 px outline in their hue (WCAG 1.4.11) -->
 	<g class="mark-bar-y">
 		{#each bars as b, i (b.key)}
 			{@const isHovered = hover.x === b.key}
@@ -70,12 +70,12 @@
 				fill={color}
 				opacity={isHovered && hoverOpacity !== null ? hoverOpacity : dimmed ? opacity * 0.4 : opacity}
 				{stroke}
-				stroke-width={stroke ? strokeWidth : 1}
+				stroke-width={stroke ? strokeWidth : null}
 				stroke-dasharray={strokeDasharray}
-				style={stroke ? undefined : outlineVars}
-				class="transition-opacity duration-100 [transform-box:fill-box] {b.positive ? 'origin-bottom' : 'origin-top'} {stroke
-					? ''
-					: 'stroke-[color:var(--graphic-outline)] dark:stroke-[color:var(--graphic-outline-dark)]'}"
+				style={fillVars || undefined}
+				class="transition-opacity duration-100 [transform-box:fill-box] {b.positive ? 'origin-bottom' : 'origin-top'} {fillVars
+					? 'fill-[color:var(--graphic-fill)] dark:fill-[color:var(--graphic-fill-dark)]'
+					: ''}"
 				in:grow|global={{ delay: stagger(i, bars.length) }}
 			/>
 		{/each}
