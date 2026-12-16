@@ -7,6 +7,8 @@
 	import '@splidejs/svelte-splide/css/core';
 	import { textColorVars } from '$lib/utils/themedColor';
 	import { getRegions } from '$lib/utils/regions';
+	import getDirectusInstance from '$lib/utils/directus';
+	import { readItems } from '@directus/sdk';
 	import type { Region } from '$lib/utils/getRegion';
 	import type { ChartData } from '$lib/components/charts/types';
 	import HeatingChart from './Chart.svelte';
@@ -51,7 +53,19 @@
 
 	// Load all regions on mount (DE + AT)
 	async function loadRegions() {
-		const regions = await getRegions();
+		const regions = [...(await getRegions())];
+		// The AT data is per state: states not launched yet (Wien, Salzburg) are still needed
+		const known = new Set(regions.map((r: any) => r.id));
+		const states = await getDirectusInstance()
+			.request(
+				readItems('regions', {
+					filter: { layer: { _in: ['state', 'country'] }, country: { _in: ['DE', 'AT'] } },
+					fields: ['id', 'name', 'code', 'country', 'center', 'parents', 'layer', 'layer_label'],
+					limit: -1
+				})
+			)
+			.catch(() => [] as any[]);
+		regions.push(...(states as any[]).filter((r) => !known.has(r.id)));
 		allRegions = regions.filter(
 			(r: any) =>
 				(r.country === 'DE' || r.country === 'AT') &&

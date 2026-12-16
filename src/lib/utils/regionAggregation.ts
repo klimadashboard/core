@@ -14,6 +14,7 @@ import getDirectusInstance from '$lib/utils/directus';
 import { withPopulation } from '$lib/utils/population';
 import { readItem, readItems } from '@directus/sdk';
 import { withLayerLabel } from '$lib/utils/getRegion';
+import { nameHasLabel } from '$lib/utils/layerLabel';
 
 export const AGGREGATE_LAYERS = ['metropolitan_region', 'group'];
 
@@ -101,7 +102,7 @@ export function regionSwitcherLabel(region: {
 	const omitPrefix =
 		!layerLabel ||
 		layerLabel === 'Bundesland' ||
-		region.name.toLowerCase().includes(layerLabel.toLowerCase());
+		nameHasLabel(region.name, layerLabel);
 	return omitPrefix ? region.name : `${layerLabel} ${region.name}`;
 }
 

@@ -11,6 +11,7 @@
  */
 
 import { formatPopulation, formatArea } from '$lib/utils/formatters';
+import { nameHasLabel } from '$lib/utils/layerLabel';
 
 interface RegionParent {
 	id?: string;
@@ -63,7 +64,7 @@ function locationPhrase(region: RegionLike, lang: string): string {
 	const label = (region?.layer_label ?? '').trim();
 	// no "(Metropolregion)" after "Metropolregion Nürnberg"
 	const typeLabel =
-		label && (region?.name ?? '').toLowerCase().includes(label.toLowerCase()) ? '' : label;
+		nameHasLabel(region?.name, label) ? '' : label;
 	const state = getStateName(region);
 	const inWord = lang === 'en' ? 'in' : 'in';
 	if (typeLabel && state) return `${typeLabel} ${inWord} ${state}`;

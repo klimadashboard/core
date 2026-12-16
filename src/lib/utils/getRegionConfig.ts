@@ -206,161 +206,151 @@ export async function getRegionConfig(
 
 	const directus = getDirectusInstance(fetch);
 
-	// Country IDs for fallback (states don't have country in their parents array)
-	const COUNTRY_AT = '3373d6d8-5fa2-4d5a-ac0b-790e69982f81';
-	const COUNTRY_DE = '3d5acf1a-8120-44d1-966b-62c21fa5d331';
+	// Candidates from the most specific to the most general: the region, its parents ranked by
+	// layer, then its country. `parents` lists every ancestor (a municipality has its district,
+	// state and metropolitan region), but not in a fixed order — so only the first one is not
+	// enough: the metropolitan region of a municipality usually comes last.
+	let candidates: string[];
+	try {
+		const region = (await directus.request(
+			readItem('regions', regionId, { fields: ['parents', 'country'] })
+		)) as { parents: Array<{ id: string; layer: string }> | null; country: string | null } | null;
+		const parents = [...(region?.parents || [])]
+			.filter((p) => p?.id)
+			.sort((a, b) => layerRank(a.layer) - layerRank(b.layer))
+			.map((p) => p.id);
+		const country = region?.country ? COUNTRY_IDS[region.country] : undefined;
+		candidates = [...new Set([regionId, ...parents, ...(country ? [country] : [])])];
+	} catch (error) {
+		logConfigError(regionId, error);
+		// Backend error: "no config" is not a fact about the data, so nothing is cached —
+		// otherwise one 503 pins the region to the default config for a full TTL
+		return null;
+	}
 
-	let currentRegionId: string | null = regionId;
-	const visitedRegions = new Set<string>();
-	let lastRegionCountry: string | null = null;
-	// Set when the hierarchy walk hit a backend error. "No config" is then not a
-	// fact about the data, so it must not be cached — otherwise one 503 pins the
-	// region to the default config for a full TTL.
-	let walkFailed = false;
+	let configs: RegionPageConfig[];
+	try {
+		configs = (await directus.request(
+			readItems('regions_config', {
+				filter: { region: { _in: candidates } },
+				fields: CONFIG_FIELDS,
+				limit: -1,
+				deep: { sections: { _sort: ['sort'] } }
+			})
+		)) as RegionPageConfig[];
+	} catch (error) {
+		logConfigError(regionId, error);
+		return null;
+	}
 
-	// Walk up the hierarchy
-	while (currentRegionId && !visitedRegions.has(currentRegionId)) {
-		visitedRegions.add(currentRegionId);
-
-		try {
-			// Try to find a config for this region
-			const configs = await directus.request(
-				readItems('regions_config', {
-					filter: { region: { _eq: currentRegionId } },
-					fields: [
-						'id',
-						'region',
-						'layout',
-						'translations.*',
-						'sections.id',
-						'sections.section_id',
-						'sections.sort',
-						'sections.icon',
-						'sections.block',
-						'sections.translations.*',
-						'sections.charts.charts_id',
-						'sections.charts.span',
-						'sections.charts.sort',
-						'page_layout'
-					],
-					limit: 1,
-					deep: {
-						sections: {
-							_sort: ['sort']
-						}
-					}
-				})
-			);
-
-			if (configs && configs.length > 0) {
-				const config = configs[0] as RegionPageConfig;
-
-				// Find translation for current language, fallback to first available
-				const translation =
-					config.translations?.find((t) => t.languages_code === lang) ||
-					config.translations?.find((t) => t.languages_code?.startsWith(lang)) ||
-					config.translations?.[0];
-
-				// Resolve sections with translations
-				const resolvedSections: ResolvedSection[] = (config.sections || []).map((section) => {
-					const sectionTrans =
-						section.translations?.find((t) => t.languages_code === lang) ||
-						section.translations?.find((t) => t.languages_code?.startsWith(lang)) ||
-						section.translations?.[0];
-
-					// Sort charts by sort order and map to simple format
-					const sortedCharts = [...(section.charts || [])]
-						.sort((a, b) => (a.sort || 0) - (b.sort || 0))
-						.map((c) => ({ id: c.charts_id, span: c.span || 12 }));
-
-					return {
-						id: section.section_id,
-						title: sectionTrans?.title || section.section_id,
-						description: sectionTrans?.description || '',
-						icon: section.icon,
-						block: section.block,
-						charts: sortedCharts,
-						// One chart per row, none folded
-						rows: sortedCharts.map((c) => ({ key: c.id, charts: [c], collapsed: false })),
-						question: ''
-					};
-				});
-				// The newer `page_layout` column replaces the sections relation when it is filled
-				const pageLayout = config.page_layout?.sections?.length
-					? resolvePageLayout(config.page_layout, lang)
-					: null;
-
-				if (translation) {
-					const result: ResolvedRegionConfig = {
-						intro_text: translation.intro_text || '',
-						explore_map_label: translation.explore_map_label || '',
-						scroll_for_more_label: translation.scroll_for_more_label || '',
-						how_would_it_be_better_label: translation.how_would_it_be_better_label || '',
-						layout: config.layout || {},
-						sections: withoutHiddenCharts(pageLayout?.sections || resolvedSections),
-						intro_tiles: pageLayout?.intro_tiles || [],
-						chart_labels: pageLayout?.chart_labels || {},
-						source_region: currentRegionId
-					};
-					configCache.set(cacheKey, { data: result, expires: Date.now() + CONFIG_TTL });
-					return result;
-				}
-			}
-
-			// No config found, get parent region(s) and country
-			const region = (await directus.request(
-				readItem('regions', currentRegionId, { fields: ['parents', 'country'] })
-			)) as { parents: Array<{ id: string; layer: string }> | null; country: string | null } | null;
-
-			// Track the country for fallback
-			if (region?.country) {
-				lastRegionCountry = region.country;
-			}
-
-			// Get the first parent's ID (if any)
-			currentRegionId = region?.parents?.[0]?.id || null;
-
-			// If no parent found but we have a country, try the country as final fallback
-			if (!currentRegionId && lastRegionCountry) {
-				const countryId =
-					lastRegionCountry === 'AT' ? COUNTRY_AT : lastRegionCountry === 'DE' ? COUNTRY_DE : null;
-				if (countryId && !visitedRegions.has(countryId)) {
-					currentRegionId = countryId;
-				}
-			}
-		} catch (error) {
-			walkFailed = true;
-			const status =
-				(error as { response?: { status?: number }; status?: number })?.response?.status ??
-				(error as { status?: number })?.status;
-			console.error(
-				`Error fetching config for region ${currentRegionId}:`,
-				status ? `HTTP ${status}` : error
-			);
-			// Try to continue with parent if possible
-			try {
-				const region = (await directus.request(
-					readItem('regions', currentRegionId, { fields: ['parents', 'country'] })
-				)) as {
-					parents: Array<{ id: string; layer: string }> | null;
-					country: string | null;
-				} | null;
-				if (region?.country) {
-					lastRegionCountry = region.country;
-				}
-				currentRegionId = region?.parents?.[0]?.id || null;
-			} catch {
-				currentRegionId = null;
-			}
+	for (const candidate of candidates) {
+		const config = configs.find((c) => c.region === candidate);
+		const result = config ? resolveConfig(config, lang, candidate) : null;
+		if (result) {
+			configCache.set(cacheKey, { data: result, expires: Date.now() + CONFIG_TTL });
+			return result;
 		}
 	}
 
-	// No config found anywhere in hierarchy — cache this too, but only if the
-	// walk actually completed. After a backend error we retry on the next render.
-	if (!walkFailed) {
-		configCache.set(cacheKey, { data: null, expires: Date.now() + CONFIG_TTL });
-	}
+	// No config found anywhere in the hierarchy — cache this too
+	configCache.set(cacheKey, { data: null, expires: Date.now() + CONFIG_TTL });
 	return null;
+}
+
+/** Country region IDs, the last fallback of every region */
+const COUNTRY_IDS: Record<string, string> = {
+	AT: '3373d6d8-5fa2-4d5a-ac0b-790e69982f81',
+	DE: '3d5acf1a-8120-44d1-966b-62c21fa5d331'
+};
+
+/** How specific a parent layer is: a lower rank wins when several parents have a config */
+const LAYER_RANK: Record<string, number> = {
+	municipality: 0,
+	district: 1,
+	metropolitan_region: 2,
+	state: 3,
+	group: 4,
+	country: 5
+};
+const layerRank = (layer: string | null | undefined) => LAYER_RANK[layer || ''] ?? 4.5;
+
+const CONFIG_FIELDS = [
+	'id',
+	'region',
+	'layout',
+	'translations.*',
+	'sections.id',
+	'sections.section_id',
+	'sections.sort',
+	'sections.icon',
+	'sections.block',
+	'sections.translations.*',
+	'sections.charts.charts_id',
+	'sections.charts.span',
+	'sections.charts.sort',
+	'page_layout'
+];
+
+function logConfigError(regionId: string, error: unknown) {
+	const status =
+		(error as { response?: { status?: number }; status?: number })?.response?.status ??
+		(error as { status?: number })?.status;
+	console.error(`Error fetching config for region ${regionId}:`, status ? `HTTP ${status}` : error);
+}
+
+/** One `regions_config` row in the page language; null without a translation */
+function resolveConfig(
+	config: RegionPageConfig,
+	lang: string,
+	sourceRegion: string
+): ResolvedRegionConfig | null {
+	// Find translation for current language, fallback to first available
+	const translation =
+		config.translations?.find((t) => t.languages_code === lang) ||
+		config.translations?.find((t) => t.languages_code?.startsWith(lang)) ||
+		config.translations?.[0];
+	if (!translation) return null;
+
+	// Resolve sections with translations
+	const resolvedSections: ResolvedSection[] = (config.sections || []).map((section) => {
+		const sectionTrans =
+			section.translations?.find((t) => t.languages_code === lang) ||
+			section.translations?.find((t) => t.languages_code?.startsWith(lang)) ||
+			section.translations?.[0];
+
+		// Sort charts by sort order and map to simple format
+		const sortedCharts = [...(section.charts || [])]
+			.sort((a, b) => (a.sort || 0) - (b.sort || 0))
+			.map((c) => ({ id: c.charts_id, span: c.span || 12 }));
+
+		return {
+			id: section.section_id,
+			title: sectionTrans?.title || section.section_id,
+			description: sectionTrans?.description || '',
+			icon: section.icon,
+			block: section.block,
+			charts: sortedCharts,
+			// One chart per row, none folded
+			rows: sortedCharts.map((c) => ({ key: c.id, charts: [c], collapsed: false })),
+			question: ''
+		};
+	});
+	// The newer `page_layout` column replaces the sections relation when it is filled
+	const pageLayout = config.page_layout?.sections?.length
+		? resolvePageLayout(config.page_layout, lang)
+		: null;
+
+	return {
+		intro_text: translation.intro_text || '',
+		explore_map_label: translation.explore_map_label || '',
+		scroll_for_more_label: translation.scroll_for_more_label || '',
+		how_would_it_be_better_label: translation.how_would_it_be_better_label || '',
+		layout: config.layout || {},
+		sections: withoutHiddenCharts(pageLayout?.sections || resolvedSections),
+		intro_tiles: pageLayout?.intro_tiles || [],
+		chart_labels: pageLayout?.chart_labels || {},
+		source_region: sourceRegion
+	};
 }
 
 /**

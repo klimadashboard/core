@@ -87,6 +87,7 @@
 						<p>{formatNumber($page.data.page.population)}</p>
 					</div>
 				{/if}
+				{#if $page.data.page.area}
 				<div class="flex items-center gap-0.5">
 					<svg
 						xmlns="http://www.w3.org/2000/svg"
@@ -107,6 +108,7 @@
 					</svg>
 					<p>{formatNumber($page.data.page.area)} km²</p>
 				</div>
+				{/if}
 				{#if stateName}
 					<div class="flex gap-1">
 						<svg

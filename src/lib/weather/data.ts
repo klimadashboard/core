@@ -22,7 +22,8 @@ export function loadStations(): Promise<Station[]> {
 	return stationsPromise;
 }
 
-function decode(series: StationSeries): DailyRow[] {
+/** Daily rows from the compact column form of /api/weather/stations/[id] (also used on the server) */
+export function decodeSeries(series: StationSeries): DailyRow[] {
 	const t0 = Date.parse(series.start);
 	const n = series.tmean.length;
 	const rows: DailyRow[] = new Array(n);
@@ -47,7 +48,7 @@ export function loadStationRows(stationId: string): Promise<DailyRow[]> {
 	let p = rowsPromises.get(stationId);
 	if (!p) {
 		p = getJson<StationSeries>(`/api/weather/stations/${encodeURIComponent(stationId)}`)
-			.then(decode)
+			.then(decodeSeries)
 			.catch((e) => {
 				rowsPromises.delete(stationId);
 				throw e;

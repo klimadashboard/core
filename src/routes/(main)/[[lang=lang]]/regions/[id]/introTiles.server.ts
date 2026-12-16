@@ -4,7 +4,8 @@
  * Which tiles a page shows, and the charts they read and link to, come from the region config
  * (column `page_layout.intro_tiles` of regions_config). The numbers come from the same sources
  * as those charts: the charts' own config.ts fetchers (emissions, solar, cars, modal split), and
- * for the weather tiles the station the region summary uses (DWD in Germany, GeoSphere Austria).
+ * for the weather tiles the daily data of the nearest station of the site's network with records
+ * since 1961 (DWD on .de, GeoSphere Austria on .at), with the weather charts' WMO normals.
  * Every tile is optional: one whose data is missing is left out. Texts: Directus translations
  * (keys ui.region.tile.*). Series colours come from the charts' own configs, so a tile's picture
  * is in the colours of the chart it links to.
@@ -29,6 +30,18 @@ import { categoryConfig as carCategories } from '$lib/components/charts/custom/c
 import { categoryColors as modeColours } from '$lib/components/charts/custom/modalSplit/config';
 import { getColor as carrierColour } from '$lib/components/charts/custom/renewablesExplorer/config';
 import type { ChartData, ChartFetchParams } from '$lib/components/charts/types';
+import { CLIMATE_INDICES, SNOW_COVER_INDEX, type ClimateIndex } from '$lib/weather/analysis';
+import {
+	countNormal,
+	monthlyStats,
+	periodAvailable,
+	referencePeriods,
+	type MonthlyStats,
+	type Period
+} from '$lib/weather/climateNormals';
+import { DATA_SOURCE, SNOW_COVERAGE_MIN } from '$lib/weather/config';
+import { decodeSeries, stationsByDistance } from '$lib/weather/data';
+import type { DailyRow, Station, StationSeries } from '$lib/weather/types';
 
 type Fetch = typeof globalThis.fetch;
 type ConfigModule = { fetchChartData?: (p: ChartFetchParams) => Promise<ChartData | null> };
@@ -39,7 +52,6 @@ type Translations = Record<string, string>;
 
 const modules = import.meta.glob<ConfigModule>('/src/lib/components/charts/custom/*/config.ts');
 
-const BASE = 'https://base.klimadashboard.org';
 const REFERENCE = '1961–1990';
 /** How many tiles the intro grid is built for (two full rows beside the illustration) */
 const TARGET_TILES = 6;
@@ -168,6 +180,8 @@ function emissionsTile(
 	if (!d || !p) return null;
 	// From the raw values: the placeholders are formatted for text ("1.250,0")
 	const raw = (d.raw || []) as EmissionsRawData[];
+	// A change needs two years ("−0 % 2019–2019" says nothing)
+	if (!(+p.lastYear > +p.firstYear)) return null;
 	const first = yearTotal(raw, +p.firstYear);
 	const last = yearTotal(raw, +p.lastYear);
 	if (!first || !last) return null;
@@ -266,9 +280,19 @@ function carsTile(
 			})),
 			startLabel: pct((first.Elektro ?? 0) * 100)
 		},
-		// The shares come from the KBA register; DESTATIS in the chart's source is not behind this figure
-		source: 'Kraftfahrt-Bundesamt'
+		source: carsSource(types)
 	};
+}
+
+/**
+ * Who registered the cars: the register named in the chart's source (KBA in Germany, Statistik
+ * Austria in Austria). DESTATIS in the German source is not behind the shares.
+ */
+function carsSource(types: ChartData): string {
+	const source = String(types.meta?.source || '');
+	if (/statistik austria/i.test(source)) return 'Statistik Austria';
+	if (/kraftfahrt|kba/i.test(source) || !source) return 'Kraftfahrt-Bundesamt';
+	return source.replace(/<[^>]+>/g, '').trim();
 }
 
 const MODES = [
@@ -329,45 +353,97 @@ function modalTile(
 }
 
 /**
- * A panel of the region summary, by its German title. The summary is always requested in German,
- * as its texts are parsed here.
- */
-const panelOf = (summary: Row | null, title: string): Row | undefined =>
-	summary?.panels?.find((p: Row) => p.title === title);
-
-/**
- * The climate indices the summary counts per year, in the order the tiles use them. 'heat' is the
+ * The climate indices of the tiles, in the order they are used. 'heat' is the
  * one a region config asks for by name; the others stand ready as backups (BACKUP_KINDS below).
  * Title and unit are the fallbacks of the keys ui.region.tile.<kind>.title / .unit.
  */
 const DAY_TILES = [
-	{ kind: 'heat', panel: 'Hitzetage', unit: 'Tage ≥ 30 °C in {year}' },
-	{ kind: 'tropicalNights', panel: 'Tropennächte', unit: 'Nächte ≥ 20 °C in {year}' },
-	{ kind: 'summerDays', panel: 'Sommertage', unit: 'Tage ≥ 25 °C in {year}' },
-	{ kind: 'frostDays', panel: 'Frosttage', unit: 'Tage unter 0 °C in {year}' },
-	{ kind: 'snowDays', panel: 'Schneetage', unit: 'Tage mit Schnee in {year}' },
-	{ kind: 'iceDays', panel: 'Eistage', unit: 'Tage durchgehend unter 0 °C in {year}' }
+	{ kind: 'heat', index: 'heatDay', panel: 'Hitzetage', unit: 'Tage ≥ 30 °C in {year}' },
+	{ kind: 'tropicalNights', index: 'tropicalNight', panel: 'Tropennächte', unit: 'Nächte ≥ 20 °C in {year}' },
+	{ kind: 'summerDays', index: 'summerDay', panel: 'Sommertage', unit: 'Tage ≥ 25 °C in {year}' },
+	{ kind: 'frostDays', index: 'frostDay', panel: 'Frosttage', unit: 'Tage unter 0 °C in {year}' },
+	{ kind: 'snowDays', index: 'snowCoverDay', panel: 'Schneetage', unit: 'Tage mit Schnee in {year}' },
+	{ kind: 'iceDays', index: 'iceDay', panel: 'Eistage', unit: 'Tage durchgehend unter 0 °C in {year}' }
 ];
 
+/** Every climate index by key (snow cover days are an index of their own on .at) */
+const INDICES = new Map<string, ClimateIndex>(
+	[...CLIMATE_INDICES, SNOW_COVER_INDEX].map((i) => [i.key, i])
+);
+
+/** The weather station of the tiles: its daily data and the WMO statistics of its months */
+interface Weather {
+	station: Station;
+	rows: DailyRow[];
+	stats: MonthlyStats;
+}
+
+/** Region centers come as [lng, lat] strings (as in $lib/weather/station) */
+function parseCenter(center: unknown): { lat: number; lng: number } | null {
+	if (!Array.isArray(center) || center.length !== 2) return null;
+	const [lng, lat] = center.map(Number);
+	return Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null;
+}
+
 /**
- * One climate index of the region summary: how often it has been met this year against the
- * 1961–1990 average. The dots show both: what the two have in common, then what sets them apart.
+ * The nearest station of the site's network (the network the weather charts use) that has
+ * measured since 1961, so the tiles can compare with the 1961–1990 normal; else the nearest one.
+ * Only stations still reporting: a tile about "this year" needs this year's data.
+ */
+async function loadWeather(center: unknown, fetch: Fetch): Promise<Weather | null> {
+	const point = parseCenter(center);
+	if (!point) return null;
+	const res = await fetch('/api/weather/stations');
+	if (!res.ok) return null;
+	const stations = (await res.json()) as Station[];
+	const nearby = stationsByDistance(stations, point.lat, point.lng).slice(0, 8);
+	const since1961 = nearby.filter(({ station }) => station.start && station.start <= '1961-01-01');
+	const tried = new Set<string>();
+	for (const { station } of [...since1961, ...nearby]) {
+		if (tried.has(station.id)) continue;
+		tried.add(station.id);
+		const series = await fetch(`/api/weather/stations/${encodeURIComponent(station.id)}`);
+		if (!series.ok) continue;
+		const rows = decodeSeries((await series.json()) as StationSeries);
+		const last = rows[rows.length - 1];
+		if (!last || last.year < new Date().getFullYear() - 1) continue;
+		return { station, rows, stats: monthlyStats(rows) };
+	}
+	return null;
+}
+
+/** 1961–1990 where the station meets the WMO criteria for it, else its oldest valid period */
+function referencePeriod(weather: Weather, field: ClimateIndex['field']): Period | null {
+	if (periodAvailable(weather.stats, field, [1961, 1990])) return [1961, 1990];
+	return referencePeriods(weather.stats, [field])[0] ?? null;
+}
+
+/**
+ * One climate index of the station: how often it has been met this year so far, against the
+ * normal of the reference period up to the same day (WMO, as in the weather charts). The dots
+ * show both: what the two have in common, then what sets them apart.
  */
 function daysTile(
-	summary: Row | null,
+	weather: Weather | null,
 	spec: (typeof DAY_TILES)[number],
 	chart: string,
-	source: string,
 	tr: Translations
 ) {
-	const list: Row[] = panelOf(summary, spec.panel)?.list || [];
-	const avg = parseInt(list.find((i) => /Durchschnitt/.test(i.text))?.text);
-	const now = list
-		.find((i) => /bisher in \d{4}/.test(i.text))
-		?.text.match(/(-?\d+)\s+bisher in (\d{4})/);
-	if (!now || Number.isNaN(avg)) return null;
-	const count = parseInt(now[1]);
-	const year = now[2];
+	const index = INDICES.get(spec.index);
+	if (!weather || !index) return null;
+	// Snow only where the station measures it on most days
+	if (index.field === 'snow' && weather.station.snowCoverage < SNOW_COVERAGE_MIN) return null;
+	const last = weather.rows[weather.rows.length - 1];
+	const thisYear = weather.rows.filter((r) => r.year === last.year && r[index.field] != null);
+	if (!thisYear.length) return null;
+	const period = referencePeriod(weather, index.field);
+	if (!period) return null;
+	// Up to the last day measured, so a year still running is compared with the same months
+	const normal = countNormal(weather.stats, index, period, last.md === '12-31' ? null : last.md);
+	if (normal == null) return null;
+	const count = thisYear.filter((r) => index.test(r)).length;
+	const avg = Math.round(normal);
+	const year = String(last.year);
 	const total = Math.max(count, avg);
 	// Nothing to tell where the index is never met, this year or back then
 	if (!total) return null;
@@ -377,7 +453,7 @@ function daysTile(
 		station: true,
 		chart,
 		title: tf(tr, `ui.region.tile.${spec.kind}.title`, {}, spec.panel),
-		place: stationOf(summary),
+		place: weather.station.name,
 		number: String(count),
 		unit: tf(tr, `ui.region.tile.${spec.kind}.unit`, { year }, spec.unit),
 		dots: {
@@ -387,73 +463,43 @@ function daysTile(
 			fewer: count < avg,
 			avg,
 			year,
-			reference: REFERENCE,
+			reference: `${period[0]}–${period[1]}`,
 			// At most five rows, so a high count does not make the tile taller
 			cols: Math.max(11, Math.ceil(total / 5))
 		},
-		source
+		source: `${DATA_SOURCE.name} | ${stand(last.date)}`
 	};
 }
-
-/** Name of the station the region summary uses ("Möhrendorf-Kleinseebach | 20km entfernt") */
-function stationOf(summary: Row | null): string {
-	const panel = DAY_TILES.map((d) => panelOf(summary, d.panel)).find((p) => p?.source);
-	return (panel?.source || '').split('|')[0].trim();
-}
-
-/**
- * Station networks with daily mean temperatures (tl_mittel), each as a stations and a data
- * collection with the same fields. The summary names a station of one of them.
- */
-const NETWORKS = [
-	{ stations: 'de_dwd_stations', data: 'de_dwd_data', source: 'DWD' },
-	{ stations: 'at_geosphere_stations', data: 'at_geosphere_data', source: 'GeoSphere Austria' }
-];
 
 /** Summer (June–August) mean temperature of the last complete summer vs. 1961–1990 */
-async function summerTile(station: string, chart: string, fetch: Fetch, tr: Translations) {
-	if (!station) return null;
-	const get = async (url: string): Promise<Row[] | null> => {
-		const res = await fetch(url);
-		return res.ok ? (await res.json()).data : null;
-	};
-	const name = encodeURIComponent(station);
-	const found = await Promise.all(
-		NETWORKS.map((n) =>
-			get(`${BASE}/items/${n.stations}?filter[name][_eq]=${name}&fields=id&limit=1`)
-		)
-	);
-	const index = found.findIndex((rows) => rows?.[0]?.id);
-	if (index < 0) return null;
-	const network = NETWORKS[index];
-	const id = found[index]![0].id;
-	const [years, latest] = await Promise.all([
-		get(
-			`${BASE}/items/${network.data}?filter[station][_eq]=${id}&filter[month(date)][_in]=6,7,8&aggregate[avg]=tl_mittel&aggregate[count]=tl_mittel&groupBy[]=year(date)&limit=-1`
-		),
-		get(`${BASE}/items/${network.data}?filter[station][_eq]=${id}&sort=-date&limit=1&fields=date`)
-	]);
+function summerTile(weather: Weather | null, chart: string, tr: Translations) {
+	if (!weather) return null;
+	const byYear = new Map<number, { sum: number; count: number }>();
+	for (const r of weather.rows) {
+		if (r.month < 6 || r.month > 8 || r.tmean == null) continue;
+		const y = byYear.get(r.year) ?? { sum: 0, count: 0 };
+		y.sum += r.tmean;
+		y.count++;
+		byYear.set(r.year, y);
+	}
 	// Complete summers only (92 days; a few missing days are fine)
-	const rows = (years || [])
-		.map((r) => ({
-			year: +r.date_year,
-			avg: r.avg?.tl_mittel == null ? null : +r.avg.tl_mittel,
-			count: +r.count?.tl_mittel
-		}))
-		.filter((r) => r.avg != null && r.count >= 85);
+	const rows = [...byYear]
+		.filter(([, y]) => y.count >= 85)
+		.map(([year, y]) => ({ year, avg: y.sum / y.count }))
+		.sort((a, b) => a.year - b.year);
 	const ref = rows.filter((r) => r.year >= 1961 && r.year <= 1990);
 	const last = rows[rows.length - 1];
 	if (ref.length < 25 || !last) return null;
-	const refAvg = ref.reduce((s, r) => s + r.avg!, 0) / ref.length;
-	const anomaly = last.avg! - refAvg;
-	const label = `${anomaly >= 0 ? '+' : '−'}${formatNumber(Math.abs(anomaly), 1)} °C`;
+	const refAvg = ref.reduce((s, r) => s + r.avg, 0) / ref.length;
+	const anomaly = last.avg - refAvg;
+	const label = `${anomaly >= 0 ? '+' : '−'}${formatNumber(Math.abs(anomaly), 1)} °C`;
 	return {
 		kind: 'summer',
 		// from a weather station: links to the start of its section, with a note on the station
 		station: true,
 		chart,
 		title: tf(tr, 'ui.region.tile.summer.title', {}, 'Sommerhitze'),
-		place: station,
+		place: weather.station.name,
 		number: label,
 		unit: tf(tr, 'ui.region.tile.summer.unit', { year: last.year }, 'Sommer {year}'),
 		caption: tf(
@@ -464,9 +510,8 @@ async function summerTile(station: string, chart: string, fetch: Fetch, tr: Tran
 		),
 		scale: { anomaly, max: 3, reference: REFERENCE },
 		// One stripe per summer (warming stripes), coloured by its anomaly
-		stripes: rows.map((r) => ({ year: r.year, anomaly: r.avg! - refAvg })),
-		source: `${network.source} | ${stand(latest?.[0]?.date)}`,
-		network: network.source
+		stripes: rows.map((r) => ({ year: r.year, anomaly: r.avg - refAvg })),
+		source: `${DATA_SOURCE.name} | ${stand(weather.rows[weather.rows.length - 1].date)}`
 	};
 }
 
@@ -475,6 +520,7 @@ export async function loadIntroTiles({
 	regionId,
 	parentIds,
 	regionName,
+	center,
 	lang,
 	translations,
 	fetch
@@ -484,6 +530,8 @@ export async function loadIntroTiles({
 	regionId: string;
 	parentIds: string[];
 	regionName: string;
+	/** Region center ([lng, lat]): the weather tiles use the station nearest to it */
+	center?: unknown;
 	lang: string;
 	translations: Translations;
 	fetch: Fetch;
@@ -498,23 +546,19 @@ export async function loadIntroTiles({
 		.flatMap((t) => [t.chart, t.types_chart])
 		.filter((id): id is string => !!id);
 	const params = { regionId, parentIds, lang, fetch, translations: tr };
-	const weather = tiles.some((t) => weatherKinds.includes(t.kind));
-	// The summary is read even where no weather tile is configured: it carries every climate
-	// index, and the backups below are taken from it when a configured tile has no data
-	const [charts, summary] = await Promise.all([
+	// The station is loaded even where no weather tile is configured: its climate indices are
+	// the backups below when a configured tile has no data
+	const [charts, weather] = await Promise.all([
 		loadChartData([...new Set(dataCharts)], params).catch(
 			() => ({}) as Record<string, ChartData | null>
 		),
-		fetch(`${BASE}/get-region-summary?region=${regionId}&lang=de`)
-			.then((r) => (r.ok ? r.json() : null))
-			.catch(() => null)
+		loadWeather(center, fetch).catch((e) => {
+			console.warn('[introTiles] weather', (e as Error)?.message || e);
+			return null;
+		})
 	]);
 	const summerConfig = tiles.find((t) => t.kind === 'summer');
-	// The summer tile also names the station network for the day tiles' source
-	const summer = weather
-		? await summerTile(stationOf(summary), summerConfig?.chart || '', fetch, tr).catch(() => null)
-		: null;
-	const station = summer?.network || 'DWD';
+	const summer = summerConfig ? summerTile(weather, summerConfig.chart || '', tr) : null;
 
 	const list = tiles
 		.map((tile) => {
@@ -532,7 +576,7 @@ export async function loadIntroTiles({
 						tr
 					);
 				case 'heat':
-					return daysTile(summary, DAY_TILES[0], tile.chart, station, tr);
+					return daysTile(weather, DAY_TILES[0], tile.chart, tr);
 				case 'summer':
 					return summer;
 				case 'modal':
@@ -551,7 +595,7 @@ export async function loadIntroTiles({
 	for (const spec of DAY_TILES) {
 		if (list.length >= TARGET_TILES) break;
 		if (shown.has(spec.kind)) continue;
-		const tile = daysTile(summary, spec, weatherChart, station, tr);
+		const tile = daysTile(weather, spec, weatherChart, tr);
 		if (tile) list.push(tile as Row);
 	}
 

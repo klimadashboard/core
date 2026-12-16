@@ -314,7 +314,7 @@ export async function getChartSnapshots(
 	parentIds: string[],
 	lang: string,
 	fetch: typeof globalThis.fetch,
-	options?: { textOnly?: boolean }
+	options?: { textOnly?: boolean; regionName?: string }
 ): Promise<Record<string, ChartSnapshot>> {
 	if (chartIds.length === 0) return {};
 
@@ -393,7 +393,16 @@ export async function getChartSnapshots(
 
 		return () => {
 			// Register in-flight promise so concurrent requests can piggy-back
-			const promise = generateChartSnapshot(chart, regionId, parentIds, lang, translations, cachedFetch, textOnly);
+			const promise = generateChartSnapshot(
+				chart,
+				regionId,
+				parentIds,
+				lang,
+				translations,
+				cachedFetch,
+				textOnly,
+				options?.regionName
+			);
 			inflight.set(key, promise);
 			return promise.finally(() => inflight.delete(key));
 		};
@@ -460,7 +469,8 @@ async function generateChartSnapshot(
 	lang: string,
 	translations: Record<string, string>,
 	fetch: typeof globalThis.fetch,
-	textOnly: boolean = false
+	textOnly: boolean = false,
+	regionName?: string
 ): Promise<[string, ChartSnapshot] | null> {
 	const content = chart.translations?.[0];
 	if (!content) return null;
@@ -519,13 +529,16 @@ async function generateChartSnapshot(
 				table
 			};
 		} else {
-			// Fallback: text-only snapshot with unresolved placeholders stripped
+			// Fallback: text-only snapshot. The page knows the region's name even without data;
+			// the other placeholders are stripped
+			const named = (value: string) =>
+				stripUnresolved(regionName ? value.replace(/\{\{regionName\}\}/g, regionName) : value);
 			snapshot = {
-				title: stripUnresolved(resolvedText.title),
-				heading: stripUnresolved(resolvedText.heading),
-				text: stripUnresolved(resolvedText.text),
-				methods: stripUnresolved(resolvedText.methods),
-				source: stripUnresolved(resolvedText.source)
+				title: named(resolvedText.title),
+				heading: named(resolvedText.heading),
+				text: named(resolvedText.text),
+				methods: named(resolvedText.methods),
+				source: named(resolvedText.source)
 			};
 		}
 
@@ -639,7 +652,10 @@ function resolveChartPlaceholders(
 function stripUnresolved(text: string): string {
 	// any conditional block, also {{#if key == "value"}}
 	let result = text.replace(/\{\{#if\s[^}]*\}\}[\s\S]*?\{\{\/if\}\}/g, '');
-	result = result.replace(/\{\{\w+\}\}/g, '');
+	// A sentence with a value that is not there is left out as a whole, rather than read as
+	// "… Gesamtkapazität in ." (in the page text and in search results)
+	result = result.replace(/[^.!?<>]*\{\{[\w-]+\}\}[^.!?<>]*[.!?]?[ \t]*/g, '');
+	result = result.replace(/<p>\s*<\/p>/g, '');
 	return result.trim();
 }
 

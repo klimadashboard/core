@@ -17,9 +17,13 @@
 
 		// Split pathname and filter out empty strings
 		const parts = pathname.split('/').filter(Boolean);
+		// The language prefix (/en/…) is no page of its own
+		const lang = $page.data?.language?.code;
+		const skip = lang && lang !== 'de' && parts[0] === lang ? 1 : 0;
 
 		// Generate breadcrumb data
-		breadcrumbs = parts.map((part, index) => {
+		breadcrumbs = parts.slice(skip).map((part, i) => {
+			const index = i + skip;
 			// Create partial paths for hrefs
 			const href = '/' + parts.slice(0, index + 1).join('/');
 
@@ -30,7 +34,11 @@
 					? $page.data.content.title
 					: capitalize(decodeURIComponent(part));
 
-			return { label, href, linkable: !SEGMENTS_WITHOUT_PAGE.includes(part) };
+			return {
+				label: label.replace(/^regions$/i, lang && lang !== 'de' ? 'Regions' : 'Regionen'),
+				href,
+				linkable: !SEGMENTS_WITHOUT_PAGE.includes(part)
+			};
 		});
 	};
 
@@ -50,10 +58,10 @@
 				<span class="opacity-50 mx-2">›</span>
 				{#if crumb.linkable}
 					<a href={crumb.href} class="hover:underline">
-						{crumb.label.replace(/^regions$/i, 'Regionen')}
+						{crumb.label}
 					</a>
 				{:else}
-					<span>{crumb.label.replace(/^regions$/i, 'Regionen')}</span>
+					<span>{crumb.label}</span>
 				{/if}
 			</li>
 		{/each}

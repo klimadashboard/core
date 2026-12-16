@@ -84,6 +84,15 @@ export async function load({ fetch, params, url, parent }) {
 			}
 		}
 
+		// A region of the other country belongs on that country's site: one URL per region (no
+		// duplicate content), and a slug both countries know ("rust") leads to the right place
+		const homeHost = { AT: 'klimadashboard.at', DE: 'klimadashboard.de' }[page.country];
+		const version = PUBLIC_VERSION.toLowerCase();
+		if (homeHost && (version === 'de' || version === 'at') && page.country.toLowerCase() !== version) {
+			const slug = canonicalSlug(page.slug) || page.id;
+			throw redirect(301, `https://${homeHost}${langPrefix}/regions/${encodeURIComponent(slug)}`);
+		}
+
 		const regionId = page.id;
 
 		// Population from the population table (regions.population is deprecated)
@@ -132,7 +141,7 @@ export async function load({ fetch, params, url, parent }) {
 			snapshotParentIds,
 			lang,
 			fetch,
-			{ textOnly: true }
+			{ textOnly: true, regionName: page.name }
 		);
 
 		// Per-region SEO text (unique title / meta description / intro paragraph),
@@ -169,6 +178,7 @@ export async function load({ fetch, params, url, parent }) {
 			parentIds: snapshotParentIds,
 			// With its layer label, so a tile only names its place where the data is another region's
 			regionName: withLayerLabel(page.name, page.layer_label),
+			center: page.center,
 			lang,
 			translations: parentData.translations || {},
 			fetch

@@ -114,36 +114,57 @@
 		...chartData?.placeholders,
 		regionId: currentRegionId ?? regionId ?? ''
 	};
-	$: heading = resolveText(chart.content?.heading, resolvedPlaceholders);
-	$: text = resolveText(chart.content?.text, resolvedPlaceholders);
-	$: methods = resolveText(chart.content?.methods, resolvedPlaceholders);
-	$: title = resolveText(chart.content?.title, resolvedPlaceholders);
+	// Set once the chart has reported its data (or that it has none). Its placeholders that are
+	// still open then stay open: a headline about data that is not there is left out, rather than
+	// shown with {{gaps}} or hidden behind a skeleton that never ends.
+	let chartReported = false;
+	const UNRESOLVED = /\{\{[\w-]+\}\}/g;
+
+	$: rawHeading = resolveText(chart.content?.heading, resolvedPlaceholders);
+	$: heading = chartReported && hasUnresolvedPlaceholders(rawHeading) ? '' : rawHeading;
+	$: text = settle(resolveText(chart.content?.text, resolvedPlaceholders), chartReported);
+	$: methods = settle(resolveText(chart.content?.methods, resolvedPlaceholders), chartReported);
+	$: title = settle(resolveText(chart.content?.title, resolvedPlaceholders), chartReported);
 
 	// Check if text still contains unresolved placeholders like {{key}}
 	function hasUnresolvedPlaceholders(text: string | undefined): boolean {
 		if (!text) return false;
-		return /\{\{\w+\}\}/.test(text);
+		return /\{\{[\w-]+\}\}/.test(text);
+	}
+
+	/** Once the chart has reported, open placeholders are dropped from the text */
+	function settle(text: string, reported: boolean): string {
+		if (!reported || !hasUnresolvedPlaceholders(text)) return text;
+		return text.replace(UNRESOLVED, '').replace(/ +([.,;:])/g, '$1');
 	}
 
 	// Show skeleton until timer elapsed AND no unresolved placeholders remain
 	$: showSkeleton =
-		isLoading || hasUnresolvedPlaceholders(heading) || hasUnresolvedPlaceholders(title);
+		isLoading ||
+		(!chartReported && (hasUnresolvedPlaceholders(heading) || hasUnresolvedPlaceholders(title)));
 
 	$: showTable = chartData?.table && chartData.table.rows.length > 0;
 	$: showText = !!text || !!methods;
 	$: allowDataDownload = chartData?.allowDataDownload !== false;
 	$: hasData = chartData?.hasData ?? (chartData?.raw && chartData.raw.length > 0);
 
+	// A chart that reported no data at all (null) has none for this region either: the region
+	// page leaves its card out instead of showing an empty shell
 	$: if (chartData !== null) {
 		dispatch('dataAvailable', { hasData });
+	} else if (chartReported) {
+		dispatch('dataAvailable', { hasData: false });
 	}
 	$: source =
-		resolveText(
-			(chart.content?.source || chartData?.meta?.source || '').replace(
-				/^<p>([\s\S]*?)<\/p>\s*$/m,
-				'$1'
+		settle(
+			resolveText(
+				(chart.content?.source || chartData?.meta?.source || '').replace(
+					/^<p>([\s\S]*?)<\/p>\s*$/m,
+					'$1'
+				),
+				resolvedPlaceholders
 			),
-			resolvedPlaceholders
+			chartReported
 		) || undefined;
 
 	$: note = chartData?.meta?.note;
@@ -908,6 +929,7 @@
 						<RegionProvider {regionId} let:region let:loading>
 							{@const onChartData = (data: ChartData | null) => {
 								chartData = data;
+								chartReported = true;
 							}}
 							<slot {region} regionLoading={loading} {onChartData} snapshotData={snapshot} />
 						</RegionProvider>

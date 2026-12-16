@@ -15,6 +15,7 @@ import { formatPeriodDate } from '$lib/utils/formatters';
 import { sectorLabel } from './sectorLabels';
 import { computeTrend } from './trend';
 import { getPopulationSeries, populationByYear as populationByYearLookup, withPopulation } from '$lib/utils/population';
+import { nameHasLabel } from '$lib/utils/layerLabel';
 
 export type Translations = Record<string, string>;
 
@@ -719,7 +720,7 @@ export function buildChartData(
 	const regionName =
 		region.layer_label &&
 		region.key !== 'country' &&
-		!region.name.toLowerCase().includes(region.layer_label.toLowerCase())
+		!nameHasLabel(region.name, region.layer_label)
 			? `${region.name} (${region.layer_label})`
 			: region.name;
 

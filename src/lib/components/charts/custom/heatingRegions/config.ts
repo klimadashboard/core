@@ -135,8 +135,8 @@ function findParentState(
 	regionObj: RegionWithDistance,
 	allRegions: RegionWithDistance[]
 ): RegionWithDistance | null {
-	// If the region is itself a state, return it
-	if (regionObj.layer === 'state') return regionObj;
+	// A state has its own data, and so has the country (Mikrozensus has a row for Österreich)
+	if (regionObj.layer === 'state' || regionObj.layer === 'country') return regionObj;
 
 	// Find parent state from parents array
 	const stateParent = regionObj.parents?.find((p) => p.layer === 'state');
@@ -590,7 +590,15 @@ export async function fetchChartData({
 		readItems('regions', {
 			fields: ['id', 'code', 'name', 'layer', 'layer_label', 'country', 'center', 'parents'],
 			// Include the requested region even if hidden (e.g. a Metropolregion not yet public)
-			filter: { _or: [{ visible: { _eq: true } }, { id: { _eq: regionId } }] },
+			// States always: the AT data is per state, and some states (Wien, Salzburg) are not
+			// launched yet but carry the data of their municipalities
+			filter: {
+				_or: [
+					{ visible: { _eq: true } },
+					{ id: { _eq: regionId } },
+					{ layer: { _in: ['state', 'country'] } }
+				]
+			},
 			limit: -1
 		})
 		)) as { id: string }[],

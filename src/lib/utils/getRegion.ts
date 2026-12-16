@@ -1,6 +1,7 @@
 import { page } from '$app/state';
 import { browser } from '$app/environment';
 import { getRegionPopulation } from '$lib/utils/population';
+import { nameHasLabel } from '$lib/utils/layerLabel';
 
 export interface Region {
 	id: string;
@@ -217,6 +218,6 @@ export async function getRegion(regionId?: string | null): Promise<Region | null
  * the label is skipped when the name already contains it.
  */
 export function withLayerLabel(name: string, layerLabel?: string | null): string {
-	if (!layerLabel || name.toLowerCase().includes(layerLabel.toLowerCase())) return name;
+	if (!layerLabel || nameHasLabel(name, layerLabel)) return name;
 	return `${name} (${layerLabel})`;
 }
