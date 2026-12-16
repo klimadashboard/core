@@ -10,7 +10,7 @@ import { setRegionNameOverrides, type RegionNameOverrides } from '$lib/utils/reg
 const URL =
 	'https://base.klimadashboard.org/items/regions_translations' +
 	'?filter[_or][0][name_in][_nnull]=true&filter[_or][1][name_article][_nnull]=true' +
-	'&fields=languages_code,name_in,name_article,regions_id.name&limit=-1';
+	'&fields=languages_code,name,name_in,name_article,regions_id.name&limit=-1';
 const TTL = 10 * 60 * 1000;
 
 let cached: { data: Promise<RegionNameOverrides>; expires: number } | null = null;
@@ -22,9 +22,12 @@ async function fetchOverrides(fetch: typeof globalThis.fetch): Promise<RegionNam
 	const out: RegionNameOverrides = {};
 	for (const row of json?.data ?? []) {
 		const lang = row?.languages_code;
-		const name = row?.regions_id?.name;
-		if (!lang || !name) continue;
-		(out[lang] ??= {})[name] = { in: row.name_in ?? null, article: row.name_article ?? null };
+		if (!lang) continue;
+		const override = { in: row.name_in ?? null, article: row.name_article ?? null };
+		// Both the region's own name ("Nederland") and its translated one ("Niederlande")
+		for (const name of [row?.regions_id?.name, row?.name]) {
+			if (name) (out[lang] ??= {})[name] = override;
+		}
 	}
 	return out;
 }
