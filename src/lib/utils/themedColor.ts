@@ -137,6 +137,12 @@ function blend(rgb: number[], bg: number[], opacity: number): number[] {
 }
 
 /**
+ * Brand colours drawn as they are even though they miss 3:1: a darkened PV yellow reads as
+ * mustard, so it keeps its own shade (#E0A906 is about 2:1 on white) by editorial choice.
+ */
+const KEEP_AS_IS = new Set(['#e0a906']);
+
+/**
  * `color`, or the same hue moved in lightness until it reaches 3:1 against the card background
  * of `mode` when drawn with `opacity`. Returns null if `color` already passes (or can't be read).
  */
@@ -145,7 +151,7 @@ export function graphicColor(
 	mode: 'light' | 'dark' = 'light',
 	opacity = 1
 ): string | null {
-	const rgb = color ? parseColor(color) : null;
+	const rgb = color && !KEEP_AS_IS.has(color.toLowerCase()) ? parseColor(color) : null;
 	if (!rgb) return null;
 	const bg = mode === 'light' ? CARD_LIGHT : CARD_DARK;
 	const bgL = relativeLuminance(bg);
