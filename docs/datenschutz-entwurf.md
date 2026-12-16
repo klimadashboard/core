@@ -87,7 +87,7 @@ niederländischen Zentralbank (De Nederlandsche Bank) zugelassen und beaufsichti
 wird also von einem Unternehmen abgewickelt, das europäischem Recht und europäischer Aufsicht
 unterliegt.
 
-Ihre Zahlungsdaten (z. B. Kartennummer, IBAN, Apple-Pay- oder Google-Pay-Token) geben Sie **nur auf
+Ihre Zahlungsdaten (z. B. Kartennummer, IBAN oder Google-Pay-Token) geben Sie **nur auf
 der gesicherten Zahlungsseite von Mollie** ein. Wir bekommen sie nie zu sehen und speichern sie
 nicht. Mollie verarbeitet diese Daten als eigenständig Verantwortlicher, um die Zahlung
 auszuführen, Betrug zu verhindern und seine gesetzlichen Pflichten (z. B. nach dem

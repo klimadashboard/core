@@ -520,7 +520,7 @@
 					Wie möchtest du zahlen?
 				</legend>
 				<div class="grid grid-cols-2 gap-2" id="ueberweisung">
-					{#each [{ value: 'online', label: 'Online', sub: 'Karte, Apple Pay, Google Pay, eps', icon: IconCreditCard }, { value: 'bank', label: 'Überweisung', sub: 'per QR-Code, ohne Gebühren', icon: IconBuildingBank }] as opt}
+					{#each [{ value: 'online', label: 'Online', sub: 'Karte, Google Pay, eps', icon: IconCreditCard }, { value: 'bank', label: 'Überweisung', sub: 'per QR-Code, ohne Gebühren', icon: IconBuildingBank }] as opt}
 						<label class="relative">
 							<input
 								type="radio"
@@ -888,7 +888,7 @@
 
 		<h3 class="font-bold mt-4">Wie kann ich online bezahlen?</h3>
 		<p>
-			Mit Kredit- oder Debitkarte, Apple Pay, Google Pay oder eps-Überweisung. Die Zahlung wickelt
+			Mit Kredit- oder Debitkarte, Google Pay oder eps-Überweisung. Die Zahlung wickelt
 			Mollie ab, ein von der niederländischen Zentralbank (De Nederlandsche Bank) beaufsichtigter
 			Zahlungsdienstleister mit Sitz in Amsterdam. Deine Karten- oder Kontodaten gibst du nur auf der
 			gesicherten Zahlungsseite von Mollie ein; wir bekommen sie nie zu sehen.

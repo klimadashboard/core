@@ -16,7 +16,6 @@
 	export let size: number = 26;
 
 	const methods = [
-		{ src: '/payment/apple-pay.svg', label: 'Apple Pay' },
 		{ src: '/payment/google-pay.svg', label: 'Google Pay' },
 		{ src: '/payment/visa.svg', label: 'Visa' },
 		{ src: '/payment/mastercard.svg', label: 'Mastercard' },
