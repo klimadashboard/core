@@ -53,32 +53,136 @@
 		{ id: 'barrierefreiheit', title: 'Barrierefreiheit', icon: IconAccessible }
 	];
 
-	// Datenfarben erreichen mit einem Wert ≥ 3:1 auf der hellen (Weiß) und der dunklen Karte (gray-900).
-	// `before`: Wert vor der Umstellung am 16.12.2026 (zu hell oder zu dunkel für einen der Modi).
-	const sectors = [
-		{ name: 'Energie', hex: '#BD3737', token: 'energy', icon: IconBolt },
-		{ name: 'Gebäude', hex: '#4880A8', token: 'buildings', icon: IconHome },
-		{ name: 'Industrie', hex: '#616480', token: 'industry', icon: IconBuildingFactory2, before: '#373949' },
-		{ name: 'Landwirtschaft', hex: '#65987D', token: 'agriculture', icon: IconPlant2 },
-		{ name: 'Verkehr', hex: '#D47D00', token: 'mobility / transport', icon: IconCar, before: '#F5AF4A' },
-		{ name: 'Abfall', hex: '#B7693D', token: 'waste', icon: IconRecycle },
-		{ name: 'F-Gase', hex: '#4D9DAE', token: 'fgases', icon: null, before: '#7CAFBA' },
-		{ name: 'Wirtschaft', hex: '#47A28C', token: 'economy', icon: null, before: '#64AE9C' }
-	];
-	// Weitere Kategorien aus Directus (emissions_category, energy_final_consumption_category, transport_modes)
-	const categories = [
-		{ name: 'Gesamt', hex: '#49688F', token: 'emissions_category · total', before: '#18222F' },
-		{ name: 'GHD / S-Bahn', hex: '#0DA67A', token: 'ghdi, bisko_ghd, suburban_train', before: '#20AA82' },
-		{ name: 'Industrie (BISKO)', hex: '#B43469', token: 'bisko_industrie', before: '#8E2953' },
-		{ name: 'Unternehmen', hex: '#BB2D5E', token: 'bisko_unternehmen', before: '#B92D5D' },
-		{ name: 'Strom', hex: '#BD8A00', token: 'strom', before: '#F5C33B' },
-		{ name: 'Kraftstoffe fossil', hex: '#AF4044', token: 'treibstoff_fossil', before: '#A63D40' },
-		{ name: 'Kraftstoffe biogen', hex: '#D47A72', token: 'treibstoff_biogen', before: '#D9A5A0' },
-		{ name: 'Kohle', hex: '#8C8C8C', token: 'kohle' },
-		{ name: 'Dienstleistungen', hex: '#E35169', token: 'services' },
-		{ name: 'Städt. Liegenschaften', hex: '#675BB6', token: 'bisko_staedtliegenschaften' },
-		{ name: 'Bus', hex: '#8E5BB5', token: 'transport_modes · bus' },
-		{ name: 'Photovoltaik', hex: '#E0A906', token: 'Ausnahme, siehe unten' }
+	// Datenfarben nach Themen, jeder Wert einmal pro Gruppe. `uses`: wo er vorkommt.
+	// Quelle: Directus (emissions_category, energy_final_consumption_category, transport_modes),
+	// tailwind.config.cjs und Konstanten der Grafiken. Stand 17.12.2026.
+	type DataColor = { name: string; hex: string; uses?: string };
+	const dataColors: { title: string; note?: string; colors: DataColor[] }[] = [
+		{
+			title: 'Sektoren',
+			note: 'Feste Bedeutung: ein Sektor hat auf jeder Seite dieselbe Farbe und dasselbe Icon. Nicht für andere Zwecke verwenden.',
+			colors: [
+				{ name: 'Energie', hex: '#BD3737', uses: 'energy' },
+				{ name: 'Gebäude', hex: '#4880A8', uses: 'buildings' },
+				{ name: 'Industrie', hex: '#616480', uses: 'industry' },
+				{ name: 'Landwirtschaft', hex: '#65987D', uses: 'agriculture' },
+				{ name: 'Verkehr', hex: '#D47D00', uses: 'mobility, transport' },
+				{ name: 'Abfall', hex: '#B7693D', uses: 'waste' },
+				{ name: 'F-Gase', hex: '#4D9DAE', uses: 'fgases' },
+				{ name: 'Wirtschaft', hex: '#47A28C', uses: 'economy' },
+				{ name: 'Dienstleistungen', hex: '#E35169' },
+				{ name: 'Gesamt', hex: '#49688F' }
+			]
+		},
+		{
+			title: 'Kommunale Bilanz (BISKO)',
+			colors: [
+				{ name: 'Wohnen', hex: '#4880A8' },
+				{ name: 'Gewerbe, Handel, Dienstleistungen', hex: '#0DA67A' },
+				{ name: 'GHD und Industrie', hex: '#616480' },
+				{ name: 'Industrie', hex: '#B43469' },
+				{ name: 'Verkehr', hex: '#D47D00' },
+				{ name: 'Städtische Liegenschaften', hex: '#675BB6' },
+				{ name: 'Unternehmen', hex: '#BB2D5E' }
+			]
+		},
+		{
+			title: 'Energieformen',
+			note: 'Strom und erneuerbare Quellen, Wärme und Kraftstoffe.',
+			colors: [
+				{ name: 'Strom', hex: '#BD8A00', uses: 'Endenergie' },
+				{ name: 'Photovoltaik', hex: '#E0A906', uses: 'Ausnahme, etwa 2:1 auf Weiß' },
+				{ name: 'Wind', hex: '#003B80' },
+				{ name: 'Wasserkraft', hex: '#11707F' },
+				{ name: 'Biomasse', hex: '#4A7A22' },
+				{ name: 'Erdgas', hex: '#4880A8', uses: 'Endenergie' },
+				{ name: 'Heizöl', hex: '#616480', uses: 'Endenergie' },
+				{ name: 'Kohle', hex: '#8C8C8C', uses: 'Endenergie' },
+				{ name: 'Fernwärme', hex: '#B7693D', uses: 'Endenergie' },
+				{ name: 'Wärmepumpen', hex: '#4D9DAE', uses: 'Endenergie' },
+				{ name: 'Erneuerbare Wärme', hex: '#65987D', uses: 'Endenergie' },
+				{ name: 'Kraftstoffe (fossil)', hex: '#AF4044' },
+				{ name: 'Kraftstoffe (biogen)', hex: '#D47A72' }
+			]
+		},
+		{
+			title: 'Verbrauchergruppen (Endenergie)',
+			colors: [
+				{ name: 'Haushalte', hex: '#4880A8' },
+				{ name: 'Gewerbe, Handel, Dienstleistungen, Industrie', hex: '#0DA67A' },
+				{ name: 'Verkehr', hex: '#D47D00' }
+			]
+		},
+		{
+			title: 'Heizungsarten',
+			colors: [
+				{ name: 'Gas', hex: '#118BD2' },
+				{ name: 'Heizöl', hex: '#9C3A03' },
+				{ name: 'Fernwärme', hex: '#BF1A5C' },
+				{ name: 'Strom', hex: '#EA2643' },
+				{ name: 'Holz', hex: '#9F987A' },
+				{ name: 'Wärmepumpen, Solar-/Geothermie', hex: '#047857' },
+				{ name: 'Biomasse & Biogas', hex: '#3F6212' },
+				{ name: 'Kohle', hex: '#374151' },
+				{ name: 'Keine Heizung', hex: '#6B7280' }
+			]
+		},
+		{
+			title: 'Öffentlicher Verkehr',
+			colors: [
+				{ name: 'Regionalbahn', hex: '#BD3737' },
+				{ name: 'S-Bahn', hex: '#0DA67A' },
+				{ name: 'U-Bahn', hex: '#4880A8' },
+				{ name: 'Straßenbahn', hex: '#D47D00' },
+				{ name: 'Bus', hex: '#8E5BB5' }
+			]
+		},
+		{
+			title: 'Wege (Modal Split)',
+			colors: [
+				{ name: 'Zu Fuß', hex: '#0369A1' },
+				{ name: 'Fahrrad, E-Bike', hex: '#0E7490' },
+				{ name: 'Öffentlicher Verkehr', hex: '#A16207' },
+				{ name: 'Motorrad', hex: '#92400E' },
+				{ name: 'Auto (selbst gefahren)', hex: '#BE185D' },
+				{ name: 'Auto (mitgefahren)', hex: '#7C3AED' },
+				{ name: 'Umweltverbund', hex: '#047857' },
+				{ name: 'Motorisierter Individualverkehr', hex: '#475569' },
+				{ name: 'Sonstige', hex: '#6B7280' }
+			]
+		},
+		{
+			title: 'Pkw-Antriebe',
+			note: 'Hellmodus-Werte; einige haben eine eigene Dunkelmodus-Variante.',
+			colors: [
+				{ name: 'Elektro', hex: '#059669' },
+				{ name: 'Plug-in-Hybrid', hex: '#0284C7' },
+				{ name: 'Hybrid', hex: '#02515F' },
+				{ name: 'Gas', hex: '#EF4444' },
+				{ name: 'Benzin', hex: '#68625E' },
+				{ name: 'Diesel', hex: '#A54A28' },
+				{ name: 'Sonstige', hex: '#6B81A5' }
+			]
+		},
+		{
+			title: 'Ladeinfrastruktur',
+			colors: [
+				{ name: 'Normalladepunkte', hex: '#31AAA9' },
+				{ name: 'Schnellladepunkte', hex: '#F5B700' },
+				{ name: 'HPC-Ladepunkte', hex: '#A82020' }
+			]
+		},
+		{
+			title: 'Fläche und Klima',
+			colors: [
+				{ name: 'Industrie und Gewerbe', hex: '#E0832F', uses: 'Flächenverbrauch' },
+				{ name: 'Wohnen', hex: '#DD5878', uses: 'Flächenverbrauch' },
+				{ name: 'Übrige Nutzungen', hex: '#1FA9BB', uses: 'Flächenverbrauch' },
+				{ name: 'Ziel', hex: '#5C9A6C', uses: 'Flächenverbrauch' },
+				{ name: 'Schnee', hex: '#11998E' },
+				{ name: 'Referenz', hex: '#6B7280', uses: 'Vergleichslinien' }
+			]
+		}
 	];
 	// ColorBrewer-Stufen, die auf beiden Karten ≥ 3:1 erreichen
 	const scaleMarkSteps: Record<string, number[]> = { green: [700], blue: [600, 700], red: [600, 700] };
@@ -252,56 +356,39 @@
 			Klasse. Unter jedem Farbfeld steht, wofür die Farbe auf hellem und auf dunklem Grund taugt: <strong>Text</strong> ab 4,5:1, <strong>Grafik</strong> (Linien, Flächen, große Schrift) ab 3:1, darunter <strong>nur Fläche</strong> mit Text in einer anderen Farbe darauf.
 		</p>
 
-		<h3 class="text-xl font-semibold mt-10">Sektorfarben</h3>
-		<p class="text-sm text-gray-600 dark:text-gray-400 mt-1 max-w-2xl">
-			Feste Bedeutung: Ein Sektor hat auf jeder Seite dieselbe Farbe und dasselbe Icon. Diese Farben
-			nicht für andere Zwecke verwenden.
-		</p>
-		<div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-4 mt-4">
-			{#each sectors as s}
-				<Swatch hex={s.hex} name={s.name} token={s.token} before={s.before} />
-			{/each}
-		</div>
-
-		<h3 class="text-xl font-semibold mt-10">Datenfarben: barrierefrei an der Quelle</h3>
+		<h3 class="text-xl font-semibold mt-10">Datenfarben</h3>
 		<div class="mt-2 max-w-2xl space-y-2 text-gray-700 dark:text-gray-300">
 			<p>
 				Jede Farbe, die in einer Grafik Daten trägt (Balken, Linie, Fläche, Legendenfeld), erreicht
 				<strong>mit einem einzigen Wert</strong> mindestens 3:1 auf der hellen Karte (Weiß) und auf der
-				dunklen Karte (gray-900, #18181B). Es gibt keine eigene Dunkelmodus-Variante.
-			</p>
-			<p>
-				Das gilt dort, wo die Farbe festgelegt wird: in <code class="font-mono text-sm">tailwind.config.cjs</code>,
-				in den Farbfeldern der Directus-Kategorien und in Konstanten im Code. Neue Farben vor dem Eintragen hier
-				prüfen: Unter jedem Feld muss hell und dunkel mindestens <em>Grafik</em> stehen.
+				dunklen Karte (gray-900). Unter jedem Feld muss deshalb hell und dunkel mindestens <em>Grafik</em> stehen.
+				Neue Farben vor dem Eintragen in Directus oder im Code hier prüfen.
 			</p>
 			<p class="text-sm text-gray-600 dark:text-gray-400">
-				Sicherheitsnetz: <code class="font-mono">graphicFillVars</code> und
-				<code class="font-mono">graphicLineVars</code> aus <code class="font-mono">$lib/utils/themedColor</code>
-				dunkeln (hell) oder hellen (dunkel) eine Farbe, die trotzdem unter 3:1 liegt, zur Laufzeit im selben
-				Farbton ab. Das ist nur ein Auffangnetz, kein Ersatz für eine passende Quellfarbe.
+				Einzige Ausnahme ist Photovoltaik (#E0A906): abgedunkelt wirkt das Gelb senfig. Farben, die trotzdem
+				unter 3:1 liegen, dunkeln oder hellen <code class="font-mono">graphicFillVars</code> und
+				<code class="font-mono">graphicLineVars</code> ($lib/utils/themedColor) zur Laufzeit im selben Farbton ab.
+				Das ist nur ein Auffangnetz.
 			</p>
 		</div>
 
-		<h4 class="font-semibold mt-6">Weitere Kategorien</h4>
-		<p class="text-sm text-gray-600 dark:text-gray-400 mt-1 max-w-2xl">
-			Aus Directus (Emissionskategorien, Endenergie, Verkehrsmittel). Durchgestrichen: Wert vor der
-			Umstellung am 16.12.2026.
-		</p>
-		<div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-4 mt-4">
-			{#each categories as c}
-				<Swatch hex={c.hex} name={c.name} token={c.token} before={c.before} />
-			{/each}
-		</div>
-		<p class="text-sm text-gray-600 dark:text-gray-400 mt-3 max-w-2xl">
-			<strong>Ausnahme Photovoltaik (#E0A906):</strong> Auf 3:1 abgedunkelt wirkt das Gelb senfig. Es bleibt
-			deshalb bewusst bei etwa 2:1 auf Weiß. Die Werte sind über Tooltip und Tabelle zugänglich. Keine
-			weiteren Ausnahmen ohne Absprache.
-		</p>
+		{#each dataColors as group}
+			<h4 class="font-semibold mt-8">{group.title}</h4>
+			{#if group.note}
+				<p class="text-sm text-gray-600 dark:text-gray-400 mt-1 max-w-2xl">{group.note}</p>
+			{/if}
+			<div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-4 mt-3">
+				{#each group.colors as c}
+					<Swatch hex={c.hex} name={c.name} token={c.uses ?? ''} />
+				{/each}
+			</div>
+		{/each}
 
-		<h3 class="text-xl font-semibold mt-10">Datenpaletten (ColorBrewer)</h3>
+		<h3 class="text-xl font-semibold mt-10">Farbskalen green, blue, red</h3>
 		<p class="text-sm text-gray-600 dark:text-gray-400 mt-1 max-w-2xl">
-			Für Reihen ohne Sektorbezug und für Karten. Sequenziell: eine Palette von hell nach dunkel.
+			Tailwind-Tokens aus <code class="font-mono">tailwind.config.cjs</code>, die Tailwinds eigene Grün-,
+			Blau- und Rottöne ersetzen; die Werte stammen aus ColorBrewer (Greens, Blues, Reds). Für Karten und
+			Reihen ohne Themenbezug. Sequenziell: eine Skala von hell nach dunkel.
 			Divergierend: Blau gegen Rot, nie Rot gegen Grün.
 		</p>
 		<p class="text-sm text-gray-600 dark:text-gray-400 mt-1 max-w-2xl">

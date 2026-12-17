@@ -1,16 +1,15 @@
 <!--
 	Farbfeld mit Hex-Wert, Token-Name und Eignung nach WCAG auf hellem (Weiß) und dunklem Grund (gray-900,
 	die Kartenfarbe; strenger als der Seitenhintergrund gray-950): Text ab 4,5:1, Grafik und große Schrift
-	ab 3:1, sonst nur als Fläche. `before`: früherer Wert, wird durchgestrichen angezeigt.
+	ab 3:1, sonst nur als Fläche.
 	`hex` muss ein 6-stelliger Hex-Wert sein (für die Kontrastberechnung).
 -->
 <script lang="ts">
-	let { hex, name = '', token = '', compact = false, before = undefined } = $props<{
+	let { hex, name = '', token = '', compact = false } = $props<{
 		hex: string;
 		name?: string;
 		token?: string;
 		compact?: boolean;
-		before?: string;
 	}>();
 
 	function luminance(h: string) {
@@ -46,7 +45,6 @@
 	<figcaption class="mt-1.5 text-sm leading-tight">
 		{#if name}<span class="font-semibold block">{name}</span>{/if}
 		<span class="font-mono text-xs text-gray-600 dark:text-gray-400 uppercase">{hex}</span>
-		{#if before}<s class="font-mono text-xs text-gray-500 uppercase ml-1" title="früherer Wert">{before}</s>{/if}
 		{#if token}<span class="font-mono text-xs text-gray-500 block">{token}</span>{/if}
 		<span class="text-xs block tabular-nums mt-0.5">
 			<span class={tone(onLight)} title="Kontrast auf Weiß {fmt(onLight)}:1">hell: {use(onLight)}{compact ? '' : ` · ${fmt(onLight)}`}</span>
