@@ -175,7 +175,7 @@
 									<span
 										class="inline-flex items-center px-2 py-0.5 rounded t-meta {isInUse
 											? 'bg-teal-100 text-teal-800 dark:bg-teal-900 dark:text-teal-200'
-											: 'bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-300'}"
+											: 'bg-gray-200 dark:bg-gray-700'}"
 									>
 										{isInUse ? 'In Betrieb' : 'Geplant'}
 									</span>

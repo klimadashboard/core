@@ -3,7 +3,7 @@
 	Renders as <a> when `href` is provided, otherwise <button>.
 
 	The `default` variant matches the global .button style used in header/footer:
-	gray pill, font-bold, px-3 py-1.5.
+	gray pill, font-semibold, px-3 py-1.5.
 
 	Variants:  default | primary | secondary | accent | ghost
 	Sizes:     sm | md | lg | xl
@@ -40,14 +40,14 @@
 	// md matches the global .button class (px-3 py-1.5, used in header/footer).
 	// lg/xl keep the same vertical rhythm — only horizontal padding grows.
 	const sizeClasses: Record<string, string> = {
-		sm: 'px-2 py-1 text-xs',
+		sm: 'px-2 py-1 t-small',
 		md: 'px-3 py-1.5',
 		lg: 'px-5 py-1.5',
 		xl: 'px-7 py-2'
 	};
 
 	$: classes = [
-		'inline-flex items-center gap-2 font-bold rounded-full transition',
+		'inline-flex items-center gap-2 font-semibold rounded-full transition',
 		'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2',
 		variantClasses[variant],
 		sizeClasses[size],

@@ -159,7 +159,7 @@
 			spellcheck="false"
 			enterkeyhint="search"
 			class={variant === 'overlay'
-				? 'w-full bg-transparent py-4 pl-11 pr-24 text-lg text-gray-900 placeholder-gray-500 outline-none dark:text-white dark:placeholder-gray-400 [&::-webkit-search-cancel-button]:hidden'
+				? 'w-full bg-transparent py-4 pl-11 pr-24 t-lead placeholder-gray-500 outline-none dark:placeholder-gray-400 [&::-webkit-search-cancel-button]:hidden'
 				: 'input input-filled w-full py-3 pl-11 pr-12 [&::-webkit-search-cancel-button]:hidden'}
 		/>
 		<span class="absolute right-4 top-1/2 -translate-y-1/2">
@@ -190,16 +190,16 @@
 			role="presentation"
 		>
 			{#if $state.error}
-				<p class="px-4 py-6 text-sm text-red-700 dark:text-red-300">{labels.error}</p>
+				<p class="px-4 py-6 t-small text-red-700 dark:text-red-300">{labels.error}</p>
 			{:else if noResults}
 				<div class="px-4 py-6">
-					<p class="font-semibold text-gray-900 dark:text-white">{labels.noResults} „{$state.query}"</p>
-					<p class="mt-1 text-sm text-gray-600 dark:text-gray-400">{labels.noResultsHint}</p>
+					<p class="t-label">{labels.noResults} „{$state.query}"</p>
+					<p class="mt-1 t-small">{labels.noResultsHint}</p>
 					<div class="mt-3 flex flex-wrap gap-2">
 						{#each tryTerms as term}
 							<button
 								type="button"
-								class="rounded-full border border-gray-300 px-3 py-1 text-sm text-gray-800 hover:border-gray-500 dark:border-gray-700 dark:text-gray-200 cursor-pointer"
+								class="rounded-full border border-gray-300 px-3 py-1 t-small hover:border-gray-500 dark:border-gray-700 cursor-pointer"
 								on:click={() => suggest(term)}>{term}</button
 							>
 						{/each}

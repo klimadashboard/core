@@ -359,7 +359,7 @@
 <div class="absolute top-4 left-4 z-10 flex flex-col gap-2 pointer-events-auto max-w-[calc(100%-120px)]">
 	<!-- Layer Selector -->
 	<div class="bg-white dark:bg-gray-800 rounded-full shadow-lg py-1.5 px-3 border border-gray-200 dark:border-gray-700">
-		<select bind:value={selectedLayer} class="appearance-none text-sm bg-transparent cursor-pointer">
+		<select bind:value={selectedLayer} class="appearance-none t-small bg-transparent cursor-pointer">
 			{#each layers as layer}
 				<option value={layer.key}>{getLayerLabel(layer.key)}</option>
 			{/each}
@@ -368,8 +368,8 @@
 
 	<!-- Legend -->
 	{#if legendSteps.length}
-		<div class="bg-white dark:bg-gray-800 text-xs rounded-lg shadow-lg p-3 border border-gray-200 dark:border-gray-700">
-			<div class="font-semibold mb-2">
+		<div class="bg-white dark:bg-gray-800 t-small rounded-lg shadow-lg p-3 border border-gray-200 dark:border-gray-700">
+			<div class="t-label mb-2">
 				{t(translations, 'ui.map.solarPower') !== 'ui.map.solarPower' ? t(translations, 'ui.map.solarPower') : 'Solarleistung'} (kWp/km²)
 			</div>
 			{#each legendSteps as step}
@@ -392,25 +392,25 @@
 <!-- Tooltip -->
 {#if hoveredRegion}
 	<div
-		class="absolute z-50 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-xl p-3 text-sm pointer-events-none"
+		class="absolute z-50 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-xl p-3 t-small pointer-events-none"
 		style="left: {tooltipX + 10}px; top: {tooltipY + 10}px;"
 	>
-		<div class="font-bold mb-2 text-base">{hoveredRegion.name}</div>
+		<div class="t-label mb-2">{hoveredRegion.name}</div>
 		<div class="space-y-1">
 			<div class="flex justify-between gap-4">
-				<span class="text-gray-600 dark:text-gray-400">
+				<span>
 					{t(translations, 'ui.map.powerPerArea') !== 'ui.map.powerPerArea' ? t(translations, 'ui.map.powerPerArea') : 'Leistung pro Fläche'}:
 				</span>
 				<span class="font-semibold">{Math.round(hoveredRegion.powerPerArea)} kWp/km²</span>
 			</div>
 			<div class="flex justify-between gap-4">
-				<span class="text-gray-600 dark:text-gray-400">
+				<span>
 					{t(translations, 'ui.renewable.totalPower') !== 'ui.renewable.totalPower' ? t(translations, 'ui.renewable.totalPower') : 'Gesamtleistung'}:
 				</span>
 				<span class="font-semibold">{formatPower(hoveredRegion.totalPower)}</span>
 			</div>
 			<div class="flex justify-between gap-4">
-				<span class="text-gray-600 dark:text-gray-400">
+				<span>
 					{t(translations, 'table.count') !== 'table.count' ? t(translations, 'table.count') : 'Anzahl Anlagen'}:
 				</span>
 				<span class="font-semibold">{hoveredRegion.unitCount.toLocaleString('de-DE')}</span>

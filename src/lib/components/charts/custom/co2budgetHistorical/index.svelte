@@ -96,8 +96,8 @@
 	$: showDecades = false;
 </script>
 
-<section class="max-w-2xl mx-auto text-xl px-4 md:px-0">
-	<p class="text-budgetHistoric max-w-lg leading-tight">
+<section class="max-w-2xl mx-auto t-headline px-4 md:px-0">
+	<p class="text-budgetHistoric max-w-lg">
 		{#if endYear == 2021}
 			In den letzten {endYear - startYear + 1} Jahren hat Österreich
 			<nobr>{formatNumber(Math.round(totalHistoricalEmissions))} Mio. Tonnen</nobr> Treibhausgase ausgestoßen.
@@ -108,7 +108,7 @@
 	</p>
 
 	<div
-		class="flex flex-col md:flex-row md:items-center justify-between text-sm text-gray-500 mt-2 -translate-x-0.5"
+		class="flex flex-col md:flex-row md:items-center justify-between t-small mt-2 -translate-x-0.5"
 	>
 		<div class="flex gap-2 items-center">
 			<button on:mousedown={() => (playing = !playing)}>
@@ -195,7 +195,7 @@
 				>
 					<!--
           {#if j == 0}
-          <div class="text-white font-bold m-auto text-center" style="font-size: 7px; line-height: 0.9">
+          <div class="text-white font-semibold m-auto text-center" style="font-size: 7px; line-height: 0.9">
           <span>{decadeString.substr(0,2)}</span>
           <span>{decadeString.substr(-2)}</span>
           </div>
@@ -206,12 +206,12 @@
 		{/each}
 	</div>
 
-	<p class="mt-6 text-budgetDefault leading-tight">
+	<p class="mt-6 text-budgetDefault">
 		Ab 2022 verbleiben nur noch {remainingBudget} Millionen Tonnen, um das Pariser Klimaabkommen mit
 		einer Erderhitzung von +1.5°C einzuhalten.
 	</p>
 
-	<div class="relative text-gray-600 text-sm mt-2">
+	<div class="relative t-small mt-2">
 		<svg
 			xmlns="http://www.w3.org/2000/svg"
 			class="absolute pointer-events-none top-1 right-0 h-4"
@@ -252,20 +252,20 @@
 	</div>
 
 	{#if chosenBudget.probability == 50}
-		<p class="mt-2 text-sm text-budgetDefault">
+		<p class="mt-2 t-small text-budgetDefault">
 			Wenn das Temperaturziel nur mit 50%-iger Wahrscheinlichkeit erreicht werden soll, ist das
 			verbleibende Budget zwar größer, die Einhaltung aber auch unwahrscheinlicher.
 		</p>
 	{/if}
 	{#if chosenBudget.temperature == 1.65}
-		<p class="mt-2 text-sm text-budgetDefault">
+		<p class="mt-2 t-small text-budgetDefault">
 			Das Budget mit zwischenzeitlich +1,65°C ist zwar größer, aber auch riskanter: denn jedes
 			Zehntel Grad Erderhitzung gefährdet mehr Menschenleben durch das immer wahrscheinlich werdende
 			Überschreiten irreversibler Kipp-Punkte.
 		</p>
 	{/if}
 
-	<p class="mt-6 leading-tight text-budgetDark">
+	<p class="mt-6 text-budgetDark">
 		In dem aktuellen Tempo ist unser Budget <nobr
 			>in {remainingYears.toString().replace('.', ',')} Jahren aufgebraucht.</nobr
 		>
@@ -275,12 +275,12 @@
 		{#each arrayCurrent as box}
 			<div class="w-3 h-3 bg-current" transition:fade></div>
 		{/each}
-		<div class="text-sm -translate-y-1" style="grid-column: span 24 / span 24;">
+		<div class="t-small -translate-y-1" style="grid-column: span 24 / span 24;">
 			80 Mio. Tonnen hat Österreich im Jahr 2021 emittiert
 		</div>
 	</div>
 
-	<div class="border-t pt-1 mt-6 opacity-80 border-current text-sm">
+	<div class="border-t pt-1 mt-6 border-current t-meta">
 		<p>
 			Quellen:
 			<br />

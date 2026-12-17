@@ -53,7 +53,7 @@
 <div class="flex flex-wrap items-center gap-2">
 	{#if !compact}
 	<div class="flex items-center gap-1.5">
-		<label class="text-sm font-medium opacity-70" for="date-from">Von</label>
+		<label class="t-small" for="date-from">Von</label>
 		<input
 			id="date-from"
 			type="date"
@@ -65,7 +65,7 @@
 		/>
 	</div>
 	<div class="flex items-center gap-1.5">
-		<label class="text-sm font-medium opacity-70" for="date-to">Bis</label>
+		<label class="t-small" for="date-to">Bis</label>
 		<input
 			id="date-to"
 			type="date"
@@ -80,7 +80,7 @@
 	<div class="flex flex-wrap gap-1">
 		{#each presets as preset}
 			<button
-				class="text-xs px-2 py-1 rounded-full border transition-colors cursor-pointer
+				class="t-small px-2 py-1 rounded-full border transition-colors cursor-pointer
 					{activePreset === preset
 					? 'bg-blue-600 text-white border-blue-600'
 					: 'border-current/15 hover:bg-current/5'}"

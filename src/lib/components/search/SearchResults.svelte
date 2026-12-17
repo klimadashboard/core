@@ -63,17 +63,17 @@
 			<div class="flex items-center justify-between px-2 py-1.5">
 				<h3
 					id="{listboxId}-g-{section.key}"
-					class="text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-400"
+					class="t-label"
 				>
 					{section.label}
 					{#if section.total && section.total > section.items.length}
-						<span class="font-normal normal-case tracking-normal">· {section.total} {labels.resultsCount}</span>
+						<span class="font-normal">· {section.total} {labels.resultsCount}</span>
 					{/if}
 				</h3>
 				{#if section.key === 'recent'}
 					<button
 						type="button"
-						class="text-xs text-gray-600 underline-offset-2 hover:underline dark:text-gray-400 cursor-pointer"
+						class="t-meta underline-offset-2 hover:underline cursor-pointer"
 						on:mousedown|preventDefault
 						on:click={() => dispatch('clearRecent')}>{labels.clearRecent}</button
 					>
@@ -91,10 +91,10 @@
 							role="option"
 							aria-selected={index === activeIndex}
 							tabindex="-1"
-							class="inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm transition
+							class="inline-flex items-center gap-2 rounded-full border px-3 py-1.5 t-small transition
 								{index === activeIndex
 								? 'border-blue-600 bg-blue-50 text-blue-900 dark:border-blue-400 dark:bg-blue-900/40 dark:text-white'
-								: 'border-gray-300 text-gray-800 hover:border-gray-500 dark:border-gray-700 dark:text-gray-200'}"
+								: 'border-gray-300 hover:border-gray-500 dark:border-gray-700'}"
 							on:mousemove={() => index !== activeIndex && dispatch('hover', index)}
 							on:click|preventDefault={() => dispatch('select', item)}
 						>
@@ -132,18 +132,18 @@
 
 								<span class="min-w-0 flex-1">
 									<span class="flex items-center gap-2">
-										<span class="truncate font-semibold text-gray-900 dark:text-white"
+										<span class="truncate t-label"
 											>{h.before}{#if h.match}<mark class="rounded-sm bg-yellow-200/70 text-inherit dark:bg-yellow-500/30">{h.match}</mark>{/if}{h.after}</span
 										>
 										{#if item.type === 'region' && item.meta?.layerLabel}
-											<span class="shrink-0 rounded-md border border-gray-300 px-1.5 text-xs text-gray-700 dark:border-gray-600 dark:text-gray-300">{item.meta.layerLabel}</span>
+											<span class="shrink-0 rounded-md border border-gray-300 px-1.5 t-meta text-current dark:border-gray-600">{item.meta.layerLabel}</span>
 										{:else if item.type === 'chart'}
-											<span class="shrink-0 rounded-md border border-gray-300 px-1.5 text-xs text-gray-700 dark:border-gray-600 dark:text-gray-300">{labels.chart}</span>
+											<span class="shrink-0 rounded-md border border-gray-300 px-1.5 t-meta text-current dark:border-gray-600">{labels.chart}</span>
 										{:else if item.type === 'policy' && item.meta?.status && labels['status_' + item.meta.status]}
-											<span class="shrink-0 rounded-md border border-amber-400 px-1.5 text-xs text-amber-900 dark:border-amber-600 dark:text-amber-100">{labels['status_' + item.meta.status]}</span>
+											<span class="shrink-0 rounded-md border border-amber-400 px-1.5 t-meta text-amber-900 dark:border-amber-600 dark:text-amber-100">{labels['status_' + item.meta.status]}</span>
 										{/if}
 									</span>
-									<span class="block truncate text-sm text-gray-600 dark:text-gray-400">
+									<span class="block truncate t-small">
 										{#if item.type === 'chart' && item.subtitle}
 											{labels.on} {item.subtitle}
 										{:else if item.type === 'company' && item.meta?.goal}
@@ -157,12 +157,12 @@
 								</span>
 
 								{#if item.type === 'region' && item.meta?.population}
-									<span class="hidden shrink-0 text-right text-sm tabular-nums text-gray-600 dark:text-gray-400 sm:block">
+									<span class="hidden shrink-0 text-right t-small tabular-nums sm:block">
 										{formatPopulation(item.meta.population)} {labels.inhabitants}
 									</span>
 								{/if}
 								{#if item.meta?.external}
-									<span class="flex shrink-0 items-center gap-2 text-xs text-gray-600 dark:text-gray-400">
+									<span class="flex shrink-0 items-center gap-2 t-meta">
 										<svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6h-6a2 2 0 0 0 -2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-6" /><path d="M11 13l9 -9" /><path d="M15 4h5v5" /></svg>
 										<span class="hidden sm:inline">{item.meta.external}</span>
 									</span>

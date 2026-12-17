@@ -50,10 +50,10 @@
 	}
 
 	th {
-		@apply sticky top-0 font-semibold border-b-2 border-b-gray-700 bg-white text-left pr-2;
+		@apply sticky top-0 border-b-2 border-b-gray-700 bg-white text-left pr-2;
 	}
 
 	tfoot td {
-		@apply sticky bottom-0 font-semibold border-t-2 border-t-gray-700 bg-white text-gray-700;
+		@apply sticky bottom-0 font-semibold border-t-2 border-t-gray-700 bg-white;
 	}
 </style>

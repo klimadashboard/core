@@ -38,7 +38,7 @@
 	{onclick}
 >
 	<span
-		class="kd-card-title md:text-lg font-bold text-gray-900 dark:text-white leading-tight text-balance"
+		class="kd-card-title t-label text-balance"
 		>{@render children?.()}</span
 	>
 	<span

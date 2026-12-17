@@ -137,7 +137,7 @@
 					<g transform="translate(0,{margin.top})">
 						<g>
 							{#each xScale.ticks(6) as tick, index}
-								<g transform={`translate(${xScale(tick)}, ${chartHeight})`} class="text-gray-900">
+								<g transform={`translate(${xScale(tick)}, ${chartHeight})`}>
 									<rect
 										x={0}
 										y={-chartHeight - margin.top}
@@ -153,7 +153,7 @@
 						</g>
 						<g>
 							{#each yScale.ticks(6) as tick, index}
-								<g transform={`translate(0, ${yScale(tick)})`} class="text-gray-900">
+								<g transform={`translate(0, ${yScale(tick)})`}>
 									<svelte:element
 										this={'line'}
 										x1="0"

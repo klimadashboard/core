@@ -60,7 +60,7 @@
 <div class="grid md:grid-cols-3 gap-1 mt-1 leading-none" style="color: {colors[1]}">
 	{#each enrichedTypes as type}
 		<div class="border rounded-2xl overflow-hidden">
-			<div class="text-white px-3 py-2 text-xl font-bold" style="background: {colors[1]}">
+			<div class="text-white px-3 py-2 t-section" style="background: {colors[1]}">
 				<h3>{type.label}</h3>
 			</div>
 			<img
@@ -69,9 +69,9 @@
 				class="w-full h-36 object-cover"
 			/>
 			<div class="border-b border-current px-3 py-2">
-				<p class="text-4xl font-light">
+				<p class="t-display">
 					{formatNumber(type.units)}
-					<span class="text-lg font-normal -translate-x-1 inline-block">Anlagen</span>
+					<span class="t-lead -translate-x-1 inline-block">Anlagen</span>
 				</p>
 				<p>
 					{#if Math.round(type.unit_pct) === 0}
@@ -84,13 +84,13 @@
 				</p>
 			</div>
 			<div class="px-3 py-2">
-				<p class="text-4xl font-light">
+				<p class="t-display">
 					{#if type.power_kw >= 1_000_000}
 						{formatNumber(type.power_kw / 1_000_000)}
-						<span class="text-lg font-normal -translate-x-1 inline-block">GWp</span>
+						<span class="t-lead -translate-x-1 inline-block">GWp</span>
 					{:else}
 						{formatNumber(type.power_kw)}
-						<span class="text-lg font-normal -translate-x-1 inline-block">kWp</span>
+						<span class="t-lead -translate-x-1 inline-block">kWp</span>
 					{/if}
 				</p>
 				<p>
@@ -108,7 +108,7 @@
 </div>
 
 {#if other.units > 0}
-	<div class="mt-4 leading-snug opacity-80">
+	<div class="mt-4 t-body">
 		<p>
 			Neben den Freiflächenanlagen, Dachanlagen und Balkonkraftwerken, gibt es noch weitere Arten
 			von PV-Anlagen. Diese sind den Kategorien "Bauliche Anlage (Sonstige)", "Gewässer" und

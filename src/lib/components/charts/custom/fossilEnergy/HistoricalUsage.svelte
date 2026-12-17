@@ -85,12 +85,12 @@
 <div class="mt-16">
 	<div class="md:flex items-end justify-between">
 		<div>
-			<h3 class="uppercase tracking-wide text-sm font-semibold mb-2">{currentText.eyebrow}</h3>
-			<h2 class="text-2xl max-w-md">{currentText.heading}</h2>
+			<h3 class="t-label mb-2">{currentText.eyebrow}</h3>
+			<h2 class="t-headline max-w-md">{currentText.heading}</h2>
 		</div>
 
-		<div class="flex flex-wrap items-center gap-4 mt-6 text-sm">
-			<div class="relative text-gray-600 max-w-full">
+		<div class="flex flex-wrap items-center gap-4 mt-6 t-small">
+			<div class="relative max-w-full">
 				<select name="selectedRegion" bind:value={selectedRegion} class="input input-sm block max-w-xs w-full">
 					<option value="austria">Österreich</option>
 					<option value="burgenland">Burgenland</option>
@@ -105,7 +105,7 @@
 				</select>
 			</div>
 
-			<div class="relative text-gray-600">
+			<div class="relative">
 				<select name="selectedSector" bind:value={selectedSector} class="input input-sm block max-w-xs w-full">
 					<option value="bruttoinlandsverbrauch_TWh">Bruttoinlandsverbrauch</option>
 					{#if austriaDataset}
@@ -203,18 +203,18 @@
 		<div class="mt-4">
 			{#each currentText.faq as faq}
 				<details class="my-2">
-					<summary class="text-gray-800 dark:text-gray-200 border-b">{faq.question}</summary>
+					<summary class="border-b">{faq.question}</summary>
 					<p class="max-w-lg">{@html faq.answer}</p>
 				</details>
 			{/each}
 		</div>
 	</div>
 
-	<p class="text-gray-400 max-w-xs text-sm md:border-l border-gray-300 md:pl-4">
+	<p class="t-meta max-w-xs md:border-l border-gray-300 md:pl-4">
 		{@html currentText.data}
 		{#if currentText.data_readmore}
 			{#if readMore}{@html currentText.data_readmore}{/if}
-			<button on:click={() => (readMore = !readMore)} type="button" class="text-gray-400 dark:text-gray-400">
+			<button on:click={() => (readMore = !readMore)} type="button">
 				{#if readMore}Weniger lesen &uarr;{:else}Mehr lesen &darr;{/if}
 			</button>
 		{/if}

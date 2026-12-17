@@ -447,7 +447,7 @@
 <div class="absolute top-4 left-4 z-10 flex flex-col gap-2 pointer-events-auto max-w-[calc(100%-120px)]">
 	<!-- Layer Selector -->
 	<div class="bg-white dark:bg-gray-800 rounded-full shadow-lg py-1.5 px-3 border border-gray-200 dark:border-gray-700">
-		<select bind:value={selectedLayer} class="appearance-none text-sm bg-transparent cursor-pointer">
+		<select bind:value={selectedLayer} class="appearance-none t-small bg-transparent cursor-pointer">
 			{#each layers as layer}
 				<option value={layer.key}>
 					{t(translations, layer.key) !== layer.key ? t(translations, layer.key) : (layer.key === 'municipalities' ? 'Gemeinden' : 'Kreise')}
@@ -461,7 +461,7 @@
 		<div class="flex gap-1 flex-wrap">
 			{#each views as view}
 				<button
-					class="px-3 py-1 text-xs rounded transition-colors {selectedView === view.key
+					class="px-3 py-1 t-small rounded transition-colors {selectedView === view.key
 						? 'bg-blue-600 text-white'
 						: 'bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600'}"
 					on:click={() => (selectedView = view.key)}
@@ -484,7 +484,7 @@
 					step={1}
 					bind:value={selectedPeriodIndex}
 				/>
-				<span class="text-xs font-medium">{selectedPeriod}</span>
+				<span class="t-small font-semibold">{selectedPeriod}</span>
 			</div>
 		</div>
 	{/if}
@@ -492,10 +492,10 @@
 	<!-- Legend - positioned below controls -->
 	{#if legendSteps.length && !loading}
 		<div
-			class="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-3 text-xs border border-gray-200 dark:border-gray-700"
+			class="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-3 t-small border border-gray-200 dark:border-gray-700"
 			transition:fade
 		>
-			<div class="font-semibold mb-2">
+			<div class="t-label mb-2">
 				{getViewLabel(views.find((v) => v.key === selectedView)!)}
 				{#if selectedUnit}({selectedUnit}){/if}
 			</div>
@@ -519,62 +519,62 @@
 <!-- Tooltip -->
 {#if hoveredRegion}
 	<div
-		class="absolute z-50 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-xl p-3 text-sm pointer-events-none min-w-48"
+		class="absolute z-50 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-xl p-3 t-small pointer-events-none min-w-48"
 		style="left: {tooltipX + 10}px; top: {tooltipY + 10}px;"
 	>
-		<div class="font-bold mb-2 text-base">{hoveredRegion.name}</div>
+		<div class="t-label mb-2">{hoveredRegion.name}</div>
 		<div class="space-y-1.5">
 			{#if selectedView === 'pop'}
 				<!-- Cars per 1000 inhabitants view -->
 				<div class="flex justify-between gap-4">
-					<span class="text-gray-600 dark:text-gray-400">Pkw-Dichte:</span>
+					<span>Pkw-Dichte:</span>
 					<span class="font-semibold">{Math.round(hoveredRegion.value)} pro 1.000 EW</span>
 				</div>
 				{#if hoveredRegion.totalCars != null}
 					<div class="flex justify-between gap-4">
-						<span class="text-gray-600 dark:text-gray-400">Pkw gesamt:</span>
+						<span>Pkw gesamt:</span>
 						<span class="font-semibold">{hoveredRegion.totalCars.toLocaleString('de-DE')}</span>
 					</div>
 				{/if}
 				{#if hoveredRegion.population != null}
 					<div class="flex justify-between gap-4">
-						<span class="text-gray-600 dark:text-gray-400">Einwohner:</span>
+						<span>Einwohner:</span>
 						<span class="font-semibold">{hoveredRegion.population.toLocaleString('de-DE')}</span>
 					</div>
 				{/if}
 			{:else if selectedView === 'private'}
 				<!-- Private cars share view -->
 				<div class="flex justify-between gap-4">
-					<span class="text-gray-600 dark:text-gray-400">Anteil privat:</span>
+					<span>Anteil privat:</span>
 					<span class="font-semibold">{hoveredRegion.value.toFixed(1)} %</span>
 				</div>
 				{#if hoveredRegion.totalCars != null && hoveredRegion.privateShare != null}
 					<div class="flex justify-between gap-4">
-						<span class="text-gray-600 dark:text-gray-400">Private Pkw:</span>
+						<span>Private Pkw:</span>
 						<span class="font-semibold">{Math.round(hoveredRegion.totalCars * hoveredRegion.privateShare / 100).toLocaleString('de-DE')}</span>
 					</div>
 				{/if}
 				{#if hoveredRegion.totalCars != null}
 					<div class="flex justify-between gap-4">
-						<span class="text-gray-600 dark:text-gray-400">Pkw gesamt:</span>
+						<span>Pkw gesamt:</span>
 						<span class="font-semibold">{hoveredRegion.totalCars.toLocaleString('de-DE')}</span>
 					</div>
 				{/if}
 			{:else}
 				<!-- Company cars share view -->
 				<div class="flex justify-between gap-4">
-					<span class="text-gray-600 dark:text-gray-400">Anteil Firmen:</span>
+					<span>Anteil Firmen:</span>
 					<span class="font-semibold">{hoveredRegion.value.toFixed(1)} %</span>
 				</div>
 				{#if hoveredRegion.totalCars != null && hoveredRegion.companyShare != null}
 					<div class="flex justify-between gap-4">
-						<span class="text-gray-600 dark:text-gray-400">Firmenwagen:</span>
+						<span>Firmenwagen:</span>
 						<span class="font-semibold">{Math.round(hoveredRegion.totalCars * hoveredRegion.companyShare / 100).toLocaleString('de-DE')}</span>
 					</div>
 				{/if}
 				{#if hoveredRegion.totalCars != null}
 					<div class="flex justify-between gap-4">
-						<span class="text-gray-600 dark:text-gray-400">Pkw gesamt:</span>
+						<span>Pkw gesamt:</span>
 						<span class="font-semibold">{hoveredRegion.totalCars.toLocaleString('de-DE')}</span>
 					</div>
 				{/if}

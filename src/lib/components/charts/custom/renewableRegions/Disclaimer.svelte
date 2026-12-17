@@ -8,7 +8,7 @@
 	export let updateDate;
 </script>
 
-<ul class=" my-4 space-y-2 text-base opacity-80">
+<ul class="my-4 space-y-2 t-body">
 	{#if selectedEnergy == 'solar'}
 		<li>
 			Wir aktualisieren jeden Morgen die Daten. Die letzte Aktualisierung wurde am {updateDate} Uhr durchgeführt.
