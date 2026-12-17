@@ -62,13 +62,13 @@
 				bind:selectedRegion
 			/>
 			<div class="absolute top-2 left-2 p-1 rounded-full bg-white dark:bg-gray-950">
-				<select bind:value={selectedView}>
+				<select bind:value={selectedView} class="input input-sm">
 					<option value="change">change</option>
 					<option value="absolute">absolute</option>
 				</select>
 
 				{#if selectedView !== 'change'}
-					<select bind:value={selectedVariable}>
+					<select bind:value={selectedVariable} class="input input-sm">
 						<option value="pop3">pop3</option>
 						<option value="pop2">pop2</option>
 						<option value="pop1">pop1</option>

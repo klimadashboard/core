@@ -71,7 +71,7 @@
 		placeholder="Vergleiche deine Region mit..."
 		bind:value={searchTerm}
 		on:focus={() => (showDropdown = true)}
-		class="input text-sm w-full placeholder-black dark:placeholder-white"
+		class="input text-sm w-full"
 		aria-label="Region suchen"
 	/>
 

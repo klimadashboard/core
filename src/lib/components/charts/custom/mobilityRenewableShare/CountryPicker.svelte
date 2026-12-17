@@ -130,7 +130,7 @@
 						aria-controls={listId}
 						aria-activedescendant={filtered[activeIndex] ? `${listId}-${filtered[activeIndex].id}` : undefined}
 						autocomplete="off"
-						class="w-full rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900 placeholder-gray-400 focus:border-gray-500 focus:outline-none dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
+						class="input input-sm w-full"
 					/>
 					<div class="mt-1.5 flex items-center justify-between text-xs text-gray-500 dark:text-gray-400">
 						<span>{selected.length} von max. {max} Ländern</span>

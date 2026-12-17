@@ -91,12 +91,7 @@
 
 		<div class="flex flex-wrap items-center gap-4 mt-6 text-sm">
 			<div class="relative text-gray-600 max-w-full">
-				<svg xmlns="http://www.w3.org/2000/svg" class="absolute pointer-events-none h-full right-2" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
-					<path stroke="none" d="M0 0h24v24H0z" fill="none" />
-					<polyline points="8 9 12 5 16 9" />
-					<polyline points="16 15 12 19 8 15" />
-				</svg>
-				<select name="selectedRegion" bind:value={selectedRegion} class="block appearance-none bg-gray-200 dark:bg-gray-900 border border-gray-100 dark:border-gray-700 dark:text-gray-400 py-2 px-3 pr-8 rounded leading-tight focus:outline-none focus:bg-white focus:border-gray-500 max-w-xs w-full">
+				<select name="selectedRegion" bind:value={selectedRegion} class="input input-sm block max-w-xs w-full">
 					<option value="austria">Österreich</option>
 					<option value="burgenland">Burgenland</option>
 					<option value="steiermark">Steiermark</option>
@@ -111,12 +106,7 @@
 			</div>
 
 			<div class="relative text-gray-600">
-				<svg xmlns="http://www.w3.org/2000/svg" class="absolute pointer-events-none h-full right-2" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
-					<path stroke="none" d="M0 0h24v24H0z" fill="none" />
-					<polyline points="8 9 12 5 16 9" />
-					<polyline points="16 15 12 19 8 15" />
-				</svg>
-				<select name="selectedSector" bind:value={selectedSector} class="block appearance-none bg-gray-200 dark:bg-gray-900 border border-gray-100 dark:border-gray-700 dark:text-gray-400 py-2 px-3 pr-8 rounded leading-tight focus:outline-none focus:bg-white focus:border-gray-500 max-w-xs w-full">
+				<select name="selectedSector" bind:value={selectedSector} class="input input-sm block max-w-xs w-full">
 					<option value="bruttoinlandsverbrauch_TWh">Bruttoinlandsverbrauch</option>
 					{#if austriaDataset}
 						{#each Object.keys(austriaDataset).splice(3).filter((entry, index) => Object.values(austriaDataset).splice(3)[index] > 0) as category}

@@ -19,7 +19,7 @@
 		<input
 			type="number"
 			bind:value={startYear}
-			class="k_input max-w-20 font-bold"
+			class="input input-sm max-w-24 font-bold"
 			min={firstPossibleYear}
 			max={new Date().getFullYear() - 1}
 		/>

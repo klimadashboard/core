@@ -61,7 +61,7 @@
 			on:change={handleChange}
 			min="2016-01-01"
 			max={endDate}
-			class="text-sm border border-current/15 rounded-lg px-2 py-1 bg-white dark:bg-gray-800"
+			class="input input-sm"
 		/>
 	</div>
 	<div class="flex items-center gap-1.5">
@@ -73,7 +73,7 @@
 			on:change={handleChange}
 			min={startDate}
 			max="2026-12-31"
-			class="text-sm border border-current/15 rounded-lg px-2 py-1 bg-white dark:bg-gray-800"
+			class="input input-sm"
 		/>
 	</div>
 	{/if}

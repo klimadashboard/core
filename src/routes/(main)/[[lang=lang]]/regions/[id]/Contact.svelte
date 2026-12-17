@@ -56,7 +56,7 @@
 		<a
 			href="mailto:team@klimadashboard.org"
 			target="_blank"
-			class="button mt-2 w-max flex items-center gap-1"
+			class="button mt-2 w-max"
 		>
 			<svg
 				xmlns="http://www.w3.org/2000/svg"

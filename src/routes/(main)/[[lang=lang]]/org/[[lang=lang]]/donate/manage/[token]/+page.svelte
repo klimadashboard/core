@@ -96,7 +96,7 @@
 									max="1000"
 									step="1"
 									value={sub.amount}
-									class="w-32 rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 px-3 py-2"
+									class="input input-filled w-32"
 								/>
 							</label>
 							<button

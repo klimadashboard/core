@@ -358,7 +358,7 @@
 	}
 
 	const inputClass =
-		'w-full rounded-xl bg-white dark:bg-gray-800 border px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-600';
+		'input input-filled w-full';
 	const borderFor = (field: string, errs: Record<string, string>, show: boolean) =>
 		show && errs[field]
 			? 'border-red-500 dark:border-red-400'
@@ -477,7 +477,7 @@
 			</div>
 
 			<label
-				class="mt-2 flex items-center gap-2 rounded-xl border px-3 py-2.5 focus-within:ring-2 focus-within:ring-green-600 {borderFor(
+				class="mt-2 flex items-center gap-2 rounded-full border bg-white px-4 py-2 focus-within:ring-2 focus-within:ring-blue-600/30 dark:bg-gray-900 {borderFor(
 					'amount',
 					errors,
 					submitted
