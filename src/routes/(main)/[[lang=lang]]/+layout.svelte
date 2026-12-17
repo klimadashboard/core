@@ -2,6 +2,7 @@
 	import { page } from '$app/state';
 	import Header from '$lib/components/sections/header/index.svelte';
 	import Footer from '$lib/components/sections/footer/index.svelte';
+	import SearchPalette from '$lib/components/search/SearchPalette.svelte';
 
 	// Skip link past the header (WCAG 2.4.1)
 	$: skipLabel =
@@ -22,3 +23,4 @@
 </div>
 
 <Footer />
+<SearchPalette />

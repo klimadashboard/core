@@ -652,8 +652,9 @@
 
 <div
 	bind:this={cardEl}
+	id="chart-{chart.id}"
 	data-chart-id={chart.id}
-	class="chart-card @container group relative bg-white h-full dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 overflow-hidden transition-all flex flex-col justify-between"
+	class="chart-card @container scroll-mt-24 group relative bg-white h-full dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 overflow-hidden transition-all flex flex-col justify-between"
 	style="--span: {span};"
 >
 	{#if isVisible}
