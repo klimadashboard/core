@@ -661,8 +661,13 @@ function stripUnresolved(text: string): string {
 	// any conditional block, also {{#if key == "value"}}
 	let result = text.replace(/\{\{#if\s[^}]*\}\}[\s\S]*?\{\{\/if\}\}/g, '');
 	// A sentence with a value that is not there is left out as a whole, rather than read as
-	// "… Gesamtkapazität in ." (in the page text and in search results)
-	result = result.replace(/[^.!?<>]*\{\{[\w-]+\}\}[^.!?<>]*[.!?]?[ \t]*/g, '');
+	// "… Gesamtkapazität in ." (in the page text and in search results). A sentence ends at . ! ?
+	// before a space, a tag or the end, so "1.000" or "2,5" inside a sentence does not split it.
+	const inSentence = String.raw`(?:[^.!?<>]|[.!?](?![\s<]|$))*`;
+	result = result.replace(
+		new RegExp(`${inSentence}\\{\\{[\\w-]+\\}\\}${inSentence}[.!?]?`, 'g'),
+		''
+	);
 	result = result.replace(/<p>\s*<\/p>/g, '');
 	return result.trim();
 }
