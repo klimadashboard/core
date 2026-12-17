@@ -19,6 +19,8 @@
 	import SkinLogos from '$lib/components/SkinLogos.svelte';
 	import Chart from '$lib/components/charts/index.svelte';
 	import Switch from '$lib/components/Switch.svelte';
+	import FoldButton from '$lib/components/fold/FoldButton.svelte';
+	import FoldPanel from '$lib/components/fold/FoldPanel.svelte';
 	import { t } from '$lib/utils/t';
 	import { serializeJsonLd } from '$lib/utils/jsonld';
 	import { scrollToSettled } from '$lib/utils/scrollToSettled';
@@ -396,69 +398,37 @@
 												-->
 										<div id={rowAnchor(row)} tabindex="-1" class="scroll-mt-24 focus:outline-none">
 											{#if !isOpen}
-												<button
-													type="button"
+												<FoldButton
 													id="fold-{rowId(row)}"
-													class="group w-full flex items-center justify-between gap-4 text-left rounded-xl border border-gray-200 bg-white px-4 py-4 sm:px-5 hover:border-gray-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 transition-colors motion-reduce:transition-none dark:bg-gray-900! dark:border-gray-800! dark:hover:border-gray-600!"
-													aria-expanded="false"
-													aria-controls="folded-{rowId(row)}"
-													onclick={() => unfold(row)}
+													controls="folded-{rowId(row)}"
+													label={t(data.translations, 'ui.region.showChart')}
+													onclick={() => unfold(row)}>{titles.join(' / ')}</FoldButton
 												>
-													<span class="flex items-center gap-2.5">
-														<span
-															class="kd-card-title md:text-lg font-bold text-gray-900 dark:text-white leading-tight text-balance"
-															>{titles.join(' / ')}</span
-														>
-													</span>
-													<span
-														class="shrink-0 w-8 h-8 flex items-center justify-center rounded-full bg-gray-100 text-gray-700 group-hover:bg-gray-200 group-hover:text-gray-900 transition-colors motion-reduce:transition-none dark:bg-gray-800 dark:text-gray-300 dark:group-hover:bg-gray-700 dark:group-hover:text-white"
-														aria-hidden="true"
+											{/if}
+											<FoldPanel id="folded-{rowId(row)}" open={isOpen}>
+												{@render chartRow(row, false)}
+												<div class="mt-3 flex justify-center">
+													<button
+														type="button"
+														class="group pl-3.5 pr-2.5 py-1.5 flex items-center gap-2 rounded-full border border-gray-200 bg-gray-100 text-sm font-medium text-gray-700 hover:text-gray-900 hover:bg-gray-200/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 transition-colors motion-reduce:transition-none dark:bg-gray-800! dark:border-gray-700! dark:text-gray-300! dark:hover:text-white! dark:hover:bg-gray-700!"
+														aria-expanded="true"
+														aria-controls="folded-{rowId(row)}"
+														onclick={() => fold(row)}
 													>
+														<span>{t(data.translations, 'ui.region.hideChart')}</span>
 														<svg
 															viewBox="0 0 24 24"
-															class="w-4 h-4 transition-transform group-hover:translate-y-0.5 motion-reduce:transition-none"
+															class="w-4 h-4 rotate-180 text-gray-500 group-hover:text-gray-800 dark:group-hover:text-white"
 															fill="none"
 															stroke="currentColor"
 															stroke-width="2"
 															stroke-linecap="round"
-															stroke-linejoin="round"><path d="m6 9 6 6 6-6" /></svg
+															stroke-linejoin="round"
+															aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg
 														>
-													</span>
-													<span class="sr-only">{t(data.translations, 'ui.region.showChart')}</span>
-												</button>
-											{/if}
-											<div
-												id="folded-{rowId(row)}"
-												class="grid transition-[grid-template-rows,opacity] duration-500 ease-in-out motion-reduce:transition-opacity motion-reduce:duration-200 {isOpen
-													? 'grid-rows-[1fr] opacity-100'
-													: 'grid-rows-[0fr] opacity-0'}"
-												inert={!isOpen}
-											>
-												<div class="min-h-0 overflow-hidden">
-													{@render chartRow(row, false)}
-													<div class="mt-3 flex justify-center">
-														<button
-															type="button"
-															class="group pl-3.5 pr-2.5 py-1.5 flex items-center gap-2 rounded-full border border-gray-200 bg-gray-100 text-sm font-medium text-gray-700 hover:text-gray-900 hover:bg-gray-200/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 transition-colors motion-reduce:transition-none dark:bg-gray-800! dark:border-gray-700! dark:text-gray-300! dark:hover:text-white! dark:hover:bg-gray-700!"
-															aria-expanded="true"
-															aria-controls="folded-{rowId(row)}"
-															onclick={() => fold(row)}
-														>
-															<span>{t(data.translations, 'ui.region.hideChart')}</span>
-															<svg
-																viewBox="0 0 24 24"
-																class="w-4 h-4 rotate-180 text-gray-500 group-hover:text-gray-800 dark:group-hover:text-white"
-																fill="none"
-																stroke="currentColor"
-																stroke-width="2"
-																stroke-linecap="round"
-																stroke-linejoin="round"
-																aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg
-															>
-														</button>
-													</div>
+													</button>
 												</div>
-											</div>
+											</FoldPanel>
 										</div>
 									{/if}
 								{/each}
