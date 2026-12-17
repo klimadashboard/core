@@ -16,6 +16,10 @@
 		(/** @type {{ layer: string, name?: string }} */ d) => d.layer === 'state'
 	)?.name;
 
+	// "Metropolregion" is never split (auto hyphenation would break it as "Metro-polregion"); it
+	// moves to the next line whole. The rest of the name keeps automatic hyphenation
+	$: nameParts = String(name ?? '').split('Metropolregion');
+
 	// Not every region has a population figure (`population` in Directus); without one the line
 	// is left out instead of showing a formatted NaN
 	$: population = $page.data?.page?.population;
@@ -31,7 +35,9 @@
 			class="flex flex-col min-w-0 w-full {outline ? 'md:w-auto md:basis-[68%] md:shrink-0' : ''}"
 		>
 			<h1 class="t-title mb-3 hyphens-auto">
-				Klimadashboard {name}
+				Klimadashboard {#each nameParts as part, i}{#if i > 0}<span class="whitespace-nowrap"
+							>Metropolregion</span
+						>{/if}{part}{/each}
 			</h1>
 			<p class="t-lead mb-auto">
 				{introText}
