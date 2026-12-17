@@ -1,23 +1,12 @@
 <script>
 	import { PUBLIC_VERSION } from '$env/static/public';
 	import LocaleSwitcher from './LocaleSwitcher.svelte';
-	import Navigation from './Navigation.svelte';
+	import MainNav from './MainNav.svelte';
 	import LightSwitch from './LightSwitch.svelte';
 	import ProgressIndicator from './ProgressIndicator.svelte';
 	import Breadcrumb from './Breadcrumb.svelte';
 	import { Button } from '$lib/components/ui';
 	import { page } from '$app/state';
-	import { clickOutside } from '$lib/utils/clickOutside';
-	let showNavigation = false;
-	let showSearch = false;
-
-	// Function to handle closing the navigation menu
-	function closeNavigation() {
-		setTimeout(() => {
-			showNavigation = false;
-			showSearch = false;
-		}, 100);
-	}
 </script>
 
 <header class="fixed bg-white/90 dark:bg-gray-900/90 w-full backdrop-blur-xs z-50">
@@ -27,29 +16,7 @@
 				<img src="/logo.svg" alt="Klimadashboard" class="h-13 w-13" />
 				<div class="font-bold">Klimadashboard.{PUBLIC_VERSION}</div>
 			</a>
-			{#if page.data.site.translations[0].navigation_primary.length == 1}
-				{#each page.data.site.translations[0].navigation_primary[0].links as l}
-					<Button href={l.link}>{l.label}</Button>
-				{/each}
-			{:else}
-				<Button aria-label={page.data.translations.navigation} on:mousedown={() => (showNavigation = !showNavigation)}>
-					<svg
-						xmlns="http://www.w3.org/2000/svg"
-						width="24"
-						height="24"
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="2"
-						stroke-linecap="round"
-						stroke-linejoin="round"
-						><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M4 6l16 0" /><path
-							d="M4 12l16 0"
-						/><path d="M4 18l16 0" /></svg
-					>
-					<span class="hidden sm:block">{page.data.translations.navigation}</span>
-				</Button>
-			{/if}
+			<MainNav />
 
 			<Breadcrumb />
 
@@ -81,20 +48,6 @@
 
 			<LightSwitch />
 		</div>
-		{#if showNavigation || showSearch}
-			<div
-				class="mt-4 pt-4 border-t border-current/20"
-				use:clickOutside
-				on:click_outside={closeNavigation}
-			>
-				{#if showNavigation}
-					<Navigation on:linkClicked={closeNavigation} />
-				{/if}
-				{#if showSearch}
-					<SearchBox />
-				{/if}
-			</div>
-		{/if}
 	</div>
 	<ProgressIndicator />
 </header>
