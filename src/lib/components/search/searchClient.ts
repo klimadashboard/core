@@ -1,4 +1,5 @@
 import { writable } from 'svelte/store';
+import { PUBLIC_VERSION } from '$env/static/public';
 import type { RecentSearchItem } from '$lib/stores/search';
 
 export interface SearchItem {
@@ -42,7 +43,8 @@ const LABELS: Record<string, Record<string, string>> = {
 		recent: 'Zuletzt geöffnet',
 		suggestTopics: 'Themen entdecken',
 		suggestPlaces: 'Beliebte Orte',
-		placeholder: 'Ort, PLZ, Thema oder Unternehmen suchen …',
+		placeholder: 'Ort, PLZ oder Thema suchen …',
+		placeholderWithCompanies: 'Ort, PLZ, Thema oder Unternehmen suchen …',
 		noResults: 'Keine Treffer für',
 		noResultsHint: 'Prüfe die Schreibweise, versuche eine Postleitzahl oder ein allgemeineres Thema.',
 		error: 'Die Suche ist gerade nicht erreichbar. Bitte versuche es gleich noch einmal.',
@@ -73,7 +75,8 @@ const LABELS: Record<string, Record<string, string>> = {
 		recent: 'Recently opened',
 		suggestTopics: 'Explore topics',
 		suggestPlaces: 'Popular places',
-		placeholder: 'Search a place, postcode, topic or company …',
+		placeholder: 'Search a place, postcode or topic …',
+		placeholderWithCompanies: 'Search a place, postcode, topic or company …',
 		noResults: 'No results for',
 		noResultsHint: 'Check the spelling, try a postcode or a broader topic.',
 		error: 'Search is unavailable right now. Please try again in a moment.',
@@ -98,7 +101,9 @@ const LABELS: Record<string, Record<string, string>> = {
 };
 
 export function searchLabels(lang: string) {
-	return LABELS[lang] ?? LABELS.de;
+	const labels = LABELS[lang] ?? LABELS.de;
+	// Companies are only indexed on klimadashboard.at – don't promise them elsewhere.
+	return PUBLIC_VERSION === 'at' ? { ...labels, placeholder: labels.placeholderWithCompanies } : labels;
 }
 
 /** Debounced, race-safe client for /api/search. */
