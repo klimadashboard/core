@@ -43,7 +43,7 @@
 					bind:value={email}
 					required
 					autocomplete="email"
-					class="rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 px-3 py-2"
+					class="input input-filled"
 				/>
 			</div>
 			{#if form?.error}

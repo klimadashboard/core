@@ -509,7 +509,7 @@
 						on:focus={handleInputFocus}
 						on:blur={handleInputBlur}
 						placeholder="Region hinzufügen..."
-						class="bg-gray-100 dark:bg-gray-800 rounded-full py-2 px-4 text-sm w-48"
+						class="input input-sm w-48"
 					/>
 					{#if regionsLoading}
 						<div class="absolute right-3 top-1/2 -translate-y-1/2">

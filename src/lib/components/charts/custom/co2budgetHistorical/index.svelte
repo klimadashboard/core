@@ -132,7 +132,7 @@
 			</button>
 			<input
 				type="number"
-				class="w-14 bg-gray-100 p-1"
+				class="input input-sm w-20"
 				bind:value={startYear}
 				min={1750}
 				max={Math.min(endYear, 2020)}
@@ -140,7 +140,7 @@
 			<span>–</span>
 			<input
 				type="number"
-				class="w-14 bg-gray-100 p-1"
+				class="input input-sm w-20"
 				bind:value={endYear}
 				min={Math.max(1800, startYear)}
 				max={2021}
@@ -231,7 +231,7 @@
 		<select
 			name="budget"
 			bind:value={chosenBudget}
-			class="block appearance-none w-full leading-tight focus:outline-hidden focus:bg-gray-200 focus:border-gray-500 bg-gray-100 py-1 px-2"
+			class="input input-sm block w-full"
 		>
 			{#each budgets as budget}
 				<option value={budget}>

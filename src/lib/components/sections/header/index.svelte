@@ -7,6 +7,7 @@
 	import Breadcrumb from './Breadcrumb.svelte';
 	import { Button } from '$lib/components/ui';
 	import { page } from '$app/state';
+	import { openSearch } from '$lib/stores/search';
 </script>
 
 <header class="fixed bg-white/90 dark:bg-gray-900/90 w-full backdrop-blur-xs z-50">
@@ -17,6 +18,23 @@
 				<div class="font-bold">Klimadashboard.{PUBLIC_VERSION}</div>
 			</a>
 			<MainNav />
+			<Button aria-label={page.data.translations.search || 'Suche'} on:click={openSearch} class="!px-2.5">
+				<svg
+					xmlns="http://www.w3.org/2000/svg"
+					width="24"
+					height="24"
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					aria-hidden="true"
+					><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path
+						d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0"
+					/><path d="M21 21l-6 -6" /></svg
+				>
+			</Button>
 
 			<Breadcrumb />
 

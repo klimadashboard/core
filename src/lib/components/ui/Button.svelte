@@ -47,7 +47,7 @@
 	};
 
 	$: classes = [
-		'inline-flex items-center gap-1 font-bold rounded-full transition',
+		'inline-flex items-center gap-2 font-bold rounded-full transition',
 		'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2',
 		variantClasses[variant],
 		sizeClasses[size],

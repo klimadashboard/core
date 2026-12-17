@@ -311,7 +311,7 @@ sub {
 }
 
 .button {
-	@apply appearance-none cursor-pointer flex items-center gap-1 font-bold rounded-full py-1.5 px-3 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 transition;
+	@apply appearance-none cursor-pointer flex items-center gap-2 font-bold rounded-full py-1.5 px-3 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 transition;
 }
 
 .dropdown {
@@ -330,8 +330,47 @@ sub {
 	background-repeat: no-repeat;
 }
 
-.input {
-	@apply appearance-none px-3 py-1.5 rounded-3xl border border-current/20 hover:bg-current/10 transition bg-transparent;
+/*
+ * Form fields – the ONE style for text inputs, number/date fields and selects.
+ * Pill-shaped like .button; border and hover follow the surrounding text colour,
+ * so fields fit on white, dark and coloured chart cards alike.
+ * Use `.input` (+ `.input-sm` for compact chart controls). Textareas get softer corners.
+ * Leading icon (20px): place it at the field's padding (left-4, or left-3 with .input-sm)
+ * and start the text 8px after it (pl-11 / pl-10) – the same icon-label gap as Switch (gap-2).
+ * In @layer components so utilities (widths, error borders) can still override.
+ */
+@layer components {
+	.input {
+		@apply appearance-none rounded-full border border-current/25 bg-transparent px-4 py-2 text-base leading-tight text-inherit transition placeholder:text-current/55 hover:border-current/50 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/30 disabled:cursor-not-allowed disabled:opacity-50 dark:focus:border-blue-400 dark:focus:ring-blue-400/30;
+	}
+	.input-sm {
+		@apply px-3 py-1 text-sm;
+	}
+	textarea.input {
+		@apply rounded-2xl;
+	}
+	select.input {
+		@apply cursor-pointer pr-9;
+		background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6l6 -6'/%3E%3C/svg%3E");
+		background-repeat: no-repeat;
+		background-position: right 0.75rem center;
+		background-size: 1rem;
+	}
+	select.input-sm {
+		@apply pr-8;
+		background-position: right 0.5rem center;
+	}
+	/* Native option lists don't inherit transparent backgrounds well in dark mode */
+	.dark select.input option {
+		@apply bg-gray-900 text-white;
+	}
+	input[type='number'].input {
+		@apply pr-3;
+	}
+	/* Fields on a filled surface (forms) */
+	.input-filled {
+		@apply bg-white dark:bg-gray-900;
+	}
 }
 
 @keyframes hero-gradient-animation {
