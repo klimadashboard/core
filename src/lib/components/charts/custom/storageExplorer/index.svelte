@@ -10,6 +10,7 @@
 	import CumulativeAreaView from './CumulativeAreaView.svelte';
 	import {
 		fetchStorageData,
+		emptyStorageRows,
 		getViewLabels,
 		getViewIcons,
 		getMetricLabels,
@@ -81,6 +82,8 @@
 			sharedData = (result.by_period || []).filter(
 				(d) => String(d.period) >= MONTHLY_START
 			);
+			// No storage system at all: zero rows, so the card shows an empty chart instead of vanishing
+			if (!result.by_period?.length) sharedData = emptyStorageRows();
 			sharedUpdateDate = result.update_date;
 		} catch (e) {
 			console.error('[storageExplorer] Error loading data:', e);

@@ -25,7 +25,12 @@
 		highlight?: boolean;
 		/** ersetzt die Standardfarbe des Werts (z. B. grün/rot für eine Veränderung) */
 		valueClass?: string;
+		/** Trennlinie über der Zeile (z. B. vor einer Summenzeile) */
+		separator?: boolean;
 	}> = [];
+
+	/** Kleiner Hinweis unter den Zeilen; bricht um, statt den Tooltip zu verbreitern */
+	export let note: string = '';
 
 	let tooltipEl: HTMLElement;
 
@@ -101,7 +106,11 @@
 
 		<div class="space-y-0.5">
 			{#each items as item}
-				<div class="flex items-center gap-2 text-sm">
+				<div
+					class="flex items-center gap-2 text-sm {item.separator
+						? 'mt-1 pt-1 border-t border-gray-100 dark:border-gray-700'
+						: ''}"
+				>
 					{#if item.icon}
 						<span class="flex-shrink-0 text-gray-500 dark:text-gray-400">{@html item.icon}</span>
 					{:else if item.color}
@@ -122,5 +131,11 @@
 				</div>
 			{/each}
 		</div>
+
+		{#if note}
+			<div class="w-0 min-w-full whitespace-normal mt-1.5 text-xs text-gray-600 dark:text-gray-400">
+				{note}
+			</div>
+		{/if}
 	</div>
 {/if}

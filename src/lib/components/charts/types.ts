@@ -93,6 +93,10 @@ export interface ChartData {
 	 * When undefined, falls back to checking raw.length > 0.
 	 */
 	hasData?: boolean;
+	/** Replaces the Directus heading, e.g. for an empty state ("In X ist kein … in Betrieb.") */
+	heading?: string;
+	/** Replaces the Directus text (Info), e.g. for an empty state */
+	text?: string;
 	/**
 	 * Custom embed options that this chart supports.
 	 * These will be displayed in the embed modal as configurable parameters.

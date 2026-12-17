@@ -19,8 +19,10 @@
 		capacityUnit,
 		formatCapacityDe,
 		niceTop,
+		aggregateToYears,
 		formatNumber,
 		formatPeriodLabel,
+		storageTooltip,
 		periodToNumber,
 		type MetricMode,
 		type StoragePeriodData,
@@ -155,7 +157,8 @@
 		points.map((p) => ({ xNum: p.xNum, y0: p.y0 / divisor, y1: p.y1 / divisor }));
 
 	$: if (!dataLoading && data.length > 0) {
-		const chartData = buildChartData(data, region, activeCategories, updateDate, 'cumulative');
+		// Table and download in years, like the bar view
+		const chartData = buildChartData(data, region, activeCategories, updateDate, 'cumulative', aggregateToYears(data));
 		onChartData?.(chartData);
 	} else if (!dataLoading && data.length === 0) {
 		onChartData?.(null);
@@ -310,41 +313,20 @@
 						},
 						{ row: data[0], dist: Infinity }
 					).row}
-					{@const rows = closestRow
-						? displayCategories
-								.map((cat) => ({ cat, value: getValue(closestRow, cat.key, metricField) }))
-								.filter((r) => r.value !== 0)
-								.reverse()
-						: []}
-					<!-- Category rows share one unit; the total may use its own -->
-					{@const rowUnit = capacityUnit(rows.map((r) => r.value))}
-					{@const total = rows.reduce((sum, r) => sum + r.value, 0)}
+					{@const tip = storageTooltip(
+						closestRow,
+						displayCategories,
+						'cumulative',
+						metricMode,
+						lateRegistrationXNum !== null && !!closestRow && periodToNumber(closestRow.period) >= lateRegistrationXNum
+					)}
 					<Tooltip
 						visible={true}
 						x={hover.clientX}
 						y={hover.clientY}
 						title={closestRow ? formatPeriodLabel(closestRow.period) : ''}
-						items={[
-							...rows.map((r) => ({
-								label: r.cat.label,
-								value:
-									metricMode === 'power'
-										? formatCapacityDe(r.value, rowUnit)
-										: formatNumber(r.value, 0),
-								color: r.cat.color
-							})),
-							...(total > 0
-								? [
-										{
-											label: 'Gesamt',
-											value:
-												metricMode === 'power'
-													? formatCapacityDe(total)
-													: formatNumber(total, 0)
-										}
-									]
-								: [])
-						]}
+						items={tip.items}
+						note={tip.note}
 						container={containerEl}
 					/>
 				{/if}

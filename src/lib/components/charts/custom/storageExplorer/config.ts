@@ -1,6 +1,7 @@
 // $lib/components/charts/custom/storageExplorer/config.ts
 
-import type { Region } from '$lib/utils/getRegion';
+import { withLayerLabel, type Region } from '$lib/utils/getRegion';
+import { regionPhrases } from '$lib/utils/regionPhrase';
 import { getAggregateCodes } from '$lib/utils/regionAggregation';
 import type { TableColumn, ChartData } from '$lib/components/charts/types';
 import { formatCapacity, formatNumber } from '$lib/utils/formatters';
@@ -67,6 +68,53 @@ export function formatCapacityDe(value: number, unit: CapacityUnit = capacityUni
 	const [div, label] = unit;
 	const x = value / div;
 	return `${formatNumber(x, div === 1 || x >= 100 ? 0 : x >= 10 ? 1 : 2)} ${label}`;
+}
+
+type TooltipItem = { label: string; value: string; color?: string; highlight?: boolean; separator?: boolean };
+
+const anlagen = (n: number) => `${formatNumber(n, 0)} ${Math.abs(n) === 1 ? 'Anlage' : 'Anlagen'}`;
+
+/**
+ * Tooltip rows for one period: per category capacity and number of systems (the chosen metric
+ * first), all in one unit, then a total row. `kind` picks the added or the cumulative fields.
+ * The note explains net decreases and the months where late registrations are expected.
+ */
+export function storageTooltip(
+	row: StoragePeriodData | undefined,
+	categories: StorageCategory[],
+	kind: 'added' | 'cumulative',
+	metricMode: MetricMode,
+	lateRegistration: boolean
+): { items: TooltipItem[]; note: string } {
+	if (!row) return { items: [], note: '' };
+	const rows = categories
+		.map((cat) => ({
+			cat,
+			cap: getValue(row, cat.key, `${kind}_capacity_kwh`),
+			units: getValue(row, cat.key, `${kind}_units`)
+		}))
+		.filter((r) => r.cap !== 0 || r.units !== 0)
+		.reverse(); // top of the stack first
+	const totalCap = rows.reduce((sum, r) => sum + r.cap, 0);
+	const totalUnits = rows.reduce((sum, r) => sum + r.units, 0);
+	// One unit for every row, total included, so values can be compared directly
+	const unit = capacityUnit([...rows.map((r) => Math.abs(r.cap)), Math.abs(totalCap)]);
+	const value = (cap: number, units: number) =>
+		metricMode === 'power'
+			? `${formatCapacityDe(cap, unit)} | ${anlagen(units)}`
+			: `${anlagen(units)} | ${formatCapacityDe(cap, unit)}`;
+
+	const items: TooltipItem[] = rows.map((r) => ({
+		label: r.cat.label,
+		value: value(r.cap, r.units),
+		color: r.cat.color
+	}));
+	items.push({ label: 'Gesamt', value: value(totalCap, totalUnits), highlight: true, separator: rows.length > 0 });
+
+	const notes: string[] = [];
+	if (rows.some((r) => r.cap < 0 || r.units < 0)) notes.push('Negative Werte: mehr stillgelegt als neu in Betrieb (Nettozubau).');
+	if (lateRegistration) notes.push('Nachmeldungen erwartet, die Werte können noch steigen.');
+	return { items, note: notes.join(' ') };
 }
 
 /** Top of the late-registration note above the plot (two lines of 10 px), = the charts' top margin */
@@ -235,27 +283,42 @@ export async function fetchStorageData(
 // TABLE & CHART DATA
 // ============================================================================
 
+/** Table/download: one row per year, capacity (kWh) and number of systems per category */
 export function getTableColumns(activeCategories: StorageCategory[]): TableColumn[] {
-	const cols: TableColumn[] = [{ key: 'period', label: 'Zeitraum', align: 'left' as const }];
+	const cols: TableColumn[] = [{ key: 'period', label: 'Jahr', align: 'left' as const }];
+	const fmt = (v: number) => formatNumber(v);
 
 	for (const cat of activeCategories) {
-		cols.push({
-			key: `${cat.key}_added_capacity_kwh`,
-			label: `${cat.label} Zubau (kWh)`,
-			align: 'right' as const,
-			format: (v: number) => formatNumber(v)
-		});
-		cols.push({
-			key: `${cat.key}_cumulative_capacity_kwh`,
-			label: `${cat.label} Kumuliert (kWh)`,
-			align: 'right' as const,
-			format: (v: number) => formatNumber(v)
-		});
+		cols.push(
+			{ key: `${cat.key}_added_capacity_kwh`, label: `${cat.label} Zubau (kWh)`, align: 'right', format: fmt },
+			{ key: `${cat.key}_cumulative_capacity_kwh`, label: `${cat.label} Kumuliert (kWh)`, align: 'right', format: fmt },
+			{ key: `${cat.key}_added_units`, label: `${cat.label} Zubau (Anlagen)`, align: 'right', format: fmt },
+			{ key: `${cat.key}_cumulative_units`, label: `${cat.label} Kumuliert (Anlagen)`, align: 'right', format: fmt }
+		);
 	}
 
 	return cols;
 }
 
+/**
+ * Monthly rows with zeros for every category, from MONTHLY_START to the current month. Used for
+ * regions without any storage system, so the card still shows an (empty) chart, like Wind-Ausbau.
+ */
+export function emptyStorageRows(now = new Date()): StoragePeriodData[] {
+	const rows: StoragePeriodData[] = [];
+	const fields = ['added_power_kw', 'cumulative_power_kw', 'added_capacity_kwh', 'cumulative_capacity_kwh', 'added_units', 'cumulative_units'];
+	let [y, m] = MONTHLY_START.split('-').map(Number) as [number, number];
+	while (y < now.getFullYear() || (y === now.getFullYear() && m <= now.getMonth() + 1)) {
+		const row: StoragePeriodData = { period: `${y}-${String(m).padStart(2, '0')}` };
+		for (const cat of categoryConfigs) for (const field of fields) row[`${cat.key}_${field}`] = 0;
+		rows.push(row);
+		if (++m > 12) {
+			m = 1;
+			y++;
+		}
+	}
+	return rows;
+}
 
 function formatUpdateDate(updateDate: string | null): string {
 	if (!updateDate) return '';
@@ -372,7 +435,24 @@ export function buildChartData(
 	/** Rows for the table/download, e.g. years for the bar view; placeholders always use `data` */
 	tableRows: StoragePeriodData[] = data
 ): ChartData {
+	// No storage system in operation: own heading and text instead of the Directus template
+	// ("stieg von 0 kWh auf 0 kWh"), like Wind-Ausbau
+	const lastRow = data[data.length - 1];
+	const totalUnits = lastRow
+		? activeCategories.reduce((sum, cat) => sum + getValue(lastRow, cat.key, 'cumulative_units'), 0)
+		: 0;
+	let empty: Pick<ChartData, 'heading' | 'text'> = {};
+	if (totalUnits === 0) {
+		const layerLabel = region?.layer !== 'country' ? region?.layer_label : null;
+		const { InRegion } = regionPhrases(withLayerLabel(region?.name || 'Deutschland', layerLabel));
+		empty = {
+			heading: `${InRegion} ist aktuell kein Batteriespeicher in Betrieb.`,
+			text: `<p>In der Visualisierung können der jährliche Zubau an Batteriespeichern und die kumulierte Gesamtkapazität angezeigt werden. ${InRegion} ist laut Marktstammdatenregister aktuell kein Batteriespeicher in Betrieb.</p>`
+		};
+	}
+
 	return {
+		...empty,
 		raw: tableRows,
 		table: {
 			columns: getTableColumns(activeCategories),
