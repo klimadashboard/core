@@ -90,7 +90,7 @@
 	{#each Array.from(Array(11).keys()) as i}
 		<div class="w-6 h-6 grid" style="background: {scaleApproval(i * 10)}">
 			{#if i < 2 || i > 8}
-				<p class="text-white m-auto font-bold" style="font-size: 0.6em;">{i * 10}%</p>
+				<p class="text-white m-auto font-semibold" style="font-size: 0.6em;">{i * 10}%</p>
 			{/if}
 		</div>
 	{/each}

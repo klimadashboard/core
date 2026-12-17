@@ -232,7 +232,7 @@
 			<span class="sr-only" aria-live="polite">{liveText}</span>
 		{/if}
 	{:else if ready && data.length === 0}
-		<div class="flex items-center justify-center h-full text-gray-400">{t(page.data.translations, 'status.noData')}</div>
+		<div class="t-small flex items-center justify-center h-full">{t(page.data.translations, 'status.noData')}</div>
 	{:else}
 		<!-- Loading placeholder while measuring -->
 		<div class="h-full bg-gray-100 dark:bg-gray-800 rounded animate-pulse"></div>

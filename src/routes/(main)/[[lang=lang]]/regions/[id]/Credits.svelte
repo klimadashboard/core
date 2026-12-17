@@ -1,5 +1,5 @@
-<div class="text-sm container my-4 leading-tight space-y-2">
-	<h3 class="border-b border-b-current/20 pb-1 mb-2">Credits</h3>
+<div class="t-small container my-4 space-y-2">
+	<h3 class="t-label border-b border-b-current/20 pb-1 mb-2">Credits</h3>
 	<p class="text-balance">
 		<b>Projektteam Klimadashboard:</b> Adrian Hiss, Carina Jagersberger, Caroline Siraki, Cedric Carr,
 		Christina Humer, Daniel Schmid, David Jablonski, Lara Hein, Lennart Grigoleit, Lisa

@@ -11,11 +11,11 @@
 </script>
 
 <header class="fixed bg-white/90 dark:bg-gray-900/90 w-full backdrop-blur-xs z-50">
-	<div class="text-sm sm:text-base">
+	<div class="t-small sm:t-body">
 		<div class="flex items-center gap-2 pr-2">
 			<a href={page.data.language.code === 'de' ? '/' : `/${page.data.language.code}`} class="flex items-center gap-2">
 				<img src="/logo.svg" alt="Klimadashboard" class="h-13 w-13" />
-				<div class="font-bold">Klimadashboard.{PUBLIC_VERSION}</div>
+				<div class="font-semibold">Klimadashboard.{PUBLIC_VERSION}</div>
 			</a>
 			<MainNav />
 			<Button aria-label={page.data.translations.search || 'Suche'} on:click={openSearch} class="!px-2.5">

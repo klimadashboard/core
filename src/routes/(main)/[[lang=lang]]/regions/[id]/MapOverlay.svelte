@@ -275,7 +275,7 @@
 		>
 			<div class="p-4 lg:p-6">
 				<div class="flex items-center justify-between mb-4 lg:mb-6">
-					<h2 id="map-title" class="text-xl lg:text-2xl font-bold">
+					<h2 id="map-title" class="t-section">
 						{t(translations, 'ui.map.explorer') !== 'ui.map.explorer'
 							? t(translations, 'ui.map.explorer')
 							: 'Karten-Explorer'}
@@ -305,7 +305,7 @@
 				</div>
 
 				<div class="mb-4 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
-					<p class="text-sm text-gray-700 dark:text-gray-300">
+					<p class="t-small">
 						<strong>{regionName}</strong>
 					</p>
 				</div>
@@ -313,7 +313,7 @@
 				<!-- Layer Categories -->
 				{#each Object.entries(categories) as [categoryId, categoryInfo]}
 					<div class="mb-4 lg:mb-6">
-						<h3 class="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase mb-2">
+						<h3 class="t-label mb-2">
 							{getCategoryLabel(categoryId)}
 						</h3>
 						<div class="space-y-1">
@@ -331,9 +331,9 @@
 									<div class="flex items-center gap-3">
 										<span class="text-2xl">{layer.icon}</span>
 										<div class="flex-1">
-											<div class="font-medium text-sm">{getLayerTitle(layer)}</div>
+											<div class="t-small">{getLayerTitle(layer)}</div>
 											{#if !layer.component}
-												<div class="text-xs text-gray-500 dark:text-gray-400">
+												<div class="t-meta">
 													{t(translations, 'ui.map.comingSoon') !== 'ui.map.comingSoon'
 														? t(translations, 'ui.map.comingSoon')
 														: 'Bald verfügbar'}
@@ -435,8 +435,8 @@
 						class="p-8 text-center bg-white dark:bg-gray-800 rounded-xl shadow-xl pointer-events-auto"
 					>
 						<div class="text-6xl mb-4">{selectedLayerData?.icon}</div>
-						<h3 class="text-xl font-semibold mb-2">{getLayerTitle(selectedLayerData)}</h3>
-						<p class="text-gray-600 dark:text-gray-400">
+						<h3 class="t-section mb-2">{getLayerTitle(selectedLayerData)}</h3>
+						<p class="t-body">
 							{t(translations, 'ui.map.comingSoonLong') !== 'ui.map.comingSoonLong'
 								? t(translations, 'ui.map.comingSoonLong')
 								: 'Diese Kartenebene wird in Kürze verfügbar sein.'}
@@ -468,7 +468,7 @@
 			aria-labelledby="embed-title"
 		>
 			<div class="flex items-center justify-between mb-4">
-				<h3 id="embed-title" class="text-lg font-bold">
+				<h3 id="embed-title" class="t-label">
 					{t(translations, 'ui.embed.title') !== 'ui.embed.title'
 						? t(translations, 'ui.embed.title')
 						: 'Karte einbetten'}
@@ -493,7 +493,7 @@
 				</button>
 			</div>
 
-			<p class="text-sm text-gray-600 dark:text-gray-400 mb-4">
+			<p class="t-small mb-4">
 				{t(translations, 'ui.embed.mapDescription') !== 'ui.embed.mapDescription'
 					? t(translations, 'ui.embed.mapDescription')
 					: 'Kopiere den Code unten, um diese Karte auf deiner Website einzubetten.'}
@@ -542,7 +542,7 @@
 			<div class="mt-4 flex justify-end">
 				<button
 					on:click={closeEmbedModal}
-					class="px-4 py-2 bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 rounded-lg transition-colors text-sm font-medium"
+					class="px-4 py-2 bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 rounded-lg transition-colors t-small"
 				>
 					{t(translations, 'action.close') !== 'action.close'
 						? t(translations, 'action.close')

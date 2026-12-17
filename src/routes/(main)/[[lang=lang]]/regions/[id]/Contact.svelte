@@ -27,7 +27,7 @@
 <div
 	class="my-4 container grid md:grid-cols-2 gap-8 items-center justify-between border-y py-4 border-y-current/10"
 >
-	<div class="">
+	<div>
 		{#await promise then team}
 			<div class="flex flex-wrap gap-2 sm:gap-5 md:m-4">
 				{#each team as member}
@@ -43,8 +43,8 @@
 			</div>
 		{/await}
 	</div>
-	<div class="max-w-2xl text-lg space-y-1 leading-snug">
-		<h2 class="text-2xl font-bold">Wir machen Klimawissenschaft zugänglich.</h2>
+	<div class="max-w-2xl t-lead space-y-1">
+		<h2 class="t-section">Wir machen Klimawissenschaft zugänglich.</h2>
 		<p class=" ">
 			Das Klimadashboard wird von einem unabhängigen Verein mit einem interdisziplinären Team
 			gebaut. Unsere Mission ist es, Klimawissenschaft für alle zugänglich zu machen.

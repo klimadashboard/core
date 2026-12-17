@@ -125,13 +125,13 @@
 					tabindex="-1"
 					class="px-4 py-2.5 cursor-pointer transition-colors {index === activeSuggestionIndex
 						? 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300'
-						: 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'}"
+						: 'hover:bg-gray-100 dark:hover:bg-gray-700'}"
 					on:click={() => selectSuggestion(region)}
 					on:mouseenter={() => (activeSuggestionIndex = index)}
 				>
-					<span class="font-medium">{region.name}</span>
+					<span>{region.name}</span>
 					{#if region.layer === 'district'}
-						<span class="text-xs text-gray-500 dark:text-gray-400 ml-2">Landkreis</span>
+						<span class="t-meta ml-2">Landkreis</span>
 					{/if}
 				</li>
 			{/each}

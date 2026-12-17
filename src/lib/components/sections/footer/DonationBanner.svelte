@@ -79,10 +79,10 @@
 		class="z-[100] fixed bottom-0 left-0 right-0 py-4 bg-amber-400 text-black 0 shadow-2xl border-t border-t-current/10"
 	>
 		<div class="container relative">
-			<h2 class="font-bold text-xl max-w-2xl w-[80%] leading-tight">
+			<h2 class="t-section max-w-2xl w-[80%]">
 				{variant.headline}
 			</h2>
-			<p class="leading-snug max-w-3xl text-sm md:text-base text-balance my-1">
+			<p class="t-small md:t-body max-w-3xl text-balance my-1">
 				Das Klimadashboard bleibt <b>kostenlos, werbefrei und unabhängig</b> – für alle, die
 				verlässliche Klimadaten brauchen. Möglich ist das nur, weil Menschen wie du uns direkt
 				unterstützen. Deine Spende ermöglicht <b>neue Projekte und regelmäßige Datenupdates</b>.
@@ -92,8 +92,8 @@
 				{#each suggestedAmounts as amt}
 					<button
 						type="button"
-						class="px-3 py-1.5 rounded-full border text-sm cursor-pointer {amount === amt
-							? 'bg-black font-bold text-white border-transparent'
+						class="px-3 py-1.5 rounded-full border t-small cursor-pointer {amount === amt
+							? 'bg-black font-semibold text-white border-transparent'
 							: 'border-current/20 hover:bg-gray-50 dark:hover:bg-gray-900'}"
 						on:click={() => (amount = amt)}
 					>
@@ -101,7 +101,7 @@
 					</button>
 				{/each}
 				<a
-					class="block flex-shrink-0 py-1.5 bg-black text-white px-4 rounded-full font-bold hover:bg-white hover:text-black transition"
+					class="block flex-shrink-0 py-1.5 bg-black text-white px-4 rounded-full t-label hover:bg-white hover:text-black transition"
 					href="https://klimadashboard.org/donate?amount={amount}&banner={variant.id}"
 					on:click={() =>
 						window.rybbit?.event('Donation Banner Click', { variant: variant.id, amount })}
@@ -111,7 +111,7 @@
 				</a>
 				<!-- Plain text with an icon, not a pill: it must not read as a second button. -->
 				<p
-					class="inline-flex items-center gap-1 text-sm font-semibold leading-tight"
+					class="inline-flex items-center gap-1 t-label"
 					title="In {deductibleIn} steuerlich absetzbar"
 				>
 					<svg
@@ -131,7 +131,7 @@
 				<PaymentMethods size={22} />
 			</div>
 			<button
-				class="relative mt-4 md:mt-0 md:absolute md:top-2 md:right-4 text-sm flex items-center gap-0.5 cursor-pointer opacity-70 hover:opacity-100"
+				class="relative mt-4 md:mt-0 md:absolute md:top-2 md:right-4 t-small flex items-center gap-0.5 cursor-pointer hover:underline underline-offset-2"
 				on:mousedown={hideForever}
 			>
 				<p>nicht mehr anzeigen</p>

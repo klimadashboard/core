@@ -409,7 +409,7 @@
 		</ChartSettings>
 
 		{#if selectedLine && selectedRoute}
-			<div class="flex justify-end text-sm text-gray-700 dark:text-gray-300">
+			<div class="flex justify-end t-small">
 				<Checkbox label="Andere Linien auf derselben Strecke" bind:checked={includeSharedRoute} />
 			</div>
 		{/if}
@@ -448,7 +448,7 @@
 						{#if selectedDistrict != null}
 							<button
 								type="button"
-								class="text-xs px-2 py-1 rounded-full border border-current/15 hover:bg-current/5 cursor-pointer"
+								class="t-small px-2 py-1 rounded-full border border-current/15 hover:bg-current/5 cursor-pointer"
 								on:click={() => handleSelectDistrict({ detail: null })}
 							>
 								← Alle Bezirke
@@ -475,7 +475,7 @@
 				{:else}
 					<button
 						type="button"
-						class="absolute top-2 left-14 z-50 flex items-center gap-1 text-xs font-medium bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 shadow-lg rounded-lg px-2 py-1.5 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer"
+						class="absolute top-2 left-14 z-50 flex items-center gap-1 t-small bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 shadow-lg rounded-lg px-2 py-1.5 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer"
 						title="Optionen einblenden"
 						on:click={() => (fullscreenControls = true)}
 					>

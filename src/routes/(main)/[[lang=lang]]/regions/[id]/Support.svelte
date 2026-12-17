@@ -4,9 +4,9 @@
 <div
 	class="my-4 container flex flex-col md:flex-row items-center gap-8 justify-between border-y py-4 border-y-current/10"
 >
-	<div class="max-w-2xl text-lg space-y-1">
-		<h2 class="text-2xl font-bold">Werde regionaler Klimadashboard-Supporter!</h2>
-		<p class=" leading-snug">
+	<div class="max-w-2xl t-lead space-y-1">
+		<h2 class="t-section">Werde regionaler Klimadashboard-Supporter!</h2>
+		<p>
 			Spende jetzt fürs Klimadashboard und hilf uns, weitere Visualisierungen für deine Region zu
 			entwickeln.
 		</p>
@@ -36,7 +36,7 @@
 		>
 	</div>
 	<div>
-		<p class="opacity-80 max-w-sm leading-tight">
+		<p class="t-small max-w-sm">
 			Regionale Klimadashboards werden gefördert durch die
 		</p>
 		<img

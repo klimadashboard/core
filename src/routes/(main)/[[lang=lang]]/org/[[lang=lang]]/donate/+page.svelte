@@ -382,10 +382,10 @@
 </script>
 
 <div class="max-w-3xl mx-auto p-4">
-	<p class="text-sm">
+	<p class="t-small">
 		<a
 			href={returnTo ?? 'https://klimadashboard.org'}
-			class="opacity-80 underline hover:opacity-100 underline-offset-2"
+			class="underline underline-offset-2"
 		>
 			&larr; zurück zu
 			{#if returnTo}
@@ -395,7 +395,7 @@
 			{/if}
 		</a>
 	</p>
-	<h1 class="text-4xl mb-4 mt-8 text-balance">
+	<h1 class="t-title mb-4 mt-8">
 		<img src="/logo.svg" class="inline w-8 rounded -translate-y-1" alt="Klimadashboard" />
 		Deine Spende für
 		<em class="not-italic underline underline-offset-4 decoration-green-600">mehr Fakten</em>
@@ -404,13 +404,13 @@
 		in der Klimawende
 	</h1>
 
-	<p class="text-lg mt-4">
+	<p class="t-lead mt-4">
 		Fundierte Klimapolitik braucht klare Fakten. Mit deiner Spende stärkst du den Verein
 		Klimadashboard, sicherst unsere Arbeit langfristig, ermöglichst neue Datenvisualisierungen,
 		schaffst Jobs und bringst mehr Transparenz in Klimadaten.
 	</p>
 
-	<p class="text-lg mt-4">
+	<p class="t-lead mt-4">
 		Unsere Einnahmen & Ausgaben <a href="/finance" class="underline underline-offset-2"
 			>legen wir transparent offen</a
 		>.
@@ -422,7 +422,7 @@
 		{#if !cardEnabled}
 			<div
 				role="status"
-				class="mb-5 rounded-2xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/25 px-4 py-3 text-sm text-amber-950 dark:text-amber-100"
+				class="mb-5 rounded-2xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/25 px-4 py-3 t-small text-amber-950 dark:text-amber-100"
 			>
 				<b>Online-Zahlung ist gerade vorübergehend nicht möglich</b> — wir wechseln den Zahlungsanbieter.
 				Bis dahin kannst du ganz einfach per Überweisung spenden: Betrag wählen, Daten ausfüllen und
@@ -446,7 +446,7 @@
 							class="sr-only peer"
 						/>
 						<span
-							class="block text-center text-sm font-medium py-2 rounded-full cursor-pointer transition-colors
+							class="block text-center t-small py-2 rounded-full cursor-pointer transition-colors
 									peer-focus-visible:ring-2 peer-focus-visible:ring-green-600 peer-focus-visible:ring-offset-1
 									{frequency === opt.value
 								? 'bg-green-600 text-white shadow-sm'
@@ -462,7 +462,7 @@
 		<!-- ───────────────── Amount -->
 		<fieldset>
 			<legend
-				class="block w-full text-center text-sm font-bold uppercase tracking-wide opacity-70 mb-3"
+				class="block w-full text-center t-label mb-3"
 			>
 				{frequency === 'recurring' ? 'Deine monatliche Spende' : 'Deine Spende'}
 			</legend>
@@ -478,7 +478,7 @@
 							class="sr-only peer"
 						/>
 						<span
-							class="block text-center py-2.5 rounded-xl border font-medium cursor-pointer transition-colors
+							class="block text-center py-2.5 rounded-xl border cursor-pointer transition-colors
 									peer-focus-visible:ring-2 peer-focus-visible:ring-green-600 peer-focus-visible:ring-offset-1
 									{amount === amt
 								? 'bg-green-600 text-white border-transparent'
@@ -493,7 +493,7 @@
 			<label
 				class="mt-2 flex items-center gap-2 rounded-full border border-gray-200 bg-white px-4 py-2 focus-within:ring-2 focus-within:ring-blue-600/30 dark:border-gray-700 dark:bg-gray-900"
 			>
-				<span class="opacity-60" aria-hidden="true">€</span>
+				<span aria-hidden="true">€</span>
 				<span class="sr-only">Anderer Betrag in Euro</span>
 				<input
 					type="number"
@@ -506,12 +506,12 @@
 					on:input={handleCustomAmount}
 				/>
 				{#if frequency === 'recurring'}
-					<span class="text-sm opacity-60 whitespace-nowrap">/ Monat</span>
+					<span class="t-meta whitespace-nowrap">/ Monat</span>
 				{/if}
 			</label>
 		</fieldset>
 		{#if cardEnabled && amount && amount < MIN_DONATION_EUR}
-			<p class="text-sm mt-2 text-center opacity-70">
+			<p class="t-small mt-2 text-center">
 				Mindestspende mit Kartenzahlung sind {MIN_DONATION_EUR}€, damit die Verwaltungskosten im
 				Rahmen bleiben. Du kannst aber sehr gern direkt per Überweisung spenden, siehe unten.
 			</p>
@@ -563,7 +563,7 @@
 
 			{#if regime === 'AT'}
 				<div
-					class="rounded-2xl border border-green-300 dark:border-green-800 bg-green-100 dark:bg-green-900/25 px-4 py-3 text-green-900 dark:text-green-200 text-sm"
+					class="rounded-2xl border border-green-300 dark:border-green-800 bg-green-100 dark:bg-green-900/25 px-4 py-3 text-green-900 dark:text-green-200 t-small"
 				>
 					<b>Deine Spende ist in Österreich steuerlich absetzbar.</b> Wir melden sie automatisch mit
 					deinem Namen & Geburtsdatum ans Finanzamt — dafür brauchen wir nur dein Geburtsdatum, keine
@@ -576,7 +576,7 @@
 					     amtlichem Muster (§ 50 Abs. 1 EStDV) — which requires the address.
 					     There is no simplified-proof shortcut, so this isn't optional. -->
 				<div
-					class="rounded-2xl border border-green-300 dark:border-green-800 bg-green-100 dark:bg-green-900/25 px-4 py-3 text-green-900 dark:text-green-200 text-sm"
+					class="rounded-2xl border border-green-300 dark:border-green-800 bg-green-100 dark:bg-green-900/25 px-4 py-3 text-green-900 dark:text-green-200 t-small"
 				>
 					<b>Deine Spende ist in Deutschland steuerlich absetzbar.</b> Wir sind beim
 					Bundeszentralamt für Steuern im
@@ -591,13 +591,13 @@
 				{@render addressFields()}
 			{:else}
 				<div
-					class="rounded-2xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-4 py-3 text-sm"
+					class="rounded-2xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-4 py-3 t-small"
 				>
 					Spenden aus {countries.find((c) => c.id === country)?.name_de ?? 'diesem Land'} sind bei uns
 					aktuell nicht steuerlich absetzbar.
 					<button
 						type="button"
-						class="underline underline-offset-2 font-medium ml-1"
+						class="underline underline-offset-2 ml-1"
 						on:click={toggleWantsReceipt}
 					>
 						{wantsReceipt
@@ -674,7 +674,7 @@
 		<div class="mt-4 grid gap-2" class:hidden={!cardEnabled}>
 			{#if cardEnabled && amount && amountEUR(amount) >= MIN_DONATION_EUR}
 				{@const { fee } = calculateCardFee(amountEUR(amount))}
-				<label class="flex items-start gap-2 text-sm cursor-pointer opacity-80">
+				<label class="flex items-start gap-2 t-small cursor-pointer">
 					<input type="checkbox" bind:checked={coverFee} class="mt-0.5" />
 					<span>
 						Ich übernehme die {frequency === 'recurring' ? 'monatliche ' : ''}Kartengebühr von
@@ -685,7 +685,7 @@
 
 			<!-- Optional and unticked: marketing email is the one thing here that
 				     genuinely needs consent, so it stays separate from the donation. -->
-			<label class="flex items-start gap-2 text-sm cursor-pointer opacity-80">
+			<label class="flex items-start gap-2 t-small cursor-pointer">
 				<input type="checkbox" bind:checked={newsletter} class="mt-0.5" />
 				<span>
 					Ja, ich möchte den Klimadashboard-Newsletter mit neuen Datenvisualisierungen erhalten.
@@ -695,7 +695,7 @@
 		</div>
 
 		{#if error}
-			<p class="text-red-600 text-sm mt-3">{error}</p>
+			<p class="text-red-600 t-small mt-3">{error}</p>
 		{/if}
 
 		<!-- ───────────────── Checkout: always-visible button, Express Checkout
@@ -736,12 +736,12 @@
 					<button
 						type="button"
 						disabled
-						class="w-full py-3 rounded-full bg-green-700 text-white font-bold opacity-40 cursor-not-allowed"
+						class="w-full py-3 rounded-full bg-green-700 text-white font-semibold opacity-40 cursor-not-allowed"
 					>
 						{creatingIntent ? 'Wird vorbereitet …' : 'Jetzt spenden'}
 					</button>
 					{#if !isValid}
-						<p class="text-sm text-center opacity-60 mt-2">Bitte Betrag, Name und Email angeben.</p>
+						<p class="t-small text-center mt-2">Bitte Betrag, Name und Email angeben.</p>
 					{/if}
 				{/if}
 
@@ -751,11 +751,11 @@
 				     (bookkeeping, Finanzamt-Meldung), so there is nothing here to
 				     tick — only to disclose. -->
 				<div class="mt-4 flex flex-col items-center gap-2">
-					<p class="flex items-center gap-1.5 text-xs opacity-70">
+					<p class="flex items-center gap-1.5 t-meta">
 						<IconLock size={15} stroke={1.5} aria-hidden="true" />
 						Sichere, SSL-verschlüsselte Zahlung über Stripe. Wir speichern keine Kartendaten.
 					</p>
-					<p class="text-xs opacity-70 text-center max-w-md">
+					<p class="t-meta text-center max-w-md">
 						Wir verarbeiten deine Angaben, um deine Spende abzuwickeln, sie zu verbuchen und — in
 						Österreich — ans Finanzamt zu melden. Mehr dazu in unserer
 						<a href="/datenschutz" class="underline underline-offset-2">Datenschutzerklärung</a>.
@@ -779,13 +779,13 @@
 		<div
 			class="rounded-2xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 p-4 sm:p-5"
 		>
-			<h2 class="font-bold text-lg">Deine Überweisung</h2>
+			<h2 class="t-label">Deine Überweisung</h2>
 			<div class="mt-3 grid sm:grid-cols-[1fr_auto] gap-5 items-start">
-				<dl class="grid gap-2 text-sm">
+				<dl class="grid gap-2 t-small">
 					{#each fields as f}
 						<div class="flex items-center gap-2 justify-between">
 							<div class="min-w-0">
-								<dt class="text-xs uppercase tracking-wide opacity-60">{f.label}</dt>
+								<dt class="t-label">{f.label}</dt>
 								<dd class="break-words {f.mono ? 'font-mono' : ''}">
 									{f.id === 'amount' ? `€ ${f.value}` : f.value}
 								</dd>
@@ -793,7 +793,7 @@
 							<button
 								type="button"
 								on:click={() => copy(f.id, f.value)}
-								class="shrink-0 text-xs font-medium rounded-full border border-gray-300 dark:border-gray-600 px-3 py-1 hover:border-green-600 focus-visible:ring-2 focus-visible:ring-green-600"
+								class="shrink-0 t-small rounded-full border border-gray-300 dark:border-gray-600 px-3 py-1 hover:border-green-600 focus-visible:ring-2 focus-visible:ring-green-600"
 								aria-label="{f.label} kopieren"
 							>
 								{copied === f.id ? 'Kopiert ✓' : 'Kopieren'}
@@ -810,14 +810,14 @@
 						>
 							{@html qrSvg}
 						</div>
-						<figcaption class="text-xs opacity-60 text-center max-w-44">
+						<figcaption class="t-meta text-center max-w-44">
 							Mit deiner Banking-App scannen
 						</figcaption>
 					</figure>
 				{/if}
 			</div>
 
-			<div class="mt-4 grid gap-2 text-sm">
+			<div class="mt-4 grid gap-2 t-small">
 				{#if !name.trim()}
 					<p class="text-amber-800 dark:text-amber-300">
 						Gib oben deinen Namen an, damit er im Verwendungszweck steht — sonst können wir deine
@@ -835,7 +835,7 @@
 					<p>
 						Für deine Zuwendungsbestätigung brauchen wir deine Anschrift, die bei einer Überweisung
 						nicht mitkommt.
-						<a href={receiptMailto} class="underline underline-offset-2 font-medium"
+						<a href={receiptMailto} class="underline underline-offset-2"
 							>Schick sie uns nach der Überweisung per E-Mail</a
 						> — die Nachricht ist schon vorausgefüllt.
 					</p>
@@ -851,8 +851,8 @@
 	{/snippet}
 
 	<!-- Info blocks -->
-	<div class="text-lg my-16">
-		<h3 class="font-bold">Kann ich meine Spende von der Steuer absetzen?</h3>
+	<div class="t-lead my-16">
+		<h3 class="font-semibold">Kann ich meine Spende von der Steuer absetzen?</h3>
 		<p>
 			In Österreich und in Deutschland ja. In Österreich melden wir deine Spende mit Namen &
 			Geburtsdatum automatisch ans Finanzamt. In Deutschland sind wir beim Bundeszentralamt für
@@ -862,7 +862,7 @@
 			absetzungsfähig; du kannst aber trotzdem eine formale Spendenbescheinigung anfordern.
 		</p>
 
-		<h3 class="font-bold mt-4">Kann ich meine monatliche Spende ändern oder kündigen?</h3>
+		<h3 class="font-semibold mt-4">Kann ich meine monatliche Spende ändern oder kündigen?</h3>
 		<p>
 			{#if cardEnabled}
 				Ja, jederzeit — über die <a href="/donate/manage" class="underline underline-offset-2"
@@ -876,9 +876,9 @@
 			{/if}
 		</p>
 
-		<h3 class="font-bold mt-4">Kann ich auch per Banküberweisung spenden?</h3>
+		<h3 class="font-semibold mt-4">Kann ich auch per Banküberweisung spenden?</h3>
 		<p>Ja. Überweise deinen Wunschbetrag direkt an:</p>
-		<p class="font-mono text-base mt-2 leading-relaxed">
+		<p class="font-mono t-body mt-2">
 			{receiverName}<br />
 			IBAN: {iban}<br />
 			BIC: {bic}<br />
@@ -890,19 +890,19 @@
 			zuordnen und automatisch ans Finanzamt melden.
 		</p>
 
-		<h3 class="font-bold mt-4">
+		<h3 class="font-semibold mt-4">
 			Wofür gibt der Verein Klimadashboard Geld aus und wie finanziert er sich?
 		</h3>
 
 		<p>
 			Auf unserer <a
 				href="/finance"
-				class="font-bold underline underline-offset-3 decoration-[#EA9010]">Open Finance</a
+				class="font-semibold underline underline-offset-3 decoration-[#EA9010]">Open Finance</a
 			>
 			Seite bekommst du einen detaillierten Blick in unsere Einnahmen und Ausgaben.
 		</p>
 
-		<h3 class="font-bold mt-4">Wofür wird mein Geld verwendet?</h3>
+		<h3 class="font-semibold mt-4">Wofür wird mein Geld verwendet?</h3>
 		<p>Mit deiner Spende hilfst du uns, u. a. folgende Projekte umzusetzen und zu beschleunigen:</p>
 		<Projects />
 
@@ -912,7 +912,7 @@
 			>.
 		</p>
 
-		<h3 class="font-bold mt-4">Bekomme ich eine Spendenbescheinigung?</h3>
+		<h3 class="font-semibold mt-4">Bekomme ich eine Spendenbescheinigung?</h3>
 		<p>
 			Bist du in Österreich steuerpflichtig, melden wir deine Spende automatisch ans Finanzamt —
 			eine gesonderte Spendenbescheinigung brauchst du dafür nicht. Spendest du aus Deutschland,
@@ -922,6 +922,6 @@
 			möchtest; steuerlich absetzbar ist sie dort aktuell nicht.
 		</p>
 
-		<p class="mt-4 opacity-70">&hearts; Danke für deine Unterstützung.</p>
+		<p class="mt-4">&hearts; Danke für deine Unterstützung.</p>
 	</div>
 </div>
