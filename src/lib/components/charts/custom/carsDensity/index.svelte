@@ -22,7 +22,7 @@
 	import Tooltip from '$lib/components/charts/primitives/Tooltip.svelte';
 	import ChartSettings from '$lib/components/charts/ChartSettings.svelte';
 	import RegionDrilldown from '$lib/components/charts/RegionDrilldown.svelte';
-	import { fetchRegion } from '$lib/utils/getRegion';
+	import { fetchRegion, withLayerLabel } from '$lib/utils/getRegion';
 	import type { ContextRegion } from '$lib/utils/regionContext';
 	import {
 		fetchData,
@@ -103,6 +103,20 @@
 			const result = await fetchData(fetch, target);
 			if (token !== loadToken) return; // a newer region was picked meanwhile
 			data = result;
+			// Gemeinden have stock figures for single years only (KBA): the line shows their Kreis
+			lineData = null;
+			lineKreis = null;
+			const yearsWithValue = result?.region.carsPer1000Inhabitants.filter((d) => d.value != null);
+			const kreisId = target?.parents?.find((p) => p.layer === 'district')?.id;
+			if (result && (yearsWithValue?.length ?? 0) < 2 && kreisId) {
+				const kreis = await fetchRegion(kreisId);
+				const kreisData = kreis ? await fetchData(fetch, kreis) : null;
+				if (token !== loadToken) return;
+				if (kreis && kreisData) {
+					lineData = kreisData;
+					lineKreis = kreis;
+				}
+			}
 
 			if (onChartData && data) {
 				const privacyNote = t(page.data.translations, 'ui.card.privacyNote');
@@ -119,6 +133,13 @@
 		}
 	}
 
+	// Data of the line chart: the shown region, or its Kreis when the region has no time series
+	let lineData: CarDensityData | null = null;
+	let lineKreis: Region | null = null;
+	// "Starnberg (Landkreis)" in legend and tooltip
+	$: lineFallback = lineKreis ? withLayerLabel(lineKreis.name, lineKreis.layer_label) : null;
+	$: series = lineData ?? data;
+
 	// Derived data
 	$: latestData = data ? getLatestData(data.region, data.periods) : null;
 	$: nationalLatest = data ? getLatestData(data.national, data.periods) : null;
@@ -129,12 +150,12 @@
 
 	type DensityPoint = { year: number; region: number | null; national: number | null };
 
-	$: densitySeries = (data?.periods ?? [])
+	$: densitySeries = (series?.periods ?? [])
 		.map(
 			(p): DensityPoint => ({
 				year: Number(p),
-				region: data?.region.carsPer1000Inhabitants.find((d) => d.period === p)?.value ?? null,
-				national: data?.national.carsPer1000Inhabitants.find((d) => d.period === p)?.value ?? null
+				region: series?.region.carsPer1000Inhabitants.find((d) => d.period === p)?.value ?? null,
+				national: series?.national.carsPer1000Inhabitants.find((d) => d.period === p)?.value ?? null
 			})
 		)
 		.filter((d) => d.region != null);
@@ -253,7 +274,7 @@
 
 	$: legendItems = data
 		? [
-				{ key: 'region', label: data.region.name, color: carsColor },
+				{ key: 'region', label: lineFallback ?? data.region.name, color: carsColor },
 				...(showNational
 					? [{ key: 'national', label: nationalLabel, color: nationalColor, dashed: true }]
 					: [])
@@ -377,6 +398,13 @@
 				bind:clientWidth={containerWidth}
 			>
 				<h3 class="text-sm font-semibold text-gray-900 dark:text-gray-100">{unitLabel}</h3>
+				{#if lineFallback}
+					<!-- Gemeinde: the KBA has its stock for single years only -->
+					<p class="text-xs text-gray-600 dark:text-gray-400">
+						Für {data.region.name} gibt es nur Zahlen für {data.periods.at(-1)}, die Linie zeigt
+						den {lineKreis?.layer_label ?? 'Kreis'} {lineKreis?.name}.
+					</p>
+				{/if}
 				<!-- Small legend under the heading; line markers match the marks (solid / dashed). Kept clear of
 				     the right margin, where the change label of the pulled-up chart sits -->
 				<div
@@ -620,7 +648,7 @@
 									title={stichtag(point.year)}
 									items={[
 										{
-											label: data.region.name,
+											label: lineFallback ?? data.region.name,
 											value: `${formatNumber(point.region ?? 0)} Pkw`,
 											color: carsColor
 										},

@@ -1253,7 +1253,11 @@ export function getPlaceholders(
 		densityTrendDescriptionEn,
 		vsNationalSentenceEn,
 		latestStichtagEn: isDe ? `1 January ${latest.period}` : latest.period,
-		title: `${regionPhrases(regionName).InRegion} kommen ${formatNumber(per1000)} Pkw auf 1.000 Einwohner:innen. Seit ${densityFirst?.period ?? periods[0]} ist die Pkw-Dichte ${densityTrendDescription}.`,
+		// A single year (Gemeinden): no trend, the comparison with the country instead
+		title:
+			densityFirst && densityFirst.period !== latest.period
+				? `${regionPhrases(regionName).InRegion} kommen ${formatNumber(per1000)} Pkw auf 1.000 Einwohner:innen. Seit ${densityFirst.period} ist die Pkw-Dichte ${densityTrendDescription}.`
+				: `${regionPhrases(regionName).InRegion} kommen ${formatNumber(per1000)} Pkw auf 1.000 Einwohner:innen${vsNationalSuffix}.`,
 		dataYearStart: periods[0],
 		dataYearEnd: latest.period
 	};

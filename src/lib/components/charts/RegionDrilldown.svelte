@@ -21,7 +21,7 @@
 <script lang="ts">
 	import { regionPhrases } from '$lib/utils/regionPhrase';
 	import { tick } from 'svelte';
-	import type { Region } from '$lib/utils/getRegion';
+	import { withLayerLabel, type Region } from '$lib/utils/getRegion';
 	import { getRegionContext, type ContextRegion } from '$lib/utils/regionContext';
 	import { getRegionTree, type RegionTree, type RegionTreeNode } from '$lib/utils/regionTree';
 	import { getRegions } from '$lib/utils/regions';
@@ -146,6 +146,12 @@
 	// Root row when the region has no tree to drill into (e.g. a Bundesland page)
 	const rootRegion = $derived(levelsAbove && region ? (region as unknown as ContextRegion) : null);
 	const visibleAbove = $derived(aboveLevels.filter((l) => !q || l.name.toLowerCase().includes(q)));
+	// A larger region with the same name as the card's region or another chip (Stadt Starnberg in
+	// Landkreis Starnberg) gets its level: "Starnberg (Landkreis)"
+	const chipName = (l: ContextRegion) => {
+		const same = [region?.name, ...aboveLevels.filter((o) => o.id !== l.id).map((o) => o.name)];
+		return same.includes(l.name) ? withLayerLabel(l.name, l.layer_label) : l.name;
+	};
 
 	const currentId = $derived(
 		activeId ?? (options ? (options[0]?.id ?? null) : (tree?.root.id ?? region?.id ?? null))
@@ -573,7 +579,7 @@
 										title={l.layer_label ?? undefined}
 										onclick={() => pick(l)}
 									>
-										{#if isCurrent}{@render icon('check')}{/if}{l.name}
+										{#if isCurrent}{@render icon('check')}{/if}{chipName(l)}
 									</button>
 								</li>
 							{/each}
