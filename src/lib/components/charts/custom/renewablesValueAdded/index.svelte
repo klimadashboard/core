@@ -37,19 +37,24 @@
 	const TOP_N = 10;
 
 	$: load(region?.id ?? null);
+	let request = 0;
 	async function load(id: string | null) {
+		const token = ++request;
 		loading = true;
 		error = null;
 		try {
-			data = await loadValueAdded(fetch, id, chart?.config?.csv);
+			const next = await loadValueAdded(fetch, id, chart?.config?.csv);
+			if (token !== request) return; // a newer region was loaded meanwhile
+			data = next;
 			onChartData?.(data ? buildChartData(data) : null);
 		} catch (e) {
+			if (token !== request) return;
 			console.error('[renewablesValueAdded]', e);
 			error = 'Die Daten konnten nicht geladen werden.';
 			data = null;
 			onChartData?.(null);
 		} finally {
-			loading = false;
+			if (token === request) loading = false;
 		}
 	}
 

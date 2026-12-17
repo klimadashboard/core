@@ -7,23 +7,13 @@
 
 import { readItems, readItem } from '@directus/sdk';
 import getDirectusInstance from './directus';
-import { PUBLIC_VERSION } from '$env/static/public';
-
-/**
- * Charts left out of every region page of a version, whatever the Directus config lists
- * (PKW-Flächenverbrauch: hidden on all German dashboards)
- */
-const HIDDEN_CHARTS: Record<string, string[]> = {
-	de: ['b2b7fffc-48ed-4d5a-8d62-1e52114ea8b3']
-};
 
 /** Charts whose component was removed, left out on every version (Temperaturrekorde) */
 const REMOVED_CHARTS = ['fdae7172-2cac-4aa3-aee7-21be3d921383'];
 
-/** Drop the version's hidden charts; rows and sections left empty go too */
-function withoutHiddenCharts(sections: ResolvedSection[]): ResolvedSection[] {
-	const hidden = new Set([...REMOVED_CHARTS, ...(HIDDEN_CHARTS[PUBLIC_VERSION.toLowerCase()] || [])]);
-	if (!hidden.size) return sections;
+/** Drop charts whose component was removed; rows and sections left empty go too */
+function withoutRemovedCharts(sections: ResolvedSection[]): ResolvedSection[] {
+	const hidden = new Set(REMOVED_CHARTS);
 	return sections
 		.map((section) => {
 			const rows = section.rows
@@ -346,7 +336,7 @@ function resolveConfig(
 		scroll_for_more_label: translation.scroll_for_more_label || '',
 		how_would_it_be_better_label: translation.how_would_it_be_better_label || '',
 		layout: config.layout || {},
-		sections: withoutHiddenCharts(pageLayout?.sections || resolvedSections),
+		sections: withoutRemovedCharts(pageLayout?.sections || resolvedSections),
 		intro_tiles: pageLayout?.intro_tiles || [],
 		chart_labels: pageLayout?.chart_labels || {},
 		source_region: sourceRegion

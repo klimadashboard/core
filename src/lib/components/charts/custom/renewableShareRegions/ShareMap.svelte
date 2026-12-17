@@ -13,7 +13,9 @@
 	class.
 	Geometry from our own vector tiles (no basemap, no glyphs), framed on the districts' centres. -->
 <script lang="ts">
-	import { mapLocale, labelMapCanvas } from '$lib/utils/mapLocale';
+	import { labelMapCanvas } from '$lib/utils/mapLocale';
+	import { createChartMap } from '$lib/utils/chartMap';
+	import { theme } from '$lib/stores/theme';
 	import { COLORS, DARK_COLORS, classOf } from './shareClasses';
 	import { onDestroy } from 'svelte';
 	import * as maplibregl from '$lib/utils/maplibre';
@@ -53,7 +55,7 @@
 	const CITY_SPACING = 70; // px between city labels
 
 	let width = 0;
-	let isDark = false;
+	$: isDark = $theme === 'dark';
 	let mapContainer: HTMLDivElement;
 	let map: maplibregl.Map | null = null;
 	let mapLoaded = false;
@@ -61,7 +63,6 @@
 	let cityMarkers: maplibregl.Marker[] = [];
 	let hoverCode: string | null = null;
 	let tooltip: { x: number; y: number; row: ShareRow } | null = null;
-	let darkObserver: MutationObserver | null = null;
 
 	$: height = width && width < 500 ? 380 : 460;
 	$: ranked = [...rows].sort((a, b) => b.share - a.share);
@@ -164,8 +165,6 @@
 			: [])
 	];
 
-	const pageIsDark = () =>
-		document.documentElement.classList.contains('dark') || document.body.classList.contains('dark');
 
 	/** Frame: the districts' centres plus a margin for their extent */
 	function bounds(): [[number, number], [number, number]] | null {
@@ -200,9 +199,8 @@
 
 	function initMap() {
 		if (map || !mapContainer) return;
-		isDark = pageIsDark();
 		const frame = bounds();
-		map = new maplibregl.Map({
+		map = createChartMap({
 			container: mapContainer,
 			style: { version: 8, sources: {}, layers: [] },
 			...(frame
@@ -210,18 +208,8 @@
 						bounds: frame,
 						fitBoundsOptions: { padding: { top: NOTE_SPACE, right: 16, bottom: 16, left: 16 } }
 					}
-				: { center: [11.4, 48.9] as [number, number], zoom: 6 }),
-			minZoom: 4,
-			attributionControl: false,
-			dragRotate: false,
-			pitchWithRotate: false,
-			cooperativeGestures: true,
-			locale: mapLocale(document.documentElement.lang),
-			// Keep the drawing buffer so the Card's PNG export captures the map
-			canvasContextAttributes: { preserveDrawingBuffer: true }
+				: { center: [11.4, 48.9] as [number, number], zoom: 6 })
 		});
-		map.touchZoomRotate.disableRotation();
-		map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
 
 		map.on('load', () => {
 			if (!map) return;
@@ -300,9 +288,6 @@
 			paint();
 		});
 
-		darkObserver = new MutationObserver(() => (isDark = pageIsDark()));
-		for (const el of [document.documentElement, document.body])
-			darkObserver.observe(el, { attributes: true, attributeFilter: ['class'] });
 	}
 
 	function setHover(ags: string | null) {
@@ -422,7 +407,6 @@
 	}
 
 	onDestroy(() => {
-		darkObserver?.disconnect();
 		marker?.remove();
 		for (const m of cityMarkers) m.remove();
 		map?.remove();

@@ -263,3 +263,109 @@ export async function getAggregateCodes(
 	const members = await getAggregateMembers(region, fetch);
 	return members ? members.map((m) => m.code_short || m.code).join(',') : null;
 }
+
+type ParentRef = { id: string; layer: string };
+type PageRegion = { id: string; name: string; layer: string; country?: string; parents?: ParentRef[] | null };
+
+/**
+ * For district-level data (one row per Kreis): what a region page compares. Municipalities are
+ * shown through their district; `members` are the districts ranked on the page (the region's
+ * own, the state's for a district, all for the country); `references` are the region, its
+ * visible parents with data and the country, each summarised over its districts by `summarise`
+ * (smallest first); `states` lists all states, only on the country page.
+ * Null when the region has no districts with data.
+ */
+export async function districtComparison<D extends { id: string; name: string; parents: ParentRef[] }, S>(
+	fetch: typeof globalThis.fetch,
+	page: PageRegion,
+	all: D[],
+	summarise: (districts: D[]) => S
+) {
+	const membersOf = (id: string) => all.filter((d) => d.parents.some((p) => p.id === id));
+
+	let region: PageRegion = page;
+	let shownAs: string | null = null;
+	if (page.layer === 'municipality') {
+		const districtId = (page.parents ?? []).find((p) => p.layer === 'district')?.id;
+		const district = all.find((d) => d.id === districtId);
+		if (!district) return null;
+		region = { id: district.id, name: district.name, layer: 'district', parents: district.parents };
+		shownAs = district.name;
+	}
+
+	const district = region.layer === 'district' ? (all.find((d) => d.id === region.id) ?? null) : null;
+	const stateId = (region.parents ?? []).find((p) => p.layer === 'state')?.id;
+	const members =
+		region.layer === 'country'
+			? all
+			: region.layer === 'district'
+				? stateId
+					? membersOf(stateId)
+					: []
+				: membersOf(region.id);
+	if (!members.length) return null;
+
+	const directus = getDirectusInstance(fetch);
+	const parentIds =
+		region.layer === 'country'
+			? [...new Set(all.flatMap((d) => d.parents.filter((p) => p.layer === 'state').map((p) => p.id)))]
+			: (region.parents ?? []).map((p) => p.id);
+	const [named, country] = await Promise.all([
+		parentIds.length
+			? (directus.request(
+					readItems('regions', {
+						filter: { id: { _in: parentIds } },
+						fields: ['id', 'name', 'layer', 'visible'],
+						limit: -1
+					})
+				) as Promise<any[]>)
+			: Promise.resolve([]),
+		region.layer === 'country'
+			? Promise.resolve(region)
+			: (directus
+					.request(
+						readItems('regions', {
+							filter: { layer: { _eq: 'country' }, country: { _eq: page.country } },
+							fields: ['id', 'name', 'layer']
+						})
+					)
+					.then((r: any[]) => r[0]) as Promise<PageRegion | undefined>)
+	]);
+
+	const reference = (r: { id: string; name: string; layer: string }, ds: D[]) => ({
+		id: r.id,
+		name: r.name,
+		layer: r.layer,
+		count: ds.length,
+		...summarise(ds)
+	});
+	type Reference = ReturnType<typeof reference>;
+
+	const references: Reference[] = [];
+	if (region.layer !== 'district' && region.layer !== 'country') references.push(reference(region, members));
+	if (region.layer !== 'country') {
+		for (const p of named) {
+			if (!isShownOnPage(p, page.id)) continue;
+			const ds = membersOf(p.id);
+			if (ds.length) references.push(reference(p, ds));
+		}
+	}
+	if (country) references.push(reference(country, all));
+
+	const states: Reference[] =
+		region.layer === 'country'
+			? named
+					.filter((s) => s.layer === 'state')
+					.map((s) => reference(s, membersOf(s.id)))
+					.filter((s) => s.count)
+			: [];
+
+	return {
+		region,
+		shownAs,
+		district,
+		members,
+		states,
+		references: references.sort((a, b) => a.count - b.count)
+	};
+}

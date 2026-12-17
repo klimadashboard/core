@@ -1,11 +1,11 @@
 <!-- $lib/components/charts/custom/vehicleRegistrations/index.svelte -->
 <script lang="ts">
+	import { createRegionSwitch } from '$lib/utils/regionSwitch';
 	import ChartSettings from '$lib/components/charts/ChartSettings.svelte';
 	import { page } from '$app/state';
 	import type { ChartData } from '$lib/components/charts/types';
 	import type { Region } from '$lib/utils/getRegion';
 	import {
-		fetchDataWithFallback,
 		buildChartData,
 		buildWaffleData,
 		checkDataAvailabilityWithFallback,
@@ -19,8 +19,6 @@
 	import { onDestroy, tick } from 'svelte';
 	import { t } from '$lib/utils/t';
 	import RegionDrilldown from '$lib/components/charts/RegionDrilldown.svelte';
-	import { fetchRegion } from '$lib/utils/getRegion';
-	import type { ContextRegion } from '$lib/utils/regionContext';
 	import { PUBLIC_VERSION } from '$env/static/public';
 
 	// Props from Card slot
@@ -53,18 +51,9 @@
 
 	// Region shown in the chart: the card's region, a Kreis (AT: also Gemeinde) inside it or a
 	// larger region around it, picked in the RegionDrilldown (as in carsArea)
-	let switchedRegion: Region | null = null;
-	let switchedFor: string | null = null;
-	$: if (region?.id !== switchedFor) {
-		switchedFor = region?.id ?? null;
-		switchedRegion = null;
-	}
-	$: activeRegion = switchedRegion ?? region;
-
-	async function selectRegion(r: ContextRegion) {
-		if (r.id === region?.id) switchedRegion = null;
-		else switchedRegion = (await fetchRegion(r.id)) ?? switchedRegion;
-	}
+	const picked = createRegionSwitch();
+	$: picked.follow(region);
+	$: activeRegion = $picked ?? region;
 
 	// Drive types exist per Kreis in DE (Gemeinden only have Privat/Firmen), per Gemeinde in AT
 	const drilldownDepth: 'all' | 'districts' = PUBLIC_VERSION === 'at' ? 'all' : 'districts';
@@ -96,8 +85,6 @@
 	// Only show switch when both modes are available — single-item switch is meaningless
 	$: showSwitch = hasBestand && hasNeuzulassungen;
 
-	// Derived params
-	$: params = { layer, mode: activeMode };
 
 	// Front-facing car icon (viewBox 0 0 58 45), used in the grid and the legend
 	const CAR_PATH =
@@ -207,14 +194,21 @@
 		checkAvailability();
 	}
 
+	// Both modes are loaded once per region; switching the mode only picks the other result
+	let results: Awaited<ReturnType<typeof checkDataAvailabilityWithFallback>> | null = null;
+	let request = 0;
+
 	async function checkAvailability() {
+		const token = ++request;
 		loading = true;
 		availabilityChecked = false;
 
 		try {
 			const availability = await checkDataAvailabilityWithFallback(regionCandidates);
-			hasBestand = availability.hasBestand;
-			hasNeuzulassungen = availability.hasNeuzulassungen;
+			if (token !== request) return; // a newer region was picked meanwhile
+			results = availability;
+			hasBestand = !!availability.bestand;
+			hasNeuzulassungen = !!availability.neuzulassungen;
 			availabilityChecked = true;
 
 			// If no data is available at all, report hasData: false
@@ -249,6 +243,7 @@
 
 			// Note: loadData() will be triggered by the reactive statement when availabilityChecked becomes true
 		} catch (e) {
+			if (token !== request) return;
 			console.error('[carsTypes] Error checking availability:', e);
 			error = e instanceof Error ? e.message : 'Fehler beim Laden';
 			loading = false;
@@ -265,7 +260,7 @@
 		error = null;
 
 		try {
-			const result = await fetchDataWithFallback(regionCandidates, params);
+			const result = results?.[activeMode] ?? null;
 
 			if (!result) {
 				data = null;
@@ -368,7 +363,7 @@
 					<RegionDrilldown
 						{region}
 						activeId={activeRegion?.id ?? null}
-						onSelect={selectRegion}
+						onSelect={picked.select}
 						depth={drilldownDepth}
 						levelsAbove
 					/>

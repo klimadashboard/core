@@ -13,6 +13,7 @@
 	import { scaleLinear } from 'd3-scale';
 	import { interpolateLab } from 'd3-interpolate';
 	import * as maplibregl from '$lib/utils/maplibre';
+	import { createChartMap, onThemeChange, pageIsDark } from '$lib/utils/chartMap';
 	import 'maplibre-gl/dist/maplibre-gl.css';
 	import { Tooltip } from '$lib/components/charts/primitives';
 	import geo from './germany.json';
@@ -209,13 +210,11 @@
 	let map: maplibregl.Map | null = null;
 	let loaded = false;
 	let markers: maplibregl.Marker[] = [];
-	let darkObserver: MutationObserver | null = null;
+	let stopThemeWatch: (() => void) | null = null;
 	let hovered: StateItem | null = null;
 	let hx = 0;
 	let hy = 0;
 
-	const pageIsDark = () =>
-		document.documentElement.classList.contains('dark') || document.body.classList.contains('dark');
 
 	function fillColor(items: StateItem[]): any {
 		const pairs = items.flatMap((s) => [s.ags, s.step?.color ?? NO_DATA]);
@@ -251,25 +250,15 @@
 
 	function initMap() {
 		if (map || !mapContainer) return;
-		map = new maplibregl.Map({
-			container: mapContainer,
-			style: { version: 8, sources: {}, layers: [] },
-			bounds: GERMANY,
-			fitBoundsOptions: { padding: 8 },
-			minZoom: 4,
-			attributionControl: false,
-			dragRotate: false,
-			pitchWithRotate: false,
-			cooperativeGestures: true,
-			locale: {
-				'CooperativeGesturesHandler.WindowsHelpText': 'Strg + Scrollen zum Zoomen',
-				'CooperativeGesturesHandler.MacHelpText': '⌘ + Scrollen zum Zoomen',
-				'CooperativeGesturesHandler.MobileHelpText': 'Mit zwei Fingern verschieben'
+		map = createChartMap(
+			{
+				container: mapContainer,
+				style: { version: 8, sources: {}, layers: [] },
+				bounds: GERMANY,
+				fitBoundsOptions: { padding: 8 }
 			},
-			// Keep the drawing buffer so the Card's PNG export captures the map
-			canvasContextAttributes: { preserveDrawingBuffer: true }
-		});
-		map.touchZoomRotate.disableRotation();
+			{ zoomButtons: false }
+		);
 
 		map.on('load', () => {
 			if (!map) return;
@@ -333,8 +322,7 @@
 			});
 		});
 
-		darkObserver = new MutationObserver(applyTheme);
-		darkObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+		stopThemeWatch = onThemeChange(applyTheme);
 	}
 
 	$: if (mapContainer && width) initMap();
@@ -343,7 +331,7 @@
 	$: if (loaded) paint(states), best, worst;
 
 	onDestroy(() => {
-		darkObserver?.disconnect();
+		stopThemeWatch?.();
 		markers.forEach((m) => m.remove());
 		map?.remove();
 		map = null;

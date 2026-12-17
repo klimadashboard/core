@@ -11,17 +11,8 @@
  * turns into a clear blue-violet rather than a neutral grey that looks like other UI greys.
  */
 export function darkModeColor(color: string): string {
-	const match = /^#([0-9a-f]{6})$/i.exec(color);
-	if (!match) return color;
-	const n = parseInt(match[1], 16);
-	const rgb = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-	const [r, g, b] = rgb.map((c) => {
-		const s = c / 255;
-		return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-	});
-	const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-	if (luminance >= 0.1) return color;
-
+	const rgb = hexToRgb(color);
+	if (!rgb || relativeLuminance(rgb) >= 0.1) return color;
 	const [h, s] = rgbToHsl(rgb[0], rgb[1], rgb[2]);
 	return `hsl(${Math.round(h)} ${Math.round(Math.max(s, 0.45) * 100)}% 68%)`;
 }
@@ -59,7 +50,7 @@ function hexToRgb(color: string): [number, number, number] | null {
 	return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
-function relativeLuminance([r, g, b]: number[]): number {
+export function relativeLuminance([r, g, b]: number[]): number {
 	const [lr, lg, lb] = [r, g, b].map((c) => {
 		const s = c / 255;
 		return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
@@ -67,7 +58,8 @@ function relativeLuminance([r, g, b]: number[]): number {
 	return 0.2126 * lr + 0.7152 * lg + 0.0722 * lb;
 }
 
-function contrast(a: number, b: number): number {
+/** WCAG contrast ratio of two relative luminances */
+export function contrast(a: number, b: number): number {
 	return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 }
 
@@ -76,6 +68,25 @@ function hslToRgb(h: number, s: number, l: number): [number, number, number] {
 	const a = s * Math.min(l, 1 - l);
 	const f = (n: number) => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
 	return [f(0) * 255, f(8) * 255, f(4) * 255];
+}
+
+/** Relative luminance of a #rrggbb colour (0 black – 1 white) */
+export function luminanceOf(hex: string): number {
+	return relativeLuminance(hexToRgb(hex) ?? [0, 0, 0]);
+}
+
+/** WCAG contrast ratio of two #rrggbb colours */
+export function contrastRatio(a: string, b: string): number {
+	return contrast(luminanceOf(a), luminanceOf(b));
+}
+
+/**
+ * Black or white text on a #rrggbb fill, whichever contrasts more: one of them always reaches
+ * 4.58:1 (WCAG 1.4.3), unlike a fixed luminance threshold
+ */
+export function textOnFill(hex: string): '#000000' | '#ffffff' {
+	const l = luminanceOf(hex);
+	return contrast(l, 0) >= contrast(l, 1) ? '#000000' : '#ffffff';
 }
 
 /**

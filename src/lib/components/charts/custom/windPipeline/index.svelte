@@ -5,11 +5,10 @@
 	pipelineHeadline); assumptions and comparisons into the info text. Region drill-down like
 	the renewablesExplorer. -->
 <script lang="ts">
+	import { createRegionSwitch } from '$lib/utils/regionSwitch';
 	import { regionPhrases } from '$lib/utils/regionPhrase';
 	import type { ChartData } from '$lib/components/charts/types';
 	import type { Region } from '$lib/utils/getRegion';
-	import { fetchRegion } from '$lib/utils/getRegion';
-	import type { ContextRegion } from '$lib/utils/regionContext';
 	import ChartSettings from '$lib/components/charts/ChartSettings.svelte';
 	import RegionDrilldown from '$lib/components/charts/RegionDrilldown.svelte';
 	import Tooltip from '$lib/components/charts/primitives/Tooltip.svelte';
@@ -36,22 +35,9 @@
 	$: opts = getOptions(chart?.config);
 
 	// ------------------------------------------------------------------ drill-down
-	let switchedRegion: Region | null = null;
-	let switchedFor: string | null | undefined = undefined;
-	$: if (region?.id !== switchedFor) {
-		switchedFor = region?.id;
-		switchedRegion = null;
-	}
-	$: activeRegion = switchedRegion ?? region;
-
-	async function selectRegion(r: ContextRegion) {
-		if (r.id === region?.id) {
-			switchedRegion = null;
-		} else {
-			const next = await fetchRegion(r.id);
-			if (next) switchedRegion = next;
-		}
-	}
+	const picked = createRegionSwitch();
+	$: picked.follow(region);
+	$: activeRegion = $picked ?? region;
 
 	// ------------------------------------------------------------------ data
 	let data: PipelineData | null = null;
@@ -128,7 +114,7 @@
 <div class="wind-pipeline">
 	<ChartSettings>
 		<div class="flex w-full flex-wrap items-center gap-x-4 gap-y-2 empty:hidden">
-			<RegionDrilldown {region} activeId={activeRegion?.id ?? null} onSelect={selectRegion} />
+			<RegionDrilldown {region} activeId={activeRegion?.id ?? null} onSelect={picked.select} />
 		</div>
 	</ChartSettings>
 

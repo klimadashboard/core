@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { graphicLineVars } from '$lib/utils/themedColor';
+	import { graphicLineVars, textOnFill } from '$lib/utils/themedColor';
 	import type { ChartData } from '$lib/components/charts/types';
 	import type { Region } from '$lib/utils/getRegion';
 	import {
@@ -210,19 +210,6 @@
 	const formatShare = (pct: number) => (pct > 0 && pct < 0.5 ? '<1\u202F%' : formatPercent(pct, 0));
 	$: formatCell = (v: number, sector: string) =>
 		matrixUnit === 'twh' ? formatTWh(v) : formatShare(cellMeasure(v, sector));
-	/** Dark text on light fills (yellow, rose, light gray), white otherwise */
-	function textOn(hex: string) {
-		const n = parseInt(hex.replace('#', ''), 16);
-		const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
-			const c = v / 255;
-			return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-		});
-		// Whichever of white and black has the higher contrast: one of them always reaches
-		// 4.58:1 (WCAG 1.4.3). A fixed luminance threshold put white on mid-tones like
-		// #4880a8 (4.3:1) or #9a9db8 (2.7:1)
-		const l = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-		return (l + 0.05) / 0.05 >= 1.05 / (l + 0.05) ? '#000000' : '#ffffff';
-	}
 
 	function tooltipItems(year: string | null) {
 		const bar = stackedData.find((d) => d.year === year);
@@ -414,7 +401,7 @@
 									<span
 										class="flex items-center justify-center rounded-full text-[11px] font-bold tabular-nums"
 										style="width: {r * 2}px; height: {r *
-											2}px; background: {row.color}; color: {textOn(row.color)};"
+											2}px; background: {row.color}; color: {textOnFill(row.color)};"
 									>
 										{formatCell(v, sector.key)}
 									</span>

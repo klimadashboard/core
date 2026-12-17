@@ -1,5 +1,6 @@
 <!-- $lib/components/charts/custom/storageExplorer/YearlyBarView.svelte -->
 <script lang="ts">
+	import { soloToggle } from '$lib/components/charts/utils/soloToggle';
 	import type { ChartData } from '$lib/components/charts/types';
 	import type { Region } from '$lib/utils/getRegion';
 	import Chart from '$lib/components/charts/primitives/Chart.svelte';
@@ -46,24 +47,8 @@
 
 	$: displayCategories = activeCategories.filter((c) => !hiddenCategories.has(c.key));
 
-	function handleLegendClick(catKey: string) {
-		const allKeys = activeCategories.map((c) => c.key);
-		const visibleKeys = allKeys.filter((k) => !hiddenCategories.has(k));
-		if (visibleKeys.length === allKeys.length) {
-			hiddenCategories = new Set(allKeys.filter((k) => k !== catKey));
-		} else if (visibleKeys.length === 1 && visibleKeys[0] === catKey) {
-			hiddenCategories = new Set();
-		} else {
-			const next = new Set(hiddenCategories);
-			if (next.has(catKey)) {
-				next.delete(catKey);
-			} else {
-				if (visibleKeys.filter((k) => k !== catKey).length === 0) { hiddenCategories = new Set(); return; }
-				next.add(catKey);
-			}
-			hiddenCategories = next;
-		}
-	}
+	const handleLegendClick = (catKey: string) =>
+		(hiddenCategories = soloToggle(hiddenCategories, activeCategories.map((c) => c.key), catKey));
 
 	$: metricField = getMetricField('yearly', metricMode);
 

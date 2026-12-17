@@ -3,7 +3,7 @@
 import type { Region } from '$lib/utils/getRegion';
 import { getAggregateCodes } from '$lib/utils/regionAggregation';
 import type { TableColumn, ChartData } from '$lib/components/charts/types';
-import { formatNumber } from '$lib/utils/formatters';
+import { formatCapacity, formatNumber } from '$lib/utils/formatters';
 import { tickStep } from 'd3-array';
 
 // ============================================================================
@@ -61,7 +61,7 @@ export function capacityUnit(values: number[]): CapacityUnit {
 
 /**
  * Capacity (kWh) in German notation, in the given unit or – on its own, e.g. a total – the
- * one that fits its size. (formatCapacity in $lib/utils/formatters writes a decimal point.)
+ * one that fits its size. Totals in texts use formatCapacity from $lib/utils/formatters.
  */
 export function formatCapacityDe(value: number, unit: CapacityUnit = capacityUnit([value])): string {
 	const [div, label] = unit;
@@ -256,11 +256,6 @@ export function getTableColumns(activeCategories: StorageCategory[]): TableColum
 	return cols;
 }
 
-/** Returns a human-readable capacity string, auto-selecting kWh or MWh */
-function formatCapacity(kwh: number): string {
-	if (kwh >= 5000) return `${formatNumber(Math.round(kwh / 1000))} MWh`;
-	return `${formatNumber(Math.round(kwh))} kWh`;
-}
 
 function formatUpdateDate(updateDate: string | null): string {
 	if (!updateDate) return '';

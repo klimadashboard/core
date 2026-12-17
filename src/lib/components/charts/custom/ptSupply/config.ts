@@ -8,7 +8,7 @@
 // association's area at a Metropolregion); member regions fall back to it through `parents`.
 
 import type { ChartData, ChartFetchParams, TableColumn } from '$lib/components/charts/types';
-import Papa from 'papaparse';
+import { loadDirectusCsv } from '$lib/utils/directusCsv';
 import { readItems } from '@directus/sdk';
 import getDirectusInstance from '$lib/utils/directus';
 import { isShownOnPage } from '$lib/utils/regionAggregation';
@@ -37,7 +37,6 @@ export interface PtSupplyData {
 	updateDate: string | null;
 }
 
-const DIRECTUS = 'https://base.klimadashboard.org';
 /** Platzkilometer_VGN_2019-2025.csv */
 const DEFAULT_CSV = 'daa93383-c0d1-4fcb-a37f-703fac3d6450';
 
@@ -96,20 +95,8 @@ export async function fetchPtSupply({
 	const type: string = chartConfig?.type ?? 'seat_km';
 	const candidates = [regionId, ...parentIds];
 
-	// Assets are cached for 30 days; versioning the URL with `modified_on` shows a file
-	// replaced in place right away.
 	const fileId: string = chartConfig?.csv ?? DEFAULT_CSV;
-	const file = await fetch(`${DIRECTUS}/files/${fileId}?fields=modified_on`)
-		.then((r) => (r.ok ? r.json() : null))
-		.catch(() => null);
-	const version = encodeURIComponent(file?.data?.modified_on ?? '');
-	const res = await fetch(`${DIRECTUS}/assets/${fileId}${version ? `?v=${version}` : ''}`);
-	if (!res.ok) throw new Error(`CSV ${res.status}`);
-	const parsed: CsvRow[] = Papa.parse(await res.text(), {
-		header: true,
-		dynamicTyping: true,
-		skipEmptyLines: true
-	}).data;
+	const parsed = await loadDirectusCsv<CsvRow>(fetch, fileId);
 	const csvRows = parsed.filter(
 		(r) => r.type === type && candidates.includes(r.region) && r.mode && r.value != null
 	);

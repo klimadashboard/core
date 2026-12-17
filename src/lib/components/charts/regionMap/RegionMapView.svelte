@@ -8,7 +8,8 @@
 	basemap (below the choropleth, its labels above it); the others have no basemap.
 -->
 <script lang="ts">
-	import { mapLocale, labelMapCanvas } from '$lib/utils/mapLocale';
+	import { createChartMap, pageIsDark } from '$lib/utils/chartMap';
+	import { theme } from '$lib/stores/theme';
 	import { onDestroy, tick } from 'svelte';
 	import { page } from '$app/state';
 	import { readItems } from '@directus/sdk';
@@ -67,7 +68,7 @@
 	let loading = true;
 	let values = new Map<string, RegionValues>();
 	let members: string[] | null = null;
-	let isDark = false;
+	$: isDark = $theme === 'dark';
 	let tooltip: { x: number; y: number; code: string; name: string } | null = null;
 	let selected: { code: string; name: string; href: string | null } | null = null;
 
@@ -76,7 +77,6 @@
 	let mapLoaded = false;
 	let marker: maplibregl.Marker | null = null;
 	let hoverCode: string | null = null;
-	let darkObserver: MutationObserver | null = null;
 
 	// Unit locations (carriers with `points`)
 	const OWN_COLOR = '#0ea5e9';
@@ -234,8 +234,6 @@
 	})();
 
 	// ------------------------------------------------------------------ map
-	const pageIsDark = () =>
-		document.documentElement.classList.contains('dark') || document.body.classList.contains('dark');
 
 	function center(): [number, number] | null {
 		const c = r?.center;
@@ -247,37 +245,24 @@
 
 	function initMap() {
 		if (map || !mapContainer) return;
-		isDark = pageIsDark();
 		const c = center() ?? (country === 'AT' ? [13.33, 47.5] : [10.45, 51.16]);
 		const zoom =
 			(r?.layer === 'country' ? 4.6 : isAggregateRegion(r) ? 6.6 : (ZOOM[layer] ?? 7)) -
 			(width < 500 ? 0.7 : 0);
-		map = new maplibregl.Map({
-			container: mapContainer,
-			...(withPoints
-				? basemapMapOptions((basemapTheme = themeOf()), { labels: 'top' })
-				: { style: { version: 8 as const, sources: {}, layers: [] } }),
-			center: c,
-			zoom,
-			minZoom: 4,
-			attributionControl: false,
-			dragRotate: false,
-			pitchWithRotate: false,
-			cooperativeGestures: true,
-			locale: mapLocale(document.documentElement.lang),
-			// Keep the drawing buffer so the Card's PNG export captures the map.
-			canvasContextAttributes: { preserveDrawingBuffer: true }
-		});
-		map.touchZoomRotate.disableRotation();
-		map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
-		labelMapCanvas(map, `Karte: ${ENERGY_LABEL[energy] ?? 'Anlagen'}${region?.name ? ` in ${region.name}` : ''}`);
-		if (withPoints)
-			map.addControl(
-				new maplibregl.AttributionControl({
-					compact: true,
-					customAttribution: '© OpenStreetMap-Mitwirkende'
-				})
-			);
+		map = createChartMap(
+			{
+				container: mapContainer,
+				...(withPoints
+					? basemapMapOptions((basemapTheme = themeOf()), { labels: 'top' })
+					: { style: { version: 8 as const, sources: {}, layers: [] } }),
+				center: c,
+				zoom
+			},
+			{
+				label: `Karte: ${ENERGY_LABEL[energy] ?? 'Anlagen'}${region?.name ? ` in ${region.name}` : ''}`,
+				osmAttribution: withPoints
+			}
+		);
 
 		map.on('load', () => {
 			if (!map) return;
@@ -372,18 +357,11 @@
 				if (f) select(String(f.id), f.properties?.GEN ?? '');
 			});
 
-			// Compact attribution starts collapsed (the ⓘ button opens it)
-			mapContainer
-				?.querySelector('.maplibregl-ctrl-attrib')
-				?.classList.remove('maplibregl-compact-show');
 			mapLoaded = true;
 			paint();
 			if (members?.length) map.on('idle', fitMembers);
 		});
 
-		darkObserver = new MutationObserver(() => (isDark = pageIsDark()));
-		for (const el of [document.documentElement, document.body])
-			darkObserver.observe(el, { attributes: true, attributeFilter: ['class'] });
 
 		// Name label for single regions; aggregates are marked by their outline
 		if (center() && r?.layer !== 'country' && !isAggregateRegion(r)) {
@@ -539,7 +517,6 @@
 	$: if (width && map) map.resize();
 
 	onDestroy(() => {
-		darkObserver?.disconnect();
 		marker?.remove();
 		map?.remove();
 	});

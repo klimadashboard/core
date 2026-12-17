@@ -1,5 +1,6 @@
 <!-- $lib/components/charts/custom/storageExplorer/CumulativeAreaView.svelte -->
 <script lang="ts">
+	import { spreadLabels } from '$lib/components/charts/utils/spreadLabels';
 	import type { ChartData } from '$lib/components/charts/types';
 	import type { Region } from '$lib/utils/getRegion';
 	import Chart from '$lib/components/charts/primitives/Chart.svelte';
@@ -62,24 +63,10 @@
 			.map((s) => {
 				const last = s.points[s.points.length - 1];
 				if (!last || last.value <= 0) return null;
-				const y = yScale((last.y0 + last.y1) / 2 / divisor);
-				return {
-					cat: s.category,
-					value: last.value,
-					y,
-					adjustedY: y
-				};
+				return { cat: s.category, value: last.value, target: yScale((last.y0 + last.y1) / 2 / divisor) as number };
 			})
-			.filter((l): l is NonNullable<typeof l> => l !== null)
-			.sort((a, b) => a.y - b.y);
-		for (let i = 1; i < labels.length; i++) {
-			const min = labels[i - 1].adjustedY + spacing;
-			if (labels[i].adjustedY < min) labels[i].adjustedY = min;
-		}
-		const bottom = innerHeight - spacing / 2;
-		const overflow = labels.length ? labels[labels.length - 1].adjustedY - bottom : 0;
-		if (overflow > 0) labels.forEach((l) => (l.adjustedY -= overflow));
-		return labels;
+			.filter((l): l is NonNullable<typeof l> => l !== null);
+		return spreadLabels(labels, spacing, spacing / 2, innerHeight - spacing / 2);
 	}
 
 	/** One unit for all end labels */
@@ -254,9 +241,9 @@
 				     move off their band. -->
 				{#each endLabels(yScale, innerHeight, labelSize * 2 + 8) as l (l.cat.key)}
 					{@const lx = innerWidth + LABEL_GAP}
-					{#if Math.abs(l.adjustedY - l.y) > 2}
+					{#if Math.abs(l.adjustedY - l.target) > 2}
 						<path
-							d="M {innerWidth + 2} {l.y} L {lx - 3} {l.adjustedY}"
+							d="M {innerWidth + 2} {l.target} L {lx - 3} {l.adjustedY}"
 							stroke={l.cat.color}
 							stroke-width="1"
 							fill="none"

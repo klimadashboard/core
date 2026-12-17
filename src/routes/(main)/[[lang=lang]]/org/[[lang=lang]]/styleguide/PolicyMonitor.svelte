@@ -2,6 +2,7 @@
 	Maßnahmenmonitor von klimadashboard.at (routes/policies), live aus Directus (policies, policies_status).
 -->
 <script lang="ts">
+	import { contrastRatio } from '$lib/utils/themedColor';
 	import { onMount } from 'svelte';
 	import getDirectusInstance from '$lib/utils/directus';
 	import { readItems } from '@directus/sdk';
@@ -16,18 +17,6 @@
 	let policies = $state<Policy[]>([]);
 	let failed = $state(false);
 
-	function luminance(h: string) {
-		const v = h.replace('#', '');
-		const [r, g, b] = [0, 2, 4].map((i) => {
-			const c = parseInt(v.slice(i, i + 2), 16) / 255;
-			return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-		});
-		return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-	}
-	const contrast = (a: string, b: string) => {
-		const [x, y] = [luminance(a), luminance(b)];
-		return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
-	};
 	const fmt = (v: number) => v.toFixed(1).replace('.', ',');
 
 	onMount(async () => {
@@ -122,7 +111,7 @@
 	</p>
 	<div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3 mt-3">
 		{#each statuses as s}
-			{@const c = contrast(s.color, s.colorText)}
+			{@const c = contrastRatio(s.color, s.colorText)}
 			<div>
 				<div class="h-16 rounded-lg border border-black/10 dark:border-white/10 p-2 text-sm font-semibold leading-tight" style="background: {s.color}; color: {s.colorText}">{s.label}</div>
 				<p class="font-mono text-xs mt-1 uppercase">{s.color} / {s.colorText}</p>

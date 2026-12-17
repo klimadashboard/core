@@ -3,6 +3,7 @@
 <script lang="ts">
 	import { IconWindmill, IconSolarPanel, IconDroplet, IconTemperature, IconLeaf } from '@tabler/icons-svelte-runes';
 	import { TECH_CONFIG, type Tech } from './config';
+	import { soloToggle } from '$lib/components/charts/utils/soloToggle';
 
 	export let hidden: Set<Tech> = new Set();
 	export let label = 'Technologien ein- und ausblenden';
@@ -15,18 +16,8 @@
 		biomass: IconLeaf
 	};
 
-	function toggle(key: Tech) {
-		const all = TECH_CONFIG.map((t) => t.key);
-		const visible = all.filter((k) => !hidden.has(k));
-		if (visible.length === all.length) hidden = new Set(all.filter((k) => k !== key));
-		else if (visible.length === 1 && visible[0] === key) hidden = new Set();
-		else {
-			const next = new Set(hidden);
-			if (next.has(key)) next.delete(key);
-			else next.add(key);
-			hidden = next.size === all.length ? new Set() : next;
-		}
-	}
+	const toggle = (key: Tech) =>
+		(hidden = soloToggle(hidden, TECH_CONFIG.map((t) => t.key), key));
 </script>
 
 <div class="flex flex-wrap gap-1 text-sm" role="group" aria-label={label}>

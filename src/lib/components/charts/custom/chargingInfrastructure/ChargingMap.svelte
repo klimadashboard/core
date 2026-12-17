@@ -7,7 +7,7 @@
 	1 km plus the distance to the closest one.
 -->
 <script lang="ts">
-	import { mapLocale, labelMapCanvas } from '$lib/utils/mapLocale';
+	import { createChartMap, onThemeChange, pageIsDark } from '$lib/utils/chartMap';
 	import { regionPhrases } from '$lib/utils/regionPhrase';
 	import { onDestroy, onMount, tick } from 'svelte';
 	import * as maplibregl from '$lib/utils/maplibre';
@@ -133,7 +133,7 @@
 	let data: Locations | null = null;
 	let mapContainer: HTMLDivElement;
 	let map: maplibregl.Map | null = null;
-	let darkObserver: MutationObserver | null = null;
+	let stopThemeWatch: (() => void) | null = null;
 	let tip:
 		| { x: number; y: number; kind: 'cluster'; points: number; stations: number }
 		| { x: number; y: number; kind: 'station'; id: number; station: Station | null }
@@ -151,8 +151,6 @@
 			.finally(() => (loading = false));
 	});
 
-	const pageIsDark = () =>
-		document.documentElement.classList.contains('dark') || document.body.classList.contains('dark');
 	const themeOf = (): BasemapTheme => (pageIsDark() ? 'dark' : 'light');
 	let basemapTheme: BasemapTheme = 'light';
 
@@ -398,26 +396,15 @@
 		const zoom =
 			(!region || region.layer === 'country' ? 5 : isAggregateRegion(region) ? 7 : (ZOOM[region.layer] ?? 8)) -
 			(width < 500 ? 0.7 : 0);
-		map = new maplibregl.Map({
-			container: mapContainer,
-			// Basemap labels above the region outline, below bubbles and pins
-			...basemapMapOptions((basemapTheme = themeOf()), { labels: 'top' }),
-			center: center(),
-			zoom,
-			minZoom: 4,
-			attributionControl: false,
-			dragRotate: false,
-			pitchWithRotate: false,
-			cooperativeGestures: true,
-			locale: mapLocale(document.documentElement.lang),
-			// Keep the drawing buffer so the Card's PNG export captures the map
-			canvasContextAttributes: { preserveDrawingBuffer: true }
-		});
-		map.touchZoomRotate.disableRotation();
-		map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
-		labelMapCanvas(map, `Karte: Ladepunkte${region?.name ? ` in ${region.name}` : ''}`);
-		map.addControl(
-			new maplibregl.AttributionControl({ compact: true, customAttribution: '© OpenStreetMap-Mitwirkende' })
+		map = createChartMap(
+			{
+				container: mapContainer,
+				// Basemap labels above the region outline, below bubbles and pins
+				...basemapMapOptions((basemapTheme = themeOf()), { labels: 'top' }),
+				center: center(),
+				zoom
+			},
+			{ label: `Karte: Ladepunkte${region?.name ? ` in ${region.name}` : ''}`, osmAttribution: true }
 		);
 
 		map.on('load', () => {
@@ -711,26 +698,23 @@
 					if (tip?.kind === kind) tip = null;
 				});
 
-			mapContainer?.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');
 			mapReady = true;
 		});
 
-		darkObserver = new MutationObserver(() => {
+		stopThemeWatch = onThemeChange((dark) => {
 			if (map && themeOf() !== basemapTheme) {
 				basemapTheme = themeOf();
 				setBasemap(map, basemapTheme).catch((e) => console.error('Basemap:', e));
 			}
-			if (map?.getLayer('region-line')) map.setPaintProperty('region-line', 'line-color', pageIsDark() ? '#F4F4F5' : '#18181B');
+			if (map?.getLayer('region-line')) map.setPaintProperty('region-line', 'line-color', dark ? '#F4F4F5' : '#18181B');
 		});
-		for (const el of [document.documentElement, document.body])
-			darkObserver.observe(el, { attributes: true, attributeFilter: ['class'] });
 	}
 
 	$: if (data && mapContainer && !map) tick().then(initMap);
 	$: if (width && map) map.resize();
 
 	onDestroy(() => {
-		darkObserver?.disconnect();
+		stopThemeWatch?.();
 		map?.remove();
 	});
 

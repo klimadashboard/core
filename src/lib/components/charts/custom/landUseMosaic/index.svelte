@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { createRegionSwitch } from '$lib/utils/regionSwitch';
 	import { graphicColor, graphicLineVars } from '$lib/utils/themedColor';
 	import { regionPhrases } from '$lib/utils/regionPhrase';
 	import type { ChartData } from '$lib/components/charts/types';
@@ -6,8 +7,6 @@
 	import ChartSettings from '$lib/components/charts/ChartSettings.svelte';
 	import RegionDrilldown from '$lib/components/charts/RegionDrilldown.svelte';
 	import { RangeSlider } from '$lib/components/ui';
-	import { fetchRegion } from '$lib/utils/getRegion';
-	import type { ContextRegion } from '$lib/utils/regionContext';
 	import { hasDrilldown } from '$lib/utils/regionTree';
 	import {
 		IconBuildingFactory2,
@@ -60,22 +59,13 @@
 	let figEl: HTMLDivElement;
 
 	// --- Region switcher, as in the other regional charts
-	let switchedRegion: Region | null = null;
-	let switcherFor: string | null = null;
-	$: if (region?.id !== switcherFor) {
-		switcherFor = region?.id ?? null;
-		switchedRegion = null;
-	}
-	$: activeRegion = switchedRegion ?? region;
+	const picked = createRegionSwitch();
+	$: picked.follow(region);
+	$: activeRegion = $picked ?? region;
 
 	// Only offer the dropdown (and its settings row) where there is something to drill into
 	let drillable = false;
 	$: hasDrilldown(region, 'all').then((v) => (drillable = v));
-
-	async function selectRegion(r: ContextRegion) {
-		if (r.id === region?.id) switchedRegion = null;
-		else switchedRegion = (await fetchRegion(r.id)) ?? switchedRegion;
-	}
 
 	// --- Layout
 	$: wedges = data
@@ -492,7 +482,7 @@
 				     shrinks (its name truncates) so both share one row, the year right beside it. -->
 				<!-- (at most the row minus the year's 8rem and the 1rem gap, else the row would wrap) -->
 				<div class="order-first flex min-w-0 max-w-[calc(100%-9rem)] items-center md:max-w-none [&>*]:min-w-0">
-					<RegionDrilldown {region} activeId={activeRegion?.id ?? null} onSelect={selectRegion} />
+					<RegionDrilldown {region} activeId={activeRegion?.id ?? null} onSelect={picked.select} />
 				</div>
 			{/if}
 		</ChartSettings>

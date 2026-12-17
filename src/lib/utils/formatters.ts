@@ -50,20 +50,15 @@ export function convertPowerUnit(valueKw: number, maxKw: number): number {
 }
 
 /**
- * Format capacity values (kWh input) to appropriate unit (kWh/MWh/GWh)
+ * Storage capacity (kWh input) in the unit that fits its size: "850 kWh", "12,3 MWh", "1,25 GWh"
  */
 export function formatCapacity(valueKwh: number): string {
 	if (valueKwh == null || isNaN(valueKwh)) return '–';
-
-	const sign = valueKwh < 0 ? '-' : '';
 	const abs = Math.abs(valueKwh);
-
-	if (abs >= 1_000_000)
-		return `${sign}${(abs / 1_000_000).toFixed(abs >= 10_000_000 ? 1 : 2)}\u202FGWh`;
-	if (abs >= 1_000)
-		return `${sign}${(abs / 1_000).toFixed(abs >= 10_000 ? 1 : 2)}\u202FMWh`;
-	if (abs > 0) return `${sign}${abs.toFixed(abs >= 10 ? 0 : 1)}\u202FkWh`;
-	return `0\u202FkWh`;
+	const [div, unit] = abs >= 1_000_000 ? [1_000_000, 'GWh'] : abs >= 1_000 ? [1_000, 'MWh'] : [1, 'kWh'];
+	const x = valueKwh / div;
+	const decimals = div === 1 || Math.abs(x) >= 100 ? 0 : Math.abs(x) >= 10 ? 1 : 2;
+	return `${formatNumber(x, decimals)}\u202F${unit}`;
 }
 
 /**

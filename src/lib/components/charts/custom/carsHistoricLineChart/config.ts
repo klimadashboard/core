@@ -9,60 +9,22 @@ import type {
 } from '$lib/components/charts/types';
 import { formatPeriodDate } from '$lib/utils/formatters';
 import { PUBLIC_VERSION } from '$env/static/public';
-import { PRIVACY_THRESHOLD } from '$lib/components/charts/utils/privacyFilter';
+import { filterCategoryValues } from '$lib/components/charts/utils/privacyFilter';
 import { readItems } from '@directus/sdk';
 import getDirectusInstance from '$lib/utils/directus';
-import { getAggregateMembers } from '$lib/utils/regionAggregation';
+import {
+	compactSources,
+	fetchCarRegistrations,
+	fetchCarStock,
+	firstWithData,
+	LAYER_LABELS as layerLabels,
+	OWNERSHIP_CATEGORIES,
+	type CarRegionCandidate
+} from '$lib/utils/mobilityCars';
 import { categoryConfig as carTypeColors } from '$lib/components/charts/custom/carsTypes/config';
 import { regionPhrases } from '$lib/utils/regionPhrase';
 
 export type DataMode = 'neuzulassungen' | 'bestand';
-
-// Get country code from PUBLIC_VERSION
-const getCountryCode = () => PUBLIC_VERSION.toUpperCase();
-
-// Layer hierarchy for fallback (smallest/most local first)
-const layerHierarchy = [
-	'municipality',
-	'gemeinde',
-	'district',
-	'bezirk',
-	'kreis',
-	'landkreis',
-	'city',
-	'stadt',
-	'region',
-	'regierungsbezirk',
-	'bundesland',
-	'state',
-	'country',
-	'land'
-];
-
-/** Readable German labels for layer values (used as fallback when layer_label is empty) */
-const layerLabels: Record<string, string> = {
-	municipality: 'Gemeinde',
-	gemeinde: 'Gemeinde',
-	district: 'Bezirk',
-	bezirk: 'Bezirk',
-	kreis: 'Kreis',
-	landkreis: 'Landkreis',
-	city: 'Stadt',
-	stadt: 'Stadt',
-	region: 'Region',
-	regierungsbezirk: 'Regierungsbezirk',
-	bundesland: 'Bundesland',
-	state: 'Bundesland',
-	country: 'Land',
-	land: 'Land'
-};
-
-/** Get priority for a layer (lower = more local = preferred) */
-function getLayerPriority(layer: string): number {
-	const lowerLayer = layer.toLowerCase();
-	const index = layerHierarchy.findIndex((l) => lowerLayer.includes(l));
-	return index === -1 ? 999 : index;
-}
 
 export interface VehicleParams {
 	mode?: DataMode;
@@ -76,7 +38,6 @@ export interface FetchResult {
 	regionId: string;
 	regionName: string;
 	regionLayerLabel: string;
-	layerPriority: number;
 	/** Whether any category values were suppressed for data privacy */
 	hasPrivacySuppression?: boolean;
 }
@@ -112,388 +73,123 @@ export const categoryConfig: Record<string, { label: string; color: string; orde
 // Fallback colors (work in both light and dark modes)
 export const categoryColors = ['#10B981', '#3B82F6', '#94A3B8', '#EF4444', '#F59E0B', '#FBBF24'];
 
-// Categories to exclude from display
-const excludedCategories = ['Insgesamt', 'Privat', 'Firmen'];
-
 // Categories to merge into "Sonstige"
 const sonstigeCategories = ['Gas', 'Sonstige Kraftstoffarten'];
 
-/** AGS code of a region (e.g. "09" for Bayern), null if it has none */
-async function getRegionCode(id: string, fetchFn: typeof fetch): Promise<string | null> {
-	const resp = await fetchFn(`https://base.klimadashboard.org/items/regions/${id}?fields=code`);
-	if (!resp.ok) return null;
-	const code = (await resp.json())?.data?.code;
-	return code ? String(code) : null;
+type SeriesResult = { data: VehicleRawData[]; categories: string[]; updateDate: string; source: string; regionName?: string; hasPrivacySuppression?: boolean };
+
+const byOrder = (a: string, b: string) => (categoryConfig[a]?.order ?? 99) - (categoryConfig[b]?.order ?? 99);
+
+/** One row per period: absolute values (`<cat>_abs`) and shares (`<cat>`), after the privacy filter */
+function seriesOf(periods: string[], valuesAt: (period: string) => Record<string, number>, categories: string[]) {
+	let hasPrivacySuppression = false;
+	const data = periods.map((period) => {
+		const { data: absolute, hasPrivacySuppression: suppressed } = filterCategoryValues(valuesAt(period));
+		hasPrivacySuppression ||= suppressed;
+		const total = categories.reduce((sum, c) => sum + (absolute[c] || 0), 0);
+		const row: VehicleRawData = { date: new Date(period) };
+		for (const c of categories) {
+			row[`${c}_abs`] = absolute[c] || 0;
+			row[c] = total > 0 ? (absolute[c] || 0) / total : 0;
+		}
+		return row;
+	});
+	return { data, hasPrivacySuppression };
 }
 
-/** Fetch Bestand data using the get-mobility-cars endpoint */
-export async function fetchBestandData(
-	region: Region | null,
-	fetchFn: typeof fetch = fetch
-): Promise<{ data: VehicleRawData[]; categories: string[]; updateDate: string; source: string; regionName?: string; hasPrivacySuppression?: boolean }> {
-	const country = getCountryCode();
-	const isCountryLevel = !region || region.layer === 'country';
-	// Aggregate regions (Metropolregion): sum their member districts like the country branch
-	const members = await getAggregateMembers(region, fetchFn);
-	const memberIds = members ? new Set(members.map((m) => m.id)) : null;
-	// DE Bundesländer: the endpoint only has Privat/Firmen for them, so sum their districts,
-	// matched by AGS prefix (Bayern "09" → Kreise "09…"), as in carsTypes
-	const stateCode = !memberIds && region?.layer === 'state' && country === 'DE'
-		? await getRegionCode(region.id, fetchFn)
-		: null;
-	type District = { region?: { id?: string; code?: string } };
-	const inRegion: (d: District) => boolean = memberIds
-		? (d) => memberIds.has(d.region?.id ?? '')
-		: stateCode
-			? (d) => !!d.region?.code?.startsWith(stateCode)
-			: () => true;
-
-	let yearData: Record<string, Record<string, number>>;
-	let regionName: string | undefined;
-	let source: string;
-
-	if (isCountryLevel || memberIds || stateCode) {
-		// Country, aggregate region or DE Bundesland: fetch all districts and sum those inside
-		const url = `https://base.klimadashboard.org/get-mobility-cars?layer=district&country=${country}&includeMeta=true`;
-		const resp = await fetchFn(url);
-		if (!resp.ok) {
-			return { data: [], categories: [], updateDate: new Date().toISOString(), source: '' };
-		}
-
-		const districts = await resp.json();
-		if (!Array.isArray(districts) || districts.length === 0) {
-			return { data: [], categories: [], updateDate: new Date().toISOString(), source: '' };
-		}
-
-		yearData = {};
-		// How many summed districts name each source part
-		const sourceCounts = new Map<string, number>();
-		let districtCount = 0;
-
-		for (const district of districts) {
-			if (!inRegion(district)) continue;
-			districtCount++;
-			const dData = district.data || {};
-			if (district.source) {
-				const parts = new Set(String(district.source).split(',').map((p) => p.trim()));
-				for (const part of parts) {
-					if (part) sourceCounts.set(part, (sourceCounts.get(part) || 0) + 1);
-				}
-			}
-
-			for (const [year, categories] of Object.entries(dData)) {
-				// Only yearly stocks (1 January) are comparable across districts; some districts
-				// (Stuttgart) add monthly values like "2026-10-31", which would otherwise become
-				// extra points holding a single district
-				if (!/^\d{4}$/.test(year)) continue;
-				if (!yearData[year]) yearData[year] = {};
-				for (const [cat, val] of Object.entries(categories as Record<string, number>)) {
-					yearData[year][cat] = (yearData[year][cat] || 0) + ((val as number) || 0);
-				}
-			}
-		}
-
-		regionName = memberIds || stateCode
-			? region!.name
-			: country === 'DE' ? 'Deutschland' : country === 'AT' ? 'Österreich' : country;
-		// Source parts named by at least half the districts (drops sources of single districts'
-		// extra data); compacted by removing year suffixes
-		const sharedParts = [...sourceCounts]
-			.filter(([, count]) => count * 2 >= districtCount)
-			.map(([part]) => part);
-		const baseSourceNames = new Set(sharedParts.map((s) => s.replace(/\s+\d{4}(-\d{2})?$/, '')));
-		source = [...baseSourceNames].join(', ');
-	} else {
-		// Single-region: use the region-specific endpoint
-		const regionKey = region?.id || (country === 'DE' ? 'DE' : country);
-		const url = `https://base.klimadashboard.org/get-mobility-cars?region=${encodeURIComponent(regionKey)}&country=${country}&includeMeta=true`;
-
-		const response = await fetchFn(url);
-		if (!response.ok) {
-			if (response.status === 404 || response.status === 400) {
-				return { data: [], categories: [], updateDate: new Date().toISOString(), source: '' };
-			}
-			throw new Error(`Failed to fetch Bestand data: ${response.status}`);
-		}
-
-		const result = await response.json();
-		if (result.error) {
-			return { data: [], categories: [], updateDate: new Date().toISOString(), source: '' };
-		}
-
-		yearData = result.data || {};
-		regionName = result.region?.name || region?.name;
-		source = result.source || result.meta?.source || '';
-	}
-
-	// Only periods with drive types: Stuttgart's yearly KBA rows hold just "Insgesamt" between
-	// its monthly series (Statistisches Amt Stuttgart) and would drop every line to 0 %
-	const periods = Object.keys(yearData)
-		.filter((p) => Object.keys(yearData[p]).some((cat) => !excludedCategories.includes(cat)))
+/** Stock by drive type over time (gas and other fuels merged into "Sonstige") */
+export async function fetchBestandData(region: CarRegionCandidate, fetchFn: typeof fetch = fetch): Promise<SeriesResult | null> {
+	const stock = await fetchCarStock(region, fetchFn);
+	if (!stock) return null;
+	// Only periods with drive types: Stuttgart's yearly KBA rows hold just ownership totals between
+	// its monthly series and would drop every line to 0 %
+	const periods = Object.keys(stock.periods)
+		.filter((p) => Object.keys(stock.periods[p]).some((c) => !OWNERSHIP_CATEGORIES.includes(c)))
 		.sort();
+	const found = new Set(periods.flatMap((p) => Object.keys(stock.periods[p])).filter((c) => !OWNERSHIP_CATEGORIES.includes(c)));
+	const categories = [...found].filter((c) => !sonstigeCategories.includes(c)).sort(byOrder);
+	if ([...found].some((c) => sonstigeCategories.includes(c)) && !categories.includes('Sonstige')) categories.push('Sonstige');
+	if (!periods.length || !categories.length) return null;
 
-	if (periods.length === 0) {
-		return { data: [], categories: [], updateDate: new Date().toISOString(), source: '' };
-	}
-
-	// Get all categories from all years (excluding Insgesamt, Privat, Firmen)
-	const allCategories = new Set<string>();
-	for (const period of periods) {
-		for (const cat of Object.keys(yearData[period])) {
-			if (!excludedCategories.includes(cat)) {
-				allCategories.add(cat);
-			}
-		}
-	}
-
-	// If no usable categories found (only Privat/Firmen/Insgesamt), return empty
-	if (allCategories.size === 0) {
-		return { data: [], categories: [], updateDate: new Date().toISOString(), source: '' };
-	}
-
-	// Merge sonstige categories and sort by order
-	const rawCategories = [...allCategories];
-	const categories = rawCategories
-		.filter((cat) => !sonstigeCategories.includes(cat))
-		.sort((a, b) => {
-			const orderA = categoryConfig[a]?.order ?? 99;
-			const orderB = categoryConfig[b]?.order ?? 99;
-			return orderA - orderB;
-		});
-
-	// Add "Sonstige" if any sonstige categories exist
-	const hasSonstige = rawCategories.some((cat) => sonstigeCategories.includes(cat));
-	if (hasSonstige && !categories.includes('Sonstige')) {
-		categories.push('Sonstige');
-	}
-
-	// Double-check we have displayable categories
-	if (categories.length === 0) {
-		return { data: [], categories: [], updateDate: new Date().toISOString(), source: '' };
-	}
-
-	// Build time series data with shares, applying privacy filter
-	let hasPrivacySuppression = false;
-
-	const data: VehicleRawData[] = periods.map((period) => {
-		const periodData = yearData[period] || {};
-
-		// First collect raw absolute values and apply privacy filter
-		const filteredValues: Record<string, number> = {};
-		for (const cat of categories) {
-			if (cat === 'Sonstige') {
-				// Sum up all sonstige categories
-				const sonstigeValue = sonstigeCategories.reduce(
-					(sum, sCat) => sum + ((periodData[sCat] as number) || 0),
-					0
-				);
-				// Apply privacy filter
-				if (sonstigeValue > 0 && sonstigeValue <= PRIVACY_THRESHOLD) {
-					filteredValues[cat] = 0;
-					hasPrivacySuppression = true;
-				} else {
-					filteredValues[cat] = sonstigeValue;
-				}
-			} else {
-				const value = (periodData[cat] as number) || 0;
-				// Apply privacy filter
-				if (value > 0 && value <= PRIVACY_THRESHOLD) {
-					filteredValues[cat] = 0;
-					hasPrivacySuppression = true;
-				} else {
-					filteredValues[cat] = value;
-				}
-			}
-		}
-
-		// Calculate total from filtered values
-		const total = Object.values(filteredValues).reduce((sum, val) => sum + val, 0);
-
-		const row: VehicleRawData = {
-			date: new Date(period)
-		};
-
-		// Store both absolute values and shares
-		for (const cat of categories) {
-			row[`${cat}_abs`] = filteredValues[cat]; // Absolute value
-			row[cat] = total > 0 ? filteredValues[cat] / total : 0; // Share (percentage)
-		}
-
-		return row;
-	});
-
-	const lastRow = data[data.length - 1];
-	const updateDate = lastRow?.date?.toISOString() || new Date().toISOString();
-
-	return { data, categories, updateDate, source, regionName, hasPrivacySuppression };
+	const { data, hasPrivacySuppression } = seriesOf(
+		periods,
+		(p) => {
+			const v = stock.periods[p];
+			return Object.fromEntries(
+				categories.map((c) => [
+					c,
+					c === 'Sonstige' ? (v.Sonstige || 0) + sonstigeCategories.reduce((sum, s) => sum + (v[s] || 0), 0) : v[c] || 0
+				])
+			);
+		},
+		categories
+	);
+	// Summed Kreise: the source parts at least half of them name (drops single Kreise's extra data)
+	const source = stock.summed
+		? compactSources([...stock.sourceCounts].filter(([, n]) => n * 2 >= stock.districtCount).map(([p]) => p))
+		: stock.rawSource;
+	return {
+		data,
+		categories,
+		updateDate: data.at(-1)!.date.toISOString(),
+		source,
+		regionName: stock.regionName,
+		hasPrivacySuppression
+	};
 }
 
-/** Fetch Neuzulassungen data from Directus */
-export async function fetchNeuzulassungenData(
-	region: Region | null,
-	fetchFn: typeof fetch = fetch
-): Promise<{ data: VehicleRawData[]; categories: string[]; updateDate: string; source: string; regionName?: string; hasPrivacySuppression?: boolean }> {
-	const country = getCountryCode();
-
-	// Only rows for the region itself: the table holds single regions (e.g. Stuttgart), so
-	// summing all rows of a country would pass those regions off as the whole country.
-	// Without a region id (bare country code) there is nothing to look up: `region` is a UUID field
-	if (!region?.id || region.id === country) {
-		return { data: [], categories: [], updateDate: new Date().toISOString(), source: '', regionName: region?.name };
-	}
-	const url = `https://base.klimadashboard.org/items/mobility_cars_registrations?filter[region][_eq]=${region.id}&filter[country][_eq]=${country}&sort=period&limit=-1`;
-
-	const response = await fetchFn(url);
-	if (!response.ok) {
-		throw new Error(`Failed to fetch Neuzulassungen data: ${response.status}`);
-	}
-
-	const result = await response.json();
-	const records = (result.data || []) as Array<{
-		region: string;
-		country: string;
-		period: string;
-		category: string;
-		value: number;
-		source?: string;
-	}>;
-
-	if (records.length === 0) {
-		return { data: [], categories: [], updateDate: new Date().toISOString(), source: '', regionName: region?.name };
-	}
-
-	// Get unique periods and categories
+/** New registrations by drive type over time */
+export async function fetchNeuzulassungenData(region: CarRegionCandidate, fetchFn: typeof fetch = fetch): Promise<SeriesResult | null> {
+	const records = await fetchCarRegistrations(region.id, fetchFn);
+	if (!records?.length) return null;
 	const periods = [...new Set(records.map((r) => r.period))].sort();
-	const rawCategories = [...new Set(records.map((r) => r.category))];
-
-	// Sort categories by configured order
-	const categories = rawCategories.sort((a, b) => {
-		const orderA = categoryConfig[a]?.order ?? 99;
-		const orderB = categoryConfig[b]?.order ?? 99;
-		return orderA - orderB;
-	});
-
-	// Build time series data with privacy filter
-	let hasPrivacySuppression = false;
-
-	const data: VehicleRawData[] = periods.map((period) => {
-		const periodRecords = records.filter((r) => r.period === period);
-
-		// First collect and filter absolute values
-		const filteredValues: Record<string, number> = {};
-		for (const cat of categories) {
-			const record = periodRecords.find((r) => r.category === cat);
-			const absolute = record?.value || 0;
-			// Apply privacy filter
-			if (absolute > 0 && absolute <= PRIVACY_THRESHOLD) {
-				filteredValues[cat] = 0;
-				hasPrivacySuppression = true;
-			} else {
-				filteredValues[cat] = absolute;
-			}
-		}
-
-		// Calculate total from filtered values
-		const total = Object.values(filteredValues).reduce((sum, val) => sum + val, 0);
-
-		const row: VehicleRawData = {
-			date: new Date(period)
-		};
-
-		// Store both absolute values and shares
-		for (const cat of categories) {
-			row[`${cat}_abs`] = filteredValues[cat]; // Absolute value
-			row[cat] = total > 0 ? filteredValues[cat] / total : 0; // Share (percentage)
-		}
-
-		return row;
-	});
-
-	const lastRow = data[data.length - 1];
-	const updateDate = lastRow?.date?.toISOString() || new Date().toISOString();
-
-	// Extract source from first record
-	const source = records[0]?.source || '';
-
-	return { data, categories, updateDate, source, regionName: region?.name, hasPrivacySuppression };
+	const categories = [...new Set(records.map((r) => r.category))].sort(byOrder);
+	const { data, hasPrivacySuppression } = seriesOf(
+		periods,
+		(p) => Object.fromEntries(records.filter((r) => r.period === p).map((r) => [r.category, r.value || 0])),
+		categories
+	);
+	return {
+		data,
+		categories,
+		updateDate: data.at(-1)!.date.toISOString(),
+		source: records[0]?.source || '',
+		regionName: region.name,
+		hasPrivacySuppression
+	};
 }
 
-/** Fetch data for multiple region candidates and return the best match (most local with data) */
+/** The most local candidate with data for the mode (the region itself, then its parents) */
 export async function fetchDataWithFallback(
-	regionCandidates: Array<{ id: string; name: string; layer?: string; layer_label?: string; code?: string }>,
+	regionCandidates: CarRegionCandidate[],
 	params: VehicleParams,
 	fetchFn: typeof fetch = fetch
 ): Promise<FetchResult | null> {
-	const country = getCountryCode();
-	const countryName = country === 'DE' ? 'Deutschland' : country === 'AT' ? 'Österreich' : country;
-
-	// If no candidates, add country as fallback
-	const candidates = regionCandidates.length > 0
-		? regionCandidates
-		: [{ id: country, name: countryName, layer: 'country', layer_label: 'Land', code: country }];
-
-	// Try fetching for each candidate in parallel
-	const results = await Promise.all(
-		candidates.map(async (candidate) => {
-			try {
-				// Create a minimal Region object for the fetch functions
-				// The API endpoint accepts region IDs (UUIDs) and looks them up internally
-				const regionObj: Region = {
-					id: candidate.id,
-					name: candidate.name,
-					layer: candidate.layer || 'unknown'
-				} as Region;
-
-				const result = params.mode === 'bestand'
-					? await fetchBestandData(regionObj, fetchFn)
-					: await fetchNeuzulassungenData(regionObj, fetchFn);
-
-				if (result.data.length > 0) {
-					return {
-						...result,
-						regionId: candidate.id,
-						regionName: result.regionName || candidate.name,
-						// Use layer_label from the region object (passed from getRegion), not from API response
-						regionLayerLabel: candidate.layer_label || '',
-						layerPriority: getLayerPriority(candidate.layer || 'unknown')
-					} as FetchResult;
-				}
-			} catch {
-				// Ignore errors, try next candidate
-			}
-			return null;
-		})
-	);
-
-	// Filter out null results and sort by layer priority (lowest = most local)
-	const validResults = results.filter((r): r is FetchResult => r !== null);
-	validResults.sort((a, b) => a.layerPriority - b.layerPriority);
-
-	// Return the most local result with data
-	return validResults[0] || null;
+	const load = params.mode === 'neuzulassungen' ? fetchNeuzulassungenData : fetchBestandData;
+	const result = await firstWithData(regionCandidates, async (c) => {
+		const r = await load(c, fetchFn);
+		return r && r.data.length > 0 ? r : null;
+	});
+	if (!result) return null;
+	const { candidate, ...rest } = result;
+	return {
+		...rest,
+		regionId: candidate.id,
+		regionName: rest.regionName || candidate.name,
+		regionLayerLabel: candidate.layer_label || ''
+	};
 }
 
-/** Check data availability for multiple region candidates */
+/** Both modes for the candidates; the charts keep the results instead of loading them again */
 export async function checkDataAvailabilityWithFallback(
-	regionCandidates: Array<{ id: string; name: string; layer?: string; layer_label?: string; code?: string }>,
+	regionCandidates: CarRegionCandidate[],
 	fetchFn: typeof fetch = fetch
-): Promise<{
-	hasBestand: boolean;
-	hasNeuzulassungen: boolean;
-	bestandRegion: { id: string; name: string } | null;
-	neuzulassungenRegion: { id: string; name: string } | null;
-}> {
-	const [bestandResult, neuzulassungenResult] = await Promise.all([
+): Promise<{ bestand: FetchResult | null; neuzulassungen: FetchResult | null }> {
+	const [bestand, neuzulassungen] = await Promise.all([
 		fetchDataWithFallback(regionCandidates, { mode: 'bestand' }, fetchFn),
 		fetchDataWithFallback(regionCandidates, { mode: 'neuzulassungen' }, fetchFn)
 	]);
-
-	return {
-		hasBestand: bestandResult !== null,
-		hasNeuzulassungen: neuzulassungenResult !== null,
-		bestandRegion: bestandResult ? { id: bestandResult.regionId, name: bestandResult.regionName } : null,
-		neuzulassungenRegion: neuzulassungenResult ? { id: neuzulassungenResult.regionId, name: neuzulassungenResult.regionName } : null
-	};
+	return { bestand, neuzulassungen };
 }
 
 /** Format percentage with German locale (comma as decimal separator) - includes % sign for text output */

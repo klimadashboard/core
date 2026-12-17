@@ -6,6 +6,7 @@
 	country average.
 -->
 <script lang="ts">
+	import { createRegionSwitch } from '$lib/utils/regionSwitch';
 	import { formatNumber } from '$lib/utils/formatters';
 	import type { ChartData } from '$lib/components/charts/types';
 	import type { Region } from '$lib/utils/getRegion';
@@ -23,7 +24,6 @@
 	import ChartSettings from '$lib/components/charts/ChartSettings.svelte';
 	import RegionDrilldown from '$lib/components/charts/RegionDrilldown.svelte';
 	import { fetchRegion, withLayerLabel } from '$lib/utils/getRegion';
-	import type { ContextRegion } from '$lib/utils/regionContext';
 	import {
 		fetchData,
 		getLatestData,
@@ -75,18 +75,9 @@
 
 	// Region shown in the chart: the card's region, a Kreis inside it or a larger region
 	// around it (Bundesland, Deutschland), picked in the RegionDrilldown (as in carsArea)
-	let switchedRegion: Region | null = null;
-	let switchedFor: string | null = null;
-	$: if (region?.id !== switchedFor) {
-		switchedFor = region?.id ?? null;
-		switchedRegion = null;
-	}
-	$: activeRegion = switchedRegion ?? region;
-
-	async function selectRegion(r: ContextRegion) {
-		if (r.id === region?.id) switchedRegion = null;
-		else switchedRegion = (await fetchRegion(r.id)) ?? switchedRegion;
-	}
+	const picked = createRegionSwitch();
+	$: picked.follow(region);
+	$: activeRegion = $picked ?? region;
 
 	// Load data when the shown region changes
 	$: if (!regionLoading) {
@@ -337,7 +328,7 @@
 			<RegionDrilldown
 				{region}
 				activeId={activeRegion?.id ?? null}
-				onSelect={selectRegion}
+				onSelect={picked.select}
 				depth="districts"
 				levelsAbove
 			/>

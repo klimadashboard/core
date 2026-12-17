@@ -5,6 +5,7 @@
 	`hex` muss ein 6-stelliger Hex-Wert sein (für die Kontrastberechnung).
 -->
 <script lang="ts">
+	import { contrast, luminanceOf } from '$lib/utils/themedColor';
 	let { hex, name = '', token = '', compact = false } = $props<{
 		hex: string;
 		name?: string;
@@ -12,21 +13,12 @@
 		compact?: boolean;
 	}>();
 
-	function luminance(h: string) {
-		const v = h.replace('#', '');
-		const [r, g, b] = [0, 2, 4].map((i) => {
-			const c = parseInt(v.slice(i, i + 2), 16) / 255;
-			return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-		});
-		return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-	}
-	const ratio = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 	// Karte im Dunkelmodus: gray-900 (#18181B). Grafiken stehen auf Karten, Text auch auf gray-950
-	const DARK = luminance('#18181B');
+	const DARK = luminanceOf('#18181B');
 
-	const lum = $derived(luminance(hex));
-	const onLight = $derived(ratio(lum, 1));
-	const onDark = $derived(ratio(lum, DARK));
+	const lum = $derived(luminanceOf(hex));
+	const onLight = $derived(contrast(lum, 1));
+	const onDark = $derived(contrast(lum, DARK));
 	const fmt = (v: number) => v.toFixed(1).replace('.', ',');
 	const use = (v: number) => (v >= 4.5 ? 'Text' : v >= 3 ? 'Grafik' : 'nur Fläche');
 	const tone = (v: number) =>

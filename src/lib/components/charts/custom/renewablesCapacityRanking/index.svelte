@@ -3,12 +3,11 @@
 <script lang="ts">
 	import type { ChartData } from '$lib/components/charts/types';
 	import type { Region } from '$lib/utils/getRegion';
-	import { Tooltip } from '$lib/components/charts/primitives';
-	import { Button, Toggle } from '$lib/components/ui';
+	import { Toggle } from '$lib/components/ui';
+	import StackedRanking from '$lib/components/charts/StackedRanking.svelte';
 	import Switch from '$lib/components/Switch.svelte';
 	import { IconSolarPanel, IconWindmill, IconLeaf, IconDroplet } from '@tabler/icons-svelte-runes';
 	import ChartSettings from '$lib/components/charts/ChartSettings.svelte';
-	import { grow, stagger } from '$lib/components/charts/primitives/motion';
 	import { formatNumber, formatPower } from '$lib/utils/formatters';
 	import { buildChartData, carriers, fetchData, type CapacityRow } from './config';
 
@@ -31,12 +30,7 @@
 	};
 	let kind = 'all';
 	let perArea = false;
-	let expanded = false;
-	let width = 0;
 
-	let hovered: CapacityRow | null = null;
-	let hoverX = 0;
-	let hoverY = 0;
 
 	$: load(region);
 
@@ -70,40 +64,40 @@
 		.filter((r) => !perArea || r.area)
 		.filter((r) => kwOf(r) > 0)
 		.sort((a, b) => valueOf(b) - valueOf(a));
-	$: visible = expanded ? ranked : ranked.slice(0, TOP_N);
-	$: max = Math.max(1, ...ranked.map(valueOf));
-	$: compact = width > 0 && width < 500;
+	$: byCode = new Map(ranked.map((r) => [r.code, r]));
+	$: items = ranked.map((r) => {
+		const scale = perArea && r.area ? 1 / r.area : 1;
+		return {
+			id: r.code,
+			label: r.name,
+			total: valueOf(r),
+			segments: shown.map((c) => ({ key: c.key, value: r.kw[c.key] * scale, color: c.color }))
+		};
+	});
+	type Item = (typeof items)[number];
 
 	const describe = (r: CapacityRow) =>
 		carriers
 			.filter((c) => r.kw[c.key] > 0)
 			.map((c) => `${c.label} ${format(r.kw[c.key], r)}`)
 			.join(', ');
-
-	function show(e: MouseEvent | FocusEvent, r: CapacityRow) {
-		hovered = r;
-		if (e instanceof MouseEvent) {
-			hoverX = e.clientX;
-			hoverY = e.clientY;
-		} else {
-			const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-			hoverX = rect.left + rect.width / 2;
-			hoverY = rect.bottom;
-		}
-	}
-
-	$: tooltipItems = hovered
-		? [
-				...carriers
-					.filter((c) => hovered!.kw[c.key] > 0)
-					.map((c) => ({
-						label: c.label,
-						value: `${format(hovered!.kw[c.key], hovered!)} (${formatNumber((hovered!.kw[c.key] / hovered!.total) * 100, 0)} %)`,
-						color: c.color
-					})),
-				{ label: 'Gesamt', value: format(hovered.total, hovered) }
-			]
-		: [];
+	$: ariaLabel = (item: Item, i: number) => {
+		const r = byCode.get(item.id)!;
+		return `${i + 1}. ${r.name}: ${format(kwOf(r), r)}${carrier === 'all' ? ` (${describe(r)})` : ''}`;
+	};
+	$: tooltip = (item: Item) => {
+		const r = byCode.get(item.id)!;
+		return [
+			...carriers
+				.filter((c) => r.kw[c.key] > 0)
+				.map((c) => ({
+					label: c.label,
+					value: `${format(r.kw[c.key], r)} (${formatNumber((r.kw[c.key] / r.total) * 100, 0)} %)`,
+					color: c.color
+				})),
+			{ label: 'Gesamt', value: format(r.total, r) }
+		];
+	};
 </script>
 
 {#if loading}
@@ -135,10 +129,7 @@
 			<Switch
 				label="Auswahl"
 				activeView={kind}
-				on:itemClick={(e) => {
-					kind = e.detail;
-					expanded = false;
-				}}
+				on:itemClick={(e) => (kind = e.detail)}
 				views={[{ key: 'all', label: 'Alle' }, ...kinds.map((k) => ({ key: k, label: k }))]}
 			/>
 		{/if}
@@ -147,63 +138,18 @@
 		{/if}
 	</ChartSettings>
 
-	<ol
-		bind:clientWidth={width}
-		class="space-y-1.5 text-sm"
-		aria-label="Rangliste installierte Leistung"
-		on:mouseleave={() => (hovered = null)}
-	>
-		{#each visible as row, i (row.code)}
-			{@const kw = kwOf(row)}
-			<li
-				class="{compact ? 'block' : 'flex items-center gap-2'} rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-				style="opacity: {hovered === null || hovered === row ? 1 : 0.5};"
-				tabindex="0"
-				aria-label="{i + 1}. {row.name}: {format(kw, row)}{carrier === 'all'
-					? ` (${describe(row)})`
-					: ''}"
-				on:mouseenter={(e) => show(e, row)}
-				on:mousemove={(e) => show(e, row)}
-				on:focus={(e) => show(e, row)}
-				on:blur={() => (hovered = null)}
-			>
-				<span
-					class="{compact
-						? 'block mb-0.5'
-						: 'w-48 shrink-0 text-right'} truncate text-gray-900 dark:text-white"
-					title={row.name}
-					aria-hidden="true"><span class="tabular-nums text-gray-500 dark:text-gray-400">{i + 1}.</span> {row.name}</span
-				>
-				<div class="flex items-center gap-2 flex-1 min-w-0" aria-hidden="true">
-					<div class="flex h-4 flex-1 min-w-0">
-						<div
-							class="flex h-full origin-left"
-							style="width: {(valueOf(row) / max) * 100}%;"
-							in:grow|global={{ axis: 'x', delay: stagger(i, visible.length) }}
-						>
-							{#each shown as c (c.key)}
-								<div
-									class="h-full"
-									style="width: {kw ? (row.kw[c.key] / kw) * 100 : 0}%; background: {c.color};"
-								></div>
-							{/each}
-						</div>
-					</div>
-					<span class="w-24 shrink-0 tabular-nums font-semibold text-gray-900 dark:text-white"
-						>{format(kw, row)}</span
-					>
-				</div>
-			</li>
-		{/each}
-	</ol>
-
-	{#if ranked.length > TOP_N}
-		<div class="mt-3">
-			<Button size="sm" aria-expanded={expanded} on:click={() => (expanded = !expanded)}>
-				{expanded ? `Nur die Top ${TOP_N} anzeigen` : `Alle ${ranked.length} anzeigen`}
-			</Button>
-		</div>
-	{/if}
-
-	<Tooltip visible={!!hovered} x={hoverX} y={hoverY} title={hovered?.name ?? ''} items={tooltipItems} />
+	<!-- keyed by the selection so the list folds back to the top N -->
+	{#key kind}
+		<StackedRanking
+			rows={items}
+			listLabel="Rangliste installierte Leistung"
+			{ariaLabel}
+			{tooltip}
+			reserve="6.5rem"
+			topN={TOP_N}
+			itemsLabel="Regionen"
+		>
+			<span slot="value" class="font-semibold" let:row>{format(kwOf(byCode.get(row.id)!), byCode.get(row.id)!)}</span>
+		</StackedRanking>
+	{/key}
 {/if}

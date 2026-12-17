@@ -1,12 +1,11 @@
 <!-- $lib/components/charts/custom/storageExplorer/index.svelte -->
 <script lang="ts">
+	import { createRegionSwitch } from '$lib/utils/regionSwitch';
 	import ChartSettings from '$lib/components/charts/ChartSettings.svelte';
 	import type { ChartData } from '$lib/components/charts/types';
 	import type { Region } from '$lib/utils/getRegion';
 	import Switch from '$lib/components/Switch.svelte';
 	import RegionDrilldown from '$lib/components/charts/RegionDrilldown.svelte';
-	import { fetchRegion } from '$lib/utils/getRegion';
-	import type { ContextRegion } from '$lib/utils/regionContext';
 	import YearlyBarView from './YearlyBarView.svelte';
 	import CumulativeAreaView from './CumulativeAreaView.svelte';
 	import {
@@ -63,18 +62,9 @@
 	}));
 
 	// Region shown in the chart: the card's region, or a Kreis / Gemeinde inside it
-	let switchedRegion: Region | null = null;
-	let switchedFor: string | null | undefined = undefined;
-	$: if (region?.id !== switchedFor) {
-		switchedFor = region?.id;
-		switchedRegion = null;
-	}
-	$: activeRegion = switchedRegion ?? region;
-
-	async function selectRegion(r: ContextRegion) {
-		if (r.id === region?.id) switchedRegion = null;
-		else switchedRegion = (await fetchRegion(r.id)) ?? switchedRegion;
-	}
+	const picked = createRegionSwitch();
+	$: picked.follow(region);
+	$: activeRegion = $picked ?? region;
 
 	// Fetch data when the shown region changes
 	$: if (!regionLoading) {
@@ -118,7 +108,7 @@
 		{/if}
 		<!-- Row 2: region (drill down to any Kreis / Gemeinde) -->
 		<div class="flex w-full flex-wrap items-center gap-x-4 gap-y-2 empty:hidden">
-			<RegionDrilldown {region} activeId={activeRegion?.id ?? null} onSelect={selectRegion} levelsAbove />
+			<RegionDrilldown {region} activeId={activeRegion?.id ?? null} onSelect={picked.select} levelsAbove />
 		</div>
 	</ChartSettings>
 

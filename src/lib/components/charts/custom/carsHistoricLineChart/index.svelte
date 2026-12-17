@@ -1,5 +1,7 @@
 <!-- $lib/components/charts/custom/vehicleRegistrations/index.svelte -->
 <script lang="ts">
+	import { spreadLabels } from '$lib/components/charts/utils/spreadLabels';
+	import { createRegionSwitch } from '$lib/utils/regionSwitch';
 	import ChartSettings from '$lib/components/charts/ChartSettings.svelte';
 	import { page } from '$app/state';
 	import type { ChartData } from '$lib/components/charts/types';
@@ -12,12 +14,9 @@
 	import Switch from '$lib/components/Switch.svelte';
 	import { t } from '$lib/utils/t';
 	import RegionDrilldown from '$lib/components/charts/RegionDrilldown.svelte';
-	import { fetchRegion } from '$lib/utils/getRegion';
-	import type { ContextRegion } from '$lib/utils/regionContext';
 	import { PUBLIC_VERSION } from '$env/static/public';
 	import { formatNumber } from '$lib/utils/formatters';
 	import {
-		fetchDataWithFallback,
 		buildChartData,
 		buildSeriesConfigs,
 		checkDataAvailabilityWithFallback,
@@ -74,18 +73,9 @@
 
 	// Region shown in the chart: the card's region, a Kreis (AT: also Gemeinde) inside it or a
 	// larger region around it, picked in the RegionDrilldown (as in carsArea / carsTypes)
-	let switchedRegion: Region | null = null;
-	let switchedFor: string | null = null;
-	$: if (region?.id !== switchedFor) {
-		switchedFor = region?.id ?? null;
-		switchedRegion = null;
-	}
-	$: activeRegion = switchedRegion ?? region;
-
-	async function selectRegion(r: ContextRegion) {
-		if (r.id === region?.id) switchedRegion = null;
-		else switchedRegion = (await fetchRegion(r.id)) ?? switchedRegion;
-	}
+	const picked = createRegionSwitch();
+	$: picked.follow(region);
+	$: activeRegion = $picked ?? region;
 
 	// Drive types exist per Kreis in DE (Gemeinden only have Privat/Firmen), per Gemeinde in AT
 	const drilldownDepth: 'all' | 'districts' = PUBLIC_VERSION === 'at' ? 'all' : 'districts';
@@ -121,7 +111,6 @@
 	$: showSwitch = hasBestand && hasNeuzulassungen;
 
 	// Derived
-	$: params = { mode: activeMode };
 
 	// Transform data for Chart component (needs numeric x values)
 	$: chartData = data.map((d) => ({
@@ -184,41 +173,9 @@
 				})
 			: [];
 
-	// Resolve label positions to avoid overlaps
-	function resolveOverlaps(
-		labels: typeof labelData,
-		yScale: (v: number) => number,
-		minSpacing: number = 18
-	): Array<(typeof labelData)[0] & { adjustedY: number }> {
-		if (labels.length === 0) return [];
-
-		// Sort by y position (descending value = ascending screen position)
-		const sorted = [...labels]
-			.map((l) => ({ ...l, adjustedY: yScale(l.y) }))
-			.sort((a, b) => a.adjustedY - b.adjustedY);
-
-		// Push overlapping labels apart
-		for (let i = 1; i < sorted.length; i++) {
-			const prev = sorted[i - 1];
-			const curr = sorted[i];
-			const overlap = prev.adjustedY + minSpacing - curr.adjustedY;
-			if (overlap > 0) {
-				curr.adjustedY = prev.adjustedY + minSpacing;
-			}
-		}
-
-		// If labels went off the bottom, push them back up from below, moving only those that
-		// would overlap: labels far above (e.g. Benzin, Diesel) stay next to their line end
-		const limit = yScale(0) - 10;
-		const last = sorted[sorted.length - 1];
-		if (last.adjustedY > limit) last.adjustedY = limit;
-		for (let i = sorted.length - 2; i >= 0; i--) {
-			const below = sorted[i + 1].adjustedY - minSpacing;
-			if (sorted[i].adjustedY > below) sorted[i].adjustedY = below;
-		}
-
-		return sorted;
-	}
+	// Label positions next to the line ends without overlaps, kept above the x axis
+	const resolveOverlaps = (labels: typeof labelData, yScale: (v: number) => number, spacing = 18) =>
+		spreadLabels(labels.map((l) => ({ ...l, target: yScale(l.y) })), spacing, 0, yScale(0) - 10);
 
 	// Format functions
 	function formatDate(timestamp: number): string {
@@ -242,16 +199,24 @@
 		checkAvailability();
 	}
 
+	// Both modes are loaded once per region; switching the mode only picks the other result
+	let results: Awaited<ReturnType<typeof checkDataAvailabilityWithFallback>> | null = null;
+	let request = 0;
+
 	async function checkAvailability() {
+		const token = ++request;
 		loading = true;
 		availabilityChecked = false;
 
 		try {
 			const availability = await checkDataAvailabilityWithFallback(regionCandidates);
-			hasBestand = availability.hasBestand;
-			hasNeuzulassungen = availability.hasNeuzulassungen;
-			bestandRegion = availability.bestandRegion;
-			neuzulassungenRegion = availability.neuzulassungenRegion;
+			if (token !== request) return; // a newer region was picked meanwhile
+			results = availability;
+			hasBestand = !!availability.bestand;
+			hasNeuzulassungen = !!availability.neuzulassungen;
+			bestandRegion = availability.bestand && { id: availability.bestand.regionId, name: availability.bestand.regionName };
+			neuzulassungenRegion =
+				availability.neuzulassungen && { id: availability.neuzulassungen.regionId, name: availability.neuzulassungen.regionName };
 			availabilityChecked = true;
 
 			// If no data is available at all, report hasData: false
@@ -279,6 +244,7 @@
 
 			// Note: loadData() will be triggered by the reactive statement when availabilityChecked becomes true
 		} catch (e) {
+			if (token !== request) return;
 			console.error('[VehicleRegistrations] Error checking availability:', e);
 			error = e instanceof Error ? e.message : 'Fehler beim Laden';
 			loading = false;
@@ -298,7 +264,7 @@
 		error = null;
 
 		try {
-			const result = await fetchDataWithFallback(regionCandidates, params);
+			const result = results?.[activeMode] ?? null;
 
 			if (!result) {
 				data = [];
@@ -383,7 +349,7 @@
 					<RegionDrilldown
 						{region}
 						activeId={activeRegion?.id ?? null}
-						onSelect={selectRegion}
+						onSelect={picked.select}
 						depth={drilldownDepth}
 						levelsAbove
 					/>

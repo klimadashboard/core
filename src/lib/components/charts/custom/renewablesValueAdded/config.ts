@@ -8,13 +8,12 @@
 // - municipality: as its district
 // Values are absolute (Mio. Euro), so regions are the sums of their districts.
 import type { ChartData, ChartFetchParams, TableColumn } from '$lib/components/charts/types';
-import Papa from 'papaparse';
+import { loadDirectusCsv } from '$lib/utils/directusCsv';
 import { readItem, readItems } from '@directus/sdk';
 import getDirectusInstance from '$lib/utils/directus';
-import { isShownOnPage } from '$lib/utils/regionAggregation';
+import { districtComparison } from '$lib/utils/regionAggregation';
 import { formatNumber } from '$lib/utils/formatters';
 
-const DIRECTUS = 'https://base.klimadashboard.org';
 const DEFAULT_CSV = '2bc42ed5-0d0d-4ef0-8ac3-364de105d526';
 
 export const TECHS = ['wind', 'pv_rooftop', 'pv_groundmounted'] as const;
@@ -121,23 +120,12 @@ export async function loadValueAdded(
 	if (!regionId) return null;
 	const directus = getDirectusInstance(fetch);
 
-	// Assets are cached for 30 days; versioning the URL with `modified_on` shows a replaced file right away.
-	const file = await fetch(`${DIRECTUS}/files/${fileId}?fields=modified_on`)
-		.then((r) => (r.ok ? r.json() : null))
-		.catch(() => null);
-	const version = encodeURIComponent(file?.data?.modified_on ?? '');
-	const [res, page] = await Promise.all([
-		fetch(`${DIRECTUS}/assets/${fileId}${version ? `?v=${version}` : ''}`),
+	const [parsed, page] = await Promise.all([
+		loadDirectusCsv<CsvRow>(fetch, fileId),
 		directus.request(
 			readItem('regions', regionId, { fields: ['id', 'name', 'layer', 'country', 'parents', 'visible'] })
 		) as Promise<any>
 	]);
-	if (!res.ok) throw new Error(`CSV ${res.status}`);
-	const parsed: CsvRow[] = Papa.parse((await res.text()).replace(/^﻿/, ''), {
-		header: true,
-		dynamicTyping: true,
-		skipEmptyLines: true
-	}).data;
 	const csv = parsed.filter((r) => r.region && r.value != null);
 	if (!csv.length || !page) return null;
 
@@ -168,77 +156,10 @@ export async function loadValueAdded(
 		values: byRegion.get(r.id)!
 	}));
 
-	// municipalities: show their district
-	let region = page;
-	let shownAs: string | null = null;
-	if (page.layer === 'municipality') {
-		const districtId = (page.parents ?? []).find((p: Parent) => p.layer === 'district')?.id;
-		const district = all.find((d) => d.id === districtId);
-		if (!district) return null;
-		region = { id: district.id, name: district.name, layer: 'district', parents: district.parents };
-		shownAs = district.name;
-	}
-
-	const district = region.layer === 'district' ? (all.find((d) => d.id === region.id) ?? null) : null;
-	const stateId = (region.parents ?? []).find((p: Parent) => p.layer === 'state')?.id;
-	let members: District[];
-	if (region.layer === 'country') members = all;
-	else if (region.layer === 'district') members = stateId ? membersOf(all, stateId) : [];
-	else members = membersOf(all, region.id);
-	if (!members.length) return null;
-
-	const parentIds: string[] =
-		region.layer === 'country'
-			? [...new Set(all.flatMap((d) => d.parents.filter((p) => p.layer === 'state').map((p) => p.id)))]
-			: (region.parents ?? []).map((p: Parent) => p.id);
-	const [named, country] = await Promise.all([
-		parentIds.length
-			? (directus.request(
-					readItems('regions', {
-						filter: { id: { _in: parentIds } },
-						fields: ['id', 'name', 'layer', 'visible'],
-						limit: -1
-					})
-				) as Promise<any[]>)
-			: Promise.resolve([]),
-		region.layer === 'country'
-			? Promise.resolve(region)
-			: (directus
-					.request(
-						readItems('regions', {
-							filter: { layer: { _eq: 'country' }, country: { _eq: page.country } },
-							fields: ['id', 'name', 'layer']
-						})
-					)
-					.then((r: any[]) => r[0]) as Promise<any>)
-	]);
-
-	const reference = (r: { id: string; name: string; layer: string }, ds: District[]): Reference => ({
-		id: r.id,
-		name: r.name,
-		layer: r.layer,
-		values: sum(ds),
-		count: ds.length
-	});
-
-	const references: Reference[] = [];
-	if (region.layer !== 'district' && region.layer !== 'country') references.push(reference(region, members));
-	if (region.layer !== 'country') {
-		for (const p of named) {
-			if (!isShownOnPage(p, page.id)) continue;
-			const ds = membersOf(all, p.id);
-			if (ds.length) references.push(reference(p, ds));
-		}
-	}
-	if (country) references.push(reference(country, all));
-
-	const states =
-		region.layer === 'country'
-			? named
-					.filter((s) => s.layer === 'state')
-					.map((s) => reference(s, membersOf(all, s.id)))
-					.filter((s) => s.count)
-			: [];
+	const scope = await districtComparison(fetch, page, all, (ds) => ({ values: sum(ds) }));
+	if (!scope) return null;
+	const { region, members, references, district, shownAs } = scope;
+	const states = scope.states;
 
 	return {
 		periods,
@@ -248,7 +169,7 @@ export async function loadValueAdded(
 		regionName: region.name,
 		members,
 		states,
-		references: references.sort((a, b) => a.count - b.count),
+		references,
 		district,
 		all,
 		total: all.length,

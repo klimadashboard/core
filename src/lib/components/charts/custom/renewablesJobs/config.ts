@@ -7,14 +7,13 @@
 // state of the page region (line chart): a state itself, else the state among its parents,
 // else (country, regions across states) Germany.
 import type { ChartData, ChartFetchParams, TableColumn } from '$lib/components/charts/types';
-import Papa from 'papaparse';
+import { loadDirectusCsv } from '$lib/utils/directusCsv';
 import { readItem, readItems } from '@directus/sdk';
 import getDirectusInstance from '$lib/utils/directus';
 import { getFallbackParentIds } from '$lib/utils/regionAggregation';
 import { formatNumber } from '$lib/utils/formatters';
 import { graphicColor } from '$lib/utils/themedColor';
 
-const DIRECTUS = 'https://base.klimadashboard.org';
 const DEFAULT_CSV = '270021f7-7c6d-4c9c-ba7a-d8e5a4d2f70c';
 const COUNTRY_DE = '3d5acf1a-8120-44d1-966b-62c21fa5d331';
 
@@ -76,25 +75,6 @@ type RegionRef = { id: string; layer?: string; parents?: Array<{ id: string; lay
 
 const empty = (): Values => ({ wind: 0, solar: 0, hydro: 0, ambient_heat: 0, biomass: 0, total: 0 });
 
-async function loadCsv(fetch: typeof globalThis.fetch, file: string): Promise<Row[]> {
-	// version from modified_on so a replaced file isn't served from the cache
-	let v = '';
-	try {
-		const meta = await fetch(`${DIRECTUS}/files/${file}?fields=modified_on`);
-		if (meta.ok) v = (await meta.json())?.data?.modified_on ?? '';
-	} catch {
-		/* unversioned */
-	}
-	const res = await fetch(`${DIRECTUS}/assets/${file}${v ? `?v=${encodeURIComponent(v)}` : ''}`);
-	if (!res.ok) throw new Error(`CSV ${res.status}`);
-	const text = await res.text();
-	return Papa.parse<Row>(text.replace(/^﻿/, ''), {
-		header: true,
-		dynamicTyping: true,
-		skipEmptyLines: true
-	}).data;
-}
-
 /** State id for the page region: the state itself or the state among its parents */
 function stateOf(region: RegionRef | null) {
 	if (!region) return null;
@@ -109,7 +89,7 @@ export async function loadJobs(
 ): Promise<JobsData | null> {
 	const directus = getDirectusInstance(fetch);
 	const [rows, region] = await Promise.all([
-		loadCsv(fetch, csv || DEFAULT_CSV),
+		loadDirectusCsv<Row>(fetch, csv || DEFAULT_CSV),
 		regionId
 			? directus
 					.request(readItem('regions', regionId, { fields: ['id', 'layer', 'country', 'parents'] }))

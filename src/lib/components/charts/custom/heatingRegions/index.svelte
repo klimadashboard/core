@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { createRegionSwitch } from '$lib/utils/regionSwitch';
 	import { page } from '$app/state';
 	// Track and slides as plain divs: Splide gives each slide role="tabpanel", which is not
 	// allowed on the <li> that SplideSlide renders (WCAG 4.1.2)
@@ -18,7 +19,6 @@
 	import OtherLine from './OtherLine.svelte';
 	import ChartSettings from '$lib/components/charts/ChartSettings.svelte';
 	import RegionDrilldown from '$lib/components/charts/RegionDrilldown.svelte';
-	import { fetchRegion } from '$lib/utils/getRegion';
 	import type { ContextRegion } from '$lib/utils/regionContext';
 	import { hasDrilldown } from '$lib/utils/regionTree';
 	import {
@@ -81,30 +81,18 @@
 
 	// Region shown in the chart: the card's region, a Kreis picked in the RegionDrilldown,
 	// or a region picked in the comparison (outside the card's region, so no drill-down there)
-	let switchedRegion: Region | null = null;
+	const picked = createRegionSwitch();
 	let viaComparison = false;
-	let switcherFor: string | null = null;
-	$: if (region?.id !== switcherFor) {
-		switcherFor = region?.id ?? null;
-		switchedRegion = null;
-		viaComparison = false;
-	}
-	$: selectedRegion = (switchedRegion ?? region) as RegionWithDistance | null;
+	$: if (picked.follow(region)) viaComparison = false;
+	$: selectedRegion = ($picked ?? region) as RegionWithDistance | null;
 
 	// Only offer the dropdown where there is something to drill into (e.g. a Metropolregion)
 	let drillable = false;
 	$: hasDrilldown(region, 'districts').then((v) => (drillable = v));
 
 	async function selectRegion(r: Pick<ContextRegion, 'id'>, fromComparison = false) {
-		if (r.id === region?.id) {
-			switchedRegion = null;
-			viaComparison = false;
-			return;
-		}
-		const next = await fetchRegion(r.id);
-		if (!next) return;
-		switchedRegion = next;
-		viaComparison = fromComparison;
+		const shown = await picked.select(r);
+		if (shown !== undefined) viaComparison = !!shown && fromComparison;
 	}
 
 	// Use SSR snapshot for initial data if available and matching current region
@@ -133,25 +121,30 @@
 		onChartData?.(snapshotData);
 	}
 
+	let loadRequest = 0;
 	async function loadData() {
 		if (!selectedRegion) return;
+		const token = ++loadRequest;
+		const target = selectedRegion;
 		loading = true;
 
 		try {
-			const result = await fetchHeatingData(selectedRegion, allRegions);
+			const result = await fetchHeatingData(target, allRegions);
+			if (token !== loadRequest) return; // a newer region was picked meanwhile
 			data = result.data;
 			if (data.length > 0) {
-				const chartData = buildChartData(data, selectedRegion, allRegions, result.dataPeriod);
+				const chartData = buildChartData(data, target, allRegions, result.dataPeriod);
 				onChartData?.(chartData);
 			} else {
 				onChartData?.(null);
 			}
 		} catch (error) {
+			if (token !== loadRequest) return;
 			console.error('Error fetching heating data:', error);
 			data = [];
 			onChartData?.(null);
 		} finally {
-			loading = false;
+			if (token === loadRequest) loading = false;
 		}
 	}
 
@@ -198,22 +191,22 @@
 
 <div class="heating-regions">
 	<!-- Spatial level; outside the loading state so focus stays on the dropdown while data reloads -->
-	{#if !regionLoading && region && (drillable || (viaComparison && switchedRegion))}
+	{#if !regionLoading && region && (drillable || (viaComparison && $picked))}
 		<ChartSettings>
 			<div class="order-last flex w-full flex-wrap items-center gap-x-4 gap-y-2">
-				{#if viaComparison && switchedRegion}
+				{#if viaComparison && $picked}
 					<!-- A comparison region lies outside the card's region: no drill-down, only the way back -->
 					<button
 						type="button"
 						class="inline-flex max-w-full cursor-pointer items-center gap-2 rounded-full border border-gray-300 bg-white py-1.5 pr-2.5 pl-3 text-sm text-gray-900 shadow-xs transition-colors hover:border-gray-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 dark:hover:border-gray-500"
 						title="Zurück zu {region.name}"
-						aria-label="{switchedRegion.name} wird zum Vergleich angezeigt. Zurück zu {region.name}"
+						aria-label="{$picked.name} wird zum Vergleich angezeigt. Zurück zu {region.name}"
 						on:click={() => selectRegion(region)}
 					>
 						<span class="text-xs text-gray-500 dark:text-gray-400">Vergleich</span>
-						<span class="truncate font-semibold">{switchedRegion.name}</span>
-						{#if switchedRegion.layer_label && switchedRegion.layer !== 'country'}
-							<span class="hidden truncate text-xs text-gray-500 sm:inline dark:text-gray-400">{switchedRegion.layer_label}</span>
+						<span class="truncate font-semibold">{$picked.name}</span>
+						{#if $picked.layer_label && $picked.layer !== 'country'}
+							<span class="hidden truncate text-xs text-gray-500 sm:inline dark:text-gray-400">{$picked.layer_label}</span>
 						{/if}
 						<svg aria-hidden="true" class="ml-0.5 h-4 w-4 shrink-0 text-gray-500 dark:text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
 					</button>

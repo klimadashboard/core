@@ -1,5 +1,6 @@
 <!-- $lib/components/charts/custom/modalSplit/index.svelte -->
 <script lang="ts">
+	import { createRegionSwitch } from '$lib/utils/regionSwitch';
 	import { graphicLineVars } from '$lib/utils/themedColor';
 	import type { ChartData } from '$lib/components/charts/types';
 	import type { Region } from '$lib/utils/getRegion';
@@ -10,8 +11,6 @@
 	import Tooltip from '$lib/components/charts/primitives/Tooltip.svelte';
 	import ChartSettings from '$lib/components/charts/ChartSettings.svelte';
 	import RegionDrilldown from '$lib/components/charts/RegionDrilldown.svelte';
-	import { fetchRegion } from '$lib/utils/getRegion';
-	import type { ContextRegion } from '$lib/utils/regionContext';
 	import { hasDrilldown } from '$lib/utils/regionTree';
 	import { t } from '$lib/utils/t';
 	import {
@@ -140,22 +139,13 @@
 	let source: string = '';
 
 	// Region shown in the chart: the card's region, or one picked in the RegionDrilldown
-	let switchedRegion: Region | null = null;
-	let switcherFor: string | null = null;
-	$: if (region?.id !== switcherFor) {
-		switcherFor = region?.id ?? null;
-		switchedRegion = null;
-	}
-	$: activeRegion = switchedRegion ?? region;
+	const picked = createRegionSwitch();
+	$: picked.follow(region);
+	$: activeRegion = $picked ?? region;
 
 	// Only offer the dropdown (and its settings row) where there is something to drill into
 	let drillable = false;
 	$: hasDrilldown(region, 'districts').then((v) => (drillable = v));
-
-	async function selectRegion(r: ContextRegion) {
-		if (r.id === region?.id) switchedRegion = null;
-		else switchedRegion = (await fetchRegion(r.id)) ?? switchedRegion;
-	}
 
 	// Build region candidates: current region + parents
 	// IMPORTANT: This must be declared BEFORE the loadData reactive statement
@@ -538,7 +528,7 @@
 		<ChartSettings>
 			<!-- Region: drill down to a Kreis of the card's region (own row, after the chart's controls) -->
 			<div class="order-last flex w-full flex-wrap items-center gap-x-4 gap-y-2">
-				<RegionDrilldown {region} activeId={activeRegion?.id ?? null} onSelect={selectRegion} depth="districts" />
+				<RegionDrilldown {region} activeId={activeRegion?.id ?? null} onSelect={picked.select} depth="districts" />
 			</div>
 		</ChartSettings>
 	{/if}

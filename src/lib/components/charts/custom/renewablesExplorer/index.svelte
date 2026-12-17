@@ -1,5 +1,6 @@
 <!-- $lib/components/charts/custom/renewablesChart/index.svelte -->
 <script lang="ts">
+	import { createRegionSwitch } from '$lib/utils/regionSwitch';
 	import { createEventDispatcher } from 'svelte';
 	import type { ChartData } from '$lib/components/charts/types';
 	import type { Region } from '$lib/utils/getRegion';
@@ -7,7 +8,6 @@
 	import YearlyBarView from './YearlyBarView.svelte';
 	import CumulativeLineView from './CumulativeLineView.svelte';
 	import RegionDrilldown from '$lib/components/charts/RegionDrilldown.svelte';
-	import { fetchRegion } from '$lib/utils/getRegion';
 	import ChartSettings from '$lib/components/charts/ChartSettings.svelte';
 	import type { ContextRegion } from '$lib/utils/regionContext';
 	import { MAX_COMPARISONS } from './comparison';
@@ -116,21 +116,12 @@
 	// ------------------------------------------------------------------ drill-down
 	// Region shown in the chart: the card's region, or a Kreis / Gemeinde inside it
 	// picked in the RegionDrilldown
-	let switchedRegion: Region | null = null;
-	let switchedFor: string | null | undefined = undefined;
-	$: if (region?.id !== switchedFor) {
-		switchedFor = region?.id;
-		switchedRegion = null;
-	}
-	$: activeRegion = switchedRegion ?? region;
+	const picked = createRegionSwitch();
+	$: picked.follow(region);
+	$: activeRegion = $picked ?? region;
 
 	async function selectRegion(r: ContextRegion) {
-		if (r.id === region?.id) {
-			switchedRegion = null;
-		} else {
-			const next = await fetchRegion(r.id);
-			if (next) switchedRegion = next;
-		}
+		await picked.select(r);
 		// The region now shown is no comparison of itself
 		comparisons = comparisons.filter((c) => c.id !== r.id);
 	}

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { spreadLabels } from '$lib/components/charts/utils/spreadLabels';
+	import { createRegionSwitch } from '$lib/utils/regionSwitch';
 	import { regionPhrases } from '$lib/utils/regionPhrase';
 	import type { ChartData } from '$lib/components/charts/types';
 	import type { Region } from '$lib/utils/getRegion';
@@ -18,7 +20,6 @@
 	import ChartSettings from '$lib/components/charts/ChartSettings.svelte';
 	import RegionDrilldown from '$lib/components/charts/RegionDrilldown.svelte';
 	import { fetchRegion, withLayerLabel } from '$lib/utils/getRegion';
-	import type { ContextRegion } from '$lib/utils/regionContext';
 	import { hasDrilldown } from '$lib/utils/regionTree';
 	import {
 		fetchData,
@@ -64,12 +65,8 @@
 
 	// Region shown in the chart: the card's region, or a member picked in the RegionDrilldown
 	// (the switcher only appears for aggregate regions such as a Metropolregion)
-	let switchedRegion: Region | null = null;
-	let switcherFor: string | null = null;
-	$: if (region?.id !== switcherFor) {
-		switcherFor = region?.id ?? null;
-		switchedRegion = null;
-	}
+	const picked = createRegionSwitch();
+	$: picked.follow(region);
 	// The register's Zubau is only assigned to Kreise: on a Gemeinde page the chart shows its Kreis,
 	// so bars, goal and map all describe the same region
 	$: kreisId =
@@ -81,16 +78,11 @@
 		fetchRegion(kreisId).then((r) => {
 			if (r?.id === kreisId) kreis = r;
 		});
-	$: activeRegion = switchedRegion ?? (kreisId ? kreis : region);
+	$: activeRegion = $picked ?? (kreisId ? kreis : region);
 
 	// Only offer the dropdown (and its settings row) where there is something to drill into
 	let drillable = false;
 	$: hasDrilldown(region, 'districts').then((v) => (drillable = v));
-
-	async function selectRegion(r: ContextRegion) {
-		if (r.id === region?.id) switchedRegion = null;
-		else switchedRegion = (await fetchRegion(r.id)) ?? switchedRegion;
-	}
 
 	// Charging points by year of commissioning and class, from the Ladesäulenregister
 	$: zubau = data?.zubau ?? [];
@@ -200,18 +192,11 @@
 			.map((s) => {
 				const last = s.points[s.points.length - 1];
 				if (!last || last.value <= 0) return null;
-				const y = yScale((last.y0 + last.y1) / 2 / cumDivisor);
-				return { key: s.key, name: s.short, color: s.color, value: last.value, year: last.year, y, adjustedY: y };
+				const target = yScale((last.y0 + last.y1) / 2 / cumDivisor) as number;
+				return { key: s.key, name: s.short, color: s.color, value: last.value, year: last.year, target };
 			})
-			.filter((l): l is NonNullable<typeof l> => l !== null)
-			.sort((a, b) => a.y - b.y);
-		for (let i = 1; i < labels.length; i++) {
-			const min = labels[i - 1].adjustedY + spacing;
-			if (labels[i].adjustedY < min) labels[i].adjustedY = min;
-		}
-		const overflow = labels.length ? labels[labels.length - 1].adjustedY - (innerHeight - spacing / 2) : 0;
-		if (overflow > 0) labels.forEach((l) => (l.adjustedY -= overflow));
-		return labels;
+			.filter((l): l is NonNullable<typeof l> => l !== null);
+		return spreadLabels(labels, spacing, spacing / 2, innerHeight - spacing / 2);
 	}
 
 	/** "März 2026" when the register's Stichtag falls in that year, else just the year */
@@ -312,7 +297,7 @@
 			<!-- One row: region drill-down (to a Kreis of the card's region), then the goal toggle -->
 			<div class="order-last flex w-full flex-wrap items-center gap-x-4 gap-y-2">
 				{#if drillable}
-					<RegionDrilldown {region} activeId={activeRegion?.id ?? null} onSelect={selectRegion} depth="districts" />
+					<RegionDrilldown {region} activeId={activeRegion?.id ?? null} onSelect={picked.select} depth="districts" />
 				{/if}
 				{#if goal}
 					<label
@@ -340,7 +325,7 @@
 			Keine Daten verfügbar
 		</div>
 	{:else}
-		{#if kreisId && kreis && !switchedRegion}
+		{#if kreisId && kreis && !$picked}
 			<p class="mb-3 text-sm text-gray-600 dark:text-gray-400">
 				Der Zubau im Ladesäulenregister ist nur je Kreis verfügbar: Für {region?.name} zeigt der Chart
 				{withLayerLabel(kreis.name, kreis.layer_label)}.
@@ -472,9 +457,9 @@
 				{#each goalLine.length ? [] : endLabels(yScale, innerHeight, labelSize * 2 + 8) as l (l.key)}
 					{@const ex = (xScale as any)(l.year)}
 					{@const lx = ex + LABEL_GAP}
-					{#if Math.abs(l.adjustedY - l.y) > 2}
+					{#if Math.abs(l.adjustedY - l.target) > 2}
 						<path
-							d="M {ex + 2} {l.y} L {lx - 3} {l.adjustedY}"
+							d="M {ex + 2} {l.target} L {lx - 3} {l.adjustedY}"
 							stroke={l.color}
 							stroke-width="1"
 							fill="none"

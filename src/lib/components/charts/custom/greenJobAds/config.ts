@@ -9,7 +9,7 @@
 import type { ChartData, ChartFetchParams, TableColumn } from '$lib/components/charts/types';
 import { readItem, readItems } from '@directus/sdk';
 import getDirectusInstance from '$lib/utils/directus';
-import { isShownOnPage } from '$lib/utils/regionAggregation';
+import { districtComparison } from '$lib/utils/regionAggregation';
 import { formatNumber } from '$lib/utils/formatters';
 
 type Parent = { id: string; layer: string };
@@ -55,7 +55,6 @@ export interface GreenJobAdsData {
 }
 
 const mean = (xs: District[]) => xs.reduce((s, d) => s + d.share, 0) / (xs.length || 1);
-const membersOf = (all: District[], id: string) => all.filter((d) => d.parents.some((p) => p.id === id));
 
 export async function loadGreenJobAds(
 	fetch: typeof globalThis.fetch,
@@ -93,77 +92,10 @@ export async function loadGreenJobAds(
 		.sort((a, b) => b.share - a.share);
 	all.forEach((d, i) => (d.rank = i + 1));
 
-	// municipalities: show their district
-	let region = page;
-	let shownAs: string | null = null;
-	if (page.layer === 'municipality') {
-		const districtId = (page.parents ?? []).find((p: Parent) => p.layer === 'district')?.id;
-		const district = all.find((d) => d.id === districtId);
-		if (!district) return null;
-		region = { id: district.id, name: district.name, layer: 'district', parents: district.parents };
-		shownAs = district.name;
-	}
-
-	const district = region.layer === 'district' ? (all.find((d) => d.id === region.id) ?? null) : null;
-	const stateId = (region.parents ?? []).find((p: Parent) => p.layer === 'state')?.id;
-	let members: District[];
-	if (region.layer === 'country') members = all;
-	else if (region.layer === 'district') members = stateId ? membersOf(all, stateId) : [];
-	else members = membersOf(all, region.id);
-	if (!members.length) return null;
-
-	// names of the regions referenced: parents of the region (or all states on the country page)
-	const parentIds: string[] =
-		region.layer === 'country'
-			? [...new Set(all.flatMap((d) => d.parents.filter((p) => p.layer === 'state').map((p) => p.id)))]
-			: (region.parents ?? []).map((p: Parent) => p.id);
-	const [named, country] = await Promise.all([
-		parentIds.length
-			? (directus.request(
-					readItems('regions', {
-						filter: { id: { _in: parentIds } },
-						fields: ['id', 'name', 'layer', 'visible'],
-						limit: -1
-					})
-				) as Promise<any[]>)
-			: Promise.resolve([]),
-		region.layer === 'country'
-			? Promise.resolve(region)
-			: (directus.request(
-					readItems('regions', {
-						filter: { layer: { _eq: 'country' }, country: { _eq: page.country } },
-						fields: ['id', 'name', 'layer']
-					})
-				).then((r: any[]) => r[0]) as Promise<any>)
-	]);
-
-	const reference = (r: { id: string; name: string; layer: string }, ds: District[]): Reference => ({
-		id: r.id,
-		name: r.name,
-		layer: r.layer,
-		share: mean(ds),
-		count: ds.length
-	});
-
-	const references: Reference[] = [];
-	if (region.layer !== 'district' && region.layer !== 'country') references.push(reference(region, members));
-	if (region.layer !== 'country') {
-		for (const p of named) {
-			if (!isShownOnPage(p, page.id)) continue;
-			const ds = membersOf(all, p.id);
-			if (ds.length) references.push(reference(p, ds));
-		}
-	}
-	if (country) references.push(reference(country, all));
-
-	const states =
-		region.layer === 'country'
-			? named
-					.filter((s) => s.layer === 'state')
-					.map((s) => reference(s, membersOf(all, s.id)))
-					.filter((s) => s.count)
-					.sort((a, b) => b.share - a.share)
-			: [];
+	const scope = await districtComparison(fetch, page, all, (ds) => ({ share: mean(ds) }));
+	if (!scope) return null;
+	const { region, members, references, district, shownAs } = scope;
+	const states = scope.states.sort((a, b) => b.share - a.share);
 
 	return {
 		year,
@@ -172,7 +104,7 @@ export async function loadGreenJobAds(
 		regionName: region.name,
 		members,
 		states,
-		references: references.sort((a, b) => a.count - b.count),
+		references,
 		district,
 		total: all.length,
 		shownAs

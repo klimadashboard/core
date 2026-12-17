@@ -60,11 +60,7 @@ export function formatNumber(value: number, locale: string = 'de-DE'): string {
 	return value.toLocaleString(locale, { maximumFractionDigits: 0 });
 }
 
-export function formatCapacity(kwh: number): string {
-	if (kwh >= 1_000_000) return `${(kwh / 1_000_000).toLocaleString('de-DE', { maximumFractionDigits: 1 })} GWh`;
-	if (kwh >= 1_000) return `${(kwh / 1_000).toLocaleString('de-DE', { maximumFractionDigits: 0 })} MWh`;
-	return `${formatNumber(kwh)} kWh`;
-}
+export { formatCapacity } from '$lib/utils/formatters';
 
 export function formatPercentage(part: number, total: number): string {
 	if (total === 0) return '0';

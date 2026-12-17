@@ -1,6 +1,7 @@
 <!-- Jobs per technology in one state over time (logic as carsHistoricLineChart: end labels pushed
 	apart, hovering a label dims the other lines), with a switchable legend above. -->
 <script lang="ts">
+	import { spreadLabels } from '$lib/components/charts/utils/spreadLabels';
 	import { Chart, AxisX, AxisY, Line, Tooltip } from '$lib/components/charts/primitives';
 	import TechLegend from './TechLegend.svelte';
 	import { formatNumber } from '$lib/utils/formatters';
@@ -32,31 +33,8 @@
 		return { key: t.key, label: t.label, x: lastYear, y, change: c, color: t.color, colorDark: t.colorDark };
 	});
 
-	/** Spread the end labels evenly: overlapping labels form a cluster that is centred on the mean of
-	 * its line ends (instead of only pushing downwards), clamped to the plot area */
-	function resolveOverlaps(labels: typeof labelData, yScale: any, minSpacing: number, top: number, bottom: number) {
-		const items = labels.map((l) => ({ ...l, target: yScale(l.y) as number, adjustedY: 0 })).sort((a, b) => a.target - b.target);
-		type Cluster = { items: typeof items; start: number };
-		const place = (c: Cluster) => {
-			const mean = c.items.reduce((s, it) => s + it.target, 0) / c.items.length;
-			const span = (c.items.length - 1) * minSpacing;
-			c.start = Math.max(top, Math.min(bottom - span, mean - span / 2));
-		};
-		const clusters: Cluster[] = items.map((it) => ({ items: [it], start: it.target }));
-		clusters.forEach(place);
-		for (let i = 1; i < clusters.length; ) {
-			const a = clusters[i - 1];
-			const b = clusters[i];
-			if (a.start + a.items.length * minSpacing > b.start) {
-				a.items.push(...b.items);
-				clusters.splice(i, 1);
-				place(a);
-				i = Math.max(1, i - 1);
-			} else i++;
-		}
-		for (const c of clusters) c.items.forEach((it, k) => (it.adjustedY = c.start + k * minSpacing));
-		return items;
-	}
+	const resolveOverlaps = (labels: typeof labelData, yScale: any, spacing: number, top: number, bottom: number) =>
+		spreadLabels(labels.map((l) => ({ ...l, target: yScale(l.y) as number })), spacing, top, bottom);
 	const compactNumber = (v: number) =>
 		v >= 1000 ? `${formatNumber(v / 1000, v % 1000 ? 1 : 0)} Tsd.` : fmtJobs(v);
 </script>
