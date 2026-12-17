@@ -3,7 +3,7 @@
 	Renders as <a> when `href` is provided, otherwise <button>.
 
 	The `default` variant matches the global .button style used in header/footer:
-	gray pill, font-semibold, px-3 py-1.5.
+	gray pill, font-semibold, px-3 py-1.5. `ghost` is a control (regular weight).
 
 	Variants:  default | primary | secondary | accent | ghost
 	Sizes:     sm | md | lg | xl
@@ -47,7 +47,10 @@
 	};
 
 	$: classes = [
-		'inline-flex items-center gap-2 font-semibold rounded-full transition',
+		'inline-flex items-center gap-2 rounded-full transition',
+		// Filled and outlined pills are calls to action (semibold); ghost buttons are
+		// controls like "Mehr Einstellungen" and stay regular, like other control labels.
+		variant === 'ghost' ? '' : 'font-semibold',
 		'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2',
 		variantClasses[variant],
 		sizeClasses[size],

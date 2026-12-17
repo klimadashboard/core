@@ -41,7 +41,7 @@
 			for={id}
 			class={small
 				? 't-meta text-current tabular-nums'
-				: 't-small font-semibold tabular-nums'}
+				: 't-small tabular-nums'}
 		>
 			{format(value)}
 		</output>

@@ -224,7 +224,7 @@ Use the type-role utilities from `src/lib/app.css` — never hand-combine `text-
 | `t-display` / `t-display-sm` | Key numbers (Barlow Condensed 500); color from the data |
 | `t-lead` | Intro text under H1/H2 |
 | `t-body` | Default text |
-| `t-small` | Controls, legends, tooltips, tables |
+| `t-small` | Controls, legends, tooltips, tables — incl. labels of toggles, sliders, selects, checkboxes and ghost buttons (never bold) |
 | `t-meta` | Source, data date, axis ticks, footnotes — the only muted text |
 
 Rules:

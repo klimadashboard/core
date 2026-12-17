@@ -152,7 +152,7 @@
 			role: 'Rubrik / Kartentitel',
 			cls: `text-sm font-semibold leading-tight ${ink}`,
 			spec: '14 px · 600 · normale Schreibung',
-			use: 'Ersetzt alle Eyebrows, Kartentitel, Gruppenüberschriften in Menüs und Panels. Darf die Sektorfarbe tragen, plus Icon.',
+			use: 'Ersetzt alle Eyebrows, Kartentitel, Gruppenüberschriften in Menüs und Panels. Darf die Sektorfarbe tragen, plus Icon. Nicht für Labels von Bedienelementen, die sind t-small.',
 			sample: 'Emissionen'
 		},
 		{
@@ -192,7 +192,7 @@
 			role: 'Klein',
 			cls: `text-sm leading-5 ${ink}`,
 			spec: '14 px / 20 px · 400 (600 für Hervorhebung)',
-			use: 'Bedienelemente, Legenden, Tooltips, Tabellen. Nicht grau.',
+			use: 'Bedienelemente und ihre Labels (Schalter, Slider, Auswahl, „Mehr Einstellungen“), Legenden, Tooltips, Tabellen. Nicht grau, nicht fett.',
 			sample: 'Wohnen · Gewerbe, Handel, Dienstleistungen · Industrie · Verkehr'
 		},
 		{
