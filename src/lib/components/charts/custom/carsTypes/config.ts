@@ -128,8 +128,8 @@ export const categoryConfig: Record<
 export const fallbackColors = ['#10B981', '#3B82F6', '#94A3B8', '#EF4444', '#F59E0B'];
 
 /** AGS code of a region (e.g. "09" for Bayern), null if it has none */
-async function getRegionCode(id: string): Promise<string | null> {
-	const resp = await fetch(`https://base.klimadashboard.org/items/regions/${id}?fields=code`);
+async function getRegionCode(id: string, fetchFn: typeof fetch): Promise<string | null> {
+	const resp = await fetchFn(`https://base.klimadashboard.org/items/regions/${id}?fields=code`);
 	if (!resp.ok) return null;
 	const code = (await resp.json())?.data?.code;
 	return code ? String(code) : null;
@@ -137,7 +137,8 @@ async function getRegionCode(id: string): Promise<string | null> {
 
 /** Fetch Bestand data from the mobility cars endpoint */
 async function fetchBestandData(
-	region: Region | null
+	region: Region | null,
+	fetchFn: typeof fetch = fetch
 ): Promise<{
 	data: VehicleRawData;
 	categories: string[];
@@ -149,12 +150,12 @@ async function fetchBestandData(
 	const country = getCountryCode();
 	const isCountryLevel = !region || region.layer === 'country';
 	// Aggregate regions (Metropolregion): sum their member districts like the country branch
-	const members = await getAggregateMembers(region);
+	const members = await getAggregateMembers(region, fetchFn);
 	const memberIds = members ? new Set(members.map((m) => m.id)) : null;
 	// DE Bundesländer: the endpoint only has Privat/Firmen for them, so sum their districts,
 	// matched by AGS prefix (Bayern "09" → Kreise "09…")
 	const stateCode = !memberIds && region?.layer === 'state' && country === 'DE'
-		? await getRegionCode(region.id)
+		? await getRegionCode(region.id, fetchFn)
 		: null;
 	type District = { region?: { id?: string; code?: string } };
 	const inRegion: (d: District) => boolean = memberIds
@@ -170,7 +171,7 @@ async function fetchBestandData(
 	if (isCountryLevel || memberIds || stateCode) {
 		// Country, aggregate region or DE Bundesland: fetch all districts and sum those inside
 		const url = `https://base.klimadashboard.org/get-mobility-cars?layer=district&country=${country}&includeMeta=true`;
-		const resp = await fetch(url);
+		const resp = await fetchFn(url);
 		if (!resp.ok) return null;
 
 		const districts = await resp.json();
@@ -217,7 +218,7 @@ async function fetchBestandData(
 		const regionKey = region?.id || (country === 'DE' ? 'DE' : country);
 		const url = `https://base.klimadashboard.org/get-mobility-cars?region=${encodeURIComponent(regionKey)}&country=${country}&includeMeta=true`;
 
-		const resp = await fetch(url);
+		const resp = await fetchFn(url);
 		if (!resp.ok) {
 			if (resp.status === 404 || resp.status === 400) return null;
 			throw new Error(`Endpoint error ${resp.status}`);
@@ -301,7 +302,8 @@ async function fetchBestandData(
 
 /** Fetch Neuzulassungen data from Directus */
 async function fetchNeuzulassungenData(
-	region: Region | null
+	region: Region | null,
+	fetchFn: typeof fetch = fetch
 ): Promise<{
 	data: VehicleRawData;
 	categories: string[];
@@ -322,7 +324,7 @@ async function fetchNeuzulassungenData(
 	}
 	const url = `https://base.klimadashboard.org/items/mobility_cars_registrations?filter[region][_eq]=${region.id}&filter[country][_eq]=${country}&sort=-period&limit=-1`;
 
-	const response = await fetch(url);
+	const response = await fetchFn(url);
 	if (!response.ok) {
 		return null;
 	}
@@ -396,7 +398,8 @@ async function fetchNeuzulassungenData(
 /** Fetch data for multiple region candidates and return the best match (most local with data) */
 export async function fetchDataWithFallback(
 	regionCandidates: Array<{ id: string; name: string; layer?: string; layer_label?: string }>,
-	params: VehicleParams
+	params: VehicleParams,
+	fetchFn: typeof fetch = fetch
 ): Promise<FetchResult | null> {
 	const country = getCountryCode();
 	const countryName = country === 'DE' ? 'Deutschland' : country === 'AT' ? 'Österreich' : country;
@@ -420,8 +423,8 @@ export async function fetchDataWithFallback(
 
 				const result =
 					params.mode === 'neuzulassungen'
-						? await fetchNeuzulassungenData(regionObj)
-						: await fetchBestandData(regionObj);
+						? await fetchNeuzulassungenData(regionObj, fetchFn)
+						: await fetchBestandData(regionObj, fetchFn);
 
 				if (result && Object.keys(result.data.shares).length > 0) {
 					return {
@@ -450,7 +453,8 @@ export async function fetchDataWithFallback(
 
 /** Check data availability for multiple region candidates */
 export async function checkDataAvailabilityWithFallback(
-	regionCandidates: Array<{ id: string; name: string; layer?: string; layer_label?: string }>
+	regionCandidates: Array<{ id: string; name: string; layer?: string; layer_label?: string }>,
+	fetchFn: typeof fetch = fetch
 ): Promise<{
 	hasBestand: boolean;
 	hasNeuzulassungen: boolean;
@@ -458,8 +462,8 @@ export async function checkDataAvailabilityWithFallback(
 	neuzulassungenRegion: { id: string; name: string } | null;
 }> {
 	const [bestandResult, neuzulassungenResult] = await Promise.all([
-		fetchDataWithFallback(regionCandidates, { mode: 'bestand' }),
-		fetchDataWithFallback(regionCandidates, { mode: 'neuzulassungen' })
+		fetchDataWithFallback(regionCandidates, { mode: 'bestand' }, fetchFn),
+		fetchDataWithFallback(regionCandidates, { mode: 'neuzulassungen' }, fetchFn)
 	]);
 
 	return {
@@ -691,23 +695,6 @@ export function getPlaceholders(
 	return placeholders;
 }
 
-/** Check which data modes are available for a region (legacy - use checkDataAvailabilityWithFallback instead) */
-export async function checkDataAvailability(
-	region: Region | null
-): Promise<{ hasBestand: boolean; hasNeuzulassungen: boolean }> {
-	const [bestandResult, neuzulassungenResult] = await Promise.all([
-		fetchBestandData(region).catch(() => null),
-		fetchNeuzulassungenData(region).catch(() => null)
-	]);
-
-	// Check if data has meaningful content
-	const hasBestand = bestandResult !== null && Object.keys(bestandResult.data.shares).length > 0;
-	const hasNeuzulassungen =
-		neuzulassungenResult !== null && Object.keys(neuzulassungenResult.data.shares).length > 0;
-
-	return { hasBestand, hasNeuzulassungen };
-}
-
 /** Build ChartData object */
 export function buildChartData(
 	data: VehicleRawData,
@@ -845,9 +832,9 @@ export async function fetchChartData({
 		};
 	});
 
-	const neuzulassungenResult = await fetchDataWithFallback(candidates, { mode: 'neuzulassungen' });
+	const neuzulassungenResult = await fetchDataWithFallback(candidates, { mode: 'neuzulassungen' }, fetchFn);
 	const activeMode: DataMode = neuzulassungenResult ? 'neuzulassungen' : 'bestand';
-	const result = neuzulassungenResult ?? (await fetchDataWithFallback(candidates, { mode: 'bestand' }));
+	const result = neuzulassungenResult ?? (await fetchDataWithFallback(candidates, { mode: 'bestand' }, fetchFn));
 	if (!result) return null;
 
 	const waffleData = buildWaffleData(result.data, result.categories);

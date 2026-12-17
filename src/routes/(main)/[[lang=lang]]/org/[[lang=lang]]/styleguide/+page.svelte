@@ -9,7 +9,6 @@
 	import RegionalSection from './RegionalSection.svelte';
 	import ChartAnatomy from './ChartAnatomy.svelte';
 	import ChartTypes from './ChartTypes.svelte';
-	import IconInventory from './IconInventory.svelte';
 	import { Button, Toggle, Select, RangeSlider, Checkbox } from '$lib/components/ui';
 	import Switch from '$lib/components/Switch.svelte';
 	import { formatNumber, formatPercent, formatCO2, formatPower, formatPopulation, formatDate } from '$lib/utils/formatters';
@@ -571,7 +570,6 @@
 			<div class="h-[140px] flex items-center justify-center text-gray-500 border border-gray-200 dark:border-gray-800 rounded">Keine Daten verfügbar</div>
 		</div>
 
-		<IconInventory />
 	</section>
 
 	<!-- LAYOUT -->

@@ -119,8 +119,8 @@ const excludedCategories = ['Insgesamt', 'Privat', 'Firmen'];
 const sonstigeCategories = ['Gas', 'Sonstige Kraftstoffarten'];
 
 /** AGS code of a region (e.g. "09" for Bayern), null if it has none */
-async function getRegionCode(id: string): Promise<string | null> {
-	const resp = await fetch(`https://base.klimadashboard.org/items/regions/${id}?fields=code`);
+async function getRegionCode(id: string, fetchFn: typeof fetch): Promise<string | null> {
+	const resp = await fetchFn(`https://base.klimadashboard.org/items/regions/${id}?fields=code`);
 	if (!resp.ok) return null;
 	const code = (await resp.json())?.data?.code;
 	return code ? String(code) : null;
@@ -128,17 +128,18 @@ async function getRegionCode(id: string): Promise<string | null> {
 
 /** Fetch Bestand data using the get-mobility-cars endpoint */
 export async function fetchBestandData(
-	region: Region | null
+	region: Region | null,
+	fetchFn: typeof fetch = fetch
 ): Promise<{ data: VehicleRawData[]; categories: string[]; updateDate: string; source: string; regionName?: string; hasPrivacySuppression?: boolean }> {
 	const country = getCountryCode();
 	const isCountryLevel = !region || region.layer === 'country';
 	// Aggregate regions (Metropolregion): sum their member districts like the country branch
-	const members = await getAggregateMembers(region);
+	const members = await getAggregateMembers(region, fetchFn);
 	const memberIds = members ? new Set(members.map((m) => m.id)) : null;
 	// DE Bundesländer: the endpoint only has Privat/Firmen for them, so sum their districts,
 	// matched by AGS prefix (Bayern "09" → Kreise "09…"), as in carsTypes
 	const stateCode = !memberIds && region?.layer === 'state' && country === 'DE'
-		? await getRegionCode(region.id)
+		? await getRegionCode(region.id, fetchFn)
 		: null;
 	type District = { region?: { id?: string; code?: string } };
 	const inRegion: (d: District) => boolean = memberIds
@@ -154,7 +155,7 @@ export async function fetchBestandData(
 	if (isCountryLevel || memberIds || stateCode) {
 		// Country, aggregate region or DE Bundesland: fetch all districts and sum those inside
 		const url = `https://base.klimadashboard.org/get-mobility-cars?layer=district&country=${country}&includeMeta=true`;
-		const resp = await fetch(url);
+		const resp = await fetchFn(url);
 		if (!resp.ok) {
 			return { data: [], categories: [], updateDate: new Date().toISOString(), source: '' };
 		}
@@ -207,7 +208,7 @@ export async function fetchBestandData(
 		const regionKey = region?.id || (country === 'DE' ? 'DE' : country);
 		const url = `https://base.klimadashboard.org/get-mobility-cars?region=${encodeURIComponent(regionKey)}&country=${country}&includeMeta=true`;
 
-		const response = await fetch(url);
+		const response = await fetchFn(url);
 		if (!response.ok) {
 			if (response.status === 404 || response.status === 400) {
 				return { data: [], categories: [], updateDate: new Date().toISOString(), source: '' };
@@ -329,7 +330,8 @@ export async function fetchBestandData(
 
 /** Fetch Neuzulassungen data from Directus */
 export async function fetchNeuzulassungenData(
-	region: Region | null
+	region: Region | null,
+	fetchFn: typeof fetch = fetch
 ): Promise<{ data: VehicleRawData[]; categories: string[]; updateDate: string; source: string; regionName?: string; hasPrivacySuppression?: boolean }> {
 	const country = getCountryCode();
 
@@ -341,7 +343,7 @@ export async function fetchNeuzulassungenData(
 	}
 	const url = `https://base.klimadashboard.org/items/mobility_cars_registrations?filter[region][_eq]=${region.id}&filter[country][_eq]=${country}&sort=period&limit=-1`;
 
-	const response = await fetch(url);
+	const response = await fetchFn(url);
 	if (!response.ok) {
 		throw new Error(`Failed to fetch Neuzulassungen data: ${response.status}`);
 	}
@@ -416,21 +418,11 @@ export async function fetchNeuzulassungenData(
 	return { data, categories, updateDate, source, regionName: region?.name, hasPrivacySuppression };
 }
 
-/** Fetch data based on mode */
-export async function fetchData(
-	region: Region | null,
-	params: VehicleParams
-): Promise<{ data: VehicleRawData[]; categories: string[]; updateDate: string; source: string }> {
-	if (params.mode === 'bestand') {
-		return fetchBestandData(region);
-	}
-	return fetchNeuzulassungenData(region);
-}
-
 /** Fetch data for multiple region candidates and return the best match (most local with data) */
 export async function fetchDataWithFallback(
 	regionCandidates: Array<{ id: string; name: string; layer?: string; layer_label?: string; code?: string }>,
-	params: VehicleParams
+	params: VehicleParams,
+	fetchFn: typeof fetch = fetch
 ): Promise<FetchResult | null> {
 	const country = getCountryCode();
 	const countryName = country === 'DE' ? 'Deutschland' : country === 'AT' ? 'Österreich' : country;
@@ -453,8 +445,8 @@ export async function fetchDataWithFallback(
 				} as Region;
 
 				const result = params.mode === 'bestand'
-					? await fetchBestandData(regionObj)
-					: await fetchNeuzulassungenData(regionObj);
+					? await fetchBestandData(regionObj, fetchFn)
+					: await fetchNeuzulassungenData(regionObj, fetchFn);
 
 				if (result.data.length > 0) {
 					return {
@@ -483,7 +475,8 @@ export async function fetchDataWithFallback(
 
 /** Check data availability for multiple region candidates */
 export async function checkDataAvailabilityWithFallback(
-	regionCandidates: Array<{ id: string; name: string; layer?: string; layer_label?: string; code?: string }>
+	regionCandidates: Array<{ id: string; name: string; layer?: string; layer_label?: string; code?: string }>,
+	fetchFn: typeof fetch = fetch
 ): Promise<{
 	hasBestand: boolean;
 	hasNeuzulassungen: boolean;
@@ -491,8 +484,8 @@ export async function checkDataAvailabilityWithFallback(
 	neuzulassungenRegion: { id: string; name: string } | null;
 }> {
 	const [bestandResult, neuzulassungenResult] = await Promise.all([
-		fetchDataWithFallback(regionCandidates, { mode: 'bestand' }),
-		fetchDataWithFallback(regionCandidates, { mode: 'neuzulassungen' })
+		fetchDataWithFallback(regionCandidates, { mode: 'bestand' }, fetchFn),
+		fetchDataWithFallback(regionCandidates, { mode: 'neuzulassungen' }, fetchFn)
 	]);
 
 	return {
@@ -646,21 +639,6 @@ export function buildSeriesConfigs(categories: string[]): SeriesConfig[] {
 	});
 }
 
-/** Check which data modes are available for a region */
-export async function checkDataAvailability(
-	region: Region | null
-): Promise<{ hasBestand: boolean; hasNeuzulassungen: boolean }> {
-	const [bestandResult, neuzulassungenResult] = await Promise.all([
-		fetchBestandData(region).catch(() => ({ data: [] })),
-		fetchNeuzulassungenData(region).catch(() => ({ data: [] }))
-	]);
-
-	return {
-		hasBestand: bestandResult.data.length > 0,
-		hasNeuzulassungen: neuzulassungenResult.data.length > 0
-	};
-}
-
 /** Build ChartData object */
 export function buildChartData(
 	data: VehicleRawData[],
@@ -784,7 +762,7 @@ export async function fetchChartData({
 		};
 	});
 
-	const result = await fetchDataWithFallback(candidates, { mode: 'bestand' });
+	const result = await fetchDataWithFallback(candidates, { mode: 'bestand' }, fetchFn);
 	if (!result || result.data.length === 0) return null;
 
 	// Build a minimal region object for placeholder resolution

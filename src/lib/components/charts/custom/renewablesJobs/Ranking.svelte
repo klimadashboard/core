@@ -119,7 +119,10 @@
 					in:grow|global={{ axis: 'x', delay: stagger(i, rows.length) }}
 				>
 					{#each row.parts as p (p.key)}
-						<div class="h-full" style="width: {row.sum ? (p.value / row.sum) * 100 : 0}%; background: {p.color};"></div>
+						<div
+							class="h-full [background:var(--c)] dark:[background:var(--cd)]"
+							style="width: {row.sum ? (p.value / row.sum) * 100 : 0}%; --c: {p.color}; --cd: {p.colorDark};"
+						></div>
 					{/each}
 				</div>
 				<span class="flex shrink-0 items-baseline gap-1.5 whitespace-nowrap tabular-nums text-gray-900 dark:text-white">

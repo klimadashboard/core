@@ -19,8 +19,6 @@
 	export let stroke: string | null = null;
 	export let strokeWidth: number = 1;
 	export let strokeDasharray: string | null = null;
-	/** Corner radius of the bar's top (or bottom, for negative values) */
-	export let radius: number = 0;
 
 	$: isBandScale = xScale && 'bandwidth' in xScale;
 
@@ -31,14 +29,6 @@
 			: 20;
 
 	$: zeroY = yScale?.(0) ?? 0;
-
-	function barPath(x0: number, y0: number, w: number, h: number, positive: boolean, r: number) {
-		r = Math.min(r, w / 2, h);
-		if (positive) {
-			return `M${x0},${y0 + h}V${y0 + r}Q${x0},${y0} ${x0 + r},${y0}H${x0 + w - r}Q${x0 + w},${y0} ${x0 + w},${y0 + r}V${y0 + h}Z`;
-		}
-		return `M${x0},${y0}V${y0 + h - r}Q${x0},${y0 + h} ${x0 + r},${y0 + h}H${x0 + w - r}Q${x0 + w},${y0 + h} ${x0 + w},${y0 + h - r}V${y0}Z`;
-	}
 
 	// Computed here (not via a helper called in the template) so a resized scale
 	// moves the bars along with their width
@@ -51,7 +41,7 @@
 					const top = value >= 0 ? yScale(value) : zeroY;
 					const height = Math.abs(yScale(value) - zeroY);
 					const positive = value >= 0;
-					return { key: d[x], positive, path: barPath(barX, top, bandwidth, height, positive, radius) };
+					return { key: d[x], positive, x: barX, y: top, height };
 				})
 			: [];
 
@@ -65,8 +55,11 @@
 			{@const isHovered = hover.x === b.key}
 			{@const dimmed = hoverDim && hover.x !== null && !isHovered}
 
-			<path
-				d={b.path}
+			<rect
+				x={b.x}
+				y={b.y}
+				width={bandwidth}
+				height={b.height}
 				fill={color}
 				opacity={isHovered && hoverOpacity !== null ? hoverOpacity : dimmed ? opacity * 0.4 : opacity}
 				{stroke}

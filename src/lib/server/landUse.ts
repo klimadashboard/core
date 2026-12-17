@@ -1,5 +1,5 @@
 // Flächenerhebung (Destatis / Regionalstatistik) per region and year, in ha, shared by the
-// /api/land-use routes. The source CSVs in Directus are large (all German regions, 10–33 MB),
+// /api/land-use/uses route. The source CSVs in Directus are large (all German regions, 10–33 MB),
 // so they are loaded and indexed here once per server instance and cached for 12 hours.
 import getDirectusInstance from '$lib/utils/directus';
 import { readItems } from '@directus/sdk';
@@ -119,45 +119,6 @@ export async function getIndex(
 		}
 	})();
 	return loading[which]!;
-}
-
-export interface LandUseYear {
-	period: string;
-	settlement: number;
-	transport: number;
-	/** Bergbaubetrieb + Tagebau, Grube, Steinbruch (part of settlement) */
-	mining: number;
-	/** Siedlungs- und Verkehrsfläche = settlement + transport − mining */
-	suv: number;
-	/** Total area of the region */
-	total: number;
-}
-
-/** Sums the regions' values per year; keeps only years every region has complete data for. */
-export function sumSeries(data: Index, regionIds: string[]): LandUseYear[] {
-	const sums = new Map<string, LandUseYear & { count: number }>();
-	for (const id of regionIds) {
-		for (const [period, v] of data.get(id) ?? []) {
-			if (v.settlement == null || v.transport == null || v.mining == null || v.total == null)
-				continue;
-			let s = sums.get(period);
-			if (!s)
-				sums.set(
-					period,
-					(s = { period, settlement: 0, transport: 0, mining: 0, suv: 0, total: 0, count: 0 })
-				);
-			s.settlement += v.settlement;
-			s.transport += v.transport;
-			s.mining += v.mining;
-			s.suv += v.settlement + v.transport - v.mining;
-			s.total += v.total;
-			s.count++;
-		}
-	}
-	return [...sums.values()]
-		.filter((s) => s.count === regionIds.length)
-		.sort((a, b) => a.period.localeCompare(b.period))
-		.map(({ count, ...s }) => s);
 }
 
 export interface LandUseRegion {

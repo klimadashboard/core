@@ -1006,11 +1006,14 @@
 							<!-- the chart's own map (<ChartMap>) -->
 							<ChartMap outlet />
 						{:else if mapOpened && mapConfig}
-							{#if mapConfig.energy === 'charging'}
-								<ChargingMap region={chartData?.meta?.region ?? null} />
-							{:else}
-								<RegionMapView region={chartData?.meta?.region ?? null} energy={mapConfig.energy} />
-							{/if}
+							<!-- keyed: the maps set outline, centre and zoom once, so a region picked in the chart rebuilds them -->
+							{#key chartData?.meta?.region?.id}
+								{#if mapConfig.energy === 'charging'}
+									<ChargingMap region={chartData?.meta?.region ?? null} />
+								{:else}
+									<RegionMapView region={chartData?.meta?.region ?? null} energy={mapConfig.energy} />
+								{/if}
+							{/key}
 						{/if}
 						{#if source}
 							<p class="text-xs text-gray-500 dark:text-gray-400 mt-4">

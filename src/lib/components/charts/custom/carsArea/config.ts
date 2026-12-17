@@ -14,9 +14,9 @@ import {
 	fetchData,
 	getLatestData,
 	getColor,
+	loadRegionForSsr,
 	type CarDensityData
 } from '$lib/components/charts/custom/carsDensity/config';
-import { withRegionPopulation } from '$lib/utils/population';
 import { regionPhrases } from '$lib/utils/regionPhrase';
 
 // Re-export shared utilities
@@ -258,17 +258,8 @@ export async function fetchChartData({
 	regionId,
 	fetch: fetchFn
 }: ChartFetchParams): Promise<ChartData | null> {
-	let region: Region | null = null;
-
-	if (regionId) {
-		const directus = getDirectusInstance(fetchFn);
-		region = (await directus.request(
-			readItem('regions', regionId, {
-				fields: ['id', 'code', 'name', 'layer', 'layer_label', 'country', 'center']
-			})
-		)) as Region;
-		region = await withRegionPopulation(region, fetchFn);
-	}
+	const region = await loadRegionForSsr(regionId, fetchFn);
+	if (!region) return null;
 
 	const data = await fetchData(fetchFn, region);
 	if (!data.region || data.region.cars.length === 0) return null;

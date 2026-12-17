@@ -177,12 +177,13 @@ export function getDataRegion(
 /** Fetch heating data for an AT region (mikrozensus, by federal state) */
 async function fetchHeatingDataAT(
 	regionObj: RegionWithDistance,
-	allRegions: RegionWithDistance[]
+	allRegions: RegionWithDistance[],
+	fetchFn: typeof fetch
 ): Promise<{ data: HeatingDataPoint[]; stateName: string; dataPeriod?: string }> {
 	const state = findParentState(regionObj, allRegions);
 	if (!state) return { data: [], stateName: '' };
 
-	const directus = getDirectusInstance(fetch);
+	const directus = getDirectusInstance(fetchFn);
 
 	// Query mikrozensus data for the parent state, latest year, absolute values
 	const rawData = (await directus.request(
@@ -233,8 +234,11 @@ export function formatMikrozensusPeriod(period: string | null | undefined): stri
 /** Sum DE census heating counts per category, optionally limited to some municipalities.
  *  Directus sums server-side; the id list is chunked so each GET URL stays short
  *  (SEARCH would avoid that but is blocked by CORS in the browser). */
-async function sumCensusByCategory(municipalityIds?: string[]): Promise<HeatingDataPoint[]> {
-	const directus = getDirectusInstance(fetch);
+async function sumCensusByCategory(
+	fetchFn: typeof fetch,
+	municipalityIds?: string[]
+): Promise<HeatingDataPoint[]> {
+	const directus = getDirectusInstance(fetchFn);
 	const source = { _eq: 'zensus-federal-statistical-office' };
 	const chunks: (string[] | null)[] = [];
 	if (!municipalityIds) chunks.push(null);
@@ -267,23 +271,24 @@ async function sumCensusByCategory(municipalityIds?: string[]): Promise<HeatingD
 /** Fetch heating data for a region (DE: census per municipality, AT: mikrozensus per federal state) */
 export async function fetchHeatingData(
 	regionObj: RegionWithDistance | null,
-	allRegions: RegionWithDistance[]
+	allRegions: RegionWithDistance[],
+	fetchFn: typeof fetch = fetch
 ): Promise<{ data: HeatingDataPoint[]; dataPeriod?: string }> {
 	if (!regionObj) return { data: [] };
 
 	// AT regions: use mikrozensus data aggregated to federal state level
 	if (regionObj.country === 'AT') {
-		const { data, dataPeriod } = await fetchHeatingDataAT(regionObj, allRegions);
+		const { data, dataPeriod } = await fetchHeatingDataAT(regionObj, allRegions, fetchFn);
 		return { data, dataPeriod };
 	}
 
 	// DE: the census covers every municipality, so the country sums the whole source;
 	// states, districts and aggregate regions sum their municipalities
-	if (regionObj.layer === 'country') return { data: await sumCensusByCategory() };
-	if (!isSummedFromMunicipalities(regionObj)) return { data: await sumCensusByCategory([regionObj.id]) };
+	if (regionObj.layer === 'country') return { data: await sumCensusByCategory(fetchFn) };
+	if (!isSummedFromMunicipalities(regionObj)) return { data: await sumCensusByCategory(fetchFn, [regionObj.id]) };
 
 	const muniIds = getChildMunicipalities(allRegions, regionObj).map((c) => c.id);
-	return { data: muniIds.length ? await sumCensusByCategory(muniIds) : [] };
+	return { data: muniIds.length ? await sumCensusByCategory(fetchFn, muniIds) : [] };
 }
 
 /** Build region label with aggregation info for districts / AT state-level */
@@ -608,7 +613,7 @@ export async function fetchChartData({
 	const region = allRegions.find((r) => r.id === regionId) as RegionWithDistance | undefined;
 	if (!region) return null;
 
-	const { data, dataPeriod } = await fetchHeatingData(region, allRegions);
+	const { data, dataPeriod } = await fetchHeatingData(region, allRegions, fetchFn);
 	if (!data || data.length === 0) return null;
 
 	return buildChartData(data, region, allRegions, dataPeriod);

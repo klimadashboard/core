@@ -16,7 +16,7 @@
 	} from './config';
 	import { formatNumber } from '$lib/utils/formatters';
 	import Switch from '$lib/components/Switch.svelte';
-	import { tick } from 'svelte';
+	import { onDestroy, tick } from 'svelte';
 	import { t } from '$lib/utils/t';
 	import RegionDrilldown from '$lib/components/charts/RegionDrilldown.svelte';
 	import { fetchRegion } from '$lib/utils/getRegion';
@@ -169,8 +169,11 @@
 		return grid;
 	}
 
-	// Animation effect - animate by column (left to right)
+	// Animation effect - animate by column (left to right); a new region restarts it
+	let animationTimer: ReturnType<typeof setInterval> | undefined;
+	onDestroy(() => clearInterval(animationTimer));
 	async function startAnimation() {
+		clearInterval(animationTimer);
 		visibleCells = new Set();
 		animationComplete = false;
 
@@ -185,14 +188,15 @@
 			return;
 		}
 
-		const interval = setInterval(() => {
+		clearInterval(animationTimer);
+		animationTimer = setInterval(() => {
 			if (count < totalCells) {
 				visibleCells.add(count);
 				visibleCells = visibleCells; // Trigger reactivity
 				count++;
 			}
 			if (count >= totalCells) {
-				clearInterval(interval);
+				clearInterval(animationTimer);
 				animationComplete = true;
 			}
 		}, 25);

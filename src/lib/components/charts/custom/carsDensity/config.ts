@@ -33,10 +33,6 @@ const populationYearFor = (period: string | number): number =>
 // Types
 // =============================================================================
 
-export interface CarDensityParams {
-	regionId?: string;
-}
-
 export interface RawMobilityRecord {
 	period: string;
 	region: string;
@@ -582,8 +578,7 @@ function buildRegionWithDataFromRaw(
 /**
  * National comparison series: the 'Insgesamt' rows of all 5-digit codes (DE: Kreise,
  * AT: Gemeinden — so no Gemeinde/Kreis double counting) summed per year, divided by the
- * country's population from the population table. Falls back to a rough estimate when
- * the data cannot be loaded.
+ * country's population from the population table. Empty when the data cannot be loaded.
  */
 async function fetchNationalData(
 	fetchFn: typeof fetch,
@@ -645,29 +640,21 @@ async function fetchNationalData(
 			};
 		}
 	} catch (e) {
-		console.warn('[CarDensity] National series unavailable, using estimate:', e);
+		console.warn('[CarDensity] National series unavailable:', e);
 	}
 
-	// Fallback: rough estimate
-	const countryPopulation = countryCode === 'DE' ? 84_000_000 : 9_000_000; // Approximate
-	const nationalCarsPerCapita = countryCode === 'DE' ? 580 : 570; // Approximate averages
-
+	// No national figures: leave the comparison empty rather than showing estimates
+	const none = periods.map((p) => ({ period: p, value: null }));
 	return {
 		code: 'ALL',
-		name: countryCode === 'DE' ? 'Deutschland' : 'Österreich',
+		name,
 		layer: 'national',
 		country: countryCode,
-		population: countryPopulation,
-		cars: periods.map((p) => ({
-			period: p,
-			value: Math.round((countryPopulation * nationalCarsPerCapita) / 1000)
-		})),
-		carsPer1000Inhabitants: periods.map((p) => ({
-			period: p,
-			value: nationalCarsPerCapita
-		})),
-		carsPrivateShare: periods.map((p) => ({ period: p, value: 85 })), // Approximate
-		carsCompanyShare: periods.map((p) => ({ period: p, value: 15 })) // Approximate
+		population: 0,
+		cars: none,
+		carsPer1000Inhabitants: none,
+		carsPrivateShare: none,
+		carsCompanyShare: none
 	};
 }
 
@@ -1263,22 +1250,6 @@ export function getPlaceholders(
 	};
 }
 
-/** Generate dynamic title */
-export function generateTitle(placeholders: Record<string, string | number>): string {
-	const { regionName, totalCars, population } = placeholders;
-	const formattedCars = Number(totalCars).toLocaleString('de-DE');
-	const formattedPop = Number(population).toLocaleString('de-DE');
-	return `${regionPhrases(String(regionName)).InRegion} kommen ${formattedCars} Autos auf ${formattedPop} Einwohner:innen.`;
-}
-
-/** Generate dynamic subtitle */
-export function generateSubtitle(placeholders: Record<string, string | number>): string {
-	const { carsPer1000, nationalCarsPer1000, vsNational, regionName } = placeholders;
-	const comparison = Number(vsNational) > 0 ? 'mehr' : 'weniger';
-	const diff = Math.abs(Number(vsNational));
-	return `Mit ${carsPer1000} Autos pro 1000 Einwohner:innen liegt ${regionPhrases(String(regionName)).theRegion} ${diff.toFixed(0)} ${comparison} als der Bundesdurchschnitt (${nationalCarsPer1000}).`;
-}
-
 // =============================================================================
 // ChartData Builder
 // =============================================================================
@@ -1324,21 +1295,40 @@ export function buildChartData(data: CarDensityData, region?: Region | null, pri
 	};
 }
 
+/**
+ * Region for server-side rendering, shaped like fetchRegion's: with codeShort (German
+ * Gemeinden are stored under their 8-digit code) and parents; no region means the country.
+ */
+export async function loadRegionForSsr(
+	regionId: string | null | undefined,
+	fetchFn: typeof fetch
+): Promise<Region | null> {
+	const directus = getDirectusInstance(fetchFn);
+	const fields = ['id', 'code', 'code_short', 'name', 'layer', 'layer_label', 'country', 'center', 'parents'];
+	const row = (
+		regionId
+			? await directus.request(readItem('regions', regionId, { fields }))
+			: (
+					await directus.request(
+						readItems('regions', {
+							filter: { layer: { _eq: 'country' }, country: { _eq: PUBLIC_VERSION.toUpperCase() } },
+							fields,
+							limit: 1
+						})
+					)
+				)[0]
+	) as (Region & { code_short?: string }) | undefined;
+	if (!row) return null;
+	const { code_short, ...region } = row;
+	return withRegionPopulation({ ...region, codeShort: code_short ?? undefined } as Region, fetchFn);
+}
+
 export async function fetchChartData({
 	regionId,
 	fetch: fetchFn
 }: ChartFetchParams): Promise<ChartData | null> {
-	let region: Region | null = null;
-
-	if (regionId) {
-		const directus = getDirectusInstance(fetchFn);
-		region = (await directus.request(
-			readItem('regions', regionId, {
-				fields: ['id', 'code', 'name', 'layer', 'layer_label', 'center']
-			})
-		)) as Region;
-		region = await withRegionPopulation(region, fetchFn);
-	}
+	const region = await loadRegionForSsr(regionId, fetchFn);
+	if (!region) return null;
 
 	const data = await fetchData(fetchFn, region);
 	if (!data.region || data.region.cars.length === 0) return null;

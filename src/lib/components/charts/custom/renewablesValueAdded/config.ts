@@ -150,7 +150,7 @@ export async function loadValueAdded(
 		byRegion.set(r.region, series);
 		(series[key(r.period, m[2] as Scenario)] ??= empty())[m[1] as keyof Values] = r.value;
 	}
-	const periods = [...new Set(csv.map((r) => r.period))].sort();
+	const periods = [...new Set(csv.map((r) => r.period))].sort((a, b) => a - b);
 
 	// all districts of the country (an `_in` filter with 400 ids makes the URL too long)
 	const regions = (await directus.request(
@@ -288,10 +288,11 @@ export function buildChartData(data: ValueAddedData): ChartData {
 	const future = data.periods.at(-1)!;
 	const own = (data.district ?? data.references[0]).values;
 	const rank = data.district ? ranks(data.all, now, 'minimum').get(data.district.id) : undefined;
-	const nowMin = own[key(now, 'minimum')];
-	const nowPot = own[key(now, 'potential')];
-	const futMin = own[key(future, 'minimum')];
-	const futPot = own[key(future, 'potential')];
+	// a Kreis without a row for a period counts as zero rather than breaking the text
+	const nowMin = own[key(now, 'minimum')] ?? empty();
+	const nowPot = own[key(now, 'potential')] ?? empty();
+	const futMin = own[key(future, 'minimum')] ?? empty();
+	const futPot = own[key(future, 'potential')] ?? empty();
 	const byNow = [...data.members].sort(
 		(a, b) => (b.values[key(now, 'minimum')]?.total ?? 0) - (a.values[key(now, 'minimum')]?.total ?? 0)
 	);
@@ -316,14 +317,14 @@ export function buildChartData(data: ValueAddedData): ChartData {
 			pot: fmt(nowPot.total),
 			futureMin: fmt(futMin.total),
 			futurePot: fmt(futPot.total),
-			growth: formatNumber((futMin.total / nowMin.total - 1) * 100, 0),
+			growth: nowMin.total ? formatNumber((futMin.total / nowMin.total - 1) * 100, 0) : '',
 			largestTech: TECH_LABELS[largestTech],
-			largestTechShare: formatNumber((nowMin[largestTech] / nowMin.total) * 100, 0),
+			largestTechShare: nowMin.total ? formatNumber((nowMin[largestTech] / nowMin.total) * 100, 0) : '',
 			rank: rank ?? '',
 			total: data.total,
 			count: data.members.length,
 			topRegion: topName,
-			topValue: fmt(top.values[key(now, 'minimum')].total),
+			topValue: fmt(top?.values[key(now, 'minimum')]?.total ?? 0),
 			// one flag per text variant (the CMS templates only know {{#if key}})
 			isDistrict: !!data.district,
 			isCountry: !data.district && data.references.length === 1,

@@ -12,6 +12,7 @@ import { readItem, readItems } from '@directus/sdk';
 import getDirectusInstance from '$lib/utils/directus';
 import { getFallbackParentIds } from '$lib/utils/regionAggregation';
 import { formatNumber } from '$lib/utils/formatters';
+import { graphicColor } from '$lib/utils/themedColor';
 
 const DIRECTUS = 'https://base.klimadashboard.org';
 const DEFAULT_CSV = '270021f7-7c6d-4c9c-ba7a-d8e5a4d2f70c';
@@ -25,18 +26,25 @@ export interface TechConfig {
 	key: Tech;
 	label: string;
 	color: string;
-	/** variant for dark mode (only where the base colour lacks contrast on a dark background) */
+	/** Shade for dark mode: the same hue lightened until it reaches 3:1 on the dark card */
 	colorDark: string;
 }
 
+const tech = (key: Tech, label: string, color: string): TechConfig => ({
+	key,
+	label,
+	color,
+	colorDark: graphicColor(color, 'dark') ?? color
+});
+
 /** Order as in the source legend; colours as on the regional dashboards (Solar-/Wind-/Biomasse-Ausbau,
- * Wärmepumpe orange so it stands apart from the two greens), the same in dark mode except Wärmepumpe */
+ * Wärmepumpe orange so it stands apart from the two greens) */
 export const TECH_CONFIG: TechConfig[] = [
-	{ key: 'wind', label: 'Windenergie', color: '#003B80', colorDark: '#003B80' },
-	{ key: 'solar', label: 'Solarenergie', color: '#E0A906', colorDark: '#E0A906' },
-	{ key: 'hydro', label: 'Wasserkraft', color: '#11707F', colorDark: '#11707F' },
-	{ key: 'ambient_heat', label: 'Wärmepumpe', color: '#EA580C', colorDark: '#F97316' },
-	{ key: 'biomass', label: 'Biomasse', color: '#4A7A22', colorDark: '#4A7A22' }
+	tech('wind', 'Windenergie', '#003B80'),
+	tech('solar', 'Solarenergie', '#E0A906'),
+	tech('hydro', 'Wasserkraft', '#11707F'),
+	tech('ambient_heat', 'Wärmepumpe', '#EA580C'),
+	tech('biomass', 'Biomasse', '#4A7A22')
 ];
 
 export interface StateSeries {

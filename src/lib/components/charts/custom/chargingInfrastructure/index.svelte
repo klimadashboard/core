@@ -17,7 +17,7 @@
 	import { formatNumber, formatDate } from '$lib/utils/formatters';
 	import ChartSettings from '$lib/components/charts/ChartSettings.svelte';
 	import RegionDrilldown from '$lib/components/charts/RegionDrilldown.svelte';
-	import { fetchRegion } from '$lib/utils/getRegion';
+	import { fetchRegion, withLayerLabel } from '$lib/utils/getRegion';
 	import type { ContextRegion } from '$lib/utils/regionContext';
 	import { hasDrilldown } from '$lib/utils/regionTree';
 	import {
@@ -70,7 +70,18 @@
 		switcherFor = region?.id ?? null;
 		switchedRegion = null;
 	}
-	$: activeRegion = switchedRegion ?? region;
+	// The register's Zubau is only assigned to Kreise: on a Gemeinde page the chart shows its Kreis,
+	// so bars, goal and map all describe the same region
+	$: kreisId =
+		region?.layer === 'municipality'
+			? (region.parents?.find((p) => p.layer === 'district')?.id ?? null)
+			: null;
+	let kreis: Region | null = null;
+	$: if (kreisId && kreis?.id !== kreisId)
+		fetchRegion(kreisId).then((r) => {
+			if (r?.id === kreisId) kreis = r;
+		});
+	$: activeRegion = switchedRegion ?? (kreisId ? kreis : region);
 
 	// Only offer the dropdown (and its settings row) where there is something to drill into
 	let drillable = false;
@@ -288,7 +299,7 @@
 		}
 	}
 
-	$: loadData(activeRegion);
+	$: if (!kreisId || kreis) loadData(activeRegion);
 </script>
 
 <div bind:clientWidth={containerWidth}>
@@ -329,6 +340,12 @@
 			Keine Daten verfügbar
 		</div>
 	{:else}
+		{#if kreisId && kreis && !switchedRegion}
+			<p class="mb-3 text-sm text-gray-600 dark:text-gray-400">
+				Der Zubau im Ladesäulenregister ist nur je Kreis verfügbar: Für {region?.name} zeigt der Chart
+				{withLayerLabel(kreis.name, kreis.layer_label)}.
+			</p>
+		{/if}
 		<!-- Legend: the goal swatch repeats the mark (dashed bar or dashed line), so it never relies on colour alone.
 		     In the cumulative view without the goal the end labels right of the areas name the classes. -->
 		{#if view !== 'cumulative' || (goal && showGoal)}
