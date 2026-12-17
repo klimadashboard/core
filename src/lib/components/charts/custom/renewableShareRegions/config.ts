@@ -260,9 +260,15 @@ export async function fetchChartData({
 
 	const sources = [...new Set(rows.map((r) => r.source).filter(Boolean))].join(', ');
 	const self = references.find((r) => r.kind === 'self');
+	// A municipality has no row of its own: like the chart, the heading speaks of its district
+	const ownDistrict = self
+		? undefined
+		: parents.find((p) => p.layer === 'district' && references.some((r) => r.id === p.id));
+	const headed = self ?? references.find((r) => r.id === ownDistrict?.id);
+	const headedRegion = ownDistrict ?? region;
 	// The region's federal state for the heading ("Bayern: 52,3 %"), none for states themselves.
 	// parentIds lists an aggregate's states by member count, so the EMN gets Bayern, not Thüringen.
-	const state = self
+	const state = headed
 		? parentIds
 				.map((id) => parents.find((p) => p.id === id))
 				.filter((p) => p?.layer === 'state' && p.id !== region.id)
@@ -310,10 +316,10 @@ export async function fetchChartData({
 		table: { columns, rows: tableRows, filename: 'renewable-share-regions' },
 		placeholders: {
 			year,
-			share: self ? formatPercent(self.share, 1) : null,
+			share: headed ? formatPercent(headed.share, 1) : null,
 			stateName: state?.name ?? '',
 			stateShare: state ? formatPercent(state.share, 1) : '',
-			regionName: withLayerLabel(region.name, region.layer_label),
+			regionName: withLayerLabel(headedRegion.name, headedRegion.layer_label),
 			peerGroup
 		},
 		meta: {
