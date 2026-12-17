@@ -161,6 +161,8 @@ Always use `$lib/utils/formatters` — never hand-roll number formatting.
 
 **Tailwind only — no `<style>` blocks.** Always add `dark:` variants for background and text colors.
 
+Form fields (text, number, date, `<select>`) always use the shared pill style from `app.css`: `class="input"`, plus `input-sm` for compact chart controls and `input-filled` on forms with a solid background. Don't hand-roll borders or corner radii for fields.
+
 Responsive margins: use `bind:clientWidth` on the container and reduce left/right margins below 500px.
 
 ---

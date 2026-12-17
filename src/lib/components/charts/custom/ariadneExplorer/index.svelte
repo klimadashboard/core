@@ -56,7 +56,7 @@
 
 <div class="flex gap-4 flex-wrap items-center mb-4">
 	{#if dataset}
-		<select bind:value={selectedPolicy} class="w-full sm:w-auto">
+		<select bind:value={selectedPolicy} class="input input-sm w-full sm:w-auto">
 			{#each policies.sort( (a, b) => getNameForPolicy(a).localeCompare(getNameForPolicy(b)) ) as policy}
 				<option value={policy}>{getNameForPolicy(policy)}</option>
 			{/each}

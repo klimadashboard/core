@@ -491,7 +491,7 @@
 			</div>
 
 			<label
-				class="mt-2 flex items-center gap-2 rounded-xl border border-gray-200 dark:border-gray-700 px-3 py-2.5 focus-within:ring-2 focus-within:ring-green-600"
+				class="mt-2 flex items-center gap-2 rounded-full border border-gray-200 bg-white px-4 py-2 focus-within:ring-2 focus-within:ring-blue-600/30 dark:border-gray-700 dark:bg-gray-900"
 			>
 				<span class="opacity-60" aria-hidden="true">€</span>
 				<span class="sr-only">Anderer Betrag in Euro</span>
@@ -525,7 +525,7 @@
 					<input
 						id="name"
 						type="text"
-						class="w-full rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 px-3 py-2"
+						class="input input-filled w-full"
 						bind:value={name}
 						required
 					/>
@@ -537,7 +537,7 @@
 							id="email"
 							type="email"
 							bind:value={email}
-							class="w-full rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 px-3 py-2"
+							class="input input-filled w-full"
 							required
 						/>
 					</div>
@@ -548,7 +548,7 @@
 				<label for="country">Land</label>
 				<select
 					id="country"
-					class="w-full rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 px-3 py-2"
+					class="input input-filled w-full"
 					bind:value={country}
 				>
 					{#if !countries.length}
@@ -620,7 +620,7 @@
 					id="birthdate"
 					type="date"
 					bind:value={birthdate}
-					class="w-full rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 px-3 py-2"
+					class="input input-filled w-full"
 					min="1900-01-01"
 					required
 				/>
@@ -635,7 +635,7 @@
 						id="addressLine"
 						type="text"
 						bind:value={addressLine}
-						class="w-full rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 px-3 py-2"
+						class="input input-filled w-full"
 						required
 					/>
 				</div>
@@ -645,7 +645,7 @@
 						id="zip"
 						type="text"
 						bind:value={zip}
-						class="w-full rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 px-3 py-2"
+						class="input input-filled w-full"
 						required
 					/>
 				</div>
@@ -655,7 +655,7 @@
 						id="city"
 						type="text"
 						bind:value={city}
-						class="w-full rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 px-3 py-2"
+						class="input input-filled w-full"
 						required
 					/>
 				</div>
@@ -665,7 +665,7 @@
 						id="details2"
 						type="text"
 						bind:value={details2}
-						class="w-full rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 px-3 py-2"
+						class="input input-filled w-full"
 					/>
 				</div>
 			</div>
