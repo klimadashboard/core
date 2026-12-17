@@ -3,7 +3,7 @@ import { CAMP_API_KEY, CAMP_ORG_ID, CAMP_MANDATE_ID } from '$env/static/private'
 import { readItems } from '@directus/sdk';
 import getDirectusInstance from '$lib/utils/directus.server';
 import { assertEnvCampai } from '$lib/server/campai';
-import { cardPaymentsEnabled } from '$lib/server/donationGuard';
+import { onlineDonationsEnabled } from '$lib/server/donationGuard';
 
 const debugId = () => Math.random().toString(36).slice(2, 8).toUpperCase();
 
@@ -21,16 +21,16 @@ async function readBodySafe(res: Response) {
 }
 
 // ────────────────────────────────────────────────────────────
-// Page load (balances) — verbose errors. Bank-transfer donors get IBAN details via
-// the FAQ (no in-app form); card donations go through
-// /donate/api/create-payment-intent + the Stripe webhook, since the Campai booking
-// must only happen once payment is actually confirmed.
+// Page load (balances) — verbose errors. Bank-transfer donors get IBAN details and a
+// GiroCode right in the form (no server call); online donations go through
+// /donate/api/create-payment → Mollie checkout → /api/mollie-webhook, since the
+// Campai booking must only happen once payment is actually confirmed.
 // ────────────────────────────────────────────────────────────
 export const load: PageServerLoad = async ({ fetch }) => {
 	const dbg = debugId();
-	// Off → the form offers bank transfer only (no payment provider since Stripe
-	// closed our account). Read per request, so flipping it needs no rebuild.
-	const cardEnabled = cardPaymentsEnabled();
+	// Off (or circuit breaker tripped) → the form offers bank transfer only. Read per
+	// request, so flipping DONATION_ONLINE_ENABLED needs no rebuild.
+	const onlineEnabled = onlineDonationsEnabled();
 	try {
 		const directus = getDirectusInstance();
 		const projects = await directus.request(readItems('org_projects', {}));
@@ -54,7 +54,7 @@ export const load: PageServerLoad = async ({ fetch }) => {
 				body: text.slice(0, 2000)
 			});
 			return {
-				cardEnabled,
+				onlineEnabled,
 				projects,
 				donationAccount: null,
 				error: 'Failed to load balances',
@@ -64,11 +64,11 @@ export const load: PageServerLoad = async ({ fetch }) => {
 
 		const balances = await res.json();
 		const donationAccount = balances.accountBalances?.find((b: any) => b.account === 40400) ?? null;
-		return { cardEnabled, projects, donationAccount, dbg, content: { title: 'Spenden' } };
+		return { onlineEnabled, projects, donationAccount, dbg, content: { title: 'Spenden' } };
 	} catch (err: any) {
 		console.error(`[${dbg}] load(): unexpected error`, err);
 		return {
-			cardEnabled,
+			onlineEnabled,
 			projects: [],
 			donationAccount: null,
 			error: 'Unexpected load error',

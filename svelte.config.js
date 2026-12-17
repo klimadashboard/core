@@ -20,6 +20,10 @@ const config = {
 	},
 	kit: {
 		adapter: adapter(),
+		// SvelteKit's own CSRF check can't exempt single routes, and Mollie posts its
+		// webhooks form-encoded without an Origin header. The same check runs in
+		// src/hooks.server.js instead, with /api/mollie-webhook as the only exception.
+		csrf: { trustedOrigins: ['*'] },
 		alias: {
 			'@': path.resolve('./src')
 		}

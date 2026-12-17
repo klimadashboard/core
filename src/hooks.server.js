@@ -20,7 +20,45 @@ if (!globalThis.__kdProcessGuardsInstalled) {
 	});
 }
 
+// ---------------------------------------------------------------------------
+// CSRF: SvelteKit's built-in origin check, minus one route.
+//
+// Mollie posts `id=tr_…` form-encoded and without an Origin header, which the
+// built-in check rejects with 403 — so no donation would ever be booked. That
+// check is switched off in svelte.config.js and reproduced here. The webhook is
+// safe without it: it trusts nothing in the request except the id, and fetches
+// the payment from Mollie with our own key.
+// ---------------------------------------------------------------------------
+const CSRF_EXEMPT = new Set(['/api/mollie-webhook']);
+const FORM_CONTENT_TYPES = ['application/x-www-form-urlencoded', 'multipart/form-data', 'text/plain'];
+const UNSAFE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+
+/** @param {Request} request */
+function isFormContentType(request) {
+	const type = request.headers.get('content-type')?.split(';', 1)[0].trim().toLowerCase() ?? '';
+	return FORM_CONTENT_TYPES.includes(type);
+}
+
+/** @param {import('@sveltejs/kit').RequestEvent} event */
+function isCrossSiteFormSubmission({ request, url }) {
+	return (
+		UNSAFE_METHODS.has(request.method) &&
+		isFormContentType(request) &&
+		request.headers.get('origin') !== url.origin &&
+		!CSRF_EXEMPT.has(url.pathname)
+	);
+}
+
 /** @type {import('@sveltejs/kit').Handle} */ export function handle({ event, resolve }) {
+	if (isCrossSiteFormSubmission(event)) {
+		const message = `Cross-site ${event.request.method} form submissions are forbidden`;
+		return event.request.headers.get('accept') === 'application/json'
+			? new Response(JSON.stringify({ message }), {
+					status: 403,
+					headers: { 'content-type': 'application/json' }
+				})
+			: new Response(message, { status: 403 });
+	}
 	return resolve(event, {
 		transformPageChunk: ({ html }) => html.replace('%lang%', 'de')
 	});

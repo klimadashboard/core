@@ -26,10 +26,7 @@ ARG CAMP_MANDATE_ID
 ARG CAMP_ORG_ID
 ARG DIRECTUS_TOKEN
 ARG PUBLIC_MAPBOX_TOKEN
-ARG PUBLIC_STRIPE_PUBLISHABLE_KEY
 ARG PUBLIC_VERSION
-ARG STRIPE_SECRET_KEY
-ARG STRIPE_WEBHOOK_SECRET
 
 # Cap the heap so several builds running at once cannot collectively
 # overcommit the box. Left to itself Node sizes the old space from total
