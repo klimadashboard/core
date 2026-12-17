@@ -44,7 +44,7 @@
 {:else if error}
 	<div class="h-[440px] flex items-center justify-center text-red-500">{error}</div>
 {:else if !series.length}
-	<div class="h-[440px] flex items-center justify-center text-gray-500 dark:text-gray-400">Keine Daten verfügbar</div>
+	<div class="h-[440px] flex items-center justify-center">Keine Daten verfügbar</div>
 {:else}
 	<div class="flex flex-col gap-3">
 		<div class="w-56">

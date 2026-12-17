@@ -178,34 +178,34 @@
 										: ''} transition-transform"
 								></span>
 								<div class="flex-1 min-w-0">
-									<h3 class="font-semibold text-gray-900 dark:text-gray-100">
+									<h3 class="t-label">
 										{item.properties.label}
 									</h3>
-									<p class="text-sm text-gray-600 dark:text-gray-400">
+									<p class="t-small">
 										{item.properties.region}
 									</p>
 									<div class="mt-2 flex flex-wrap gap-2">
 										<span
-											class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200"
+											class="inline-flex items-center px-2 py-0.5 rounded t-small bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200"
 										>
 											Tagebau
 										</span>
 										<span
-											class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-300"
+											class="inline-flex items-center px-2 py-0.5 rounded t-small bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-300"
 										>
 											{item.properties.size}
 										</span>
 									</div>
-									<p class="">
+									<p>
 										{item.properties.output} Fördermenge
 									</p>
 									{#if item.properties.plannedClosing}
-										<p class="">
+										<p>
 											Stilllegung geplant: {item.properties.plannedClosing}
 										</p>
 									{/if}
 									{#if item.properties.villagesAffected || item.properties.peopleAffected}
-										<div class="">
+										<div>
 											{#if item.properties.villagesAffected}
 												<p>{item.properties.villagesAffected} Ortschaften abgebaggert</p>
 											{/if}
@@ -224,34 +224,34 @@
 										: ''} transition-transform"
 								></span>
 								<div class="flex-1 min-w-0">
-									<h3 class="font-semibold text-gray-900 dark:text-gray-100">
+									<h3 class="t-label">
 										{item.properties.Blockname}
 									</h3>
-									<p class="text-sm text-gray-600 dark:text-gray-400">
+									<p class="t-small">
 										{item.properties.Betreiber}
 									</p>
 									<div class="mt-2 flex flex-wrap gap-2">
 										<span
-											class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200"
+											class="inline-flex items-center px-2 py-0.5 rounded t-small bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200"
 										>
 											Kraftwerk
 										</span>
 										<span
-											class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-300"
+											class="inline-flex items-center px-2 py-0.5 rounded t-small bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-300"
 										>
 											{item.properties.Brennstoff}
 										</span>
 									</div>
-									<p class="mt-2 text-sm text-gray-700 dark:text-gray-300">
+									<p class="mt-2 t-small">
 										{item.properties['Nettonennleistung [MWel]']} MWel
 									</p>
 									{#if item.properties['CO2 [t] im Jahr 2016']}
-										<p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
+										<p class="mt-1 t-small">
 											{formatNumber(item.properties['CO2 [t] im Jahr 2016'])} t CO<sub>2</sub> (2016)
 										</p>
 									{/if}
 									{#if item.properties.Stilllegung}
-										<p class="mt-1 text-sm text-green-600 dark:text-green-400">
+										<p class="mt-1 t-small text-green-600 dark:text-green-400">
 											Stilllegung: {item.properties.Stilllegung}
 										</p>
 									{/if}

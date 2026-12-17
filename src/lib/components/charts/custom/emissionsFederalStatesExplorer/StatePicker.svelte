@@ -33,7 +33,7 @@
 		aria-controls={listId}
 		on:click={() => (open = !open)}
 		on:keydown={(e) => e.key === 'Escape' && (open = false)}
-		class="inline-flex items-center gap-2 rounded-full border border-gray-300 px-3 py-1.5 text-sm text-gray-700 hover:border-gray-500 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-gray-600 dark:text-gray-200 dark:hover:border-gray-400 dark:hover:bg-gray-800"
+		class="inline-flex items-center gap-2 rounded-full border border-gray-300 px-3 py-1.5 t-small hover:border-gray-500 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-gray-600 dark:hover:border-gray-400 dark:hover:bg-gray-800"
 	>
 		{title}: {shown} von {items.length}
 		<svg class="h-4 w-4 transition-transform {open ? 'rotate-180' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
@@ -51,13 +51,13 @@
 		>
 			<fieldset>
 				<legend class="sr-only">{title} anzeigen</legend>
-				<div class="mb-1 flex justify-between px-1 text-xs text-gray-500 dark:text-gray-400">
-					<button type="button" class="underline hover:text-gray-900 dark:hover:text-white" on:click={() => (hidden = new Set())}>
+				<div class="mb-1 flex justify-between px-1 t-meta">
+					<button type="button" class="underline" on:click={() => (hidden = new Set())}>
 						Alle
 					</button>
 					<button
 						type="button"
-						class="underline hover:text-gray-900 dark:hover:text-white"
+						class="underline"
 						on:click={() => (hidden = new Set(items.map((i) => i.key)))}
 					>
 						Keine
@@ -65,7 +65,7 @@
 				</div>
 				{#each items as item (item.key)}
 					<label
-						class="flex cursor-pointer items-center gap-2 rounded px-1 py-1 text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800"
+						class="flex cursor-pointer items-center gap-2 rounded px-1 py-1 t-small hover:bg-gray-100 dark:hover:bg-gray-800"
 					>
 						<input
 							type="checkbox"

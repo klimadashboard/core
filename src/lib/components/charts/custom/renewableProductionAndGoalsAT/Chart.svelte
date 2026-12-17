@@ -51,10 +51,10 @@
 
 <div class="bg-gray-100 dark:bg-gray-900 rounded-2xl overflow-hidden">
 	<div class="text-white p-4 flex justify-between items-center" style="background: {type.color}">
-		<h3 class="text-xl"><b>{type.label}</b> {title}</h3>
+		<h3 class="t-headline"><b>{type.label}</b> {title}</h3>
 		{@html type.icon}
 	</div>
-	<div class="">
+	<div>
 		<div class="relative w-full h-64" bind:clientWidth={chartWidth} bind:clientHeight={chartHeight}>
 			{#if chartWidth && chartHeight && dataProduction}
 				<svg width={'100%'} height={'100%'}>
@@ -62,7 +62,7 @@
 						<g>
 							{#each xScale.ticks() as tick, index}
 								{#if tick.getMonth() === 0 && tick.getDate() === 1 && tick.getFullYear() % 2 === 0}
-									<g transform={`translate(${xScale(tick)}, ${0})`} class="text-gray-200">
+									<g transform={`translate(${xScale(tick)}, ${0})`} >
 										<line
 											x1={0}
 											x2={0}
@@ -71,7 +71,7 @@
 											class="stroke-gray-400"
 										/>
 										<text
-											class="text-sm text-gray-600 fill-current"
+											class="t-meta fill-current"
 											text-anchor="middle"
 											y={innerChartHeight + margin.bottom - 7}>{tick.getFullYear()}</text
 										>
@@ -81,7 +81,7 @@
 						</g>
 						<g>
 							{#each yScale.ticks(6) as tick, index}
-								<g transform={`translate(0, ${yScale(tick)})`} class="text-gray-400">
+								<g transform={`translate(0, ${yScale(tick)})`} >
 									<line
 										x1="0"
 										x2={chartWidth}
@@ -90,7 +90,7 @@
 										stroke-width="1"
 										class="stroke-gray-200 opacity-50"
 									/>
-									<text class="text-sm text-gray-600 fill-current bg-white" x="10" y="-4"
+									<text class="t-meta fill-current bg-white" x="10" y="-4"
 										>{tick} {index == yScale.ticks(6).length - 1 ? ' ' + unit : ''}</text
 									>
 								</g>
@@ -124,7 +124,7 @@
 										<circle r={4} class="fill-none stroke-current stroke-2" />
 										<text
 											style="color:{color}"
-											class="text-sm font-semibold fill-current"
+											class="t-label fill-current"
 											text-anchor="end"
 											x={-7}
 											y={-4}
@@ -166,7 +166,7 @@
 								/>
 							</circle>
 							{#if !unifiedScaling}
-								<text class="text-sm font-semibold fill-current" x={5} y={20} transition:fade
+								<text class="t-label fill-current" x={5} y={20} transition:fade
 									>{formatNumber(
 										Math.round(dataProduction[dataProduction.length - 1].y * 100) / 100
 									)}

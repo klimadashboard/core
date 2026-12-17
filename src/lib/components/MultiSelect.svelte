@@ -112,10 +112,10 @@
 	<div class="tokens overflow-scroll" class:showOptions on:click={handleTokenClick}>
 		{#each Object.values(selected).splice(1) as s}
 			<div
-				class="token bg-gradient-green font-semibold uppercase tracking-wide pl-2 text-white text-sm rounded-full mr-4"
+				class="token bg-gradient-green t-label pl-2 text-white rounded-full mr-4"
 				data-id={s.value}
 			>
-				<span class="">{s.name}</span>
+				<span>{s.name}</span>
 				{#if !readonly}
 					<div
 						class="token-remove rounded-full h-6 w-6 grid ml-1 cursor-pointer bg-green-600 hover:bg-green-700"

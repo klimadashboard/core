@@ -129,13 +129,13 @@
 	$: gridCols = isMobile ? 'grid-cols-[1fr_auto]' : 'grid-cols-[150px_1fr_180px]';
 </script>
 
-<div bind:clientWidth={containerWidth} class="text-gray-900 dark:text-gray-100">
+<div bind:clientWidth={containerWidth}>
 	{#if loading}
 		<div class="h-[300px] bg-gray-100 dark:bg-gray-800 rounded animate-pulse"></div>
 	{:else if error}
 		<div class="h-[300px] flex items-center justify-center text-red-500">{error}</div>
 	{:else if !techs.length}
-		<div class="h-[300px] flex items-center justify-center text-gray-500 dark:text-gray-400">
+		<div class="h-[300px] flex items-center justify-center t-small">
 			Keine Daten verfügbar
 		</div>
 	{:else}
@@ -172,10 +172,10 @@
 								stroke-linejoin="round">{@html icons[tech.key] ?? ''}</svg
 							>
 						</span>
-						<div class="leading-tight">
-							<div class="font-semibold">{tech.label}</div>
+						<div>
+							<div class="t-label">{tech.label}</div>
 							{#if target}
-								<div class="text-sm text-gray-600 dark:text-gray-400">
+								<div class="t-meta">
 									Ziel {formatNumber(target, 0)} TWh
 								</div>
 							{/if}
@@ -185,7 +185,7 @@
 					<!-- Balken -->
 					<div class="{isMobile ? 'col-span-2 row-start-2' : ''} min-w-0" bind:clientWidth={barWidth}>
 						{#if !target}
-							<p class="text-sm text-gray-600 dark:text-gray-400">
+							<p class="t-small">
 								Kein nationales {scenarioLabel}-Ziel für {tech.label}.
 							</p>
 						{:else if barWidth > 0}
@@ -322,7 +322,7 @@
 											x={tx}
 											y="18"
 											text-anchor={t === 0 ? 'start' : 'middle'}
-											class="text-xs {isTarget
+											class="t-meta {isTarget
 												? 'fill-gray-900 dark:fill-gray-100 font-semibold'
 												: 'fill-gray-500 dark:fill-gray-400'}"
 											>{view === 'pct' ? `${pct(t)} %` : `${formatNumber(t, 0)} TWh`}</text
@@ -340,18 +340,18 @@
 						<div class="text-right {isMobile ? 'row-start-1 col-start-2' : ''}">
 							<div class="leading-none whitespace-nowrap">
 								{#if view === 'pct'}
-									{#if share < 1}<span class="text-sm text-gray-600 dark:text-gray-400">Nur zu</span>{/if}
-									<span class="text-2xl font-semibold tabular-nums">{pct(share)}&thinsp;%</span>
-									<span class="text-sm text-gray-600 dark:text-gray-400">erfüllt</span>
+									{#if share < 1}<span class="t-small">Nur zu</span>{/if}
+									<span class="t-display-sm">{pct(share)}&thinsp;%</span>
+									<span class="t-small">erfüllt</span>
 								{:else}
-									<span class="text-2xl font-semibold tabular-nums">{fmt(tech.sum)}</span>
-									<span class="text-sm text-gray-600 dark:text-gray-400"
+									<span class="t-display-sm">{fmt(tech.sum)}</span>
+									<span class="t-small"
 										>von {formatNumber(target, 0)} TWh</span
 									>
 								{/if}
 							</div>
 							<div
-								class="mt-1 inline-block whitespace-nowrap text-xs font-medium px-2 py-0.5 rounded-full {diff >=
+								class="mt-1 inline-block whitespace-nowrap t-meta px-2 py-0.5 rounded-full {diff >=
 								0
 									? 'bg-green-200 text-green-900 dark:bg-green-900 dark:text-green-200'
 									: 'bg-gray-200 text-gray-800 dark:bg-gray-700 dark:text-gray-200'}"
@@ -363,7 +363,7 @@
 
 					{#if tech.statesWithoutGoal.length}
 						<p
-							class="text-sm text-gray-600 dark:text-gray-400 {isMobile
+							class="t-small {isMobile
 								? 'col-span-2'
 								: 'col-start-2 col-span-2'}"
 						>

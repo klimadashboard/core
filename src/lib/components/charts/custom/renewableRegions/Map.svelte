@@ -446,9 +446,9 @@
 
 	{#if legendSteps.length}
 		<div
-			class="legend absolute top-2 left-2 z-40 bg-white dark:bg-gray-800 text-xs rounded shadow p-2"
+			class="legend absolute top-2 left-2 z-40 bg-white dark:bg-gray-800 t-small rounded shadow p-2"
 		>
-			<div class="font-semibold mb-1">Leistung (kW/km²)</div>
+			<div class="t-label mb-1">Leistung (kW/km²)</div>
 			{#each legendSteps as step, i}
 				<div class="flex items-center gap-1 mb-0.5">
 					<span class="inline-block w-4 h-4 rounded" style="background-color: {step.color}"></span>
@@ -463,7 +463,7 @@
 								: Infinity;
 							return selectedValue >= prev && selectedValue < upper;
 						})()
-							? 'font-bold'
+							? 'font-semibold'
 							: ''}
 					>
 						{step.label}

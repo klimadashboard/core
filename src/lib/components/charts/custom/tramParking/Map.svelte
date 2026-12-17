@@ -842,49 +842,49 @@
 
 	{#if tooltip.show}
 		<div
-			class="absolute z-50 pointer-events-none bg-white dark:bg-gray-800 shadow-lg rounded-lg px-3 py-2 text-xs max-w-xs leading-snug"
+			class="absolute z-50 pointer-events-none bg-white dark:bg-gray-800 shadow-lg rounded-lg px-3 py-2 t-small max-w-xs"
 			style="left: {tooltip.x + 12}px; top: {tooltip.y - 10}px;"
 		>
 			{#if tooltip.type === 'incident'}
-				<div class="font-semibold text-red-600 dark:text-red-400 mb-1">Falschparker-Vorfall</div>
+				<div class="t-label text-red-600 dark:text-red-400 mb-1">Falschparker-Vorfall</div>
 				{#if tooltip.data.address}
-					<div class="font-medium">{tooltip.data.address}</div>
+					<div>{tooltip.data.address}</div>
 				{/if}
 				{#if tooltip.data.date}
-					<div class="opacity-60 mt-0.5">{formatTooltipDate(tooltip.data.date)}</div>
+					<div class="t-meta mt-0.5">{formatTooltipDate(tooltip.data.date)}</div>
 				{/if}
 				{#if tooltip.data.lines}
-					<div class="mt-0.5"><span class="opacity-60">Linien: </span>{tooltip.data.lines}</div>
+					<div class="mt-0.5"><span>Linien: </span>{tooltip.data.lines}</div>
 				{/if}
 				{#if tooltip.data.shared && highlightLine}
-					<div class="mt-0.5 opacity-60">Andere Linie auf der Strecke der {highlightLine}</div>
+					<div class="mt-0.5 t-meta">Andere Linie auf der Strecke der {highlightLine}</div>
 				{/if}
 			{:else if tooltip.type === 'stop'}
-				<div class="font-semibold mb-1">Haltestelle</div>
+				<div class="t-label mb-1">Haltestelle</div>
 				{#if tooltip.data.name}
-					<div class="font-medium">{tooltip.data.name}</div>
+					<div>{tooltip.data.name}</div>
 				{/if}
 				{#if tooltip.data.lines}
-					<div class="opacity-60 mt-0.5">{tooltip.data.lines}</div>
+					<div class="t-meta mt-0.5">{tooltip.data.lines}</div>
 				{/if}
 			{:else if tooltip.type === 'route'}
-				<div class="font-medium">Strecke Linie {tooltip.data.line}</div>
+				<div>Strecke Linie {tooltip.data.line}</div>
 				{#if tooltip.data.section}
-					<div class="opacity-60 mt-0.5">Abschnitt mit {tooltip.data.section}</div>
+					<div class="t-meta mt-0.5">Abschnitt mit {tooltip.data.section}</div>
 				{/if}
 			{:else if tooltip.type === 'district'}
-				<div class="font-medium">{tooltip.data.label}</div>
+				<div>{tooltip.data.label}</div>
 			{/if}
 		</div>
 	{/if}
 
 	<!-- Legend: collapsible, starts collapsed on phones where it covered half the map -->
 	<div
-		class="absolute bottom-8 left-2 z-40 pointer-events-none bg-white/90 dark:bg-gray-800/90 shadow rounded-lg px-2.5 py-2 text-xs space-y-1.5"
+		class="absolute bottom-8 left-2 z-40 pointer-events-none bg-white/90 dark:bg-gray-800/90 shadow rounded-lg px-2.5 py-2 t-meta text-current space-y-1.5"
 	>
 		<button
 			type="button"
-			class="pointer-events-auto flex items-center gap-1 font-medium cursor-pointer text-gray-800 dark:text-gray-100"
+			class="pointer-events-auto flex items-center gap-1 cursor-pointer font-semibold"
 			aria-expanded={legendOpen}
 			aria-controls="tram-parking-legend"
 			on:click={() => (legendOpen = !legendOpen)}

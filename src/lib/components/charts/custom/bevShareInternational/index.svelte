@@ -179,7 +179,7 @@
 {:else if error}
 	<div class="h-[640px] flex items-center justify-center text-red-500">{error}</div>
 {:else if !months.length}
-	<div class="h-[640px] flex items-center justify-center text-gray-500 dark:text-gray-400">Keine Daten verfügbar</div>
+	<div class="h-[640px] flex items-center justify-center">Keine Daten verfügbar</div>
 {:else}
 	<div class="flex flex-col gap-4" bind:clientWidth={width}>
 		<CountryPicker
@@ -229,7 +229,7 @@
 				{/each}
 				{@const pos = labelPositions(endValues, yScale)}
 				{#each endValues as c (c.key)}
-					<text x={innerWidth + 6} y={pos[c.key]} dy="0.35em" class="text-xs font-semibold" fill={c.color}>
+					<text x={innerWidth + 6} y={pos[c.key]} dy="0.35em" class="t-meta font-semibold" fill={c.color}>
 						{c.label}
 						{formatNumber(c.value ?? 0, 0)} %
 					</text>
@@ -262,7 +262,7 @@
 		</Chart>
 
 		{#if series.some((c) => latestBySeries[c] !== lastKey)}
-			<p class="-mt-2 text-xs text-gray-500 dark:text-gray-400">
+			<p class="-mt-2 t-meta">
 				Nicht alle Länder sind gleich aktuell:
 				{series
 					.filter((c) => latestBySeries[c] !== lastKey)
@@ -273,11 +273,11 @@
 
 		<!-- small multiples: full mix -->
 		<div class="mt-2 flex flex-col gap-2">
-			<p class="text-sm font-semibold text-gray-800 dark:text-gray-200">Antriebsmix der Neuzulassungen:</p>
+			<p class="t-label">Antriebsmix der Neuzulassungen:</p>
 			<div class="grid gap-x-3 gap-y-4" style="grid-template-columns: repeat({mixCols}, minmax(0, 1fr));">
 						{#each mixOrder as c (c)}
 							<div class="flex flex-col">
-								<p class="truncate text-xs text-gray-700 dark:text-gray-300" title="{nameOf(c)} {formatNumber(latestShares[c] ?? 0, 1)} %">
+								<p class="truncate t-meta text-current" title="{nameOf(c)} {formatNumber(latestShares[c] ?? 0, 1)} %">
 									<span class="font-semibold">{nameOf(c)}</span>
 									<span class="font-semibold text-green-700 dark:text-green-400">
 										{formatNumber(latestShares[c] ?? 0, 1)} %
@@ -322,7 +322,7 @@
 							</div>
 						{/each}
 			</div>
-			<div class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-600 dark:text-gray-400">
+			<div class="mt-1 flex flex-wrap gap-x-4 gap-y-1 t-small">
 				{#each MIX as m}
 					<span class="flex items-center gap-1.5">
 						<span class="inline-block h-2.5 w-2.5 rounded-sm" style="background:{m.color}"></span>{m.label}

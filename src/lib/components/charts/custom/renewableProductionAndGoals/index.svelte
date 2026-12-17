@@ -51,7 +51,7 @@
 </script>
 
 <section>
-	<label class="flex gap-1 text-gray-700 items-center">
+	<label class="flex gap-1 t-small items-center">
 		<input type="checkbox" bind:checked={unifiedScaling} />
 		<span>Einheitliche Skalierung?</span>
 	</label>

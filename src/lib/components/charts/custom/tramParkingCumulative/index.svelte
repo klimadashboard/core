@@ -127,7 +127,7 @@
 {:else if error}
 	<div class="h-[400px] flex items-center justify-center text-red-500">{error}</div>
 {:else if !series.length}
-	<div class="h-[400px] flex items-center justify-center text-gray-500">Keine Daten verfügbar</div>
+	<div class="h-[400px] flex items-center justify-center t-small">Keine Daten verfügbar</div>
 {:else}
 	<div class="mb-3">
 		<Legend items={legendItems} />
@@ -139,7 +139,7 @@
 				<AxisY mode="grid" {yScale} {innerWidth} {innerHeight} />
 
 				<!-- month axis: ticks on the first of each month -->
-				<g class="text-gray-500" transform="translate(0,{innerHeight})">
+				<g transform="translate(0,{innerHeight})">
 					{#each MONTH_STARTS as start, i}
 						{#if !isMobile || i % 2 === 0}
 							<line
@@ -150,7 +150,7 @@
 								stroke="currentColor"
 								class="text-gray-300 dark:text-gray-600"
 							/>
-							<text x={px(xScale, start)} y="18" class="text-xs fill-gray-500" text-anchor="start"
+							<text x={px(xScale, start)} y="18" class="t-meta fill-current" text-anchor="start"
 								>{MONTHS[i]}</text
 							>
 						{/if}
@@ -179,7 +179,7 @@
 							x={px(xScale, s.cases.length) + 4}
 							y={px(yScale, s.cases.at(-1) ?? 0)}
 							dy="0.32em"
-							class="text-xs font-bold stroke-white dark:stroke-gray-900"
+							class="t-meta font-semibold stroke-white dark:stroke-gray-900"
 							stroke-width="3"
 							paint-order="stroke"
 							fill={styleFor(year).color}>{year}</text
@@ -214,7 +214,7 @@
 						<text
 							x={ax - 4}
 							y={labelY}
-							class="text-xs fill-gray-700 dark:fill-gray-300 stroke-white dark:stroke-gray-900"
+							class="t-meta fill-gray-700 dark:fill-gray-300 stroke-white dark:stroke-gray-900"
 							stroke-width="4"
 							paint-order="stroke"
 						>

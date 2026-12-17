@@ -31,7 +31,7 @@
 				style="width: {(raisedAmount / goalAmount) * 100}%"
 			>
 				<p
-					class="text-white absolute left-3 md:left-auto right-2 md:text-lg text-sm leading-none top-1/2 -translate-y-1/2"
+					class="text-white absolute left-3 md:left-auto right-2 t-small md:t-lead leading-none top-1/2 -translate-y-1/2"
 				>
 					<b>{formatNumber(Math.round(raisedAmount))}€</b> von {formatNumber(goalAmount)}€ gesammelt
 				</p>

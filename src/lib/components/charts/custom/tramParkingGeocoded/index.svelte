@@ -47,7 +47,7 @@
 {:else if error}
 	<div class="h-[300px] flex items-center justify-center text-red-500">{error}</div>
 {:else if !data.length}
-	<div class="h-[300px] flex items-center justify-center text-gray-500">Keine Daten verfügbar</div>
+	<div class="h-[300px] flex items-center justify-center t-small">Keine Daten verfügbar</div>
 {:else}
 	<div bind:clientWidth={containerWidth}>
 		<Chart {data} x="year" y="share" xType="band" height={300} {margin} yMin={0} yMax={100}>
@@ -71,7 +71,7 @@
 							x={px(xScale, d.year) + (xScale as any).bandwidth() / 2}
 							y={px(yScale, d.share) - 5}
 							text-anchor="middle"
-							class="text-[11px] sm:text-xs fill-gray-700 dark:fill-gray-300"
+							class="t-meta fill-gray-700 dark:fill-gray-300"
 							>{formatNumber(d.share, 0)}{isMobile ? '' : ' %'}</text
 						>
 					{/each}
@@ -116,6 +116,6 @@
 		</Chart>
 	</div>
 	{#if data.some((d) => d.year === CURRENT_YEAR)}
-		<p class="mt-2 text-xs text-gray-500 dark:text-gray-400">* {CURRENT_YEAR}: laufendes Jahr</p>
+		<p class="mt-2 t-meta">* {CURRENT_YEAR}: laufendes Jahr</p>
 	{/if}
 {/if}

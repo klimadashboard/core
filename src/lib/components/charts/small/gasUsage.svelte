@@ -104,7 +104,7 @@
 					</g>
 
 					{#if xLabels}
-						<g transform="translate(0,{chartHeight})" class="text-xs">
+						<g transform="translate(0,{chartHeight})" class="t-meta">
 							<text x={0} y={-5} dominant-baseline="bottom" class="fill-current">{xLabels[0]}</text>
 							<text
 								x={chartWidth - margin.right - margin.left}
@@ -119,7 +119,7 @@
 					<g>
 						{#each yScale.ticks(2) as tick}
 							<g transform="translate({-margin.left},{yScale(tick)})">
-								<text class="fill-current text-xs" dominant-baseline="middle"
+								<text class="fill-current t-meta" dominant-baseline="middle"
 									>{formatNumber(tick)}</text
 								>
 							</g>
@@ -143,7 +143,7 @@
 					/>
 
 					{#if labels}
-						<g class="text-xs font-bold">
+						<g class="t-meta font-semibold text-current">
 							{#if labels[0]}
 								<text
 									class="fill-current"

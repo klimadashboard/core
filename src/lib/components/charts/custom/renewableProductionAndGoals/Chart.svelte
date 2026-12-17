@@ -127,17 +127,17 @@
 
 <div class="bg-gray-100 rounded-sm overflow-hidden">
 	<div class="text-white p-4 flex justify-between items-center" style="background: {type.color}">
-		<h3 class="text-xl"><b>{type.label}</b> {title}</h3>
+		<h3 class="t-headline"><b>{type.label}</b> {title}</h3>
 		{@html type.icon}
 	</div>
-	<div class="">
+	<div>
 		<div class="relative w-full h-64" bind:clientWidth={chartWidth} bind:clientHeight={chartHeight}>
 			{#if chartWidth && chartHeight && dataGoal && dataProduction}
 				<svg width={'100%'} height={'100%'}>
 					<g transform="translate(0,{margin.top})">
 						<g>
 							{#each xScale.ticks(6) as tick, index}
-								<g transform={`translate(${xScale(tick)}, ${chartHeight})`} class="text-gray-200">
+								<g transform={`translate(${xScale(tick)}, ${chartHeight})`} class="text-gray-900">
 									<rect
 										x={0}
 										y={-chartHeight - margin.top}
@@ -145,7 +145,7 @@
 										height={chartHeight}
 										class="fill-gray-200 opacity-50"
 									/>
-									<text class="text-sm text-gray-600 fill-current" x="6" y={-margin.top - 4}
+									<text class="t-meta fill-current" x="6" y={-margin.top - 4}
 										>{tick.getFullYear()}</text
 									>
 								</g>
@@ -153,7 +153,7 @@
 						</g>
 						<g>
 							{#each yScale.ticks(6) as tick, index}
-								<g transform={`translate(0, ${yScale(tick)})`} class="text-gray-400">
+								<g transform={`translate(0, ${yScale(tick)})`} class="text-gray-900">
 									<svelte:element
 										this={'line'}
 										x1="0"
@@ -163,7 +163,7 @@
 										stroke-width="1"
 										class="stroke-gray-200 opacity-50"
 									></svelte:element>
-									<text class="text-sm text-gray-600 fill-current bg-white" x="10" y="-4"
+									<text class="t-meta fill-current bg-white" x="10" y="-4"
 										>{tick} {index == yScale.ticks(6).length - 1 ? ' ' + unit : ''}</text
 									>
 								</g>
@@ -220,7 +220,7 @@
 								/>
 							</circle>
 							{#if !unifiedScaling}
-								<text class="text-sm font-semibold fill-current" x={16} y={0} transition:fade
+								<text class="t-small font-semibold fill-current" x={16} y={0} transition:fade
 									>{formatNumber(
 										Math.round(dataProduction[dataProduction.length - 1].y * 100) / 100
 									)}
@@ -251,7 +251,7 @@
 							{#if !unifiedScaling}
 								<text
 									style="color:{colors[0]}"
-									class="text-sm font-semibold fill-current"
+									class="t-small font-semibold fill-current"
 									text-anchor="end"
 									x={-10}
 									y={-2}

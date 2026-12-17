@@ -159,7 +159,7 @@
 	</div>
 
 	{#if view === 'index'}
-		<p class="mt-3 text-sm text-gray-600 dark:text-gray-400">
+		<p class="mt-3 t-small">
 			Entwicklung {perCapita ? 'der Pro-Kopf-Emissionen ' : ''}relativ zu {baseYear} (= 100). Werte unter 100
 			bedeuten weniger Emissionen als {baseYear}.
 		</p>
@@ -173,7 +173,7 @@
 				bind:hidden
 				items={states.map((s) => ({ key: s.key, label: s.name, color: s.color, dashed: view !== 'share' && s.dash != null }))}
 			/>
-			<p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Bundesländer in der Legende an- und abwählen.</p>
+			<p class="mt-1 t-meta">Bundesländer in der Legende an- und abwählen.</p>
 		</div>
 	{/if}
 
@@ -197,7 +197,7 @@
 					{/each}
 					{#if showEndLabels}
 						{#each endLabels(yScale) as l (l.key)}
-							<text x={innerWidth + 8} y={l.y} dy="0.32em" class="text-xs" fill={l.color}>
+							<text x={innerWidth + 8} y={l.y} dy="0.32em" class="t-meta" fill={l.color}>
 								{l.name} {fmtValue(l.value)}
 							</text>
 						{/each}

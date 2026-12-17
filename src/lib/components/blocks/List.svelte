@@ -3,7 +3,7 @@
 </script>
 
 <div class="container">
-	<h2 class="text-sm uppercase font-semibold tracking-wider text-gray-500 mb-2">
+	<h2 class="t-label mb-2">
 		{block.content.label}
 	</h2>
 	<div class="block-list">

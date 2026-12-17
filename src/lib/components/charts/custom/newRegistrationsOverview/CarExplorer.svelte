@@ -231,7 +231,7 @@
 {:else if error}
 	<div class="h-[460px] flex items-center justify-center text-red-500">{error}</div>
 {:else if !bars.length}
-	<div class="h-[460px] flex items-center justify-center text-gray-500 dark:text-gray-400">Keine Daten verfügbar</div>
+	<div class="h-[460px] flex items-center justify-center t-small">Keine Daten verfügbar</div>
 {:else}
 	<div class="flex flex-col gap-3" bind:clientWidth={width}>
 
@@ -285,7 +285,7 @@
 		</div>
 
 		{#if period === 'year_to_date' && lastYear && untilMonth > lastMonth}
-			<p class="text-xs text-gray-500 dark:text-gray-400">
+			<p class="t-meta">
 				{lastYear} ist erst bis {MONTHS[lastMonth - 1]} verfügbar und fehlt daher in diesem Vergleich.
 			</p>
 		{/if}
@@ -298,7 +298,7 @@
 					bind:hidden
 					items={GROUPS.map((g) => ({ key: g.key, label: g.label, color: g.color, dashed: chartType === 'line' && DASH[g.key] != null }))}
 				/>
-				<p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Antriebsarten in der Legende an- und abwählen.</p>
+				<p class="mt-1 t-meta">Antriebsarten in der Legende an- und abwählen.</p>
 			</div>
 		{/if}
 
@@ -334,7 +334,7 @@
 					{/each}
 					{#if lineEndLabels}
 						{#each endLabelsFor(yScale, lineRows) as l (l.key)}
-							<text x={innerWidth + 6} y={l.y} dy="0.35em" class="text-xs font-semibold" fill={l.color}>{l.text}</text>
+							<text x={innerWidth + 6} y={l.y} dy="0.35em" class="t-meta font-semibold" fill={l.color}>{l.text}</text>
 						{/each}
 					{/if}
 				{/if}

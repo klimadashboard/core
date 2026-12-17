@@ -89,7 +89,7 @@
 				<div
 					class="max-w-xl pointer-events-auto bg-white/40 dark:bg-gray-700/40 backdrop-blur-sm rounded-2xl p-4 shadow-md"
 				>
-					<h1 class="text-2xl font-bold max-w-md mb-3 leading-tight">
+					<h1 class="t-title max-w-md mb-3">
 						Klima, Energie und Mobilität bei dir vor Ort
 					</h1>
 					<Search />
@@ -101,8 +101,8 @@
 	</div>
 
 	<div class="container pb-20">
-		<div class="mt-8 text-lg text">
-			<p class="">
+		<div class="mt-8 t-lead text">
+			<p>
 				<strong
 					>{formatNumber(regionsCount)} Klimadashboards zeigen, wo die Regionen in der Klimawende stehen.</strong
 				>
@@ -138,10 +138,10 @@
 		</div>
 
 		<div class="mt-6">
-			<h2 class="text-xl font-semibold mb-2">Regionen (alphabetisch)</h2>
+			<h2 class="t-section mb-2">Regionen (alphabetisch)</h2>
 			{#each Object.keys(groupedRegions).sort() as letter}
 				<div class="mb-8">
-					<h3 class="text-5xl font-light">{letter}</h3>
+					<h3 class="t-display">{letter}</h3>
 					<ul class="grid gap-4 grid-cols-2 sm:grid-cols-2 md:grid-cols-4">
 						{#each groupedRegions[letter] as region}
 							<li>
@@ -150,7 +150,7 @@
 									href={`/regions/${region.id}`}
 									><b> {region.name}</b>
 
-									<span class="opacity-70"
+									<span
 										>{region.layer_label}
 										{#if getRegionParent(region)}
 											in {getRegionParent(region)}{/if}</span
@@ -167,6 +167,6 @@
 
 <style>
 	.text a {
-		@apply opacity-80 hover:opacity-100 underline transition-all duration-200;
+		@apply underline transition-all duration-200;
 	}
 </style>

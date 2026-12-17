@@ -165,27 +165,27 @@
 									: 'bg-[#9CB5B8]'} {isSelected ? 'scale-125' : ''} transition-transform"
 							></span>
 							<div class="flex-1 min-w-0">
-								<h3 class="font-semibold text-gray-900 dark:text-gray-100">
+								<h3 class="t-label">
 									{item.properties.place}
 								</h3>
-								<p class="text-sm text-gray-600 dark:text-gray-400">
+								<p class="t-small">
 									{item.properties.operator}
 								</p>
 								<div class="mt-2 flex flex-wrap gap-2">
 									<span
-										class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium {isInUse
+										class="inline-flex items-center px-2 py-0.5 rounded t-meta {isInUse
 											? 'bg-teal-100 text-teal-800 dark:bg-teal-900 dark:text-teal-200'
 											: 'bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-300'}"
 									>
 										{isInUse ? 'In Betrieb' : 'Geplant'}
 									</span>
 									<span
-										class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200"
+										class="inline-flex items-center px-2 py-0.5 rounded t-meta bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200"
 									>
 										{item.properties.type === 'floating' ? 'Schwimmterminal' : 'Landterminal'}
 									</span>
 								</div>
-								<p class="mt-2 text-sm text-gray-700 dark:text-gray-300">
+								<p class="mt-2 t-small">
 									{#if item.properties.min_capacity !== item.properties.max_capacity}
 										{item.properties.min_capacity}–{item.properties.max_capacity}
 									{:else}

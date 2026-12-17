@@ -168,7 +168,7 @@
 					) - 40})"
 				>
 					<line x1={0} x2={0} y1={0} y2={30} class="stroke-2 stroke-industry" />
-					<text x={5} class="text-sm font-bold fill-industry" dominant-baseline="hanging"
+					<text x={5} class="t-label fill-industry" dominant-baseline="hanging"
 						>2016 – Start des CO2-Budgets</text
 					>
 				</g>
@@ -182,7 +182,7 @@
 						class="text-industry"
 						transition:fade
 					>
-						<text x={40} y={2} dominant-baseline="middle" class="font-bold text-sm fill-current"
+						<text x={40} y={2} dominant-baseline="middle" class="t-label fill-current"
 							>{highlightedYear.year} – {highlightedYear.label}</text
 						>
 						<svg
@@ -230,7 +230,7 @@
 		{#if index > 1}
 			<g
 				id="xScale"
-				class="text-xs text-gray-600"
+				class="t-meta"
 				transform="translate(0,{innerChartHeight + 25})"
 				in:fade
 			>

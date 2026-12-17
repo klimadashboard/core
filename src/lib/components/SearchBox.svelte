@@ -136,20 +136,20 @@
 						class="flex flex-col w-full text-left px-4 py-2 hover:bg-gray-100 focus:bg-gray-100"
 						on:click={() => selectItem(key)}
 					>
-						<span class="text-sm"> {title}</span>
+						<span class="t-small"> {title}</span>
 						{#if subtitle}
-							<span class="text-coldGray-300 text-xs"> {subtitle}</span>
+							<span class="t-meta"> {subtitle}</span>
 						{/if}
 					</button>
 				</li>
 			{/each}
 			{#if remainingItems}
-				<div class="text-xs text-center">
+				<div class="t-meta text-center">
 					{remainingItems} verborgene Elemente
 				</div>
 			{/if}
 			{#if matchingItems !== null && matchingItems.length === 0}
-				<div class="text-xs text-center">
+				<div class="t-meta text-center">
 					<span>Keine Resultate</span>
 				</div>
 			{/if}

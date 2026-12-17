@@ -81,7 +81,7 @@
 			></div>
 		{/each}
 	</div>
-	<div class="flex text-xs gap-2 mt-1">
+	<div class="flex t-meta text-current gap-2 mt-1">
 		<p class="shrink-0">{data[0].x}: {formatNumber(data[0].y)} t</p>
 		<div class="border-t w-full translate-y-2"></div>
 		<p class="shrink-0">{data[data.length - 1].x}: {formatNumber(data[data.length - 1].y)} t</p>

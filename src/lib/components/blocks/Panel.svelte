@@ -41,8 +41,8 @@
 
 {#snippet content()}
 	{#if block.title}
-		<div class="flex justify-between font-bold border-b border-current pb-1">
-			<h3 class="">
+		<div class="flex justify-between t-label border-b border-current pb-1">
+			<h3>
 				{block.title} <span class="opacity-0 group-hover:opacity-100 transition">&rarr;</span>
 			</h3>
 			{#if block.icon}
@@ -52,12 +52,12 @@
 	{/if}
 	<div>
 		<div class="flex items-end gap-2 mt-1">
-			<p class="text-5xl font-light font-condensed">
+			<p class="t-display">
 				{!isNaN(Number(block.number)) ? formatNumber(block.number) : block.number}
-				<span class="text-2xl font-normal">{block.unit}</span>
+				<span class="t-display-sm">{block.unit}</span>
 			</p>
 		</div>
-		<div class="text-balance">{@html block.subtitle}</div>
+		<div class="t-small text-balance">{@html block.subtitle}</div>
 		{#if block.chart}
 			<div class="h-20">
 				<Chart id={block.chart} type="small" />
@@ -75,6 +75,6 @@
 		</ul>
 	{/if}
 	{#if block.source}
-		<div class="text-xs leading-none mt-auto pt-2">{block.source}</div>
+		<div class="t-meta mt-auto pt-2">{block.source}</div>
 	{/if}
 {/snippet}

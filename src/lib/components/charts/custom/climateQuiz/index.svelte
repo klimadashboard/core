@@ -105,7 +105,7 @@
 {#if page.data.language.code == 'de'}
 	<section class="bg-gray-50 dark:bg-gray-900 p-4">
 		<div class="container p-4 bg-white dark:bg-gray-700 rounded-2xl">
-			<h2 class="font-bold pb-1">{page.data.translations.climateQuiz}</h2>
+			<h2 class="t-label pb-1">{page.data.translations.climateQuiz}</h2>
 			{#if quizQuestions.length > 0}
 				<!-- Progress indicator -->
 				<div class="flex gap-1">
@@ -121,10 +121,10 @@
 				{#if !quizCompleted}
 					{#if currentQuestion}
 						<div class="quiz-container">
-							<h3 class="text-2xl my-4">{@html currentQuestion.question}</h3>
+							<h3 class="t-headline my-4">{@html currentQuestion.question}</h3>
 
 							{#if currentQuestion.text_question}
-								<div class="text-lg mb-4">
+								<div class="t-lead mb-4">
 									{@html currentQuestion.text_question}
 								</div>
 							{/if}
@@ -132,7 +132,7 @@
 							<div class="flex flex-col gap-2">
 								{#each currentQuestion.answers as answer}
 									<button
-										class="relative overflow-hidden bg-gray-100 hover:bg-gray-200 dark:bg-gray-900 dark:hover:bg-gray-800 rounded-xl cursor-pointer p-4 text-lg leading-tight transition duration-500
+										class="relative overflow-hidden bg-gray-100 hover:bg-gray-200 dark:bg-gray-900 dark:hover:bg-gray-800 rounded-xl cursor-pointer p-4 t-lead transition duration-500
 										{selectedAnswerId !== null
 											? answer.is_true
 												? 'bg-green-300 hover:bg-green-300'
@@ -157,7 +157,7 @@
 
 							<!-- Feedback / Explanation after click -->
 							{#if selectedAnswerId !== null}
-								<div class="space-y-4 mt-4 text-lg">
+								<div class="space-y-4 mt-4 t-lead">
 									<p>
 										{#if currentQuestion.correct}
 											Korrekt!
@@ -178,7 +178,7 @@
 
 									<div class="flex">
 										<button
-											class="mx-auto bg-gray-100 dark:bg-gray-800 rounded-sm p-4 text-lg leading-tight hover:bg-gray-200 dark:hover:bg-gray-900"
+											class="mx-auto bg-gray-100 dark:bg-gray-800 rounded-sm p-4 t-body hover:bg-gray-200 dark:hover:bg-gray-900"
 											on:click={nextQuestion}
 										>
 											Weiter
@@ -190,8 +190,8 @@
 					{/if}
 				{:else}
 					<!-- Quiz complete -->
-					<div class="text-lg">
-						<h3 class="text-xl font-bold my-4">Gratuliere, du hast alle Fragen beantwortet!</h3>
+					<div class="t-lead">
+						<h3 class="t-section my-4">Gratuliere, du hast alle Fragen beantwortet!</h3>
 						<p>
 							Von {quizQuestions.length} Fragen hast du
 							{quizQuestions.filter((d) => d.correct).length} korrekt beantwortet.
