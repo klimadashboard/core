@@ -15,7 +15,7 @@
 	import { t } from '$lib/utils/t';
 	import ChartMap from '$lib/components/charts/ChartMap.svelte';
 	import { tick, type Snippet } from 'svelte';
-	import { Button, Select } from '$lib/components/ui';
+	import { Button } from '$lib/components/ui';
 	import ShareMap from './ShareMap.svelte';
 	import RegionDrilldown from '$lib/components/charts/RegionDrilldown.svelte';
 	import { isAggregateRegion } from '$lib/utils/regionAggregation';
@@ -97,11 +97,12 @@
 		const row = scroller?.querySelector<HTMLElement>('[data-own]');
 		if (row) scroller.scrollTop = row.offsetTop - scroller.clientHeight / 2 + row.offsetHeight / 2;
 	}
+	// '' drops the emphasis again
 	$: selectOptions = [
-		{ value: '', label: 'Kreis hervorheben …' },
+		{ id: '', name: 'Keine Hervorhebung' },
 		...[...pool]
 			.sort((a, b) => a.name.localeCompare(b.name, 'de'))
-			.map((d) => ({ value: d.id, label: d.name }))
+			.map((d) => ({ id: d.id, name: d.name }))
 	];
 	$: missing = data.filter((d) => d.kind === 'missing');
 	$: surroundings = data.filter((d) => d.kind === 'context');
@@ -300,7 +301,13 @@
 					rootLabel="Region hervorheben"
 				/>
 			{:else}
-				<Select label="Kreis hervorheben" hideLabel small bind:value={selected} options={selectOptions} />
+				<RegionDrilldown
+					region={null}
+					options={selectOptions}
+					activeId={selected}
+					onSelect={(r) => (selected = r.id)}
+					rootLabel="Kreis hervorheben"
+				/>
 			{/if}
 		</div>
 		<ShareMap

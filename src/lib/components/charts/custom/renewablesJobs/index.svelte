@@ -13,7 +13,7 @@
 	import Ranking from './Ranking.svelte';
 	import StateLines from './StateLines.svelte';
 	import ChangeMap from './ChangeMap.svelte';
-	import StatePicker from './StatePicker.svelte';
+	import RegionDrilldown from '$lib/components/charts/RegionDrilldown.svelte';
 	import { loadJobs, buildChartData, baseYear, type JobsData } from './config';
 
 	export let region: Region | null = null;
@@ -59,8 +59,8 @@
 	$: from = data ? baseYear(data.years) : 2021;
 	$: lineOptions = data
 		? [
-				{ value: data.germany.id, label: data.germany.name },
-				...data.states.map((s) => ({ value: s.id, label: s.name, sub: 'Bundesland' }))
+				{ id: data.germany.id, name: data.germany.name },
+				...data.states.map((s) => ({ id: s.id, name: s.name, layer_label: 'Bundesland' }))
 			]
 		: [];
 	$: lineSeries = data
@@ -91,7 +91,12 @@
 		{#if view === 'ranking'}
 			<Select label="Jahr" hideLabel bind:value={year} options={yearOptions} small />
 		{:else}
-			<StatePicker bind:value={lineId} options={lineOptions} />
+			<RegionDrilldown
+				region={null}
+				options={lineOptions}
+				activeId={lineId}
+				onSelect={(r) => (lineId = r.id)}
+			/>
 		{/if}
 	</ChartSettings>
 

@@ -197,7 +197,7 @@
 				aria-selected={panelPrefix ? isActive : undefined}
 				aria-checked={panelPrefix ? undefined : isActive}
 				tabindex={isActive ? 0 : -1}
-				class="relative z-10 flex items-center gap-1 rounded-full {iconOnly
+				class="relative z-10 flex items-center gap-1.5 rounded-full {iconOnly
 					? 'px-1.5 lg:px-2.5'
 					: 'px-2.5'} py-1 text-sm font-medium
 					whitespace-nowrap overflow-hidden

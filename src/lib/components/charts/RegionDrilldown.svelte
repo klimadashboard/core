@@ -5,6 +5,10 @@
 
 	Only renders when the region has something to drill into (see regionTree.ts).
 
+	With `options` it offers a fixed list instead (e.g. the regions a chart has data for, or
+	Deutschland and the Bundesländer): same button, same panel, one row per option. This keeps
+	every region choice on the region pages in one control.
+
 	Usage:
 		<RegionDrilldown
 			{region}
@@ -32,7 +36,8 @@
 		compareHint = 'als Vergleichslinie in „Kumulativ“',
 		depth = 'all',
 		levelsAbove = false,
-		rootLabel = null
+		rootLabel = null,
+		options = null
 	}: {
 		/** The card's region: the root of the tree */
 		region: Region | null;
@@ -50,7 +55,12 @@
 		levelsAbove?: boolean;
 		/** Button text while the root is picked, e.g. "Region hervorheben" for a map emphasis */
 		rootLabel?: string | null;
+		/** A fixed list of regions instead of the tree; `id: ''` may stand for "none" (with rootLabel) */
+		options?: PickOption[] | null;
 	} = $props();
+
+	type PickOption = { id: string; name: string; layer_label?: string | null };
+	const optionRows = $derived((options ?? []) as unknown as ContextRegion[]);
 
 	const uid = Math.random().toString(36).slice(2, 8);
 
@@ -70,6 +80,7 @@
 	});
 	let loadedFor: string | null = null;
 	$effect(() => {
+		if (options) return;
 		const id = region?.id ?? null;
 		if (id === loadedFor) return;
 		loadedFor = id;
@@ -107,6 +118,7 @@
 
 	// Larger regions around the shown one (Kreis → Metropolregion → Bundesland → Land), compare only
 	const q = $derived(query.trim().toLowerCase());
+	const visibleOptions = $derived(optionRows.filter((o) => !q || o.name.toLowerCase().includes(q)));
 	let levels = $state<ContextRegion[]>([]);
 	let levelsFor: string | null = null;
 	$effect(() => {
@@ -135,9 +147,12 @@
 	const rootRegion = $derived(levelsAbove && region ? (region as unknown as ContextRegion) : null);
 	const visibleAbove = $derived(aboveLevels.filter((l) => !q || l.name.toLowerCase().includes(q)));
 
-	const currentId = $derived(activeId ?? tree?.root.id ?? region?.id ?? null);
+	const currentId = $derived(
+		activeId ?? (options ? (options[0]?.id ?? null) : (tree?.root.id ?? region?.id ?? null))
+	);
 	const allNodes = $derived(tree ? tree.groups.flatMap((g) => g.nodes) : []);
 	const current = $derived.by(() => {
+		if (options) return optionRows.find((o) => o.id === currentId) ?? null;
 		if (!currentId) return null;
 		const above = aboveLevels.find((l) => l.id === currentId);
 		if (above) return above;
@@ -152,7 +167,7 @@
 	});
 	// rootLabel replaces the name while the root is picked
 	const showRootLabel = $derived(
-		!!rootLabel && (!current || current.id === (tree?.root.id ?? region?.id))
+		!!rootLabel && (!current || current.id === (options ? '' : (tree?.root.id ?? region?.id)))
 	);
 	const currentParent = $derived(
 		allNodes.find((n) => n.children.some((c) => c.id === currentId))?.region ?? null
@@ -231,7 +246,8 @@
 		visibleGroups.reduce((s, g) => s + g.nodes.reduce((t, n) => t + 1 + (n.forceOpen ? n.children.length : 0), 0), 0) +
 			visibleLevels.length +
 			visibleAbove.length +
-			moreResults.length
+			moreResults.length +
+			(options ? visibleOptions.length : 0)
 	);
 
 	async function openPanel() {
@@ -241,7 +257,12 @@
 		place();
 		ensurePool();
 		await tick();
-		searchEl?.focus({ preventScroll: true });
+		// Without a search field (short fixed list) the current row takes the focus
+		(
+			searchEl ??
+			listEl?.querySelector<HTMLElement>('[aria-current="true"]') ??
+			listEl?.querySelector<HTMLElement>('[data-pick]')
+		)?.focus({ preventScroll: true });
 		// Scroll the list (not the page) to the current region
 		const cur = listEl?.querySelector<HTMLElement>('[aria-current="true"]');
 		if (cur && listEl) listEl.scrollTop = cur.offsetTop - listEl.clientHeight / 2;
@@ -302,7 +323,7 @@
 		const i = items.indexOf(active as HTMLElement);
 		const target =
 			e.key === 'Home'
-				? 1
+				? (searchEl ? 1 : 0)
 				: e.key === 'End'
 					? items.length - 1
 					: i + (e.key === 'ArrowDown' ? 1 : -1);
@@ -425,12 +446,12 @@
 	</div>
 {/snippet}
 
-{#if hasTree || (onToggleCompare && levels.length) || (levelsAbove && aboveLevels.length)}
+{#if options ? options.length > 1 : hasTree || (onToggleCompare && levels.length) || (levelsAbove && aboveLevels.length)}
 	<div class="relative">
 		<button
 			bind:this={buttonEl}
 			type="button"
-			class="inline-flex max-w-full cursor-pointer items-center gap-2 rounded-full border border-gray-300 bg-white py-1.5 pr-2.5 pl-3 text-sm text-gray-900 shadow-xs transition-colors hover:border-gray-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 dark:hover:border-gray-500"
+			class="inline-flex max-w-full cursor-pointer items-center gap-1.5 rounded-full border border-gray-300 bg-white py-1.5 pr-2.5 pl-3 text-sm text-gray-900 shadow-xs transition-colors hover:border-gray-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 dark:hover:border-gray-500"
 			aria-haspopup="dialog"
 			aria-expanded={open}
 			aria-controls="{uid}-panel"
@@ -445,6 +466,10 @@
 			{/if}
 			{#if showRootLabel}
 				<!-- nothing picked yet: the label says it all -->
+			{:else if options}
+				<span class="hidden truncate text-xs text-gray-500 sm:inline dark:text-gray-400">
+					{current?.layer_label ?? ''}
+				</span>
 			{:else if !tree && onToggleCompare}
 				<span class="hidden text-xs text-gray-500 sm:inline dark:text-gray-400">vergleichen</span>
 			{:else if !tree}
@@ -484,6 +509,8 @@
 					: ''}"
 				onkeydown={onPanelKey}
 			>
+				<!-- A short fixed list needs no search -->
+				{#if !options || options.length > 8}
 				<div class="border-b border-gray-200 p-2 dark:border-gray-700">
 					<label class="relative block">
 						<span class="sr-only">{hasTree ? 'Kreis oder Gemeinde suchen' : 'Region suchen'}</span>
@@ -511,9 +538,16 @@
 						</p>
 					{/if}
 				</div>
+				{/if}
 
 				<div bind:this={listEl} class="relative overflow-y-auto p-1.5">
-					{#if tree && !q}
+					{#if options}
+						<ul class="space-y-0.5">
+							{#each visibleOptions as o (o.id)}
+								<li>{@render row(o, o.id ? (o.layer_label ?? null) : null, false)}</li>
+							{/each}
+						</ul>
+					{:else if tree && !q}
 						{@render row(tree.root, rootSummary, false)}
 					{:else if rootRegion && !q}
 						{@render row(rootRegion, rootRegion.layer_label ?? null, false)}
@@ -634,7 +668,7 @@
 					{:else if q.length >= 2 && poolLoading}
 						<p class="px-2 py-2 text-xs text-gray-600 dark:text-gray-400">Weitere Regionen werden geladen…</p>
 					{/if}
-					{#if q && !visibleGroups.length && !visibleLevels.length && !moreResults.length && !poolLoading}
+					{#if q && !visibleGroups.length && !visibleLevels.length && !moreResults.length && !visibleOptions.length && !poolLoading}
 						<p class="px-2 py-3 text-sm text-gray-600 dark:text-gray-400">Keine Region gefunden.</p>
 					{/if}
 				</div>

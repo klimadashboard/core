@@ -11,6 +11,7 @@
 	import type { ChartData } from '$lib/components/charts/types';
 	import Tooltip from '$lib/components/charts/primitives/Tooltip.svelte';
 	import Switch from '$lib/components/Switch.svelte';
+	import RegionDrilldown from '$lib/components/charts/RegionDrilldown.svelte';
 	import ChartSettings from '$lib/components/charts/ChartSettings.svelte';
 	import { t } from '$lib/utils/t';
 	import {
@@ -39,7 +40,6 @@
 	} from './targetLabels';
 	import { computeTrend } from './trend';
 	import { getSectorIcon } from './sectorIcons';
-	import { IconMapPin } from '@tabler/icons-svelte-runes';
 
 	// Props from Card slot
 	export let region: any = null;
@@ -231,7 +231,12 @@
 	})();
 
 	// Map pin on the selected region, as in the region picker of the energy charts
-	$: regionSwitchViews = filteredViews.map((v) => ({ ...v, activeIcon: IconMapPin }));
+	// The regions with data, in the region menu of the other charts
+	$: regionOptions = filteredViews.map((v) => ({
+		id: v.key,
+		name: v.label,
+		layer_label: results.find((r) => r.key === v.key)?.layer_label ?? null
+	}));
 
 	// Auto-select appropriate view
 	$: if (
@@ -662,10 +667,11 @@
 		<!-- Layer switch -->
 		{#if filteredViews.length > 1}
 			<div class="">
-				<Switch
-					views={regionSwitchViews}
-					activeView={activeLayer}
-					on:itemClick={(e) => (activeLayer = e.detail)}
+				<RegionDrilldown
+					region={null}
+					options={regionOptions}
+					activeId={activeLayer}
+					onSelect={(r) => (activeLayer = r.id)}
 				/>
 			</div>
 		{/if}
