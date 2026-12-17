@@ -109,10 +109,10 @@ export function getPlaceholders(data: LandUseMosaicData): Record<string, string 
 		data.net <= 0
 			? `${data.year} ist die Siedlungs- und Verkehrsfläche netto nicht gewachsen (${net} Hektar).`
 			: data.target2030 == null
-				? `${data.year} kamen ${net} Hektar hinzu.`
+				? `${data.year} kamen ${net} Hektar Siedlungs- und Verkehrsfläche hinzu.`
 				: data.net <= data.target2030
-					? `${data.year} kamen ${net} Hektar hinzu – das 2030-Ziel ist eingehalten.`
-					: `${data.year} kamen ${net} Hektar hinzu – ${formatNumber(data.net / data.target2030, 1)}-mal so viel, wie das 2030-Ziel erlaubt.`;
+					? `${data.year} kamen ${net} Hektar Siedlungs- und Verkehrsfläche hinzu – im Rahmen des Anteils am Bundesziel für 2030.`
+					: `${data.year} kamen ${net} Hektar Siedlungs- und Verkehrsfläche hinzu – ${formatNumber(data.net / data.target2030, 1)}-mal so viel, wie der Anteil am Bundesziel für 2030 erlaubt.`;
 	return {
 		summary,
 		regionName: data.regionName,
@@ -120,6 +120,12 @@ export function getPlaceholders(data: LandUseMosaicData): Record<string, string 
 		net: formatNumber(data.net),
 		pitches: formatNumber(data.net / FOOTBALL_PITCH_HA),
 		target2030: data.target2030 != null ? formatNumber(data.target2030) : '–',
+		// The region's share of the 20-ha target: per day, and its population share behind it
+		target2030PerDay: data.target2030 != null ? formatNumber(data.target2030 / data.days, 1) : '–',
+		populationShare:
+			data.target2030 != null
+				? formatPercent((data.target2030 / (TARGET_2030_HA_PER_DAY * data.days)) * 100, 1)
+				: '–',
 		targetFactor: data.target2030 ? formatNumber(data.net / data.target2030, 1) : '–',
 		topUse: top.name,
 		topUseShare: gross ? formatPercent((sum(top.key) / gross) * 100, 0) : '–'

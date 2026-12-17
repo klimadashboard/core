@@ -125,7 +125,7 @@
 	// Wide: room right of the target circle for its ring, or for half its headline when that is
 	// wider (small targets). The headline keeps its screen size, so its room depends on k = W / figWidth.
 	$: tHalf = data?.target2030
-		? (`Ziel: ${perDay(data.target2030)} Hektar pro Tag`.length * 22 * 0.45) / 2 + 12 // ≈ 0.43 em per char measured
+		? (`Anteil der Region: ${perDay(data.target2030)} Hektar pro Tag`.length * 22 * 0.45) / 2 + 12 // ≈ 0.43 em per char measured
 		: 0;
 	// Smallest k (largest drawing): the figure at most MAX_H high, the two circles at most MAX_RADII
 	$: kHeight = Math.max((2 * RMAX + 120) / (MAX_H - 96), (R + r2) / MAX_RADII);
@@ -718,7 +718,7 @@
 							text-anchor="middle"
 							font-size={px(20)}
 							font-weight="600"
-							class="fill-white">2030-Ziel</text
+							class="fill-white">Bundesziel 2030</text
 						>
 						<text
 							x={c2[0]}
@@ -730,11 +730,18 @@
 					{:else}
 						<text
 							x={c2[0]}
-							y={c2[1] + px(7)}
+							y={c2[1] - px(2)}
 							text-anchor="middle"
 							font-size={px(20)}
 							font-weight="600"
-							class="fill-white">2030-Ziel</text
+							class="fill-white">Bundesziel</text
+						>
+						<text
+							x={c2[0]}
+							y={c2[1] + px(18)}
+							text-anchor="middle"
+							font-size={px(16)}
+							class="fill-white">2030</text
 						>
 					{/if}
 					<!-- Wide: above the target circle, as far from its ring as the left title from the mosaic's
@@ -748,7 +755,7 @@
 						font-weight="600"
 						class="fill-gray-900 dark:fill-gray-100"
 					>
-						Ziel: {perDay(data.target2030)} Hektar pro Tag
+						Anteil der Region: {perDay(data.target2030)} Hektar pro Tag
 					</text>
 					<text
 						x={c2[0]}
@@ -790,9 +797,9 @@
 							font-size={px(12)}
 							class="fill-gray-600 dark:fill-gray-400"
 							>{!met
-								? 'so viel wie das Ziel'
+								? 'so viel wie erlaubt'
 								: data.net > 0
-									? 'des Zielwerts'
+									? 'des erlaubten Werts'
 									: 'netto'}</text
 						>
 					{/if}

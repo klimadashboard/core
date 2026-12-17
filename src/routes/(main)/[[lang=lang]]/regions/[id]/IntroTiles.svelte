@@ -411,12 +411,12 @@
 						</g>
 					</svg>
 				{:else if tile.kind === 'modal'}
-					<!-- Bracket over the part of the bar the big number counts (the number above names it) -->
-					<div
-						aria-hidden="true"
-						class="mb-1 h-1.5 shrink-0 border-[1.5px] border-b-0 border-current {accent(tile.kind)}"
-						style="width: {tile.ecoShare}%"
-					></div>
+					<!-- Bracket over the part of the bar the big number counts, named like the number. The
+					     label may run past a narrow bracket, never clipped. -->
+					<div aria-hidden="true" class="mb-1 shrink-0 text-xs leading-tight" style="width: {tile.ecoShare}%">
+						<span class="block whitespace-nowrap font-medium {accent(tile.kind)}">{tile.ecoLabel}</span>
+						<div class="mt-0.5 h-1.5 border-[1.5px] border-b-0 border-current {accent(tile.kind)}"></div>
+					</div>
 					<!-- Segments in the colours of the modal-split chart, each named by its icon -->
 					<div
 						aria-hidden="true"

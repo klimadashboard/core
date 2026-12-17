@@ -348,6 +348,7 @@ function modalTile(
 			: tf(tr, 'ui.region.tile.modal.captionTrips', { year }, 'Verkehrsmittel nach Wegen, {year}'),
 		segments: segments.map((m) => ({ ...m, share: total ? m.value / total : 0 })),
 		ecoShare,
+		ecoLabel: tf(tr, 'ui.region.tile.modal.ecoLabel', {}, 'ohne Auto'),
 		source: [d!.meta?.source, year].filter(Boolean).join(' | ')
 	};
 }
