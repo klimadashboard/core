@@ -41,10 +41,10 @@
 <div class="max-w-xl mx-auto p-4 text-center min-h-[60vh] flex flex-col justify-center">
 	{#if status === 'success'}
 		<p class="text-6xl mb-4">💚</p>
-		<h1 class="text-4xl mb-4 text-balance">
+		<h1 class="t-title mb-4">
 			Danke{data.firstName ? `, ${data.firstName}` : ''}!
 		</h1>
-		<p class="text-lg">
+		<p class="t-lead">
 			{#if recurring}
 				Deine monatliche Spende ist eingerichtet. Damit sicherst du unsere Arbeit langfristig ab —
 				das bedeutet uns sehr viel.
@@ -53,35 +53,35 @@
 				unabhängige Klimadaten für alle.
 			{/if}
 		</p>
-		<p class="text-base mt-4 opacity-80">
+		<p class="t-body mt-4">
 			Bist du in Österreich steuerpflichtig, melden wir deine Spende automatisch ans Finanzamt.
 			Spendest du aus Deutschland, schicken wir dir deine Zuwendungsbestätigung per E-Mail.
 		</p>
 
 		{#if recurring}
-			<p class="mt-6 text-sm">
+			<p class="mt-6 t-small">
 				Ab nächstem Monat buchen wir deine Spende automatisch ab. Ändern oder beenden kannst du sie
 				jederzeit über die
-				<a href="/donate/manage" class="underline underline-offset-2 font-medium"
+				<a href="/donate/manage" class="underline underline-offset-2"
 					>Spendenverwaltung</a
 				>.
 			</p>
 		{/if}
 
 		<div class="mt-8 flex flex-wrap gap-3 justify-center">
-			<a href="/" class="px-5 py-3 rounded-full bg-green-700 text-white font-bold"
+			<a href="/" class="px-5 py-3 rounded-full bg-green-700 text-white font-semibold"
 				>Zurück zum Klimadashboard</a
 			>
 			<a
 				href="/finance"
-				class="px-5 py-3 rounded-full border border-gray-200 dark:border-gray-700 font-medium"
+				class="px-5 py-3 rounded-full border border-gray-200 dark:border-gray-700"
 				>Wohin dein Geld fließt</a
 			>
 		</div>
 	{:else if status === 'processing'}
 		<p class="text-6xl mb-4">⏳</p>
-		<h1 class="text-3xl mb-3">Deine Zahlung wird noch verarbeitet</h1>
-		<p class="text-lg opacity-80">
+		<h1 class="t-title mb-3">Deine Zahlung wird noch verarbeitet</h1>
+		<p class="t-lead">
 			Bei manchen Zahlungsarten dauert die Bestätigung einen Moment — du musst nichts weiter tun.
 			Danke, dass du das Klimadashboard unterstützt!
 		</p>
@@ -89,54 +89,54 @@
 			<button
 				type="button"
 				on:click={() => location.reload()}
-				class="px-5 py-3 rounded-full border border-gray-200 dark:border-gray-700 font-medium"
+				class="px-5 py-3 rounded-full border border-gray-200 dark:border-gray-700"
 				>Status aktualisieren</button
 			>
 		</div>
 	{:else if status === 'canceled'}
-		<h1 class="text-3xl mb-3">Zahlung nicht abgeschlossen</h1>
-		<p class="text-lg opacity-80">
+		<h1 class="t-title mb-3">Zahlung nicht abgeschlossen</h1>
+		<p class="t-lead">
 			Kein Problem — es wurde nichts abgebucht. Du kannst es jederzeit noch einmal versuchen oder
 			ganz ohne Gebühren per Überweisung spenden.
 		</p>
 		<div class="mt-6 flex flex-wrap gap-3 justify-center">
 			<a
 				href={data.resumeUrl ?? '/donate'}
-				class="px-5 py-3 rounded-full bg-green-700 text-white font-bold"
+				class="px-5 py-3 rounded-full bg-green-700 text-white font-semibold"
 				>{data.resumeUrl ? 'Zur Zahlung zurück' : 'Nochmal versuchen'}</a
 			>
 			<a
 				href="/donate#ueberweisung"
-				class="px-5 py-3 rounded-full border border-gray-200 dark:border-gray-700 font-medium"
+				class="px-5 py-3 rounded-full border border-gray-200 dark:border-gray-700"
 				>Per Überweisung spenden</a
 			>
 		</div>
 	{:else if status === 'unknown'}
 		<!-- No cookie: typically a banking app (eps) sent the donor back in another
 		     browser. The payment may well have gone through, so don't say it failed. -->
-		<h1 class="text-3xl mb-3">Danke, dass du spenden möchtest!</h1>
-		<p class="text-lg opacity-80">
+		<h1 class="t-title mb-3">Danke, dass du spenden möchtest!</h1>
+		<p class="t-lead">
 			Den Stand deiner Zahlung können wir in diesem Browser leider nicht abrufen. Sobald sie bei
 			uns eingegangen ist, bekommst du eine Bestätigung per E-Mail. Kommt innerhalb einer Stunde keine,
 			ist die Zahlung nicht durchgegangen — dann versuch es gern noch einmal.
 		</p>
 		<div class="mt-6 flex flex-wrap gap-3 justify-center">
-			<a href="/donate" class="px-5 py-3 rounded-full border border-gray-200 dark:border-gray-700 font-medium"
+			<a href="/donate" class="px-5 py-3 rounded-full border border-gray-200 dark:border-gray-700"
 				>Zurück zur Spendenseite</a
 			>
 		</div>
 	{:else}
-		<h1 class="text-3xl mb-3">Zahlung nicht abgeschlossen</h1>
-		<p class="text-lg opacity-80">
+		<h1 class="t-title mb-3">Zahlung nicht abgeschlossen</h1>
+		<p class="t-lead">
 			Die Zahlung ist leider nicht durchgegangen — es wurde nichts abgebucht.
 		</p>
 		<div class="mt-6 flex flex-wrap gap-3 justify-center">
-			<a href="/donate" class="px-5 py-3 rounded-full bg-green-700 text-white font-bold"
+			<a href="/donate" class="px-5 py-3 rounded-full bg-green-700 text-white font-semibold"
 				>Nochmal versuchen</a
 			>
 			<a
 				href="/donate#ueberweisung"
-				class="px-5 py-3 rounded-full border border-gray-200 dark:border-gray-700 font-medium"
+				class="px-5 py-3 rounded-full border border-gray-200 dark:border-gray-700"
 				>Per Überweisung spenden</a
 			>
 		</div>
