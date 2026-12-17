@@ -10,7 +10,8 @@
 	import formatNumber from '$lib/stores/formatNumber';
 	import type { ChartData } from '$lib/components/charts/types';
 	import Tooltip from '$lib/components/charts/primitives/Tooltip.svelte';
-	import RegionDrilldown from '$lib/components/charts/RegionDrilldown.svelte';
+	import Switch from '$lib/components/Switch.svelte';
+	import { IconMapPin } from '@tabler/icons-svelte-runes';
 	import { themedColorVars } from '$lib/utils/themedColor';
 	import {
 		fetchEmissionsData,
@@ -189,12 +190,7 @@
 	// Filter views
 	$: filteredViews = views;
 	// Map pin on the selected region, as in the region picker of the energy charts
-	// The regions with data, in the region menu of the other charts
-	$: regionOptions = filteredViews.map((v) => ({
-		id: v.key,
-		name: v.label,
-		layer_label: results.find((r) => r.key === v.key)?.layer_label ?? null
-	}));
+	$: regionSwitchViews = filteredViews.map((v) => ({ ...v, activeIcon: IconMapPin }));
 
 	// Auto-select view
 	$: if (
@@ -317,11 +313,10 @@
 	<!-- Layer switch -->
 	{#if filteredViews.length > 1}
 		<ChartSettings>
-			<RegionDrilldown
-				region={null}
-				options={regionOptions}
-				activeId={activeLayer}
-				onSelect={(r) => (activeLayer = r.id)}
+			<Switch
+				views={regionSwitchViews}
+				activeView={activeLayer}
+				on:itemClick={(e) => (activeLayer = e.detail)}
 			/>
 		</ChartSettings>
 	{/if}
