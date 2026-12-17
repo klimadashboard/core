@@ -779,7 +779,7 @@
 		<div class=" relative">
 			<div class="absolute top-10 left-0 right-0 border-t-2 border-gray-300"></div>
 			<h2
-				class="px-2 mx-auto text-center t-section bg-white dark:bg-gray-800 relative z-10 inline-block left-1/2 -translate-x-1/2 translate-y-5"
+				class="px-2 mx-auto text-center text-3xl bg-white dark:bg-gray-800 relative z-10 inline-block left-1/2 -translate-x-1/2 translate-y-5"
 			>
 				Wo wird {textSource} verbraucht?
 			</h2>
@@ -826,11 +826,11 @@
 					class="stroke-gray-300 stroke-2 fill-white dark:fill-gray-800"
 				/>
 			</svg>
-			<h3 class="t-label mb-2">
+			<h3 class="uppercase tracking-wide text-sm font-semibold mb-2">
 				{texts.find((t) => t.key == selectedSource)?.eyebrow}
 			</h3>
 
-			<h2 class="t-headline max-w-lg">
+			<h2 class="text-2xl max-w-lg">
 				{texts.find((t) => t.key == selectedSource)?.heading}
 			</h2>
 			<p class="max-w-xl mt-2">
@@ -845,19 +845,19 @@
 			<div class="my-4">
 				{#each texts.find((t) => t.key == selectedSource)?.faq as faq, index}
 					<details class="my-2">
-						<summary class="border-b">{faq.question}</summary>
+						<summary class="text-gray-800 dark:text-gray-200 border-b">{faq.question}</summary>
 						<p class="max-w-md">{@html faq.answer}</p>
 					</details>
 				{/each}
 			</div>
 
 			<div class="md:flex flex-wrap justify-between items-end">
-				<p class="mt-2 t-meta max-w-lg">
+				<p class="mt-2 text-sm text-gray-400 dark:tex max-w-lg">
 					{@html texts.find((t) => t.key == selectedSource)?.data}
 				</p>
 
-				<div class="flex gap-4 items-center flex-wrap t-small">
-					<div class="relative">
+				<div class="flex gap-4 items-center flex-wrap text-sm">
+					<div class="relative dark:text-gray-400">
 						<select
 							name="selectedRegion"
 							bind:value={selectedRegion}
