@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { regionPhrases } from '$lib/utils/regionPhrase';
 	import type { ChartData } from '$lib/components/charts/types';
 	import type { Region } from '$lib/utils/getRegion';
 	import {
@@ -679,7 +680,7 @@
 		{#if goal && showGoal}
 			<p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
 				Ziel laut Masterplan Ladeinfrastruktur II: 1 Mio. öffentliche Ladepunkte bis Ende {goal.targetYear}{#if goal.population},
-					für {activeRegion?.name ?? 'die Region'} anteilig {formatNumber(goal.target)} ({formatNumber(TARGET_PER_1000, 1)} je 1.000
+					{activeRegion?.name ? regionPhrases(activeRegion).forRegion : 'für die Region'} anteilig {formatNumber(goal.target)} ({formatNumber(TARGET_PER_1000, 1)} je 1.000
 					Einwohner:innen){/if}. Zielpfad: {formatNumber(Math.round(goal.perYear))} zusätzliche Ladepunkte pro Jahr ab {goal.startYear}.
 			</p>
 		{/if}

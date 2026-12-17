@@ -7,6 +7,7 @@ import { readItem } from '@directus/sdk';
 import getDirectusInstance from '$lib/utils/directus';
 import { formatPower, formatNumber, getPowerUnit, convertPowerUnit } from '$lib/utils/formatters';
 import { getAggregateCodes } from '$lib/utils/regionAggregation';
+import { regionPhrases } from '$lib/utils/regionPhrase';
 
 async function fetchJson(url: string) {
 	const response = await fetch(url);
@@ -659,7 +660,7 @@ function getPlannedPlaceholders(
 		plannedMWRaw: mw,
 		// Sentence for card texts, empty when nothing is planned
 		plannedText: units
-			? `Im Marktstammdatenregister sind in ${regionName} ${formatNumber(units)} ${unitWord} mit zusammen ${plannedPower} als „in Planung“ gemeldet.`
+			? `Im Marktstammdatenregister sind ${regionPhrases(regionName).inRegion} ${formatNumber(units)} ${unitWord} mit zusammen ${plannedPower} als „in Planung“ gemeldet.`
 			: ''
 	};
 	if (energy === 'wind') {
@@ -769,15 +770,15 @@ export function getPlaceholders(
 
 		if (totalCumulativeUnits === 0) {
 			// No wind turbines in operation
-			titleWind = `In ${regionName} ist aktuell kein Windrad in Betrieb.`;
+			titleWind = `${regionPhrases(regionName).InRegion} ist aktuell kein Windrad in Betrieb.`;
 		} else {
 			// Stock first, then the year with the most net additions (completed years only)
 			const units = formatNumber(totalCumulativeUnits);
 			const power = formatPower(lastEntry?.cumulative_power_kw || 0, energy);
 			titleWind =
 				totalCumulativeUnits === 1
-					? `In ${regionName} ist 1 Windrad mit ${power} in Betrieb.`
-					: `In ${regionName} sind ${units} Windräder mit ${power} in Betrieb.`;
+					? `${regionPhrases(regionName).InRegion} ist 1 Windrad mit ${power} in Betrieb.`
+					: `${regionPhrases(regionName).InRegion} sind ${units} Windräder mit ${power} in Betrieb.`;
 			if (strongestYearData && strongestYearData.net_power_kw > 0) {
 				titleWind += ` Am meisten wurde ${strongestYearData.year} zugebaut (${formatPower(strongestYearData.net_power_kw, energy)}).`;
 			}

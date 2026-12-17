@@ -15,6 +15,7 @@
 		/>
 -->
 <script lang="ts">
+	import { regionPhrases } from '$lib/utils/regionPhrase';
 	import { tick } from 'svelte';
 	import type { Region } from '$lib/utils/getRegion';
 	import { getRegionContext, type ContextRegion } from '$lib/utils/regionContext';
@@ -452,7 +453,7 @@
 				</span>
 			{:else if current && current.id !== tree.root.id}
 				<span class="hidden truncate text-xs text-gray-500 sm:inline dark:text-gray-400">
-					{currentParent ? `in ${currentParent.name}` : (current.layer_label ?? '')}
+					{currentParent ? regionPhrases(currentParent).inRegion : (current.layer_label ?? '')}
 				</span>
 			{:else if allNodes.length === 0 && !gemeindenCount}
 				<!-- Nothing to drill into (a Kreis with only the larger regions above): no "0 Kreise" -->

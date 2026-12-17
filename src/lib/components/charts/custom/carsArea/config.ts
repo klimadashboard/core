@@ -17,6 +17,7 @@ import {
 	type CarDensityData
 } from '$lib/components/charts/custom/carsDensity/config';
 import { withRegionPopulation } from '$lib/utils/population';
+import { regionPhrases } from '$lib/utils/regionPhrase';
 
 // Re-export shared utilities
 export { fetchData, getColor, type CarDensityData };
@@ -185,7 +186,7 @@ export function getPlaceholders(
 		sqmPerCar: SQM_PER_CAR,
 		pitchAreaSqm: formatNumber(PITCH_AREA_SQM),
 		source: source || '',
-		title: `Die ${formatNumber(totalCars)} Autos in ${regionName} stehen auf so viel Fläche wie rund ${formatNumber(roundApartments(apartments))} Durchschnittswohnungen.`
+		title: `Die ${formatNumber(totalCars)} Autos ${regionPhrases(regionName).inRegion} stehen auf so viel Fläche wie rund ${formatNumber(roundApartments(apartments))} Durchschnittswohnungen.`
 	};
 }
 

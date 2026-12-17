@@ -10,6 +10,7 @@
  * meta description and intro paragraph at zero extra request cost.
  */
 
+import { inRegion } from '$lib/utils/regionPhrase';
 import { formatPopulation, formatArea } from '$lib/utils/formatters';
 import { nameHasLabel } from '$lib/utils/layerLabel';
 
@@ -66,9 +67,10 @@ function locationPhrase(region: RegionLike, lang: string): string {
 	const typeLabel =
 		nameHasLabel(region?.name, label) ? '' : label;
 	const state = getStateName(region);
-	const inWord = lang === 'en' ? 'in' : 'in';
-	if (typeLabel && state) return `${typeLabel} ${inWord} ${state}`;
-	if (state) return `${inWord} ${state}`;
+	// "im Saarland", "in der Steiermark" (see $lib/utils/regionPhrase.ts)
+	const inState = state ? inRegion({ name: state, layer: 'state' }, lang) : '';
+	if (typeLabel && state) return `${typeLabel} ${inState}`;
+	if (state) return inState;
 	return typeLabel;
 }
 

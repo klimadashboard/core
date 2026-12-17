@@ -1,4 +1,5 @@
 <script>
+	import { regionPhrases } from '$lib/utils/regionPhrase';
 	import formatNumber from '$lib/stores/formatNumber';
 	export let region;
 	export let ratio;
@@ -21,7 +22,7 @@
 			dürfte durch die Dunkelziffer in den meisten Regionen also höher sein.
 		</li>
 		<li>
-			{formatNumber(100 - ratio)}% aller im Marktstammdatenregister registrierten Solaranlagen in {region.name}
+			{formatNumber(100 - ratio)}% aller im Marktstammdatenregister registrierten Solaranlagen {regionPhrases(region).inRegion}
 			(ausgenommen Balkonkraftwerke) wurden noch nicht abschließend durch den Netzbetreiber geprüft.
 			Die tatsächlich installierte Leistung kann demnach variieren.
 		</li>

@@ -23,6 +23,8 @@
 		icon?: string;
 		/** Zeile fett hervorheben (z. B. das gerade überfahrene Element) */
 		highlight?: boolean;
+		/** ersetzt die Standardfarbe des Werts (z. B. grün/rot für eine Veränderung) */
+		valueClass?: string;
 	}> = [];
 
 	let tooltipEl: HTMLElement;
@@ -114,9 +116,8 @@
 							: 'text-gray-500 dark:text-gray-400'}>{item.label}:</span
 					>
 					<span
-						class="{item.highlight
-							? 'font-bold'
-							: 'font-medium'} text-gray-900 dark:text-white ml-auto">{item.value}</span
+						class="{item.highlight ? 'font-bold' : 'font-medium'} {item.valueClass ??
+							'text-gray-900 dark:text-white'} ml-auto">{item.value}</span
 					>
 				</div>
 			{/each}

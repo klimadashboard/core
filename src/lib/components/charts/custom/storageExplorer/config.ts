@@ -347,6 +347,9 @@ export function getPlaceholders(
 
 	return {
 		regionName: region?.name || 'Deutschland',
+		// layer + label: withRegionPhrases() builds "im Landkreis Fürth" in the page language
+		regionLayer: region?.layer ?? '',
+		regionLayerLabel: region?.layer_label ?? '',
 		currentYear,
 		totalCumulativePowerKw: Math.round(totalCumulativePower),
 		totalCumulativePowerMW: formatNumber(Math.round(totalCumulativePower / 1000)),

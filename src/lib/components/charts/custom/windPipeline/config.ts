@@ -9,6 +9,7 @@ import { withLayerLabel } from '$lib/utils/getRegion';
 import type { ChartData, TableColumn } from '$lib/components/charts/types';
 import { formatNumber } from '$lib/utils/formatters';
 import { getAggregateCodes } from '$lib/utils/regionAggregation';
+import { regionPhrases } from '$lib/utils/regionPhrase';
 
 const UNITS_URL = 'https://base.klimadashboard.org/items/energy_wind_units';
 
@@ -279,8 +280,8 @@ export function householdsComparison(planned: number, homes: number | null, regi
 	if (!homes || planned <= 0) return '';
 	const share = planned / homes;
 	return share >= 1.05
-		? `Das sind ${formatNumber(share, 1)}-mal so viele Haushalte, wie es in ${regionName} gibt (rund ${formatHouseholds(homes)}).`
-		: `Das entspricht ${formatNumber(share * 100)} % der rund ${formatHouseholds(homes)} Haushalte in ${regionName}.`;
+		? `Das sind ${formatNumber(share, 1)}-mal so viele Haushalte, wie es ${regionPhrases(regionName).inRegion} gibt (rund ${formatHouseholds(homes)}).`
+		: `Das entspricht ${formatNumber(share * 100)} % der rund ${formatHouseholds(homes)} Haushalte ${regionPhrases(regionName).inRegion}.`;
 }
 
 /** Years the planned capacity would take at the pace of the last 12 months */
@@ -299,8 +300,8 @@ export function getPlaceholders(
 	const pace = yearsAtPace(data);
 
 	const headline = data.planned.units
-		? `Die ${formatNumber(data.planned.units)} geplanten Windräder in ${regionName} könnten mit ${formatPowerDe(data.planned.power_kw)} rund ${formatHouseholds(plannedHouseholds)} Haushalte mit Strom versorgen.`
-		: `In ${regionName} sind aktuell keine Windräder in Planung.`;
+		? `Die ${formatNumber(data.planned.units)} geplanten Windräder ${regionPhrases(regionName).inRegion} könnten mit ${formatPowerDe(data.planned.power_kw)} rund ${formatHouseholds(plannedHouseholds)} Haushalte mit Strom versorgen.`
+		: `${regionPhrases(regionName).InRegion} sind aktuell keine Windräder in Planung.`;
 
 	return {
 		regionName,

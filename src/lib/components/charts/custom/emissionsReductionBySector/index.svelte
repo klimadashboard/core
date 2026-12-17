@@ -1,5 +1,6 @@
 <!-- $lib/components/charts/custom/emissionsReductionProgress/index.svelte -->
 <script lang="ts">
+	import { regionPhrases } from '$lib/utils/regionPhrase';
 	import ChartSettings from '$lib/components/charts/ChartSettings.svelte';
 	import { page } from '$app/state';
 	import { fade } from 'svelte/transition';
@@ -443,7 +444,7 @@
 		<div class="flex items-center gap-2">
 			<div class="w-6 h-2 bg-current/70 rounded-full"></div>
 			<span class="opacity-70"
-				>Ziel in {selectedRegion.label}: Klimaneutralität bis {summaryStats.targetYear}</span
+				>Ziel {regionPhrases(selectedRegion.label).inRegion}: Klimaneutralität bis {summaryStats.targetYear}</span
 			>
 		</div>
 	</div>

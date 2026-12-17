@@ -7,6 +7,7 @@ import { getRegionConfigWithFallback } from '$lib/utils/getRegionConfig';
 import { loadIntroTiles } from './introTiles.server';
 import { createCachedFetch, getChartSnapshots } from '$lib/utils/chartDataService';
 import { buildRegionDescription, buildRegionIntro, buildRegionTitle } from '$lib/utils/regionSeo';
+import { loadRegionNameOverrides } from '$lib/utils/regionPhrase.server';
 import { getRegionPopulation } from '$lib/utils/population';
 import { withLayerLabel } from '$lib/utils/getRegion';
 
@@ -147,6 +148,8 @@ export async function load({ fetch, params, url, parent }) {
 		// Per-region SEO text (unique title / meta description / intro paragraph),
 		// composed from region fields + available data categories — no extra fetch.
 		const sections = regionConfig.sections || [];
+		// "Gemeinde im Saarland": overrides must be loaded (the layout load runs in parallel)
+		await loadRegionNameOverrides(fetch);
 		const metaDescription = buildRegionDescription(page, sections, lang);
 		const metaTitle = buildRegionTitle(page, lang);
 		const seoIntro = buildRegionIntro(page, sections, lang);

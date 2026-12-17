@@ -6,10 +6,14 @@
 <script>
 	import { page } from '$app/stores';
 	import { tf } from '$lib/utils/t';
+	import { fillRegionName } from '$lib/utils/regionPhrase';
 
 	/** @type {Array<{ id: string, title: string, icon: string | null, question?: string }>} */
 	export let sections = [];
 	export let regionName = '';
+	/** Directus layer / layer_label of the region, for "im Landkreis Fürth" */
+	export let regionLayer = '';
+	export let regionLayerLabel = '';
 
 	/** "Wie viele **Treibhausgase** stoßen wir aus?" → ['Wie viele ', 'Treibhausgase', ' stoßen wir aus?'] */
 	const parts = (/** @type {string} */ text) => {
@@ -17,11 +21,11 @@
 		return match ? [match[1], match[2], match[3]] : ['', text, ''];
 	};
 
-	$: heading = tf(
-		$page.data.translations,
-		'ui.region.questionsHeading',
-		{ regionName },
-		'Klimawende in {regionName}'
+	// "Klimawende in der Metropolregion Nürnberg" (tf leaves {regionName} for fillRegionName)
+	$: heading = fillRegionName(
+		tf($page.data.translations, 'ui.region.questionsHeading', {}, 'Klimawende in {regionName}'),
+		{ name: regionName, layer: regionLayer, layer_label: regionLayerLabel },
+		$page.data.language?.code
 	);
 	$: items = sections.map((s) => ({ ...s, question: parts(s.question || s.title) }));
 </script>

@@ -1,4 +1,5 @@
 <script>
+	import { regionPhrases } from '$lib/utils/regionPhrase';
 	import formatNumber from '$lib/stores/formatNumber';
 
 	export let data;
@@ -111,7 +112,7 @@
 		<p>
 			Neben den Freiflächenanlagen, Dachanlagen und Balkonkraftwerken, gibt es noch weitere Arten
 			von PV-Anlagen. Diese sind den Kategorien "Bauliche Anlage (Sonstige)", "Gewässer" und
-			"Großparkplatz" zuzuordnen. In {region.name} gibt es {formatNumber(other.units)} Anlagen, die dieser
+			"Großparkplatz" zuzuordnen. {regionPhrases(region).InRegion} gibt es {formatNumber(other.units)} Anlagen, die dieser
 			Kategorie zuzuordnen sind. Diese haben eine Leistung von {formatNumber(other.power_kw)} kWp, was
 			einen Anteil an der Gesamtleistung von
 			{#if Math.round(other.power_pct) === 0}

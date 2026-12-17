@@ -209,6 +209,9 @@ export function buildChartData(data: FinalEnergyData, region: Region | null): Ch
 		},
 		placeholders: {
 			regionName: region?.name ?? '',
+			// layer + label: withRegionPhrases() builds "im Landkreis Fürth" in the page language
+			regionLayer: region?.layer ?? null,
+			regionLayerLabel: region?.layer_label ?? null,
 			firstYear: first,
 			lastYear: last,
 			firstTotalTWh: formatNumber(firstTotal / 1e6, 1),
@@ -230,7 +233,7 @@ export async function fetchChartData({
 	const data = await fetchData(regionId, fetch);
 	if (!data) return null;
 	const region = (await getDirectusInstance(fetch).request(
-		readItem('regions', regionId!, { fields: ['id', 'name', 'layer'] })
+		readItem('regions', regionId!, { fields: ['id', 'name', 'layer', 'layer_label'] })
 	)) as Region;
 	return buildChartData(data, region);
 }

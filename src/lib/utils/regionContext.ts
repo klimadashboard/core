@@ -22,6 +22,7 @@ import getDirectusInstance from '$lib/utils/directus';
 import { withPopulation } from '$lib/utils/population';
 import { withLayerLabel } from '$lib/utils/getRegion';
 import { AGGREGATE_LAYERS, getAggregateMembers, isAggregateRegion } from '$lib/utils/regionAggregation';
+import { inRegion } from '$lib/utils/regionPhrase';
 
 export interface ContextRegion {
 	id: string;
@@ -204,13 +205,13 @@ async function loadContext(region: ContextRegion): Promise<RegionContext | null>
 		const state = parentOfLayer('state');
 		if (state) {
 			peers = await prefixed('district', state);
-			peersTitle = `Kreise in ${state.name}`;
+			peersTitle = `Kreise ${inRegion({ name: state.name, layer: 'state' })}`;
 		}
 	} else if (self.layer === 'municipality') {
 		const district = parentOfLayer('district');
 		if (district) {
 			peers = await prefixed('municipality', district);
-			peersTitle = `Gemeinden in ${withLayerLabel(district.name, district.layer_label)}`;
+			peersTitle = `Gemeinden ${inRegion({ name: withLayerLabel(district.name, district.layer_label), layer: 'district' })}`;
 		}
 	} else if (self.layer === 'state') {
 		peers = await request({ filter: { layer: { _eq: 'state' }, country: { _eq: self.country } } });

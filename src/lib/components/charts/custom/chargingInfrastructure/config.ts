@@ -255,6 +255,9 @@ export function getPlaceholders(data: ChargingRawData, region: Region | null): R
 		goalYear: goal?.targetYear ?? '',
 		goalPerYear: goal ? formatNumber(Math.round(goal.perYear)) : '',
 		regionName: region?.name || 'Deutschland',
+		// layer + label: withRegionPhrases() builds "im Landkreis Fürth" in the page language
+		regionLayer: region?.layer ?? '',
+		regionLayerLabel: region?.layer_label ?? '',
 		chargingPoints: formatNumber(latest.charging_points),
 		fastChargingPoints: formatNumber(latest.charging_points_fast),
 		fastShare: formatPercent((latest.charging_points_fast / latest.charging_points) * 100, 0),
@@ -289,7 +292,7 @@ export function buildChartData(data: ChargingRawData, region: Region | null): Ch
 export async function fetchChartData({ fetch, regionId }: ChartFetchParams): Promise<ChartData | null> {
 	const region = regionId
 		? ((await getDirectusInstance(fetch).request(
-				readItem('regions', regionId, { fields: ['id', 'code', 'name', 'layer', 'country'] })
+				readItem('regions', regionId, { fields: ['id', 'code', 'name', 'layer', 'layer_label', 'country'] })
 			)) as Region)
 		: null;
 	// Placeholders and table only: the bars' Zubau loads in the browser
