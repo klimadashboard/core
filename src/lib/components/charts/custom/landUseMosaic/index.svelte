@@ -21,6 +21,11 @@
 		USES,
 		PART_LABELS,
 		FOOTBALL_PITCH_HA,
+		COARSE_BELOW_HA,
+		formatHa,
+		formatHaPerDay,
+		formatPitchesPerDay,
+		formatFactor,
 		type LandUseMosaicData
 	} from './config';
 	import { layoutMosaic, type MosaicCell, type MosaicWedge, type Point } from './layout';
@@ -93,61 +98,130 @@
 	// Wide: the taller of the two circles sets the height
 	$: RMAX = Math.max(R, r2);
 
-	// Wide: target circle to the right, group names around the circle. Narrow: target below.
-	// 820: still side by side in the 56rem (896 px) chart column of the region pages; below that
-	// the side labels would not fit at a readable size
-	$: wide = width >= 820 && narrowFor !== fitKey;
-	// A figure (year, region, width) whose side-by-side layout didn't fit: the labels and the
-	// target headline keep their screen size, so with long labels on both sides (e.g. 2019 in the
-	// Metropolregion Nürnberg) they alone can be wider than the card. It is then drawn stacked.
-	let narrowFor: string | null = null;
-	/** Marks a figure as stacked; outside the reactive statements, as `wide` depends on it */
-	function drawStacked(key: string) {
-		queueMicrotask(() => (narrowFor = key));
-	}
-	$: fitKey = `${data?.regionName}|${data?.year}|${Math.round(width)}`;
+	// Side by side on desktop (the target circle to the right), stacked below that (target below).
+	// 640: the 56rem chart column of the region pages and every desktop card is wider.
+	const WIDE_MIN = 640;
+	$: wide = width >= WIDE_MIN;
+	// Side by side comes in two forms. With room, the group names sit around the mosaic on leader
+	// lines. Those labels keep their screen size, so with long labels on both sides (e.g. the
+	// Metropolregion Nürnberg) they alone can be wider than the card: then the circles stay side by
+	// side without them (the legend below names the groups) — never stacked, so the layout doesn't
+	// change from one region or year to the next.
+
+	// Headlines over the two circles, also used to estimate their width
+	$: head = data
+		? [
+				data.net > 0
+					? formatHaPerDay(data.net, data.days, [data.target2030 ?? 0])
+					: 'Netto kein Flächenzuwachs',
+				data.net > 0
+					? `≈ ${formatPitchesPerDay(data.net, data.days)}`
+					: `Zuwächse: ${formatHa(gross)}`,
+				`Neuinanspruchnahme in ${data.year}: ${formatHa(data.net)}`
+			]
+		: ['', '', ''];
+	$: tHead = data?.target2030
+		? [
+				formatHaPerDay(data.target2030, data.days, [Math.max(data.net, 0)]),
+				`≈ ${formatPitchesPerDay(data.target2030, data.days)}`,
+				`Anteil am Bundesziel 2030: ${formatHa(data.target2030)}`
+			]
+		: null;
+	/** Half the width of a headline block (22 px title, 14 px lines), estimated, in screen px */
+	const halfPx = (lines: string[]) =>
+		Math.max(lines[0].length * 22 * 0.55, ...lines.slice(1).map((l) => l.length * 14 * 0.5)) / 2;
+	$: headHalfPx = halfPx(head);
+	// Half the target headline, plus a margin, in screen px (0 without a target)
+	$: tHalf = tHead ? halfPx(tHead) + 12 : 0;
+
 	// Room left of the mosaic for the labels on their leader lines: at least 320, more when a
 	// left-hand label is wider (labels keep their screen size, so this depends on k too)
 	$: leftFor = (kk: number) =>
 		Math.max(320, ...placeLabels(kk).filter((l) => l.dir < 0).map((l) => -l.end - R + kk * 8));
-	$: LABEL = wide ? leftFor(k) : 24;
-	$: GAP = wide ? 250 : 150; // between the two rings
-	// Wide: room right of the target circle for its ring, or for half its headline when that is
-	// wider (small targets). The headline keeps its screen size, so its room depends on k = W / figWidth.
-	$: tHalf = data?.target2030
-		? (`Anteil der Region: ${perDay(data.target2030)} Hektar pro Tag`.length * 22 * 0.45) / 2 + 12 // ≈ 0.43 em per char measured
-		: 0;
+	$: GAP = 250; // between the two rings, side by side with labels
 	// Smallest k (largest drawing): the figure at most MAX_H high, the two circles at most MAX_RADII
 	$: kHeight = Math.max((2 * RMAX + 120) / (MAX_H - 96), (R + r2) / MAX_RADII);
-	// Extra room between the circles so the group labels on the right clear the target circle and
-	// its headline. Labels keep their screen size, so this depends on k, and k on W: iterate.
-	$: W = (() => {
-		if (!wide) return 2 * (24 + R); // narrow: LABEL is 24
+
+	// With labels: extra room between the circles so the right-hand labels clear the target circle
+	// and its headline. Labels keep their screen size, so this depends on k, and k on W: iterate.
+	// null when the labels don't fit the card at any scale.
+	$: labelledW = (() => {
+		if (!wide || !width) return null;
 		const at = (kk: number) =>
 			leftFor(kk) +
 			Math.max(2 * R + GAP + 2 * r2 + 40, 2 * R + GAP + r2 + tHalf * kk) +
 			gapFor(kk);
 		let kk = kHeight;
-		for (let i = 0; i < 6; i++) kk = Math.max(at(kk) / width, kHeight);
+		for (let i = 0; i < 8; i++) kk = Math.max(at(kk) / width, kHeight);
 		// Settled when the figure at this scale fits the width; otherwise the fixed-size parts
-		// outgrow it and the scale would keep growing (the drawing shrinking towards a dot)
-		// (set after this update, as `wide` depends on it)
-		if (wide && at(kk) > kk * width * 1.02) drawStacked(fitKey);
-		return at(kk);
+		// outgrow it and the scale would keep growing (the drawing shrinking towards a dot).
+		// Also dropped when the labels would shrink the circles by more than a fifth: the circles
+		// are the point, the legend names the groups too.
+		return at(kk) <= kk * width * 1.02 && kk <= kHeight * 1.25 ? at(kk) : null;
 	})();
-	// Wide: drawn width capped by those limits
-	// Stacked on a wide card (the side-by-side layout didn't fit): no wider than a phone column
-	$: figWidth = wide ? Math.min(width, W / kHeight) : narrowFor === fitKey ? Math.min(width, 520) : width;
+	$: showLabels = labelledW != null;
+
+	// Without labels: left of the mosaic, between the centres, right of the target, in SVG units
+	// at scale kk. Each side takes its ring or half its headline, whichever is wider; between the
+	// circles there is room for the "x-mal" text (150 px) and the headlines don't touch.
+	$: compact = (kk: number) => {
+		const left = Math.max(R + 22, headHalfPx * kk) + 8 * kk;
+		const dist = !r2
+			? 0
+			: Math.max(
+					R + r2 + 140,
+					R + r2 + 36 + 150 * kk,
+					(headHalfPx + tHalf + 12) * kk, // both headlines above the circles
+					R + 18 + (tHalf + 12) * kk // a small target's headline beside the mosaic's ring
+				);
+		const right = r2 ? Math.max(r2 + 22, tHalf * kk) + 8 * kk : 0;
+		return { left, dist, w: left + dist + right };
+	};
+	// Largest drawing (smallest k) whose width fits the card, at most as large as kHeight allows.
+	// The width in screen px, compact(kk).w / kk, only shrinks as kk grows: bisect.
+	$: compactK = (() => {
+		if (!wide || showLabels || !width) return kHeight;
+		const fits = (kk: number) => compact(kk).w / kk <= width;
+		if (fits(kHeight)) return kHeight;
+		let lo = kHeight,
+			hi = kHeight * 2;
+		while (!fits(hi) && hi < kHeight * 64) hi *= 2;
+		for (let i = 0; i < 30; i++) {
+			const mid = (lo + hi) / 2;
+			if (fits(mid)) hi = mid;
+			else lo = mid;
+		}
+		return hi;
+	})();
+
+	// Stacked: as wide as the larger circle (a met target is drawn up to 1.6 times the mosaic)
+	$: W = !wide ? 2 * (24 + RMAX) : showLabels ? labelledW! : compact(compactK).w;
+	// Side by side: drawn width capped by those limits. Stacked: no wider than a phone column.
+	$: figWidth = !wide
+		? Math.min(width, 560)
+		: showLabels
+			? Math.min(width, W / kHeight)
+			: W / compactK;
 	// SVG units per screen pixel, so text keeps a readable size at any card width
 	$: k = figWidth ? W / figWidth : 1;
 	$: px = (n: number) => n * k;
+	$: LABEL = !wide ? 24 + RMAX - R : showLabels ? leftFor(k) : compact(k).left - R;
 	// Headline above each circle: actual increase on the left, the target on the right
 	$: HEAD = px(wide ? 96 : 76);
 	$: c1 = [LABEL + R, (wide ? RMAX : R) + 18 + HEAD + 12] as Point;
-	$: c2 = (wide ? [c1[0] + R + GAP + gx + r2, c1[1]] : [c1[0], c1[1] + R + GAP + r2]) as Point;
+	$: c2 = (
+		!wide
+			? [c1[0], c1[1] + R + stackGap + r2]
+			: [c1[0] + (showLabels ? R + GAP + gx + r2 : compact(k).dist), c1[1]]
+	) as Point;
+	// Stacked: between the two circles, holding the "x-mal" text, which keeps its screen size
+	// (about 40 px high), so small screens need more than 150
+	$: stackGap = Math.max(150, 36 + 60 * k);
 	$: H = wide
-		? c1[1] + Math.max(RMAX + 90, tBelow ? r2 + 18 + px(76) : 0)
+		? c1[1] + Math.max(RMAX + (showLabels ? 90 : 30), tBelow ? r2 + 18 + px(76) : 0)
 		: c2[1] + (r2 || 0) + 18 + px(76);
+	// Text inside the target circle only where it fits (very small targets: the headline says it)
+	$: r2Px = r2 / k;
 
 	/**
 	 * Polygon with rounded corners: each corner is cut at `radius` along both edges (at most a
@@ -173,12 +247,7 @@
 	}
 	// Helpers that read reactive values (c1, wide, px, gross) are `$:` so the template re-runs them
 	$: polar = (r: number, a: number): Point => [c1[0] + r * Math.cos(a), c1[1] + r * Math.sin(a)];
-	const ha = (v: number) => `${formatNumber(v)} ha`;
-	/** A yearly amount per day of that year: one decimal below 10, whole numbers above */
-	$: perDay = (v: number) => {
-		const d = v / (data?.days || 365);
-		return formatNumber(d, Math.abs(d) < 0.1 ? 2 : Math.abs(d) < 10 ? 1 : 0);
-	};
+	const ha = (v: number) => formatHa(v, 'ha');
 	const pct = (v: number, of: number) => `${formatNumber((v / of) * 100, 1)} %`;
 	// Rendered width of each group label (name and share), in screen px, so its rule ends right after it
 	let labelPx: Record<string, number> = {};
@@ -191,14 +260,6 @@
 		requestAnimationFrame(run);
 		return { update: () => requestAnimationFrame(run) };
 	}
-
-	// Half the width of the headline over the mosaic (its widest line), estimated, in screen px
-	$: headHalfPx = data
-		? Math.max(
-				`${perDay(data.net)} Hektar pro Tag`.length * 22 * 0.55,
-				`Neuinanspruchnahme in ${data.year}: ${formatNumber(data.net)} Hektar`.length * 14 * 0.5
-			) / 2
-		: 0;
 
 	// Band between the rings: S-curves, drawn along the axis c1 → c2 and rotated into place
 	$: band = (() => {
@@ -314,13 +375,13 @@
 	// headline's place above it (e.g. a top-right group) and below needs less room
 	$: tBelowFor = (kk: number) => gapAt(kk, true) < gapAt(kk, false) - 1;
 	$: gapFor = (kk: number) => gapAt(kk, tBelowFor(kk));
-	$: tBelow = tBelowFor(k);
-	$: gx = gapFor(k);
-	$: labelMap = Object.fromEntries(placeLabels(k).map((l) => [l.key, l]));
+	$: tBelow = showLabels && tBelowFor(k);
+	$: gx = showLabels ? gapFor(k) : 0;
+	$: labelMap = showLabels ? Object.fromEntries(placeLabels(k).map((l) => [l.key, l])) : {};
 	// The "x-mal" text (from -22 to +19 px around the band's middle, about 55 px either side) moves
 	// up or down when a right-hand label in the band reaches it
 	$: bandDy = (() => {
-		if (!wide || !band) return 0;
+		if (!showLabels || !band) return 0;
 		let dy = 0;
 		for (const l of Object.values(labelMap)) {
 			if (l.dir < 0 || c1[0] + l.end + px(8) < band.mid[0] - px(55)) continue;
@@ -541,7 +602,7 @@
 								stroke-linejoin="round"
 								tabindex={`${w.key}:${c.id}` === tabCell ? 0 : -1}
 								role="graphics-symbol"
-								aria-label="{w.name}: {c.name}, plus {formatNumber(c.value)} Hektar"
+								aria-label="{w.name}: {c.name}, plus {formatHa(c.value)}"
 								data-cell="{w.key}:{c.id}"
 								on:keydown={cellKeydown}
 								on:pointerenter={(e) => showTip(w, c, e.clientX, e.clientY)}
@@ -604,7 +665,7 @@
 						stroke-width={px(4)}
 						stroke-linecap="round"
 					/>
-					{#if wide}
+					{#if showLabels}
 						<!-- Leader line from the arc: a short diagonal, then a horizontal rule with the
 						     name and share sitting on it, as in "Preventable causes of death | 44 %" -->
 						{@const L = labelMap[w.key]}
@@ -660,7 +721,7 @@
 					font-weight="600"
 					class="fill-gray-900 dark:fill-gray-100"
 				>
-					{data.net > 0 ? `${perDay(data.net)} Hektar pro Tag` : 'Netto kein Flächenzuwachs'}
+					{head[0]}
 				</text>
 				<text
 					x={c1[0]}
@@ -669,9 +730,7 @@
 					font-size={px(14)}
 					class="fill-gray-600 dark:fill-gray-400"
 				>
-					{data.net > 0
-						? `≈ ${perDay(data.net / FOOTBALL_PITCH_HA)} Fußballfelder`
-						: `Zuwächse im Kreis: ${formatNumber(gross)} Hektar`}
+					{head[1]}
 				</text>
 				<text
 					x={c1[0]}
@@ -680,7 +739,7 @@
 					font-size={px(14)}
 					class="fill-gray-600 dark:fill-gray-400"
 				>
-					Neuinanspruchnahme in {data.year}: {formatNumber(data.net)} Hektar
+					{head[2]}
 				</text>
 
 				<!-- Target circle, same scale, same design: disc, ring, label -->
@@ -694,7 +753,19 @@
 						stroke={TARGET_COLOR}
 						stroke-width={px(4)}
 					/>
-					{#if met}
+					<!-- Inside the circle only what fits: small targets keep just the tick, or nothing (the
+					     headline above names the target) -->
+					{#if met && r2Px < 92}
+						{#if r2Px >= 26}
+							<IconCheck
+								x={c2[0] - px(18)}
+								y={c2[1] - px(18)}
+								size={px(36)}
+								stroke={2.5}
+								color="white"
+							/>
+						{/if}
+					{:else if met}
 						<IconCheck
 							x={c2[0] - px(18)}
 							y={c2[1] - px(44)}
@@ -717,7 +788,7 @@
 							font-size={px(16)}
 							class="fill-white">eingehalten</text
 						>
-					{:else}
+					{:else if r2Px >= 62}
 						<text
 							x={c2[0]}
 							y={c2[1] - px(2)}
@@ -745,7 +816,7 @@
 						font-weight="600"
 						class="fill-gray-900 dark:fill-gray-100"
 					>
-						Anteil der Region: {perDay(data.target2030)} Hektar pro Tag
+						{tHead?.[0]}
 					</text>
 					<text
 						x={c2[0]}
@@ -754,7 +825,7 @@
 						font-size={px(14)}
 						class="fill-gray-600 dark:fill-gray-400"
 					>
-						≈ {perDay(data.target2030 / FOOTBALL_PITCH_HA)} Fußballfelder pro Tag
+						{tHead?.[1]}
 					</text>
 					<text
 						x={c2[0]}
@@ -763,7 +834,7 @@
 						font-size={px(14)}
 						class="fill-gray-600 dark:fill-gray-400"
 					>
-						Gesamt: {formatNumber(data.target2030)} Hektar
+						{tHead?.[2]}
 					</text>
 					{#if band}
 						<text
@@ -775,7 +846,7 @@
 							class="fill-gray-900 dark:fill-gray-100"
 						>
 							{!met
-								? `${formatNumber(data.net / data.target2030, 1)}-mal`
+								? `${formatFactor(data.net / data.target2030)}-mal`
 								: data.net > 0
 									? `${formatNumber((data.net / data.target2030) * 100, 0)} %`
 									: ha(data.net)}
@@ -810,11 +881,11 @@
 					</div>
 					<div class="mt-0.5 t-label">{tip.cell.name}</div>
 					<div class="mt-1 t-display-sm">
-						+{formatNumber(tip.cell.value)} Hektar
+						+{formatHa(tip.cell.value)}
 						<span class="t-small font-normal">in {data.year}</span>
 					</div>
 					<div class="t-meta">
-						≈ {formatNumber(tip.cell.value / FOOTBALL_PITCH_HA)} Fußballfelder
+						≈ {formatNumber(tip.cell.value / FOOTBALL_PITCH_HA, tip.cell.value / FOOTBALL_PITCH_HA < 10 ? 1 : 0)} Fußballfelder
 					</div>
 				</div>
 			{/if}
@@ -856,6 +927,9 @@
 				? `, daher ${ha(gross)} statt ${ha(data.net)}`
 				: ''}.
 			{#if notToScale}Der Zielkreis ist nicht maßstäblich, da er sonst zu groß würde.{/if}
+			{#if Math.abs(data.net) < COARSE_BELOW_HA}Die Statistik weist Flächen nur in ganzen Hektar
+				aus. Bei so kleinen Werten sind die Werte pro Tag und der Vergleich mit dem Ziel daher nur
+				grob.{/if}
 			Verkehrsflächen zählen zu den übrigen Nutzungen.
 			{#each data.notes as note}{' '}{note}{/each}
 		</p>

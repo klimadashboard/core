@@ -9,6 +9,56 @@ import { readItem } from '@directus/sdk';
 export const TARGET_2030_HA_PER_DAY = 20;
 /** Football pitch of standard size (105 × 68 m), in ha */
 export const FOOTBALL_PITCH_HA = (105 * 68) / 10_000;
+/** Below this net increase (in ha), the whole-hectare statistic is too coarse for exact comparisons */
+export const COARSE_BELOW_HA = 10;
+
+/** Rounded to two significant digits (27, 740, 5.500), for values that are only rough anyway */
+const sig2 = (v: number) => {
+	if (!v) return 0;
+	const p = 10 ** (Math.floor(Math.log10(Math.abs(v))) - 1);
+	return Math.round(v / p) * p;
+};
+
+/**
+ * An area given in ha, readable at any size: whole hectares from 10, one decimal from 1 (only
+ * where it isn't ,0), and below one hectare in m² (two significant digits) instead of "0,00 Hektar".
+ */
+export function formatHa(
+	v: number,
+	unit: 'Hektar' | 'ha' = 'Hektar',
+	/** Stay in hectares below one too (two significant digits), e.g. to match a value beside it */
+	keepHa = false
+): string {
+	const a = Math.abs(v);
+	if (a >= 10 || a === 0) return `${formatNumber(v)} ${unit}`;
+	if (a >= 1) return `${formatNumber(v, Math.round(v * 10) % 10 ? 1 : 0)} ${unit}`;
+	if (keepHa) return `${formatNumber(sig2(v), Math.max(1, -Math.floor(Math.log10(a)) + 1))} ${unit}`;
+	return `${formatNumber(sig2(v * 10_000))} m²`;
+}
+
+/**
+ * The yearly area `v` (ha) as an amount per day. `alongside`: yearly values shown next to it,
+ * so all of them share one unit (hectares as soon as one of them reaches a hectare per day).
+ */
+export const formatHaPerDay = (v: number, days: number, alongside: number[] = []) =>
+	`${formatHa(v / days, 'Hektar', [v, ...alongside].some((x) => Math.abs(x / days) >= 1))} pro Tag`;
+
+/**
+ * The yearly area `v` (ha) in football pitches per day; when that is less than half a pitch,
+ * as "one pitch every N days / years" instead of "0,01 Fußballfelder"
+ */
+export function formatPitchesPerDay(v: number, days: number): string {
+	const n = v / days / FOOTBALL_PITCH_HA;
+	if (n <= 0) return '';
+	if (n >= 0.5) return `${formatNumber(n, n < 10 ? 1 : 0)} Fußballfelder pro Tag`;
+	const every = 1 / n;
+	if (every < 730) return `1 Fußballfeld alle ${formatNumber(every < 100 ? every : sig2(every))} Tage`;
+	const years = every / 365;
+	return `1 Fußballfeld alle ${formatNumber(years, years < 10 ? 1 : 0)} Jahre`;
+}
+
+/** "x-mal": whole numbers from 10, where the decimal would suggest precision the data lacks */
+export const formatFactor = (f: number) => formatNumber(f, Math.abs(f) >= 10 ? 0 : 1);
 
 export const USES = [
 	{ key: 'industry', name: 'Industrie und Gewerbe', color: '#E0832F' },
@@ -112,7 +162,7 @@ export function getPlaceholders(data: LandUseMosaicData): Record<string, string 
 				? `${data.year} kamen ${net} Hektar Siedlungs- und Verkehrsfläche hinzu.`
 				: data.net <= data.target2030
 					? `${data.year} kamen ${net} Hektar Siedlungs- und Verkehrsfläche hinzu – im Rahmen des Anteils am Bundesziel für 2030.`
-					: `${data.year} kamen ${net} Hektar Siedlungs- und Verkehrsfläche hinzu – ${formatNumber(data.net / data.target2030, 1)}-mal so viel, wie der Anteil am Bundesziel für 2030 erlaubt.`;
+					: `${data.year} kamen ${net} Hektar Siedlungs- und Verkehrsfläche hinzu – ${formatFactor(data.net / data.target2030)}-mal so viel, wie der Anteil am Bundesziel für 2030 erlaubt.`;
 	return {
 		summary,
 		regionName: data.regionName,
@@ -126,7 +176,7 @@ export function getPlaceholders(data: LandUseMosaicData): Record<string, string 
 			data.target2030 != null
 				? formatPercent((data.target2030 / (TARGET_2030_HA_PER_DAY * data.days)) * 100, 1)
 				: '–',
-		targetFactor: data.target2030 ? formatNumber(data.net / data.target2030, 1) : '–',
+		targetFactor: data.target2030 ? formatFactor(data.net / data.target2030) : '–',
 		topUse: top.name,
 		topUseShare: gross ? formatPercent((sum(top.key) / gross) * 100, 0) : '–'
 	};
