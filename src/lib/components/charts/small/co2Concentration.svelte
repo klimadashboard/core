@@ -141,7 +141,7 @@
 					<g transform="translate({chartWidth - margin.left},0)">
 						{#each yScale.ticks(2) as tick}
 							<g transform="translate({-margin.left},{yScale(tick)})">
-								<text class="fill-current text-xs" text-anchor="end" dominant-baseline="middle"
+								<text class="fill-current t-meta" text-anchor="end" dominant-baseline="middle"
 									>{tick}</text
 								>
 							</g>
@@ -154,7 +154,7 @@
 						r="4"
 						class="fill-current animate-pulse"
 					/>
-					<g class="text-xs fill-current" transform={`translate(0,${chartHeight - 5})`}>
+					<g class="t-meta fill-current" transform={`translate(0,${chartHeight - 5})`}>
 						<text y={0} text-anchor="start">{d[0].x > 0 ? d[0].x : ''}</text>
 						<text x={chartWidth - margin.right} text-anchor="end">{d[d.length - 1].x}</text>
 					</g>

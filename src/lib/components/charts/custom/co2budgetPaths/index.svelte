@@ -134,7 +134,7 @@
 <div class="relative" bind:clientWidth={containerWidth}>
 	<div
 		id="switch"
-		class="flex flex-wrap gap-4 items-center text-sm {PUBLIC_VERSION == 'at' ? 'hidden' : ''}"
+		class="flex flex-wrap gap-4 items-center t-small {PUBLIC_VERSION == 'at' ? 'hidden' : ''}"
 	>
 		<div class="flex gap-2 items-center">
 			<Switch
@@ -146,7 +146,7 @@
 				activeView={chosenProbability}
 				on:itemClick={(e) => (chosenProbability = e.detail)}
 			/>
-			<span class="font-bold">Eintrittswahrscheinlichkeit</span>
+			<span class="t-label">Eintrittswahrscheinlichkeit</span>
 		</div>
 		<div class="flex gap-2 items-center">
 			<Switch
@@ -161,11 +161,11 @@
 					if (e.detail == 1.75) chosenProbability = 67;
 				}}
 			/>
-			<span class="font-bold">Temperaturlimit</span>
+			<span class="t-label">Temperaturlimit</span>
 		</div>
 		<div>
 			<div class="flex gap-2 items-center bg-gray-100 rounded-full py-1 px-3">
-				<label class="flex items-center gap-1 {showKSGGoal ? 'font-bold' : ''}">
+				<label class="flex items-center gap-1 {showKSGGoal ? 'font-semibold' : ''}">
 					<input type="checkbox" bind:checked={showKSGGoal} />
 					<span>Reduktionspfad der Bundesregierung anzeigen</span>
 				</label>
@@ -178,13 +178,13 @@
 	<Chart {dataHistoric} {dataPaths} {chosenBudget} {selectedStartYear} {showKSGGoal} {thgPathDe} />
 {/if}
 
-<div id="settings" class="flex items-center gap-2 text-sm mt-2 md:mt-0">
+<div id="settings" class="flex items-center gap-2 t-small mt-2 md:mt-0">
 	<span>Startjahr auswählen</span>
 	<input type="number" min="1990" max="2020" bind:value={selectedStartYear} class="input" />
 </div>
 
 {#if chosenProbability == 50 && chosenTemperature == 1.65}
-	<div class="flex text-sm text-budgetDefault items-center space-x-2">
+	<div class="flex t-small text-budgetDefault items-center space-x-2">
 		<svg
 			xmlns="http://www.w3.org/2000/svg"
 			class="w-6 h-6 icon icon-tabler icon-tabler-alert-triangle"
@@ -215,7 +215,7 @@
 {/if}
 
 {#if v == undefined}
-	<p class="text-lg max-w-4xl mt-2 text-prose">
+	<p class="t-lead max-w-4xl mt-2 text-prose">
 		{@html v['text' + chosenBudget.value]}
 	</p>
 {/if}

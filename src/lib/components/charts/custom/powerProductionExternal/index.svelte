@@ -234,7 +234,7 @@
 {:else if error}
 	<div class="h-[400px] flex items-center justify-center text-red-500">{error}</div>
 {:else if data.length === 0}
-	<div class="h-[400px] flex items-center justify-center text-gray-500">Keine Daten verfügbar</div>
+	<div class="h-[400px] flex items-center justify-center t-small">Keine Daten verfügbar</div>
 {:else}
 	<div
 		bind:this={containerEl}
@@ -250,9 +250,9 @@
 				<!-- X axis -->
 				<g transform="translate({margin.left},{margin.top + innerHeight})">
 					{#each xAxisTicks as tick}
-						<g transform="translate({xScale(tick)}, 0)" class="text-xs">
+						<g transform="translate({xScale(tick)}, 0)" class="t-meta">
 							<line y2={5} class="stroke-current opacity-10" />
-							<text y={20} text-anchor="middle" fill="currentColor" class="opacity-70">{tick}</text>
+							<text y={20} text-anchor="middle" fill="currentColor">{tick}</text>
 						</g>
 					{/each}
 				</g>
@@ -260,14 +260,13 @@
 				<!-- Y axis -->
 				<g transform="translate(0,{margin.top})">
 					{#each yScale.ticks(6) as tick}
-						<g transform="translate(0, {yScale(tick)})" class="text-xs">
+						<g transform="translate(0, {yScale(tick)})" class="t-meta">
 							<line x1={margin.left} x2={width - margin.right} class="stroke-current opacity-10" />
 							<text
 								x={margin.left - 8}
 								dominant-baseline="middle"
 								text-anchor="end"
 								fill="currentColor"
-								class="opacity-70"
 							>
 								{formatGWh(tick)}
 							</text>
@@ -280,7 +279,7 @@
 						y={15}
 						text-anchor="middle"
 						fill="currentColor"
-						class="text-xs opacity-70"
+						class="t-meta"
 					>
 						Produktion (GWh)
 					</text>
@@ -344,15 +343,15 @@
 
 	<!-- Legend -->
 	<div class="flex flex-wrap gap-4 mt-4">
-		<div class="flex items-center gap-2 text-sm">
+		<div class="flex items-center gap-2 t-small">
 			<span class="w-3 h-3 rounded-sm" style="background-color: {colors.wind}"></span>
 			<span>Wind</span>
 		</div>
-		<div class="flex items-center gap-2 text-sm">
+		<div class="flex items-center gap-2 t-small">
 			<span class="w-3 h-3 rounded-sm" style="background-color: {colors.pv}"></span>
 			<span>PV</span>
 		</div>
-		<div class="flex items-center gap-2 text-sm">
+		<div class="flex items-center gap-2 t-small">
 			<span class="w-4 h-0.5" style="background-color: {colors.total}"></span>
 			<span>Gesamt</span>
 		</div>

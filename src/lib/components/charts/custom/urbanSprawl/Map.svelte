@@ -228,7 +228,7 @@
 
 <div id="mapUrbanSprawl" class="w-full h-full rounded-2xl">
 	<div
-		class="text-xs absolute top-2 right-2 z-40 flex bg-white px-1.5 py-0.5 rounded-full gap-1 items-center"
+		class="t-meta text-current absolute top-2 right-2 z-40 flex bg-white px-1.5 py-0.5 rounded-full gap-1 items-center"
 	>
 		<p>Niedrig</p>
 		<div

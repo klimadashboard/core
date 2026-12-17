@@ -211,6 +211,29 @@ Apply to every dataset, CSV/TSV, database table and import script for Klimadashb
 - **GHG emissions are given in tons**, never Mt or Gt: `1056456`, not `1.056456`.
 - **Regions are given as the region ID** from the Klimadashboard database (regions table). An extra `region_name` column (Burgenland, Wien, …) may be kept for readability.
 
+## Typography
+
+Use the type-role utilities from `src/lib/app.css` — never hand-combine `text-*` size, `font-*` weight, `uppercase`/`tracking-*` or grey text colors. Overview with live examples: `/org/styleguide/typografie`.
+
+| Class | Use |
+|---|---|
+| `t-title` | Page title (H1), once per page |
+| `t-section` | Section heading (H2) |
+| `t-headline` | Chart statement above a chart (full sentence, regular weight) |
+| `t-label` | Card titles, eyebrows, group headings in menus/panels — sentence case, may carry the sector color + icon |
+| `t-display` / `t-display-sm` | Key numbers (Barlow Condensed 500); color from the data |
+| `t-lead` | Intro text under H1/H2 |
+| `t-body` | Default text |
+| `t-small` | Controls, legends, tooltips, tables |
+| `t-meta` | Source, data date, axis ticks, footnotes — the only muted text |
+
+Rules:
+- Weights: only `font-normal` and `font-semibold` (Barlow 400/600 are loaded; `font-medium` renders as 400, `font-bold` as 600, `font-light` as 200).
+- No `uppercase` + `tracking-*` eyebrows. No `text-gray-*` or `opacity-*` to mute text: hierarchy comes from size and weight; `t-meta` is the single muted tone (derived from `currentColor`).
+- Roles carry no color; text inherits ink. Color for emphasis comes from the data (sector/series color), green only for links/brand.
+
+---
+
 ## Commonly used variables
 
 | Variable | Rule | Example |

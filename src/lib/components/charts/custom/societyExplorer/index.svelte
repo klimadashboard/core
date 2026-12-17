@@ -25,14 +25,14 @@
 
 <div class="flex flex-col gap-8">
 	{#if !bars.length && !series.length}
-		<div class="h-[300px] flex items-center justify-center text-gray-500">
+		<div class="h-[300px] flex items-center justify-center t-small">
 			Keine Daten verfügbar
 		</div>
 	{:else}
 		<ul class="flex flex-col gap-2">
 			{#each bars as bar}
 				<li
-					class="grid grid-cols-[8rem_1fr_3rem] items-center gap-2 text-sm text-gray-800 dark:text-gray-200"
+					class="grid grid-cols-[8rem_1fr_3rem] items-center gap-2 t-small"
 					on:mouseenter={() => (selectedBar = bar)}
 					on:mouseleave={() => (selectedBar = null)}
 				>

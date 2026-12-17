@@ -15,12 +15,12 @@
 	{#each policies.sort((a, b) => a.status.sort - b.status.sort) as policy}
 		<a
 			href={getUrl(policy)}
-			class="p-3 bg-current/5 rounded-2xl hover:opacity-70 transition text-sm"
+			class="p-3 bg-current/5 rounded-2xl hover:opacity-70 transition t-small"
 		>
-			<h3 class="font-bold text-xl lg:text-2xl leading-tight hyphens-auto">
+			<h3 class="t-section hyphens-auto">
 				{policy.title}
 			</h3>
-			<div class="flex gap-1 items-center mt-2 flex-wrap font-bold">
+			<div class="flex gap-1 items-center mt-2 flex-wrap font-semibold">
 				<div
 					class="px-3 py-1 rounded-full flex items-center"
 					style="background-color: {policy.status.color};  color: {policy.status.colorText}"
@@ -41,7 +41,7 @@
 			</div>
 
 			<!--
-			<p class="text-sm opacity-80 mt-2">
+			<p class="t-meta mt-2">
 				Letzte Aktualisierung: {dayjs(policy.date_updated).format('D.M.YYYY')}
 			</p>
 			-->
@@ -50,7 +50,7 @@
 </div>
 
 <div class="container">
-	<p class="my-8 opacity-80 text max-w-xl">
+	<p class="my-8 text t-meta max-w-xl">
 		Unser Maßnahmenmonitor wird laufend ergänzt. Änderungsvorschläge und Feedback gerne an
 		<a href="mailto:team@klimadashboard.org">team@klimadashboard.org</a>.
 	</p>

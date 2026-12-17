@@ -32,7 +32,7 @@
 		{#each Array.from(Array(11).keys()) as i}
 			<div class="w-6 h-6 grid" style="background: {scaleApproval(i * 10)}">
 				{#if i < 2 || i > 8}
-					<p class="text-white m-auto font-bold" style="font-size: 0.6em;">{i * 10}%</p>
+					<p class="text-white m-auto font-semibold" style="font-size: 0.6em;">{i * 10}%</p>
 				{/if}
 			</div>
 		{/each}
@@ -41,15 +41,15 @@
 		<Loader />
 	{:then topo}
 		{#if dataset}
-			<div class="text-sm sm:text-base grid grid-cols-3 md:grid-cols-6 gap-4">
+			<div class="t-small grid grid-cols-3 md:grid-cols-6 gap-4">
 				{#each policies as policy}
 					<div class="text-center leading-tight">
-						<h3 class="font-bold h-8">
+						<h3 class="t-label h-8">
 							{dataset.find((d) => d.policy == policy)['policy.name.de']}
 						</h3>
 
 						<Map data={dataset.filter((d) => d.year == 2021 && d.policy == policy)} {topo} />
-						<p class="text-3xl sm:text-5xl font-light">
+						<p class="t-display">
 							{dataset.find((d) => d.policy == policy)['support.rd']}%
 						</p>
 						<p>Bundesweite Zustimmung</p>

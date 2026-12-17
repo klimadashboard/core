@@ -20,7 +20,7 @@
 	});
 </script>
 
-<g transform="translate({options.margin.left},{top})" class="text-sm">
+<g transform="translate({options.margin.left},{top})" class="t-meta">
 	<line
 		x1={0}
 		x2={chartWidth - options.margin.right - options.margin.left}

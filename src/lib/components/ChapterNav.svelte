@@ -70,7 +70,7 @@
 {#if chapters.length >= 2}
 	<nav
 		aria-label="Kapitel"
-		class="fixed bottom-4 left-1/2 z-50 flex -translate-x-1/2 items-center text-sm font-medium md:text-base"
+		class="fixed bottom-4 left-1/2 z-50 flex -translate-x-1/2 items-center t-small"
 	>
 		<ul
 			bind:this={list}

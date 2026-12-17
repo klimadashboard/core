@@ -26,11 +26,11 @@
 	};
 </script>
 
-<div class="" style="height: {chartHeight}px" bind:clientWidth={chartWidth}>
+<div style="height: {chartHeight}px" bind:clientWidth={chartWidth}>
 	{#if chartWidth && chartHeight}
 		<svg width="100%" height="100%">
 			{#each xScale.ticks() as tick, i}
-				<g transform={`translate(${margin.left + xScale(tick)}, 4)`} class="text-xs">
+				<g transform={`translate(${margin.left + xScale(tick)}, 4)`} class="t-meta">
 					<text fill="currentColor" text-anchor="middle" dominant-baseline="hanging"
 						>{tick}
 						{i + 1 == xScale.ticks().length ? 't THG' : ''}</text
@@ -59,7 +59,7 @@
 							d="M11.5 3a17 17 0 0 0 0 18"
 						/><path d="M12.5 3a17 17 0 0 1 0 18" /></svg
 					>
-					<text class="text-xs text-gray-800 font-bold" dominant-baseline="hanging" x={12}
+					<text class="t-meta font-semibold text-current fill-current" dominant-baseline="hanging" x={12}
 						>{formatNumber(worldAverage)}t THG</text
 					>
 					<line x1={0} x2={0} y1={14} y2={chartHeight} class="opacity-80 stroke-current stroke-1" />
@@ -73,7 +73,7 @@
 							text-anchor="end"
 							x={margin.left - 10}
 							y={16}
-							class="text-sm font-bold fill-current">{country.label}</text
+							class="t-label fill-current">{country.label}</text
 						>
 						{#if country.value}
 							<rect
@@ -93,7 +93,7 @@
 								y={yHeight / 2 - 4}
 								dominant-baseline="middle"
 								text-anchor="end"
-								class="fill-white text-sm font-bold">{formatNumber(country.value)}t</text
+								class="fill-white t-small font-semibold">{formatNumber(country.value)}t</text
 							>
 						{:else}
 							<text x={margin.left + 10} y={8} dominant-baseline="hanging">No data available</text>

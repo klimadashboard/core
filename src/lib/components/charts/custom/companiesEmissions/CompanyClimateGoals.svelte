@@ -7,7 +7,8 @@
 	let isOMV: boolean = false;
 	$: isOMV = !!companiesGoalData.filter((company) => company.name === 'OMV AG').length;
 
-	const tableCellClasses = 'text-semibold text-sm text-center px-1 leading-tight py-1';
+	const tableCellClasses = 't-small text-center px-1 py-1';
+	const tableHeadClasses = 't-label text-center px-1 py-1';
 </script>
 
 {#if !companiesGoalData}
@@ -16,9 +17,9 @@
 	<table class="mx-auto rounded">
 		<thead>
 			<tr class="border-b">
-				<th class="{tableCellClasses} text-left"></th>
-				<th class="{tableCellClasses} text-left">Klimaneutralitätsziel</th>
-				<th class="{tableCellClasses} text-center"
+				<th class="{tableHeadClasses} text-left"></th>
+				<th class="{tableHeadClasses} text-left">Klimaneutralitätsziel</th>
+				<th class="{tableHeadClasses} text-center"
 					>Mitglied der <br />Science-Based-Target Initiative</th
 				>
 			</tr>
@@ -26,7 +27,7 @@
 		<tbody>
 			{#if companiesGoalData.length === 0}
 				<tr>
-					<td class="text-center text-sm pt-3" colspan="5">Keine Unternehmen ausgewählt</td>
+					<td class="text-center t-small pt-3" colspan="5">Keine Unternehmen ausgewählt</td>
 				</tr>
 			{/if}
 			{#each companiesGoalData as company (company.name)}
@@ -68,7 +69,7 @@
 	</table>
 {/if}
 {#if isOMV}
-	<p class="text-sm pt-4">
+	<p class="t-meta pt-4">
 		*Öl und Gaskonzerne wie die OMV können aktuell nicht an der Science Based Target Initative
 		teilnehmen (SBTi Oil and Gas) und ihre Emmissionsziele validieren lassen.
 	</p>

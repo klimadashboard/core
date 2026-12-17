@@ -33,7 +33,7 @@
 				<div
 					class="bg-gradient-to-b from-transparent to-black/50 absolute bottom-0 left-0 right-0 h-1/2"
 				>
-					<p class="absolute bottom-0 text-white text-xl p-3 leading-tight">
+					<p class="absolute bottom-0 text-white t-headline p-3">
 						{member.first_name}
 						{member.last_name}
 					</p>

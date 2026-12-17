@@ -55,7 +55,7 @@
 	{#if chartWidth && chartHeight}
 		<svg width={chartWidth} height={chartHeight}>
 			<!-- axis (optional: customize if needed) -->
-			<g class="text-sm font-medium text-gray-700">
+			<g class="t-meta">
 				<g>
 					{#each xScale.ticks() as tick}
 						<g transform={`translate(${xScale(tick)}, ${chartHeight - margin.bottom})`}>

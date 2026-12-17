@@ -76,7 +76,7 @@
 			{#await promise}
 				<Loader />
 			{:then item}
-				<h3 class="text-gradient-green text-xl border-b border-b-green-600 pb-2 mb-4">
+				<h3 class="text-gradient-green t-section border-b border-b-green-600 pb-2 mb-4">
 					{item.translations[0]?.title}
 				</h3>
 				{@html item.translations[0]?.text}

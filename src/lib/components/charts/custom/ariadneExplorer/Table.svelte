@@ -10,14 +10,14 @@
 <div class="overflow-scroll h-96 relative ml-auto">
 	{#if data}
 		<table>
-			<thead class="text-gray-600">
+			<thead class="t-label">
 				<tr>
 					<th>Platz</th>
 					<th>Zustimmung</th>
 					<th>Landkreis</th>
 				</tr>
 			</thead>
-			<tbody class="">
+			<tbody>
 				{#each data.sort((a, b) => b['support.rd'] - a['support.rd']) as row, i}
 					<tr style="border-bottom: 2px solid {scaleApproval(row['support.rd'])}">
 						<td>
@@ -50,10 +50,10 @@
 	}
 
 	th {
-		@apply sticky top-0 font-bold border-b-2 border-b-gray-700 bg-white text-left pr-2;
+		@apply sticky top-0 font-semibold border-b-2 border-b-gray-700 bg-white text-left pr-2;
 	}
 
 	tfoot td {
-		@apply sticky bottom-0 font-bold border-t-2 border-t-gray-700 bg-white text-gray-700;
+		@apply sticky bottom-0 font-semibold border-t-2 border-t-gray-700 bg-white text-gray-700;
 	}
 </style>

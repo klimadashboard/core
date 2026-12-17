@@ -15,7 +15,7 @@
 		.range([chartHeight - options.margin.bottom - options.margin.top, 0]);
 </script>
 
-<g transform="translate(0,{options.margin.top})" class="text-sm">
+<g transform="translate(0,{options.margin.top})" class="t-meta">
 	{#each yScale.ticks(10) as tick}
 		<g transform="translate({options.margin.left},{yScale(tick)})">
 			<text x={-5} text-anchor="end" class="fill-current" dominant-baseline="middle"

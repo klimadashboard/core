@@ -258,7 +258,7 @@
 {:else if error}
 	<div class="h-[560px] flex items-center justify-center text-red-500">{error}</div>
 {:else if !data.length}
-	<div class="h-[560px] flex items-center justify-center text-gray-500 dark:text-gray-400">Keine Daten verfügbar</div>
+	<div class="h-[560px] flex items-center justify-center t-small">Keine Daten verfügbar</div>
 {:else}
 	<div class="flex flex-col gap-4" bind:clientWidth={width}>
 		<!-- vehicle class tiles (trucks only) -->
@@ -277,17 +277,17 @@
 					class="flex items-center gap-3 rounded-lg px-3 py-2 text-left transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500
 						{active
 						? 'bg-white text-gray-900 shadow-sm ring-1 ring-black/5 dark:bg-gray-950 dark:text-white dark:ring-white/10'
-						: 'text-gray-500 hover:bg-white/60 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-900/60 dark:hover:text-white'}"
+						: 'hover:bg-white/60 dark:hover:bg-gray-900/60'}"
 				>
 					<!-- same box for every icon so the four vehicles look balanced -->
 					<span class="flex h-7 w-11 shrink-0 items-center justify-center">
 						<TruckIcon type={c.key as Exclude<VehicleClass, 'bus_m2_m3'>} size={22} />
 					</span>
 					<span class="flex min-w-0 flex-col">
-						<span class="truncate text-sm font-semibold leading-tight">{c.label}</span>
-						<span class="truncate text-xs leading-tight text-gray-500 dark:text-gray-400">{c.sub}</span>
+						<span class="truncate t-label">{c.label}</span>
+						<span class="truncate t-meta">{c.sub}</span>
 						{#if stat}
-							<span class="mt-1 inline-flex w-fit items-center rounded-full bg-green-200 px-1.5 py-px text-[11px] font-semibold leading-4 text-green-800 dark:bg-green-900 dark:text-green-300">
+							<span class="mt-1 inline-flex w-fit items-center rounded-full bg-green-200 px-1.5 py-px t-meta font-semibold text-green-800 dark:bg-green-900 dark:text-green-300">
 								{stat.month === 12 ? stat.year : `${stat.year} (Jän–${MONTHS_SHORT[stat.month - 1]})`}: {formatNumber(stat.share, 1)} % elektrisch
 							</span>
 						{/if}
@@ -343,7 +343,7 @@
 					bind:hidden
 					items={GROUPS.map((g) => ({ key: g.key, label: g.label, color: g.color, dashed: chartType === 'line' && DASH[g.key] != null }))}
 				/>
-				<p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Antriebsarten in der Legende an- und abwählen.</p>
+				<p class="mt-1 t-meta">Antriebsarten in der Legende an- und abwählen.</p>
 			</div>
 		{/if}
 
@@ -379,7 +379,7 @@
 					{/each}
 					{#if lineEndLabels}
 						{#each endLabelsFor(yScale, lineRows) as l (l.key)}
-							<text x={innerWidth + 6} y={l.y} dy="0.35em" class="text-xs font-semibold" fill={l.color}>{l.text}</text>
+							<text x={innerWidth + 6} y={l.y} dy="0.35em" class="t-meta font-semibold" fill={l.color}>{l.text}</text>
 						{/each}
 					{/if}
 				{/if}
@@ -426,7 +426,7 @@
 		</Chart>
 
 		{#if partialYear}
-			<p class="text-xs text-gray-500 dark:text-gray-400">
+			<p class="t-meta">
 				* {partialYear.label}: Das laufende Jahr ist noch nicht vollständig – bei „Anzahl“ daher nicht mit den Vorjahren vergleichbar.
 			</p>
 		{/if}

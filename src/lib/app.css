@@ -10,6 +10,47 @@
 	padding-inline: 1rem;
 }
 
+/*
+ * Type roles – the ONLY text styles. See /org/styleguide/typografie.
+ * Two Barlow weights (400, 600), Barlow Condensed 500 for numbers only.
+ * Roles set size, weight and leading; colour is inherited (ink). The single muted
+ * tone lives in t-meta and is derived from the surrounding colour, so it works on
+ * white, dark and coloured cards alike. No uppercase, no text-gray-*, no opacity on text.
+ */
+@utility t-title {
+	@apply text-4xl md:text-5xl font-semibold leading-[1.05] tracking-tight text-balance;
+}
+@utility t-section {
+	@apply text-2xl md:text-3xl font-semibold leading-tight;
+}
+@utility t-headline {
+	@apply text-xl md:text-2xl font-normal leading-snug text-balance;
+}
+@utility t-label {
+	@apply text-sm font-semibold leading-tight;
+}
+@utility t-display {
+	font-family: 'Barlow Condensed', 'Barlow', sans-serif;
+	@apply text-5xl font-medium leading-[0.9] tabular-nums;
+}
+@utility t-display-sm {
+	font-family: 'Barlow Condensed', 'Barlow', sans-serif;
+	@apply text-3xl font-medium leading-none tabular-nums;
+}
+@utility t-lead {
+	@apply text-lg leading-[1.45];
+}
+@utility t-body {
+	@apply text-base leading-normal;
+}
+@utility t-small {
+	@apply text-sm leading-5;
+}
+@utility t-meta {
+	@apply text-xs leading-4;
+	color: color-mix(in oklab, currentColor 70%, transparent);
+}
+
 @layer base {
 	@font-face {
 		font-family: 'Barlow';
@@ -219,11 +260,11 @@ details a {
 }
 
 .text-prose h2 {
-	@apply text-2xl mt-4 mb-1;
+	@apply t-section mt-4 mb-1;
 }
 
 .text-prose h3 {
-	@apply text-xl mt-4 mb-1;
+	@apply t-headline mt-4 mb-1;
 }
 .co2b-background {
 	@apply h-[calc(100dvh)];
@@ -248,7 +289,7 @@ sub {
 }
 
 .block-list {
-	@apply text-lg container;
+	@apply t-lead container;
 }
 
 .text a {
@@ -273,7 +314,7 @@ sub {
 }
 
 .text h2 {
-	@apply text-xl font-bold mt-3;
+	@apply t-section mt-3;
 }
 
 .text li {
@@ -296,7 +337,7 @@ sub {
 }
 
 .card-list {
-	@apply text-sm leading-tight border-t border-current mt-1;
+	@apply t-small border-t border-current mt-1;
 }
 
 .card-list li {
@@ -309,7 +350,7 @@ sub {
 }
 
 .data-notices h3 {
-	@apply text-2xl;
+	@apply t-headline;
 }
 
 .data-notices ul {

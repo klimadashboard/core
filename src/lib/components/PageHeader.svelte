@@ -14,17 +14,17 @@
 	<div class="container">
 		{#if $page.data.content}
 			{#if $page.data.content.eyebrow}
-				<p class="mb-2 font-bold uppercase tracking-wide opacity-80">
+				<p class="mb-2 t-label">
 					{@html $page.data.content.eyebrow}
 				</p>
 			{/if}
 
-			<h1 class="text-3xl md:text-5xl font-bold max-w-2xl text-balance hyphens-auto">
+			<h1 class="t-title max-w-2xl hyphens-auto">
 				{$page.data.content.heading ? $page.data.content.heading : $page.data.content.title}
 			</h1>
 		{/if}
 
-		<div class="opacity-80 mt-4 text-lg leading-6 max-w-xl text">
+		<div class="mt-4 t-lead max-w-xl text">
 			<p>
 				{#each tags as tag}
 					{tag}
@@ -38,7 +38,7 @@
 			{/if}
 
 			{#if $page.data.page?.date_updated && $page.data.page?.showUpdated}
-				<p class="text-sm">
+				<p class="t-meta">
 					{$page.data.translations.lastUpdated}
 					<span class="underline underline-offset-2 decoration-gray-400 group relative">
 						<span class="group-hover:hidden">

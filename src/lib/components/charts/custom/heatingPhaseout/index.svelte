@@ -144,7 +144,7 @@
 			{:else}
 				<p class="text-8xl font-extralight tracking-tighter opacity-30">--</p>
 			{/if}
-			<p class="font-medium -mt-2">{v?.label || ''}</p>
+			<p class="-mt-2">{v?.label || ''}</p>
 		</div>
 	</div>
 </div>

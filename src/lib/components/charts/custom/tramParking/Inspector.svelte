@@ -299,14 +299,14 @@
 		<!-- Individual incident view -->
 		<div>
 			<button
-				class="text-sm text-blue-600 dark:text-blue-400 hover:underline mb-3 cursor-pointer"
+				class="t-small text-blue-600 dark:text-blue-400 hover:underline mb-3 cursor-pointer"
 				on:click={back}
 			>
 				&larr; Zurück zur Übersicht
 			</button>
-			<h3 class="text-xl font-bold mb-1">{selectedIncident.address || 'Unbekannte Adresse'}</h3>
-			<div class="flex gap-1.5 text-xs mb-3 items-center">
-				<span class="opacity-60">Ort in Maps öffnen:</span>
+			<h3 class="t-section mb-1">{selectedIncident.address || 'Unbekannte Adresse'}</h3>
+			<div class="flex gap-1.5 t-meta mb-3 items-center">
+				<span>Ort in Maps öffnen:</span>
 				{#if selectedIncident.lat && selectedIncident.lon}
 					<a href={googleMapsUrl(selectedIncident.lat, selectedIncident.lon)} target="_blank" rel="noopener" class="text-blue-600 dark:text-blue-400 hover:underline">Google Maps</a>
 					<span class="opacity-40">|</span>
@@ -321,23 +321,23 @@
 					<a href={osmSearchUrl(selectedIncident.address)} target="_blank" rel="noopener" class="text-blue-600 dark:text-blue-400 hover:underline">OSM</a>
 				{/if}
 			</div>
-			<div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm mb-4">
+			<div class="grid grid-cols-2 md:grid-cols-4 gap-3 t-small mb-4">
 				<div>
-					<span class="opacity-60">Datum</span>
+					<span class="t-meta">Datum</span>
 					<p class="font-semibold">{formatDate(selectedIncident.date_start)}</p>
 				</div>
 				<div>
-					<span class="opacity-60">Uhrzeit</span>
+					<span class="t-meta">Uhrzeit</span>
 					<p class="font-semibold">{formatTime(selectedIncident.date_start)}</p>
 				</div>
 				<div>
-					<span class="opacity-60">Verkehrsunterbrechung</span>
+					<span class="t-meta">Verkehrsunterbrechung</span>
 					<p class="font-semibold">
 						{formatDuration(selectedIncident.date_start, selectedIncident.date_fix)}
 					</p>
 				</div>
 				<div>
-					<span class="opacity-60">Verkehrsaufnahme</span>
+					<span class="t-meta">Verkehrsaufnahme</span>
 					<p class="font-semibold">
 						{#if selectedIncident.date_fix}
 							{formatTime(selectedIncident.date_fix)}
@@ -347,17 +347,17 @@
 					</p>
 				</div>
 			</div>
-			<div class="text-sm mb-3">
-				<span class="opacity-60">Bezirk:</span>
+			<div class="t-small mb-3">
+				<span>Bezirk:</span>
 				<span class="font-semibold">{selectedIncident.district || '–'}.</span>
 			</div>
 			{#if selectedIncident.lines}
 				<div class="mb-3">
-					<span class="text-sm opacity-60">Betroffene Linien</span>
+					<span class="t-meta">Betroffene Linien</span>
 					<div class="flex flex-wrap gap-1 mt-1">
 						{#each selectedIncident.lines.split(',') as line}
 							<span
-								class="inline-block bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 text-sm font-bold px-2 py-0.5 rounded"
+								class="inline-block bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 t-label px-2 py-0.5 rounded"
 							>
 								{line.trim()}
 							</span>
@@ -366,7 +366,7 @@
 				</div>
 			{/if}
 			{#if selectedIncident.description}
-				<div class="text-sm opacity-80 mt-3 bg-gray-50 dark:bg-gray-800 p-3 rounded-lg">
+				<div class="t-small mt-3 bg-gray-50 dark:bg-gray-800 p-3 rounded-lg">
 					{selectedIncident.description}
 				</div>
 			{/if}
@@ -375,40 +375,40 @@
 		<!-- Hotspot detail view -->
 		<div>
 			<button
-				class="text-sm text-blue-600 dark:text-blue-400 hover:underline mb-3 cursor-pointer"
+				class="t-small text-blue-600 dark:text-blue-400 hover:underline mb-3 cursor-pointer"
 				on:click={back}
 			>
 				&larr; Zurück zur Übersicht
 			</button>
 			<div class="flex items-center gap-2 mb-1 flex-wrap">
-				<h3 class="text-xl font-bold">{selectedHotspot.label}</h3>
+				<h3 class="t-section">{selectedHotspot.label}</h3>
 				<span
-					class="text-xs px-2 py-0.5 rounded-full {selectedHotspot.type === 'street'
+					class="t-small px-2 py-0.5 rounded-full {selectedHotspot.type === 'street'
 						? 'bg-orange-100 dark:bg-orange-900 text-orange-800 dark:text-orange-200'
 						: 'bg-purple-100 dark:bg-purple-900 text-purple-800 dark:text-purple-200'}"
 				>
 					{selectedHotspot.type === 'street' ? 'Straße' : 'Ort'}
 				</span>
 			</div>
-			<div class="flex gap-1.5 text-xs mb-4 items-center">
-				<span class="opacity-60">Ort in Maps öffnen:</span>
+			<div class="flex gap-1.5 t-meta mb-4 items-center">
+				<span>Ort in Maps öffnen:</span>
 				<a href={googleMapsSearchUrl(selectedHotspot.label)} target="_blank" rel="noopener" class="text-blue-600 dark:text-blue-400 hover:underline">Google Maps</a>
 				<span class="opacity-40">|</span>
 				<a href={appleMapsSearchUrl(selectedHotspot.label)} target="_blank" rel="noopener" class="text-blue-600 dark:text-blue-400 hover:underline">Apple Maps</a>
 				<span class="opacity-40">|</span>
 				<a href={osmSearchUrl(selectedHotspot.label)} target="_blank" rel="noopener" class="text-blue-600 dark:text-blue-400 hover:underline">OSM</a>
 			</div>
-			<div class="grid grid-cols-3 gap-3 text-sm mb-4">
+			<div class="grid grid-cols-3 gap-3 t-small mb-4">
 				<div>
-					<span class="opacity-60">Vorfälle</span>
-					<p class="text-2xl font-bold">{selectedHotspot.count}</p>
+					<span class="t-meta">Vorfälle</span>
+					<p class="t-display-sm">{selectedHotspot.count}</p>
 				</div>
 				<div>
-					<span class="opacity-60">Top-Linien</span>
+					<span class="t-meta">Top-Linien</span>
 					<div class="flex flex-wrap gap-1 mt-1">
 						{#each selectedHotspot.topLines as line}
 							<span
-								class="inline-block bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 text-xs font-bold px-1.5 py-0.5 rounded"
+								class="inline-block bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 t-label px-1.5 py-0.5 rounded"
 							>
 								{line}
 							</span>
@@ -416,19 +416,19 @@
 					</div>
 				</div>
 				<div>
-					<span class="opacity-60">Typ</span>
+					<span class="t-meta">Typ</span>
 					<p class="font-semibold">
 						{selectedHotspot.type === 'street' ? 'Straßenabschnitt' : 'Kreuzung/Haltestelle'}
 					</p>
 				</div>
 			</div>
-			<h4 class="font-semibold text-sm mb-2">
+			<h4 class="t-label mb-2">
 				Letzte Vorfälle an diesem Hotspot
 			</h4>
 			<div class="max-h-60 overflow-y-auto overflow-x-auto">
-				<table class="w-full text-sm min-w-[480px]">
+				<table class="w-full t-small min-w-[480px]">
 					<thead>
-						<tr class="text-left opacity-60">
+						<tr class="text-left t-label">
 							<th class="pb-1 pr-3">Datum</th>
 							<th class="pb-1 pr-3">Adresse</th>
 							<th class="pb-1 pr-3">Linien</th>
@@ -455,7 +455,7 @@
 		<!-- Overview -->
 		<div>
 			<!-- Dynamic title -->
-			<p class="text-2xl leading-snug mb-4 text-balance">
+			<p class="t-headline mb-4">
 				{#if selectedLine}
 					{yearLabel.charAt(0).toUpperCase() + yearLabel.slice(1)}
 					{totalCount === 1 ? 'stand' : 'standen'} in {districtName || 'Wien'}
@@ -475,7 +475,7 @@
 				<span class="text-red-600 dark:text-red-400">{formatMinutesSmart(totalDisruptionMinutes)}</span>{formatMinutesSmart(totalDisruptionMinutes).endsWith('.') ? '' : '.'}
 				{#if selectedDistrict}
 					<button
-						class="text-sm text-blue-600 dark:text-blue-400 hover:underline cursor-pointer align-baseline"
+						class="t-small text-blue-600 dark:text-blue-400 hover:underline cursor-pointer align-baseline"
 						on:click={() => dispatch('selectDistrict', null)}
 					>
 						Alle Bezirke zeigen
@@ -484,7 +484,7 @@
 			</p>
 
 			<!-- Explainer text -->
-			<p class="text-sm opacity-70 mb-3">
+			<p class="t-small mb-3">
 				Von {totalCount.toLocaleString('de-AT')} Vorfällen{#if selectedLine && sharedCount}{' '}(davon {sharedCount.toLocaleString('de-AT')} anderer Linien auf derselben Strecke){/if}
 				konnten {geocodedCount.toLocaleString('de-AT')} geografisch verortet werden.
 			</p>
@@ -497,7 +497,7 @@
 			{#if tableView === 'hotspots'}
 				{#if hotspots.length > 0}
 					<div class="max-h-80 overflow-y-auto overflow-x-auto">
-						<table class="w-full text-sm table-fixed min-w-[540px]">
+						<table class="w-full t-small table-fixed min-w-[540px]">
 							<colgroup>
 								<col class="w-8" />
 								<col />
@@ -507,7 +507,7 @@
 								<col class="w-20" />
 							</colgroup>
 							<thead>
-								<tr class="text-left opacity-60">
+								<tr class="text-left t-label">
 									<th class="pb-1 pr-1">#</th>
 									<th class="pb-1 pr-2 cursor-pointer select-none" on:click={() => toggleHotspotSort('label')}>
 										Ort {sortIcon(hotspotSort, 'label')}
@@ -531,13 +531,13 @@
 											{selectedHotspot?.id === hs.id ? 'bg-yellow-50 dark:bg-yellow-900/20' : ''}"
 										on:click={() => dispatch('selectHotspot', hs)}
 									>
-										<td class="py-1.5 pr-1 opacity-50">{idx + 1}</td>
-										<td class="py-1.5 pr-2 font-medium truncate">{hs.label}</td>
-										<td class="py-1.5 pr-1 text-center opacity-70">{hs.district || '–'}.</td>
+										<td class="py-1.5 pr-1 t-meta">{idx + 1}</td>
+										<td class="py-1.5 pr-2 truncate">{hs.label}</td>
+										<td class="py-1.5 pr-1 text-center">{hs.district || '–'}.</td>
 										<td class="py-1.5 pr-1 overflow-hidden">
 											<div class="flex items-center gap-1">
-												<span class="font-bold w-8 text-right text-xs shrink-0">{hs.count}</span>
-												<span class="text-[10px] w-6 text-right opacity-50 shrink-0">{formatPercent(hs.count, geocodedCount)}</span>
+												<span class="t-meta font-semibold text-current w-8 text-right shrink-0">{hs.count}</span>
+												<span class="t-meta w-6 text-right shrink-0">{formatPercent(hs.count, geocodedCount)}</span>
 												<div class="flex-1 min-w-0 h-2.5 bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden">
 													<div
 														class="h-full bg-red-500 dark:bg-red-400 rounded-full"
@@ -548,7 +548,7 @@
 										</td>
 										<td class="py-1.5 pr-1 overflow-hidden">
 											<div class="flex items-center gap-1">
-												<span class="font-bold w-8 text-right text-xs shrink-0">{formatMinutesCompact(hs.totalMinutes)}</span>
+												<span class="t-meta font-semibold text-current w-8 text-right shrink-0">{formatMinutesCompact(hs.totalMinutes)}</span>
 												<div class="flex-1 min-w-0 h-2.5 bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden">
 													<div
 														class="h-full bg-amber-500 dark:bg-amber-400 rounded-full"
@@ -560,7 +560,7 @@
 										<td class="py-1.5">
 											<div class="flex flex-wrap gap-0.5">
 												{#each hs.topLines as line}
-													<span class="text-xs bg-gray-200 dark:bg-gray-700 px-1 py-0.5 rounded font-bold">{line}</span>
+													<span class="t-meta font-semibold text-current bg-gray-200 dark:bg-gray-700 px-1 py-0.5 rounded">{line}</span>
 												{/each}
 											</div>
 										</td>
@@ -570,7 +570,7 @@
 						</table>
 					</div>
 				{:else}
-					<p class="text-sm opacity-60 mt-4">
+					<p class="t-small mt-4">
 						Keine Hotspots im gewählten Zeitraum gefunden. Versuche einen größeren Zeitraum.
 					</p>
 				{/if}
@@ -578,14 +578,14 @@
 				<!-- District summary table -->
 				{#if districtStats.length > 0}
 					<div class="max-h-80 overflow-y-auto">
-						<table class="w-full text-sm table-fixed">
+						<table class="w-full t-small table-fixed">
 							<colgroup>
 								<col />
 								<col class="w-36" />
 								<col class="w-36" />
 							</colgroup>
 							<thead>
-								<tr class="text-left opacity-60">
+								<tr class="text-left t-label">
 									<th class="pb-1 pr-3 cursor-pointer select-none" on:click={() => toggleDistrictSort('label')}>
 										Bezirk {sortIcon(districtSort, 'label')}
 									</th>
@@ -604,10 +604,10 @@
 											{selectedDistrict === ds.number ? 'bg-blue-50 dark:bg-blue-900/20' : ''}"
 										on:click={() => dispatch('selectDistrict', ds.number === selectedDistrict ? null : ds.number)}
 									>
-										<td class="py-1.5 pr-3 font-medium">{ds.label}</td>
+										<td class="py-1.5 pr-3">{ds.label}</td>
 										<td class="py-1.5 pr-2 overflow-hidden">
 											<div class="flex items-center gap-1">
-												<span class="font-bold w-8 text-right text-xs shrink-0">{ds.count}</span>
+												<span class="t-meta font-semibold text-current w-8 text-right shrink-0">{ds.count}</span>
 												<div class="flex-1 min-w-0 h-2.5 bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden">
 													<div
 														class="h-full bg-red-500 dark:bg-red-400 rounded-full"
@@ -618,7 +618,7 @@
 										</td>
 										<td class="py-1.5 overflow-hidden">
 											<div class="flex items-center gap-1">
-												<span class="font-bold w-8 text-right text-xs shrink-0">{formatMinutesCompact(ds.totalMinutes)}</span>
+												<span class="t-meta font-semibold text-current w-8 text-right shrink-0">{formatMinutesCompact(ds.totalMinutes)}</span>
 												<div class="flex-1 min-w-0 h-2.5 bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden">
 													<div
 														class="h-full bg-amber-500 dark:bg-amber-400 rounded-full"
@@ -633,7 +633,7 @@
 						</table>
 					</div>
 				{:else}
-					<p class="text-sm opacity-60 mt-4">
+					<p class="t-small mt-4">
 						Keine Bezirksdaten verfügbar.
 					</p>
 				{/if}
@@ -641,14 +641,14 @@
 				<!-- Lines table -->
 				{#if lineStats.length > 0}
 					<div class="max-h-80 overflow-y-auto">
-						<table class="w-full text-sm table-fixed">
+						<table class="w-full t-small table-fixed">
 							<colgroup>
 								<col class="w-16" />
 								<col />
 								<col />
 							</colgroup>
 							<thead>
-								<tr class="text-left opacity-60">
+								<tr class="text-left t-label">
 									<th class="pb-1 pr-3 cursor-pointer select-none" on:click={() => toggleLineSort('line')}>
 										Linie {sortIcon(lineSort, 'line')}
 									</th>
@@ -664,13 +664,13 @@
 								{#each sortedLineStats as ls}
 									<tr class="border-t border-current/10 hover:bg-current/5 transition-colors">
 										<td class="py-1.5 pr-3">
-											<span class="inline-block bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 text-xs font-bold px-1.5 py-0.5 rounded">
+											<span class="inline-block bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 t-label px-1.5 py-0.5 rounded">
 												{ls.line}
 											</span>
 										</td>
 										<td class="py-1.5 pr-2 overflow-hidden">
 											<div class="flex items-center gap-1">
-												<span class="font-bold w-8 text-right text-xs shrink-0">{ls.count}</span>
+												<span class="t-meta font-semibold text-current w-8 text-right shrink-0">{ls.count}</span>
 												<div class="flex-1 min-w-0 h-2.5 bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden">
 													<div
 														class="h-full bg-red-500 dark:bg-red-400 rounded-full"
@@ -681,7 +681,7 @@
 										</td>
 										<td class="py-1.5 overflow-hidden">
 											<div class="flex items-center gap-1">
-												<span class="font-bold w-8 text-right text-xs shrink-0">{formatMinutesCompact(ls.totalMinutes)}</span>
+												<span class="t-meta font-semibold text-current w-8 text-right shrink-0">{formatMinutesCompact(ls.totalMinutes)}</span>
 												<div class="flex-1 min-w-0 h-2.5 bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden">
 													<div
 														class="h-full bg-amber-500 dark:bg-amber-400 rounded-full"
@@ -696,7 +696,7 @@
 						</table>
 					</div>
 				{:else}
-					<p class="text-sm opacity-60 mt-4">
+					<p class="t-small mt-4">
 						Keine Liniendaten verfügbar.
 					</p>
 				{/if}

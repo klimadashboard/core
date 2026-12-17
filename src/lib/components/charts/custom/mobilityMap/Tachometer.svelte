@@ -103,15 +103,15 @@
 	<circle cx={CX} cy={CY} r="4" fill="#000" />
 </svg>
 
-<div class="flex gap-4 text-sm mt-2 px-4 w-max mx-auto">
+<div class="flex gap-4 t-small mt-2 px-4 w-max mx-auto">
 	<div>
-		<span class="font-bold text-[#7e57c2]">{Math.round($ptTween)}/100</span> Öffentliche Anbindung
+		<span class="font-semibold text-[#7e57c2]">{Math.round($ptTween)}/100</span> Öffentliche Anbindung
 	</div>
 	<div>
-		<span class="font-bold text-[#3498db]">{Math.round($popTween)}/100</span> Bevölkerungsdichte
+		<span class="font-semibold text-[#3498db]">{Math.round($popTween)}/100</span> Bevölkerungsdichte
 	</div>
 	<div>
-		<span class="font-bold" style="color: {mismatchColor}">
+		<span class="font-semibold" style="color: {mismatchColor}">
 			{Math.round(Math.abs($ptTween - $popTween))}
 		</span>
 		Mismatch

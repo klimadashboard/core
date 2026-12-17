@@ -80,7 +80,7 @@
 
 <div class="bg-gray-100 dark:bg-gray-800 rounded-2xl overflow-hidden">
 	<div class="text-white p-4 flex justify-between items-center" style="background: {type.color}">
-		<h3 class="text-xl">
+		<h3 class="t-headline">
 			<b>{type.label}</b> Nationales {goalScenario}-Ausbauziel zu {Math.round(percentage)}%
 			abgedeckt
 		</h3>
@@ -115,7 +115,7 @@
 									x={-6}
 									y={6}
 									dominant-baseline="hanging"
-									class="font-bold text-xs fill-white"
+									class="t-meta font-semibold fill-white"
 									text-anchor="end"
 									transform="rotate(270)">{state.abbreviation}</text
 								>
@@ -128,7 +128,7 @@
 						transform="translate({xScale(
 							federalStates.reduce((a, b) => a + b.goalAndProduction, 0)
 						)},{chartHeight / 2})"
-						class="text-gray-400"
+						class="t-meta"
 					>
 						<line x1={5} x2={xScale(gap) - 8} y1={0} y2={0} class="stroke-current opacity-50" />
 						<g transform="translate({xScale(gap) / 2},0)">
@@ -140,7 +140,7 @@
 								y={-5}
 							/>
 							<text
-								class="text-sm uppercase tracking-wide font-semibold fill-current"
+								class="t-label fill-gray-700"
 								text-anchor="middle"
 								dominant-baseline="middle"
 							>
@@ -157,10 +157,10 @@
 			</svg>
 		</div>
 		<div
-			class="flex justify-between pt-2 border-r-2 border-gray-300 text-gray-700 text-sm md:text-base"
+			class="flex justify-between pt-2 border-r-2 border-gray-300 t-small"
 		>
 			{#if selectedState}
-				<p class="" style="color: {type.color}">
+				<p style="color: {type.color}">
 					{#if selectedState.goal > 0}
 						Ziel von {selectedState.state}: <br />{formatNumber(selectedState.goal)}
 						{unit} bis {selectedState.goalYear}
@@ -178,14 +178,14 @@
 					{/if}
 				</p>
 			{:else}
-				<p class="" style="color: {type.color}">
+				<p style="color: {type.color}">
 					Geplante Stromproduktion der Bundesländer: <br />{formatNumber(
 						federalStates.reduce((a, b) => a + b.goalAndProduction, 0)
 					)}
 					{unit} im Jahr 2030
 					<br />
 					{#if statesNoGoals.length > 0}
-						<span class="">
+						<span>
 							Bundesländer ohne Ausbauziele bis 2030:<br />
 							{#each statesNoGoals as state, index}
 								{state.state}{index !== statesNoGoals.length - 1 ? ', ' : ''}

@@ -244,7 +244,7 @@
 </script>
 
 <div class="container mx-auto" style="">
-	<div class="">
+	<div>
 		<div class="flex gap-2">
 			<input
 				type="range"
@@ -253,7 +253,7 @@
 				bind:value={selectedYear}
 				aria-label="Jahr auswählen"
 			/>
-			<p class="text-sm text-gray-600">{selectedYear}</p>
+			<p class="t-small">{selectedYear}</p>
 			{#if !playing}
 				<button on:mousedown={() => playAnimation(false)} aria-label="Play">
 					<IconPlayerPlay size={24} />
@@ -268,7 +268,7 @@
 		<div class="flex gap-2 mt-4 overflow-x-scroll">
 			{#each sectors as sector}
 				<button
-					class="bg-{sector.color} flex space-x-2 items-center rounded-full font-semibold uppercase tracking-wide px-4 py-2 text-white text-sm {selectedSectors.includes(
+					class="bg-{sector.color} flex space-x-2 items-center rounded-full t-label px-4 py-2 text-white {selectedSectors.includes(
 						sector.key
 					)
 						? 'opacity-100'
@@ -280,15 +280,15 @@
 
 					{#if activeState}
 						<div class="text-left flex items-center gap-2 -my-2 pr-14">
-							<div class="flex flex-col shrink-0 leading-tight text-xs">
-								<p class="">
+							<div class="flex flex-col shrink-0 t-meta text-current">
+								<p>
 									{formatNumber(
 										data.find((d) => d.year == selectedYear && d.region == activeState)[
 											sector.key.replace('_percapita', '')
 										]
 									)} t gesamt
 								</p>
-								<p class="">
+								<p>
 									{formatNumber(
 										data.find((d) => d.year == selectedYear && d.region == activeState)[sector.key]
 									)} t pro Kopf
@@ -303,14 +303,14 @@
 		</div>
 	</div>
 
-	<div class="" style="height: 80vh">
+	<div style="height: 80vh">
 		<section
 			class="xl:-mx-4 my-4 h-full"
 			bind:clientHeight={chartHeight}
 			bind:clientWidth={chartWidth}
 		>
 			<svg width={'100%'} height={'100%'}>
-				<g class="text-sm text-gray-400 cursor-pointer">
+				<g class="t-meta cursor-pointer">
 					<text
 						x="20"
 						dominant-baseline="hanging"
@@ -377,7 +377,7 @@
 											</g>
 										{/if}
 
-										<g class="text-white text-xs font-bold">
+										<g class="t-meta font-semibold text-white">
 											{#if activeState == state && dimensions.width > 30 + sectors.find((s) => s.key == sector).label.length * 8 && dimensions.height > 30}
 												<text
 													fill="currentColor"
@@ -425,10 +425,10 @@
 										padding) /
 										2})"
 								>
-									<text dominant-baseline="auto" class="text-sm text-black fill-current"
+									<text dominant-baseline="auto" class="t-small fill-current"
 										>{state}</text
 									>
-									<g class="text-gray-400 text-xs fill-current">
+									<g class="t-meta fill-current">
 										<text dominant-baseline="hanging" y="6"
 											>{formatNumber(
 												data.find((d) => d.region == state && d.year == selectedYear).KSG
@@ -449,13 +449,13 @@
 										padding) /
 										2 || 0})"
 								>
-									<text dominant-baseline="middle" class="text-sm text-black fill-current"
+									<text dominant-baseline="middle" class="t-small fill-current"
 										>{state}</text
 									>
 									{#if activeState == state}
 										<g
 											transform="translate({state.length * 7.5 || 0},0)"
-											class="text-gray-400 text-xs fill-current"
+											class="t-meta fill-current"
 										>
 											<text dominant-baseline="auto"
 												>{formatNumber(
