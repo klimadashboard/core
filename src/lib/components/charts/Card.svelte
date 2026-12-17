@@ -1,6 +1,7 @@
 <!-- $lib/components/charts/Card.svelte -->
 <script lang="ts">
 	import { onMount, createEventDispatcher } from 'svelte';
+	import SkinLogos from '$lib/components/SkinLogos.svelte';
 	import { fade } from 'svelte/transition';
 	import { page } from '$app/state';
 	import { PUBLIC_VERSION } from '$env/static/public';
@@ -1076,22 +1077,7 @@
 					class:opacity-0={showSkeleton}
 				>
 					{#if skin.footer.logos?.length}
-						<div class="flex flex-wrap items-center gap-x-6 gap-y-3">
-							{#each skin.footer.logos as logo}
-								<figure class="flex flex-col gap-1">
-									{#if logo.caption}<figcaption>{logo.caption}</figcaption>{/if}
-									<div class="bg-white rounded px-2 py-1">
-										{#if logo.href}
-											<a href={logo.href} target="_blank" rel="noopener" on:click={(e) => e.stopPropagation()}>
-												<img src={logo.src} alt={logo.alt} style="height: {logo.height ?? 64}px" class="w-auto" />
-											</a>
-										{:else}
-											<img src={logo.src} alt={logo.alt} style="height: {logo.height ?? 64}px" class="w-auto" />
-										{/if}
-									</div>
-								</figure>
-							{/each}
-						</div>
+						<SkinLogos logos={skin.footer.logos} />
 					{/if}
 				</div>
 			{/if}

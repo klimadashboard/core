@@ -7,6 +7,7 @@
 
 import { readItems, readItem } from '@directus/sdk';
 import getDirectusInstance from './directus';
+import { getSkin, type SkinLogo } from '$lib/skins';
 
 /** Charts whose component was removed, left out on every version (Temperaturrekorde) */
 const REMOVED_CHARTS = ['fdae7172-2cac-4aa3-aee7-21be3d921383'];
@@ -78,6 +79,8 @@ export interface PageLayout {
 	intro_tiles?: Array<{ kind: string; chart: string; types_chart?: string }>;
 	/** Shorter chart names for the menu and the switches */
 	chart_labels?: Record<string, LocalizedText>;
+	/** Id of a design skin ($lib/skins) whose partner and funding logos are shown above the credits */
+	skin_logos?: string;
 	sections?: Array<{
 		id: string;
 		icon?: string | null;
@@ -136,6 +139,8 @@ export interface ResolvedRegionConfig {
 	intro_tiles: ResolvedIntroTile[];
 	/** Shorter chart names for the menu and switches, in the page language */
 	chart_labels: Record<string, string>;
+	/** Partner and funding logos above the credits (from the skin named in `page_layout.skin_logos`) */
+	footer_logos: SkinLogo[];
 	/** The region ID where the config was found (for debugging) */
 	source_region: string;
 }
@@ -339,6 +344,7 @@ function resolveConfig(
 		sections: withoutRemovedCharts(pageLayout?.sections || resolvedSections),
 		intro_tiles: pageLayout?.intro_tiles || [],
 		chart_labels: pageLayout?.chart_labels || {},
+		footer_logos: getSkin(config.page_layout?.skin_logos)?.footer?.logos ?? [],
 		source_region: sourceRegion
 	};
 }
@@ -363,6 +369,7 @@ export function getDefaultConfig(lang: string = 'de'): ResolvedRegionConfig {
 			sections: [],
 			intro_tiles: [],
 			chart_labels: {},
+			footer_logos: [],
 			source_region: 'default'
 		};
 	}
@@ -382,6 +389,7 @@ export function getDefaultConfig(lang: string = 'de'): ResolvedRegionConfig {
 		sections: [],
 		intro_tiles: [],
 		chart_labels: {},
+		footer_logos: [],
 		source_region: 'default'
 	};
 }

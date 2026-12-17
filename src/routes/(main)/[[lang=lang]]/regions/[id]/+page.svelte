@@ -16,6 +16,7 @@
 	import SectionQuestions from './SectionQuestions.svelte';
 	import RelatedRegions from './RelatedRegions.svelte';
 	import Credits from './Credits.svelte';
+	import SkinLogos from '$lib/components/SkinLogos.svelte';
 	import Chart from '$lib/components/charts/index.svelte';
 	import Switch from '$lib/components/Switch.svelte';
 	import { t } from '$lib/utils/t';
@@ -483,6 +484,13 @@
 	<div
 		class="m-1 {COLUMN} [&_.container]:px-0 [&_.container]:max-w-none md:[&_.grid]:grid-cols-3 md:[&_.grid_h3]:text-2xl"
 	>
+		<!-- Partner and funding logos of a design skin, set in regions_config.page_layout.skin_logos -->
+		{#if data.regionConfig?.footer_logos?.length}
+			<section id="partners" class="text-sm container my-4" aria-labelledby="partners-heading">
+				<h3 id="partners-heading" class="border-b border-b-current/20 pb-1 mb-3">Partner und Förderung</h3>
+				<SkinLogos logos={data.regionConfig.footer_logos} />
+			</section>
+		{/if}
 		<div id="credits"><Credits /></div>
 		<div id="regions"><RelatedRegions {data} /></div>
 	</div>

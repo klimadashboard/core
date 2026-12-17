@@ -17,7 +17,6 @@
 	import type { DailyRow, Station } from '$lib/weather/types';
 	import { SNOW_COLOR } from './config';
 
-	export let chart: any = null;
 	export let region: Region | null = null;
 	export let regionLoading = false;
 	export let onChartData: ((data: ChartData | null) => void) | undefined = undefined;
@@ -46,13 +45,6 @@
 	$: reference = period && referenceValue != null ? { start: period[0], end: period[1], value: referenceValue } : null;
 	$: recent = complete.slice(-10);
 	$: recentAverage = recent.length >= 8 ? recent.reduce((s, w) => s + w.snowDays, 0) / recent.length : null;
-
-	$: headline =
-		station && reference && recentAverage != null
-			? `In den letzten zehn Wintern lag in ${station.name} im Schnitt an ${formatNumber(recentAverage)} Tagen Schnee – ${reference.start}–${reference.end} waren es ${formatNumber(reference.value)} Tage.`
-			: station && record
-				? `Im Rekordwinter ${record.label} lag in ${station.name} an ${record.snowDays} Tagen mindestens 1 cm Schnee${lastComplete && lastComplete !== record ? `, im Winter ${lastComplete.label} an ${lastComplete.snowDays} Tagen` : ''}.`
-				: '';
 
 	$: narrow = width < 500;
 	// Room right of the last bar for the reference label, as in the Kenntage chart
@@ -89,13 +81,21 @@
 				],
 				tableRows: [...winters].reverse().map((w) => ({ ...w, note: w.gap ? 'Datenlücke, nicht gezählt' : w.current ? 'läuft noch' : '' })),
 				filename: 'schneedeckentage',
+				// Heading in Directus; flags for its variants ({{#if}} blocks cannot be nested):
+				// the last ten winters against the reference, else the record winter (and the last one)
 				placeholders: {
-					headline,
+					recentAverage: recentAverage != null ? formatNumber(recentAverage) : '',
+					referenceStart: reference?.start ?? '',
+					referenceEnd: reference?.end ?? '',
+					referenceDays: reference ? formatNumber(reference.value) : '',
 					recordWinterLabel: record?.label ?? '',
 					recordWinterDays: record?.snowDays ?? 0,
 					lastWinterLabel: lastComplete?.label ?? '',
 					lastWinterDays: lastComplete?.snowDays ?? 0,
-					hasRecordWinter: !!record
+					hasRecordWinter: !!record,
+					hasRecentAverage: !!reference && recentAverage != null,
+					recordOnly: !(reference && recentAverage != null) && !!record && lastComplete === record,
+					recordAndLastWinter: !(reference && recentAverage != null) && !!record && !!lastComplete && lastComplete !== record
 				}
 			})
 		);
@@ -119,9 +119,6 @@
 	{#if !winters.length}
 		<p class="py-8 text-center text-gray-600 dark:text-gray-400">Für diese Station gibt es keine Schneemessungen.</p>
 	{:else}
-		{#if headline && !chart?.content?.heading}
-			<p class="text-lg md:text-xl mb-3 text-balance">{headline}</p>
-		{/if}
 		<div class="flex flex-wrap items-center gap-x-4 gap-y-1 mb-2">
 			<Legend
 				items={[

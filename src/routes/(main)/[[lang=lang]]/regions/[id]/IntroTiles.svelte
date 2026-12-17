@@ -234,7 +234,7 @@
 							<span class="block text-base leading-tight {accent(tile.kind)}">{tile.unit}</span>
 						{/if}
 						{#if tile.caption}
-							<span class="block mt-0.5 text-xs leading-snug {muted}">{tile.caption}</span>
+							<span class="block mt-0.5 text-xs leading-tight {muted}">{tile.caption}</span>
 						{/if}
 					</span>
 				{/if}
@@ -281,7 +281,7 @@
 								</div>
 							{/if}
 						</div>
-						<div class="flex gap-3 mt-0.5 text-xs leading-snug {muted}">
+						<div class="flex gap-3 mt-0.5 text-xs leading-tight {muted}">
 							<span class="flex-1 min-w-0 text-center">{b.firstYear}</span>
 							<span class="flex-1 min-w-0 text-center">{b.lastYear}</span>
 							{#if b.target}
@@ -317,7 +317,7 @@
 							></div>{/each}
 					</div>
 					<!-- Key at the bottom of the card, so the dots follow the number -->
-					<p class="flex items-center gap-2 mt-auto pt-2 mb-0 text-xs leading-snug {muted}">
+					<p class="flex items-center gap-2 mt-auto pt-2 mb-0 text-xs leading-tight {muted}">
 						<span
 							aria-hidden="true"
 							class="shrink-0 w-2.5 h-2.5 rounded-full {d.fewer
@@ -445,7 +445,7 @@
 				{#if showPlace(tile.place)}
 					<span class="inline-flex min-w-0 max-w-full items-center gap-1">
 						<span
-							class="inline-flex min-w-0 items-center gap-1 text-xs leading-snug font-medium whitespace-nowrap {faint}"
+							class="inline-flex min-w-0 items-center gap-1 text-xs leading-tight font-medium whitespace-nowrap {faint}"
 							title={tile.place}>{@html pin}<span class="truncate">{tile.place}</span></span
 						>
 						{#if tile.station}
