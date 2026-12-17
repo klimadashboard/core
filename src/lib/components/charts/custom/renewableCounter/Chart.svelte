@@ -63,10 +63,10 @@
 	{#each counter as count}
 		<div>
 			<div class="flex items-end mb-2">
-				<p class="text-6xl font-extralight">{count.value}</p>
+				<p class="t-display">{count.value}</p>
 				{@html count.icon}
 			</div>
-			<p class="text-lg leading-normal">{@html count.label}</p>
+			<p class="t-lead">{@html count.label}</p>
 		</div>
 	{/each}
 </div>

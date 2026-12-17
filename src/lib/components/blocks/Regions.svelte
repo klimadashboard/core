@@ -9,9 +9,9 @@
 		class="absolute inset-0 w-full h-full object-cover opacity-80"
 	/>
 	<div class="relative">
-		<h2 class="font-bold border-b">Regionale Klimadashboards</h2>
+		<h2 class="t-label border-b">Regionale Klimadashboards</h2>
 
-		<p class="mt-2 mb-4 text-lg leading-snug text-balance pr-16">
+		<p class="mt-2 mb-4 t-lead text-balance pr-16">
 			Wie läuft die Klimawende in deiner Stadt oder Gemeinde?
 		</p>
 

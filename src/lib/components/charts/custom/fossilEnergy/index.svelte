@@ -46,7 +46,7 @@
 	<div class="md:container relative">
 		<div class="absolute top-20 left-4 right-4 border-t border-gray-300 flex items-center">
 			<p
-				class="text-gray-400 text-xs sm:text-sm uppercase tracking-wide text-center inline-block mx-auto bg-white dark:bg-gray-950 -translate-y-2 sm:-translate-y-3 px-2"
+				class="t-label text-center inline-block mx-auto bg-white dark:bg-gray-950 -translate-y-2 sm:-translate-y-3 px-2"
 			>
 				Gesamter Energieverbrauch im Jahr 2023
 			</p>
@@ -54,18 +54,18 @@
 		<div class="flex sticky top-16 z-20 dark:bg-gray-700">
 			{#if showWaste}
 				<div
-					class="absolute -top-8 right-0 text-white text-sm uppercase font-semibold tracking-wide flex"
+					class="absolute -top-8 right-0 text-white t-label flex"
 				>
-					<span>Abfälle</span> <span class="ml-1 opacity-70">2%</span>
+					<span>Abfälle</span> <span class="ml-1 font-normal">2%</span>
 				</div>
 			{/if}
 
 			{#each sources as source}
 				<button
-					class="transition px-1 md:px-4 py-1 border-x border-y-2 border-white dark:border-gray-800 uppercase text-xs sm:text-sm {source.key ==
+					class="transition px-1 md:px-4 py-1 border-x border-y-2 border-white dark:border-gray-800 t-small {source.key ==
 					selectedSource
-						? 'bg-opacity-100 font-bold bg-white dark:bg-gray-800 '
-						: ' font-medium bg-gray-600 text-white bg-opacity-80 ' +
+						? 'bg-opacity-100 font-semibold bg-white dark:bg-gray-800 '
+						: ' bg-gray-600 text-white bg-opacity-80 ' +
 							(source.selectable ? 'hover:bg-opacity-90' : 'cursor-not-allowed')} "
 					style="width: {source.share}%"
 					on:mousedown={() =>
@@ -79,7 +79,7 @@
 				>
 					{#if source.share > 5}
 						{source.label}
-						<span class="opacity-70">{Math.round(source.share)}%</span>
+						<span>{Math.round(source.share)}%</span>
 					{/if}
 				</button>
 			{/each}
@@ -90,7 +90,7 @@
 		{#if selectedSource == 'gas' || selectedSource == 'oil' || selectedSource == 'coal'}
 			<ImportAndUsage {selectedSource} />
 		{:else}
-			<p class="text-lg mt-16" style="min-height: 70vh;">
+			<p class="t-lead mt-16" style="min-height: 70vh;">
 				Weitere Inhalte zu erneuerbaren Energieträgern sind in Arbeit.
 			</p>
 		{/if}

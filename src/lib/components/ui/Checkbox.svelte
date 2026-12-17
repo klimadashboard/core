@@ -36,5 +36,5 @@
 			bg-white dark:bg-gray-800
 			focus:ring-2 focus:ring-blue-500 focus:ring-offset-0"
 	/>
-	<span class="text-sm text-gray-700 dark:text-gray-300">{label}</span>
+	<span class="t-small">{label}</span>
 </label>

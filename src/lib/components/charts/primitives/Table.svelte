@@ -60,7 +60,7 @@
 	class="overflow-auto rounded border border-gray-200 dark:border-gray-700"
 	style="max-height: {maxHeight};"
 >
-	<table class="w-full text-sm">
+	<table class="w-full t-small">
 		{#if caption}
 			<caption class="sr-only">{caption}</caption>
 		{/if}
@@ -69,7 +69,7 @@
 				{#each columns as col}
 					<th
 						scope="col"
-						class="px-3 py-2 text-left font-semibold text-gray-700 dark:text-gray-300 border-b border-gray-200 dark:border-gray-700 cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700"
+						class="t-label px-3 py-2 text-left border-b border-gray-200 dark:border-gray-700 cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700"
 						class:text-right={col.align === 'right'}
 						on:click={() => sort(col.key)}
 						on:keydown={(e) => handleHeaderKeydown(e, col.key)}
@@ -89,7 +89,7 @@
 				<tr class:bg-gray-50={i % 2 === 1} class:dark:bg-gray-800={i % 2 === 1}>
 					{#each columns as col}
 						<td
-							class="px-3 py-2 text-gray-600 dark:text-gray-400 border-b border-gray-100 dark:border-gray-800"
+							class="px-3 py-2 border-b border-gray-100 dark:border-gray-800"
 							class:text-right={col.align === 'right'}
 						>
 							{formatCell(col, row)}
@@ -103,7 +103,7 @@
 		<div class="p-2 text-center">
 			<button
 				type="button"
-				class="px-3 py-1.5 text-sm rounded border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-900 hover:bg-gray-100 dark:hover:bg-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+				class="t-small px-3 py-1.5 rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 hover:bg-gray-100 dark:hover:bg-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
 				on:click={() => (visibleCount += CHUNK)}
 			>
 				{showMoreLabel}
@@ -113,5 +113,5 @@
 </div>
 
 {#if rows.length === 0}
-	<p class="text-center py-8 text-gray-500">{t(page.data.translations, 'status.noData')}</p>
+	<p class="t-small text-center py-8">{t(page.data.translations, 'status.noData')}</p>
 {/if}

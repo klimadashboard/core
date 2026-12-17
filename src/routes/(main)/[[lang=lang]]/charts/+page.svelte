@@ -8,8 +8,8 @@
 </script>
 
 <div class="container my-12">
-	<h1 class="text-3xl md:text-4xl font-bold mb-2">Charts</h1>
-	<p class="text-gray-500 dark:text-gray-400 mb-8">
+	<h1 class="t-title mb-2">Charts</h1>
+	<p class="t-lead mb-8">
 		{data.charts.length} Charts
 	</p>
 
@@ -23,17 +23,17 @@
 				class="group relative flex flex-col rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-5 transition-all hover:shadow-lg hover:border-gray-300 dark:hover:border-gray-700 hover:-translate-y-0.5"
 			>
 				<h2
-					class="font-semibold text-gray-900 dark:text-white leading-snug group-hover:text-[#28A889] transition-colors"
+					class="t-label group-hover:text-[#28A889] transition-colors"
 				>
 					{title}
 				</h2>
 				{#if heading}
-					<p class="mt-1.5 text-sm text-gray-500 dark:text-gray-400 line-clamp-2">
+					<p class="mt-1.5 t-small line-clamp-2">
 						{heading.replace(/<[^>]*>/g, '')}
 					</p>
 				{/if}
 				{#if updated}
-					<p class="mt-auto pt-3 text-xs text-gray-400 dark:text-gray-500">
+					<p class="mt-auto pt-3 t-meta">
 						{dayjs(updated).format('DD.MM.YYYY')}
 					</p>
 				{/if}

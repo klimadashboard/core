@@ -41,7 +41,7 @@
 		{#each quotes as quote}
 			<SplideSlide class="p-4">
 				<div class="relative">
-					<p class="text-2xl">{quote.text}</p>
+					<p class="t-headline">{quote.text}</p>
 					<p class="-top-32 -left-8 absolute text-[10rem] font-light opacity-10">»</p>
 				</div>
 				<div class="flex items-center gap-2 mt-4">
@@ -52,10 +52,10 @@
 							alt={quote.author_name}
 						/>
 					{/if}
-					<div class="text-lg leading-tight">
-						<p class="font-bold">{quote.author_name}</p>
+					<div>
+						<p class="t-label">{quote.author_name}</p>
 						{#if quote.author_role}
-							<p>{quote.author_role}</p>
+							<p class="t-small">{quote.author_role}</p>
 						{/if}
 					</div>
 				</div>

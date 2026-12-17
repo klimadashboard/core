@@ -150,7 +150,7 @@
 			Fehler beim Laden der Daten: {error.message}
 		</div>
 	{:else if !rows.length}
-		<div class="h-[400px] flex items-center justify-center text-gray-500 dark:text-gray-400">
+		<div class="h-[400px] flex items-center justify-center t-small">
 			Keine Daten verfügbar
 		</div>
 	{:else}
@@ -202,7 +202,7 @@
 							y={yScale((100 + midShare) / 2)}
 							text-anchor="middle"
 							dy="0.35em"
-							class="pointer-events-none text-sm font-semibold fill-gray-500 dark:fill-gray-400"
+							class="pointer-events-none t-small font-semibold fill-gray-500 dark:fill-gray-400"
 						>
 							Fossil / nicht erneuerbar
 						</text>
@@ -211,7 +211,7 @@
 							y={yScale(midShare / 2)}
 							text-anchor="middle"
 							dy="0.35em"
-							class="pointer-events-none text-xs font-semibold fill-green-900 dark:fill-green-100"
+							class="pointer-events-none t-meta font-semibold fill-green-900 dark:fill-green-100"
 						>
 							Erneuerbar
 						</text>
@@ -258,7 +258,7 @@
 							x={xScale(EU_TARGET.year) - 10}
 							y={yScale(EU_TARGET.value) - 10}
 							text-anchor="end"
-							class="text-xs font-semibold fill-gray-700 dark:fill-gray-300 stroke-white dark:stroke-gray-900"
+							class="t-meta font-semibold fill-gray-700 dark:fill-gray-300 stroke-white dark:stroke-gray-900"
 							stroke-width="3"
 							paint-order="stroke"
 						>
@@ -272,7 +272,7 @@
 								x={innerWidth + 8}
 								y={l.y}
 								dy="0.32em"
-								class="text-xs {l.id === homeId ? 'font-bold' : ''}"
+								class="t-meta {l.id === homeId ? 'font-semibold' : ''}"
 								fill={l.color}
 							>
 								{l.name} {formatNumber(l.value, 1)} %

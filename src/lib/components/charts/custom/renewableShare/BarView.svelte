@@ -83,7 +83,7 @@
 	{#if dataLoading}
 		<div class="h-72 bg-gray-100 dark:bg-gray-800 rounded animate-pulse"></div>
 	{:else if data.length === 0}
-		<div class="h-72 flex items-center justify-center text-gray-500">Keine Daten verfügbar</div>
+		<div class="h-72 flex items-center justify-center t-small">Keine Daten verfügbar</div>
 	{:else}
 		<Chart
 			data={chartData}
@@ -132,7 +132,7 @@
 						x={6}
 						y={y100 + 4}
 						text-anchor="end"
-						class="text-xs font-semibold"
+						class="t-meta font-semibold text-current"
 						fill={THRESHOLD_COLOR}
 					>
 						100%
@@ -184,7 +184,7 @@
 		</Chart>
 
 		<!-- Legend -->
-		<div class="flex flex-wrap gap-4 mt-4 text-sm">
+		<div class="flex flex-wrap gap-4 mt-4 t-small">
 			<div class="flex items-center gap-2">
 				<div class="w-4 h-3 rounded-sm" style="background: {GREEN_COLOR}"></div>
 				<span>100% oder mehr</span>

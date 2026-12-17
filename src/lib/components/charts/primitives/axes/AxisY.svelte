@@ -48,7 +48,7 @@
 				{@const labelText = format(tick)}
 				{@const textW = labelText.length * 7 + 2}
 
-				<text x="-4" {y} dy="0.32em" text-anchor="end" class="text-xs fill-gray-500">
+				<text x="-4" {y} dy="0.32em" text-anchor="end" class="t-meta fill-current">
 					{format(tick)}
 				</text>
 				{#if isLast && unit}
@@ -61,7 +61,7 @@
 						transform="translate(0, -10)"
 						class="fill-white dark:fill-gray-900"
 					/>
-					<text x="2" {y} dy="0.32em" class="text-xs fill-gray-500">
+					<text x="2" {y} dy="0.32em" class="t-meta fill-current">
 						{unit}
 					</text>
 				{/if}
@@ -73,7 +73,7 @@
 					x={-innerHeight / 2}
 					y="-42"
 					text-anchor="middle"
-					class="text-xs fill-gray-600 font-medium"
+					class="t-meta fill-current"
 				>
 					{label}
 				</text>

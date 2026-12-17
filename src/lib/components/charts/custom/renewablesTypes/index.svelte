@@ -123,20 +123,20 @@
 
 {#snippet statCard(value: number, unit: string, pctLabel: string, added: number)}
 	{@const pctValue = parseFloat(pctLabel) || 0}
-	<div class="">
+	<div>
 		<div class="flex items-baseline gap-1">
-			<span class="text-3xl font-condensed">{formatNumber(value)}</span>
-			<span class="text-sm font-medium">{unit}</span>
+			<span class="t-display-sm">{formatNumber(value)}</span>
+			<span class="t-small">{unit}</span>
 		</div>
 		<div
-			class="w-max flex items-center gap-1 text-sm font-medium px-2 py-1 rounded-full bg-gray-200 dark:bg-gray-500/40 text-emerald-600 dark:text-emerald-400 mt-2"
+			class="w-max flex items-center gap-1 t-small px-2 py-1 rounded-full bg-gray-200 dark:bg-gray-500/40 text-emerald-600 dark:text-emerald-400 mt-2"
 		>
 			{@render shareIcon(pctValue)}
 			{pctLabel} Anteil an Gesamt
 		</div>
 		{#if added > 0}
 			<div
-				class="w-max flex items-center gap-1 text-sm font-medium px-2 py-1 rounded-full bg-green-200 dark:bg-green-400/40 text-emerald-600 dark:text-emerald-400 mt-2"
+				class="w-max flex items-center gap-1 t-small px-2 py-1 rounded-full bg-green-200 dark:bg-green-400/40 text-emerald-600 dark:text-emerald-400 mt-2"
 			>
 				{@render trendIcon()}
 				+{formatNumber(added)}
@@ -183,7 +183,7 @@
 					</div>
 
 					<div class="flex-1 p-4">
-						<h3 class="text-lg leading-none font-semibold">{type.label}</h3>
+						<h3 class="t-label">{type.label}</h3>
 
 						<div class="grid grid-cols-2 gap-3 mt-2">
 							{@render statCard(
@@ -206,7 +206,7 @@
 	</div>
 
 	{#if other.units > 0}
-		<p class="mt-4 text-sm text-gray-600 dark:text-gray-400">
+		<p class="mt-4 t-small">
 			Sonstige Anlagen (z.B. auf Gewässern oder Großparkplätzen): {formatNumber(other.units)} Anlagen
 			mit {formatNumber(other.power_kw)} kWp ({otherPowerPct}% der Gesamtleistung).
 		</p>

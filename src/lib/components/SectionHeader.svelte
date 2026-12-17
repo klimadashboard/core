@@ -8,7 +8,7 @@
 		class="flex gap-2 items-center border-b border-gray-200 py-4 hover:underline underline-offset-2"
 	>
 		{@html attrs.icon}
-		<h2 class="uppercase tracking-wide text-base font-semibold">{attrs.headline}</h2>
+		<h2 class="t-label">{attrs.headline}</h2>
 		{#if attrs.link}
 			<svg
 				width="16"

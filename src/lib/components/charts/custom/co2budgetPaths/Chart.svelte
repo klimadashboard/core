@@ -179,12 +179,12 @@
 <div class="relative">
 	<div
 		id="legend"
-		class="flex-col mb-4 mt-4 md:mt-0 md:absolute md:left-10 md:bottom-10 text-sm bg-white dark:bg-gray-950 z-20 md:p-1"
+		class="flex-col mb-4 mt-4 md:mt-0 md:absolute md:left-10 md:bottom-10 t-small bg-white dark:bg-gray-950 z-20 md:p-1"
 	>
 		{#each selectedKeys as key, i}
 			{@const selectedKey = keys.find((d) => d.key == key.replace(chosenBudget.value + '_', ''))}
 			<div
-				class="flex my-1 gap-1 items-start leading-tight cursor-pointer {chosenPath == i
+				class="flex my-1 gap-1 items-start cursor-pointer {chosenPath == i
 					? 'opacity-100'
 					: 'opacity-60'}"
 				role="presentation"
@@ -204,7 +204,7 @@
 		{#if showKSGGoal}
 			<hr />
 			<div
-				class="flex my-1 gap-1 items-start leading-tight {chosenPath == dataPaths.length - 1
+				class="flex my-1 gap-1 items-start {chosenPath == dataPaths.length - 1
 					? 'opacity-100'
 					: 'opacity-60'}"
 			>
@@ -229,20 +229,20 @@
 						dominant-baseline="hanging"
 						x={xScaleOffset(currentYear) - 5}
 						y="5"
-						class="text-xs uppercase fill-gray-300 font-semibold tracking-wide">Vergangenheit</text
+						class="t-label fill-gray-300">Vergangenheit</text
 					>
 					<text
 						x={xScaleOffset(currentYear) + 5}
 						y="5"
 						dominant-baseline="hanging"
-						class="text-xs uppercase fill-gray-300 font-semibold tracking-wide">Zukunft</text
+						class="t-label fill-gray-300">Zukunft</text
 					>
 				{/if}
 
 				<g transform="translate({margin.left},{margin.top})">
-					<g class="chart-y-axis text-sm text-gray-600">
+					<g class="chart-y-axis t-meta">
 						{#each yScale.ticks(6) as tick, index}
-							<g transform={`translate(0, ${yScale(tick)})`} class="text-gray-500">
+							<g transform={`translate(0, ${yScale(tick)})`}>
 								<line
 									x1="0"
 									x2={innerChartWidth}
@@ -251,7 +251,7 @@
 									stroke-width="1"
 									class="stroke-current opacity-30"
 								/>
-								<text class="text-xs fill-current bg-white" x="2" y="-3"
+								<text class="fill-current bg-white" x="2" y="-3"
 									>{tick}
 									<tspan dx="2" />
 									{#if index == 5}
@@ -267,16 +267,14 @@
 								transform={`translate(${
 									index == 0 ? xScale(tick) + 12 : xScale(tick)
 								}, ${innerChartHeight})`}
-								class="text-xs text-gray-500"
+								class="t-meta"
 							>
 								{#if tick < 2022 && tick % 10 == 0}
 									<text dy={15} text-anchor="middle" fill="currentColor">
 										{tick}
 									</text>
 								{/if}
-								<g class="text-gray-500">
-									<line y1={0} y2={4} stroke="currentColor" />
-								</g>
+								<line y1={0} y2={4} stroke="currentColor" />
 							</g>
 						{/each}
 					</g>
@@ -312,7 +310,7 @@
 								dominant-baseline="hanging"
 								x={xScaleOffset(2018)}
 								y="40"
-								class="text-m uppercase font-semibold tracking-wide"
+								class="t-label"
 								fill="navy">THG</text
 							>
 							<text
@@ -320,7 +318,7 @@
 								dominant-baseline="hanging"
 								x={xScaleOffset(2018)}
 								y="100"
-								class="text-m uppercase font-semibold tracking-wide"
+								class="t-label"
 								fill="#268EA5">CO₂</text
 							>
 						</g>
@@ -375,7 +373,7 @@
 								)
 							].color}"
 						>
-							<text class="fill-current text-xs" text-anchor="middle">
+							<text class="fill-current t-meta" text-anchor="middle">
 								{#if chosenBudget.usedUp}
 									<tspan x="1" y="0"
 										>{chosenBudget.usedUp[key.replace(chosenBudget.value + '_', '')].season}</tspan
@@ -427,7 +425,7 @@
 									(d) => d.key == selectedKeys[chosenPath].replace(chosenBudget.value + '_', '')
 								)
 							].color}"
-							class="text-sm fill-current uppercase font-semibold tracking-wide"
+							class="t-label fill-current"
 						>
 							<tspan x="0" dy="1.2em">{chosenBudget.value} Mio. t</tspan>
 							<tspan x="0" dy="1.2em">CO₂ Budget</tspan>

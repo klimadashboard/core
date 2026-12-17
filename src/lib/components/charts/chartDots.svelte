@@ -41,7 +41,7 @@
 </script>
 
 <div
-	class="relative h-full text-gray-100"
+	class="relative h-full"
 	bind:clientHeight={chartHeight}
 	bind:clientWidth={chartWidth}
 >
@@ -56,13 +56,13 @@
 
 			<g transform={`translate(${margin.left}, ${margin.top})`}>
 				{#each xScale.ticks(chartWidth > 1000 ? 10 : 5).slice(0, -1) as tick}
-					<g transform={`translate(${xScale(tick)}, ${margin.top})`} class="text-xs text-gray-500">
+					<g transform={`translate(${xScale(tick)}, ${margin.top})`} class="t-meta">
 						<text fill="currentColor">{tick}</text>
 					</g>
 				{/each}
 
 				{#each yScale.ticks(10).slice(0, -1) as tick}
-					<g transform={`translate(0, ${yScale(tick)})`} class="text-xs text-gray-500">
+					<g transform={`translate(0, ${yScale(tick)})`} class="t-meta">
 						<text
 							fill="currentColor"
 							x={margin.left + innerChartWidth + 5}
@@ -132,7 +132,7 @@
 						transform="translate({xScale(selectedDatapoint.x) > chartWidth - 300
 							? xScale(selectedDatapoint.x) - 280 + radius * 2
 							: xScale(selectedDatapoint.x) - radius},{yScale(selectedDatapoint.y) + radius})"
-						class="text-white text-sm uppercase cursor-help"
+						class="text-white t-small cursor-help"
 						transition:fade|global
 					>
 						<rect
@@ -143,13 +143,13 @@
 							rx={radius * 2}
 							height={radius * 4}
 						/>
-						<text x="10" y="-1" fill="currentColor" class="font-thin" dominant-baseline="middle"
+						<text x="10" y="-1" fill="currentColor" dominant-baseline="middle"
 							>{selectedDatapoint.x}</text
 						>
 						<text x="45" y="-1" fill="currentColor" dominant-baseline="middle"
 							>{selectedDatapoint.y}{unit}</text
 						>
-						<text x="90" y="-1" fill="currentColor" dominant-baseline="middle" class="text-xs"
+						<text x="90" y="-1" fill="currentColor" dominant-baseline="middle" class="t-meta"
 							>{yLabel}</text
 						>
 					</g>

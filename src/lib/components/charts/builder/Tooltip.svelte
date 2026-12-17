@@ -117,10 +117,10 @@
 		<!-- Tooltip box:
 		     Note the added "pointer-events: none;" in the inline style so that it doesn't capture mouse events -->
 		<div
-			class="absolute bg-gray-100 dark:bg-gray-900 p-2 rounded-sm leading-tight"
+			class="absolute bg-gray-100 dark:bg-gray-900 p-2 rounded-sm t-small"
 			style="left: {tooltipX}px; top: {tooltipY}px; transform: translateX(10px); pointer-events: none;"
 		>
-			<p class="font-semibold">{formatLabel(selectedDataPoint.x)}</p>
+			<p class="t-label">{formatLabel(selectedDataPoint.x)}</p>
 			{#each selectedDataPoint.layers as layer}
 				<div class="flex items-center gap-1">
 					<div class="w-2 h-2 rounded-full" style="background: {layer.color}"></div>

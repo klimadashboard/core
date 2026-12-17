@@ -318,7 +318,7 @@
 			{#if turbines.length > 0}
 				<button
 					on:click={openMapOverlay}
-					class="bg-blue-600 hover:bg-blue-700 text-white rounded-lg px-3 py-2 text-sm flex items-center gap-2 transition"
+					class="bg-blue-600 hover:bg-blue-700 text-white rounded-lg px-3 py-2 t-small flex items-center gap-2 transition"
 				>
 					<svg
 						xmlns="http://www.w3.org/2000/svg"
@@ -357,7 +357,7 @@
 					<div
 						class="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900 dark:border-white mx-auto mb-2"
 					></div>
-					<div class="text-gray-500">Lade Daten...</div>
+					<div class="t-small">Lade Daten...</div>
 				</div>
 			</div>
 		{/if}
@@ -382,11 +382,11 @@
 							d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"
 						/>
 					</svg>
-					<p class="text-gray-600 dark:text-gray-400 font-medium">
+					<p class="t-body">
 						Keine {energyLabel} in dieser Region gefunden
 					</p>
 					{#if regionName}
-						<p class="text-sm text-gray-500 mt-1">Region: {regionName}</p>
+						<p class="t-small mt-1">Region: {regionName}</p>
 					{/if}
 				</div>
 			</div>
@@ -395,11 +395,11 @@
 		<!-- Tooltip -->
 		{#if hoveredTurbine}
 			<div
-				class="absolute z-10 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg p-3 text-sm pointer-events-none"
+				class="absolute z-10 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg p-3 t-small pointer-events-none"
 				style="left: {tooltipX + 10}px; top: {tooltipY + 10}px;"
 			>
-				<div class="font-bold mb-1">{hoveredTurbine.name || 'Anlage'}</div>
-				<div class="space-y-1 text-xs">
+				<div class="t-label mb-1">{hoveredTurbine.name || 'Anlage'}</div>
+				<div class="space-y-1 t-small">
 					<div><strong>Leistung:</strong> {formatPower(hoveredTurbine.power_kw)}</div>
 					{#if hoveredTurbine.municipality}
 						<div><strong>Gemeinde:</strong> {hoveredTurbine.municipality}</div>
@@ -440,7 +440,7 @@
 
 	<!-- Legend - Only show when we have data -->
 	{#if turbines.length > 0}
-		<div class="mt-4 flex flex-wrap gap-4 text-sm">
+		<div class="mt-4 flex flex-wrap gap-4 t-small">
 			<div class="flex items-center gap-2">
 				<div
 					class="w-4 h-4 rounded-full border-2 border-white shadow"
@@ -450,7 +450,7 @@
 			</div>
 		</div>
 
-		<p class="text-xs opacity-80 mt-3">
+		<p class="t-meta mt-3">
 			Datenquelle: Marktstammdatenregister der Bundesnetzagentur
 		</p>
 	{/if}

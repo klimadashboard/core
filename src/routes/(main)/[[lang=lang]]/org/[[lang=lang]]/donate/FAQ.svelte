@@ -1,5 +1,5 @@
-<section id="faq" class="my-4 text-lg">
-	<h2 class="text-3xl">Fragen & Antworten</h2>
+<section id="faq" class="my-4 t-lead">
+	<h2 class="t-section">Fragen & Antworten</h2>
 	<details>
 		<summary>Kann ich meine Spende von der Steuer absetzen?</summary>
 		<p>

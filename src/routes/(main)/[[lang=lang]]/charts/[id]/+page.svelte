@@ -54,13 +54,13 @@
 
 <div>
 	<div class="container my-16">
-		<nav aria-label="Breadcrumb" class="text-sm text-gray-500 dark:text-gray-400 mb-6">
+		<nav aria-label="Breadcrumb" class="t-small mb-6">
 			<ol class="flex items-center gap-1.5">
-				<li><a href="{langPrefix || '/'}" class="hover:text-gray-700 dark:hover:text-gray-200">Home</a></li>
+				<li><a href="{langPrefix || '/'}" class="hover:underline">Home</a></li>
 				<li aria-hidden="true">/</li>
-				<li><a href="{langPrefix}/charts" class="hover:text-gray-700 dark:hover:text-gray-200">Charts</a></li>
+				<li><a href="{langPrefix}/charts" class="hover:underline">Charts</a></li>
 				<li aria-hidden="true">/</li>
-				<li aria-current="page" class="text-gray-700 dark:text-gray-200">{data.content.title}</li>
+				<li aria-current="page" class="font-semibold">{data.content.title}</li>
 			</ol>
 		</nav>
 

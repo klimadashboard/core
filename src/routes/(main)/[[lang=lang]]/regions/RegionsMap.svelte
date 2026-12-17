@@ -167,9 +167,9 @@
 					const tooltip = document.getElementById('tooltip');
 					if (tooltip) {
 						tooltip.innerHTML = `
-							<div class="font-bold">${region.name}</div>
-							<div class="opacity-80">${formatNumber(region.population || 0)} Einwohner:innen</div>
-							<div class="opacity-80">${region.area ? formatNumber(region.area) + ' km²' : '–'}</div>
+							<div class="t-label">${region.name}</div>
+							<div>${formatNumber(region.population || 0)} Einwohner:innen</div>
+							<div>${region.area ? formatNumber(region.area) + ' km²' : '–'}</div>
 						`;
 						tooltip.style.display = 'block';
 						tooltip.style.left = e.point.x + 12 + 'px';
@@ -199,10 +199,10 @@
 </script>
 
 <div class="relative">
-	<div id="map" class=""></div>
+	<div id="map"></div>
 	<div
 		id="tooltip"
-		class="absolute z-10 hidden p-3 rounded-2xl bg-gray-50 dark:bg-gray-800 shadow-2xl leading-tight"
+		class="absolute z-10 hidden p-3 rounded-2xl bg-gray-50 dark:bg-gray-800 shadow-2xl t-small"
 	></div>
 </div>
 

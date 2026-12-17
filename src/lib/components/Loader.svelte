@@ -2,10 +2,10 @@
 	export let showText = false;
 </script>
 
-<div class="">
+<div>
 	<div class="spinner bg-green-400 mx-auto"></div>
 	{#if showText}
-		<p class="text-sm mx-auto text-green-600 text-center">Daten werden geladen...</p>
+		<p class="t-small mx-auto text-green-600 text-center">Daten werden geladen...</p>
 	{/if}
 </div>
 

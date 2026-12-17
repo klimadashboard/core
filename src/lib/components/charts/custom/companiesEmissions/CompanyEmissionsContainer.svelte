@@ -121,16 +121,16 @@
 	{#await getAllSectors()}
 		<p>Loading Sectors...</p>
 	{:then sectors}
-		<div class="flex font-semibold text-sm mb-1">
+		<div class="flex t-label mb-1">
 			<span class="mb-1">Sektoren</span>
 		</div>
 		<div class="flex flex-wrap mb-2">
 			{#each sectors as sector}
 				<button
-					class="inline-flex items-center justify-center rounded-full font-semibold px-3 py-1 text-xs mr-2 gap-2 mb-2 hover:cursor-pointer
+					class="inline-flex items-center justify-center rounded-full t-small px-3 py-1 mr-2 gap-2 mb-2 hover:cursor-pointer
         {selectedSector === sector.name
 						? 'text-black bg-gray-300 '
-						: 'text-gray-700 dark:text-gray-700 bg-gray-100 dark:bg-gray-500 '}"
+						: 'text-gray-900 bg-gray-100 dark:bg-gray-500 '}"
 					aria-label={sector.name}
 					title={sector.name}
 					on:click={() => {
@@ -147,7 +147,7 @@
 						height="60"
 						class="h-4"
 					/>
-					<span class="font-semibold tracking-wide">{sector.name}</span>
+					<span class="t-label">{sector.name}</span>
 				</button>
 			{/each}
 		</div>
@@ -155,8 +155,8 @@
 
 	<!-- Companies Selection Heading -->
 	<div class="flex mb-2 flex-wrap gap-x-3">
-		<p class="font-semibold text-sm">Unternehmen</p>
-		<div class="flex flex-wrap text-sm text-underline gap-x-3 md:ml-6">
+		<p class="t-label">Unternehmen</p>
+		<div class="flex flex-wrap t-small text-underline gap-x-3 md:ml-6">
 			<button
 				class="disabled:opacity-50 hover:cursor-pointer"
 				disabled={selectedSector === '' || !isFocusView}
@@ -195,7 +195,7 @@
 	<div class="flex flex-wrap gap-2 mb-4">
 		{#each companies as company}
 			<button
-				class="flex items-center rounded-xl font-semibold p-1 md:px-3 py-1 gap-1.5 text-black text-xs bg-gray-100 hover:cursor-pointer
+				class="flex items-center rounded-xl p-1 md:px-3 py-1 gap-1.5 text-black bg-gray-100 hover:cursor-pointer
         {company.selected ? 'border-2 border-green-600' : 'border-2 border-gray-100'}
         {company.sectors.includes(selectedSector) || selectedSector === '' ? '' : 'opacity-50'}
         {company.sectors.includes(selectedSector) && !company.selected ? 'border-gray-300' : ''}"
@@ -222,10 +222,10 @@
 	<div class="flex md:justify-between items-center mb-4 flex-wrap">
 		<!-- Scopes -->
 		<div class="flex flex-wrap mb-2 items-center">
-			<p class="font-semibold text-sm mr-4">
+			<p class="t-label mr-4">
 				Emissionsquellen
 				<button
-					class="w-4 h-4 cursor-help rounded-full text-white text-xs"
+					class="w-4 h-4 cursor-help rounded-full text-white t-label"
 					style="background: linear-gradient(90deg, #79ca94 0%, #2e9c5c 100%);"
 					data-term="scopes"
 					on:click={handleGlossaryButtonClick}
@@ -237,18 +237,18 @@
 			<div class="flex gap-x-3 items-center">
 				{#each scopes as scope}
 					<button
-						class="inline-flex items-center justify-center rounded-full font-semibold px-3 py-1 text-xs gap-2 shrink-0 hover:cursor-pointer
+						class="inline-flex items-center justify-center rounded-full t-small px-3 py-1 gap-2 shrink-0 hover:cursor-pointer
               {selectedScopes.includes(scope)
 							? 'text-black bg-gray-100 border-2 border-green-600'
-							: 'text-gray-600 bg-gray-100 border-2 border-gray-100'}"
+							: 'text-gray-900 bg-gray-100 border-2 border-gray-100'}"
 						aria-label={`Scope ${scope}`}
 						on:click={() => toggleScope(scope)}
 					>
-						<span class="font-semibold tracking-wide">Scope {scope}</span>
+						<span class="t-label">Scope {scope}</span>
 					</button>
 				{/each}
 				{#if selectedScopes.length > 1 && selectedCompaniesNames.length > 1}
-					<p class="text-gray-600 dark:text-gray-300 text-sm">
+					<p class="t-meta">
 						(ausgewählte Scopes werden summiert)
 					</p>
 				{/if}
@@ -270,7 +270,7 @@
 	{#await getCompanyEmissionData()}
 		<p>Loading...</p>
 	{:then emissions}
-		<div class="">
+		<div>
 			<CompanyEmissionsLineChart
 				{emissions}
 				selectedCompanies={companies.filter((company) => company.selected)}
@@ -280,7 +280,7 @@
 		</div>
 		<DataDownload data={emissions} />
 	{/await}
-	<h2 class="text-2xl my-4 border-b py-2">Klimaziele</h2>
+	<h2 class="t-section my-4 border-b py-2">Klimaziele</h2>
 	<CompanyClimateGoals
 		companiesGoalData={companiesMetaData.filter((company) =>
 			selectedCompaniesNames.includes(company.name)
