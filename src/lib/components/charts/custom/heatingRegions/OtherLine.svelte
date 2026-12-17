@@ -19,7 +19,7 @@
 </script>
 
 {#if other.length > 0}
-	<p class="text-xs text-gray-500 dark:text-gray-400">
+	<p class="t-meta">
 		<span class="text-gray-900 dark:text-white">{countAndShare('Sonstige', other)}:</span>
 		{other
 			.map((d) => countAndShare(getCategoryConfig(d.category)?.label || d.category, [d]))

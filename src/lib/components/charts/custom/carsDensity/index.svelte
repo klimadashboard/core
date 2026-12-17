@@ -308,7 +308,7 @@
 				</svg>
 			{/if}
 		</div>
-		<span class="text-xs leading-tight min-w-0" style="color: {color}">
+		<span class="t-small min-w-0" style="color: {color}">
 			{formatNumber(Math.round(per1000))}
 			<!-- "Autos in {regionName}" → "Autos in der Metropolregion Nürnberg" -->
 			{fillRegionName(
@@ -341,7 +341,7 @@
 {:else if error}
 	<div class="h-[300px] flex items-center justify-center text-red-500">{error}</div>
 {:else if !data || !latestData?.cars}
-	<p class="text-lg leading-snug">
+	<p class="t-lead">
 		{t(page.data.translations, 'domain.transport.selectRegionDensity')}
 	</p>
 {:else}
@@ -354,7 +354,7 @@
 		<section class="flex flex-col gap-1 @2xl:w-auto @2xl:max-w-sm @2xl:shrink-0">
 			<!-- Same heading structure as the line chart, so both read as two views of one number -->
 			<!-- The date of the figures is part of the source line under the card -->
-			<h3 class="mb-1 text-sm font-semibold text-gray-900 dark:text-gray-100">Aktuell</h3>
+			<h3 class="mb-1 t-label">Aktuell</h3>
 			<!-- Row 1: People (alternating man/woman) -->
 			<div class="flex items-center gap-2">
 				<div class="flex items-center shrink-0">
@@ -369,7 +369,7 @@
 						</svg>
 					{/each}
 				</div>
-				<span class="text-xs leading-tight min-w-0"
+				<span class="t-small min-w-0"
 					>{formatNumber(1000)} {t(page.data.translations, 'domain.transport.residents')}</span
 				>
 			</div>
@@ -388,10 +388,10 @@
 				class="flex min-w-0 flex-1 flex-col gap-1 border-t border-gray-200 pt-4 dark:border-gray-700 @2xl:border-t-0 @2xl:border-l @2xl:pt-0 @2xl:pl-5"
 				bind:clientWidth={containerWidth}
 			>
-				<h3 class="text-sm font-semibold text-gray-900 dark:text-gray-100">{unitLabel}</h3>
+				<h3 class="t-label">{unitLabel}</h3>
 				{#if lineFallback}
 					<!-- Gemeinde: the KBA has its stock for single years only -->
-					<p class="text-xs text-gray-600 dark:text-gray-400">
+					<p class="t-meta">
 						Für {data.region.name} gibt es nur Zahlen für {data.periods.at(-1)}, die Linie zeigt
 						den {lineKreis?.layer_label ?? 'Kreis'} {lineKreis?.name}.
 					</p>
@@ -399,7 +399,7 @@
 				<!-- Small legend under the heading; line markers match the marks (solid / dashed). Kept clear of
 				     the right margin, where the change label of the pulled-up chart sits -->
 				<div
-					class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-600 dark:text-gray-300 {regionOnTop
+					class="flex flex-wrap gap-x-4 gap-y-1 t-small {regionOnTop
 						? 'pr-16'
 						: ''}"
 				>
@@ -451,7 +451,7 @@
 							format={formatYear}
 							tickCount={years.length}
 							forceTicks={[xDomain[0], xDomain[1]]}
-							tickClass="text-xs fill-gray-600 dark:fill-gray-300"
+							tickClass="t-meta fill-gray-600 dark:fill-gray-300"
 						/>
 
 						<!-- Gap between region and country average, behind the lines -->

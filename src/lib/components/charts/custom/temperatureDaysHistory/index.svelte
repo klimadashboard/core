@@ -81,7 +81,7 @@
 	</svelte:fragment>
 
 	{#if headline && !chart?.content?.heading}
-		<p class="text-lg md:text-xl mb-3 text-balance">{headline}</p>
+		<p class="t-headline mb-3">{headline}</p>
 	{/if}
 	<DaysPerYearChart {rows} {index} {stats} {period} bind:mode bind:years bind:reference />
 </StationScope>

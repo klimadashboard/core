@@ -3,11 +3,11 @@
 	export let snapshot;
 </script>
 
-<h2 class="kd-card-title text-sm font-bold text-gray-900 dark:text-white leading-tight text-balance mb-3">
+<h2 class="kd-card-title t-label text-balance mb-3">
 	{snapshot.title}
 </h2>
 {#if snapshot.heading}
-	<p class="kd-card-heading text-xl md:text-2xl mb-3 text-balance">{@html snapshot.heading}</p>
+	<p class="kd-card-heading t-headline mb-3">{@html snapshot.heading}</p>
 {/if}
 {#if snapshot.table?.rows?.length}
 	<div class="mt-3">
@@ -20,8 +20,8 @@
 	</div>
 {/if}
 {#if snapshot.text}
-	<div class="text-sm text-gray-600 dark:text-gray-400 mt-3 max-w-xl">{@html snapshot.text}</div>
+	<div class="t-small mt-3 max-w-xl">{@html snapshot.text}</div>
 {/if}
 {#if snapshot.source}
-	<p class="text-xs text-gray-500 mt-4">{@html snapshot.source}</p>
+	<p class="t-meta mt-4">{@html snapshot.source}</p>
 {/if}

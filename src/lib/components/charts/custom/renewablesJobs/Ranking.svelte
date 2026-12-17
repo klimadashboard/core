@@ -82,10 +82,10 @@
 >
 	<svelte:fragment slot="value" let:row let:index>
 		{@const delta = byId.get(row.id)?.delta ?? null}
-		<span class="font-bold">{fmtJobs(row.total)}</span>
-		{#if delta != null}<span class="whitespace-nowrap text-xs"
+		<span class="font-semibold">{fmtJobs(row.total)}</span>
+		{#if delta != null}<span class="whitespace-nowrap t-meta text-current"
 				><span class="font-semibold {delta < 0 ? 'text-red-700 dark:text-red-400' : ''}">{fmtChange(delta)}</span
-				>{#if index === 0}{' '}<span class="opacity-70">ggü. {from}</span>{/if}</span
+				>{#if index === 0}{' '}<span class="t-meta">ggü. {from}</span>{/if}</span
 			>{/if}
 	</svelte:fragment>
 </StackedRanking>

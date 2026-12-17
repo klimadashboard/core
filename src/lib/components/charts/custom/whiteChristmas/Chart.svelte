@@ -14,18 +14,18 @@
 </script>
 
 <div class="flex flex-col items-center gap-4">
-	<div class="text-sm">
-		<label for="" class="mb-1 font-medium">Wähle dein Geburtsjahr</label>
+	<div class="t-small">
+		<label for="" class="t-label mb-1">Wähle dein Geburtsjahr</label>
 		<input
 			type="number"
 			bind:value={startYear}
-			class="input input-sm max-w-24 font-bold"
+			class="input input-sm max-w-24 font-semibold"
 			min={firstPossibleYear}
 			max={new Date().getFullYear() - 1}
 		/>
 	</div>
 	<div class="">
-		<p class="text-2xl text-center text-balance">
+		<p class="t-headline text-center">
 			Seit {startYear} lag an der Wetterstation {selectedStation.name} an {countSinceStartYear} Weihnachten
 			Schnee.
 		</p>
@@ -34,7 +34,7 @@
 
 <div class="mt-4 max-w-2xl mx-auto shadow-sm">
 	<div bind:this={item} class=" bg-[#F0F1F1] dark:bg-gray-900 p-2 sm:p-4">
-		<div class="flex justify-between items-center font-bold">
+		<div class="flex justify-between items-center">
 			<svg
 				xmlns="http://www.w3.org/2000/svg"
 				width="24"
@@ -58,7 +58,7 @@
 					d="M4.072 9.732l1.866 -1.232l.134 -2.232"
 				/><path d="M3.34 7l5.629 3.25l2.99 -1.738" /></svg
 			>
-			<p class="text-xs sm:text-base text-center w-full">
+			<p class="t-label text-center w-full">
 				Weiße Weihnachten: <span class="underline underline-offset-2">{selectedStation.name}</span>
 			</p>
 			<svg
@@ -89,11 +89,11 @@
 			{#each data as d}
 				<div class="flex items-center flex-col">
 					<Tree {d} />
-					<p class="text-xs xs:text-sm pb-2 border-t border-black -translate-y-[1px]">{d.year}</p>
+					<p class="t-meta text-current pb-2 border-t border-black -translate-y-[1px]">{d.year}</p>
 				</div>
 			{/each}
 		</div>
-		<ul class="flex flex-wrap justify-center text-sm">
+		<ul class="flex flex-wrap justify-center t-small">
 			<li class="flex items-center p-1 gap-1">
 				<svg
 					width="60"
@@ -458,7 +458,7 @@
 				<span>Keine Daten</span>
 			</li>
 		</ul>
-		<div class="text-[#11998e] flex items-center gap-2 font-bold mx-auto w-max mt-4">
+		<div class="text-[#11998e] flex items-center gap-2 t-label mx-auto w-max mt-4">
 			<div class="bg-current w-6 h-6 relative rounded-sm s-Nqbj62FQcFe9">
 				<svg
 					width="256"

@@ -191,7 +191,7 @@
 											Tagebau
 										</span>
 										<span
-											class="inline-flex items-center px-2 py-0.5 rounded t-small bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-300"
+											class="inline-flex items-center px-2 py-0.5 rounded t-small bg-gray-200 dark:bg-gray-700"
 										>
 											{item.properties.size}
 										</span>
@@ -237,7 +237,7 @@
 											Kraftwerk
 										</span>
 										<span
-											class="inline-flex items-center px-2 py-0.5 rounded t-small bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-300"
+											class="inline-flex items-center px-2 py-0.5 rounded t-small bg-gray-200 dark:bg-gray-700"
 										>
 											{item.properties.Brennstoff}
 										</span>

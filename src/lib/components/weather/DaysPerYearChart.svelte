@@ -87,9 +87,9 @@
 
 <div bind:clientWidth={width}>
 	{#if !years.length}
-		<div class="h-[300px] flex items-center justify-center text-gray-500 dark:text-gray-400">Keine Daten verfügbar</div>
+		<div class="h-[300px] flex items-center justify-center t-small">Keine Daten verfügbar</div>
 	{:else if !hasAnyDay}
-		<div class="h-[300px] flex items-center justify-center text-gray-500 dark:text-gray-400">
+		<div class="h-[300px] flex items-center justify-center t-small">
 			An dieser Station wurden bisher keine {index.label} gemessen.
 		</div>
 	{:else}
@@ -103,15 +103,15 @@
 				/>
 			</div>
 			{#if gaps.length}
-				<div class="inline-flex items-center gap-1.5 text-sm">
+				<div class="inline-flex items-center gap-1.5 t-small">
 					<GapMarkers swatch />
-					<span class="text-gray-700 dark:text-gray-300">Datenlücke (keine Zählung)</span>
+					<span>Datenlücke (keine Zählung)</span>
 				</div>
 			{/if}
 			{#if currentBar && mode === 'full'}
-				<div class="inline-flex items-center gap-1.5 text-sm">
+				<div class="inline-flex items-center gap-1.5 t-small">
 					<svg width="12" height="12" aria-hidden="true"><rect width="12" height="12" fill={`url(#${hatchId})`} /></svg>
-					<span class="text-gray-700 dark:text-gray-300">{currentBar.year} (läuft noch)</span>
+					<span>{currentBar.year} (läuft noch)</span>
 				</div>
 			{/if}
 		</div>
@@ -135,7 +135,7 @@
 						paint-order="stroke"
 						stroke-width="4"
 						stroke-linejoin="round"
-						class="text-xs font-semibold fill-gray-900 stroke-white dark:fill-white dark:stroke-gray-900"
+						class="t-meta font-semibold fill-gray-900 stroke-white dark:fill-white dark:stroke-gray-900"
 					>
 						{currentBar.year}: {formatNumber(currentBar.value ?? 0)}{mode === 'full' ? ' (bisher)' : ''}
 					</text>

@@ -684,7 +684,7 @@
 				{#if !embedHideTitle}
 					<svelte:element
 						this={`h${headingLevel}`}
-						class="kd-card-title text-sm font-bold text-gray-900 dark:text-white flex-1 leading-tight text-balance"
+						class="kd-card-title t-label flex-1 text-balance"
 					>
 						{title || chart.content?.title}
 					</svelte:element>
@@ -713,7 +713,7 @@
 				>
 					{#if !compactAttribution}
 						<!-- Darker / lighter shade of the brand green: ≥ 4.5:1 on white and on gray-900 (1.4.3) -->
-						<span class="text-sm font-bold text-[#1d7a64] dark:text-[#5cc9a7] text-right group-hover/credit:underline underline-offset-2"
+						<span class="t-label text-[#1d7a64] dark:text-[#5cc9a7] text-right group-hover/credit:underline underline-offset-2"
 							>Klimadashboard.{siteVersion}</span
 						>
 					{/if}
@@ -763,7 +763,7 @@
 				     or they read unresolved {{placeholders}} -->
 				<svelte:element
 					this={`h${headingLevel + 1}`}
-					class="kd-card-heading text-xl md:text-2xl mb-4 text-balance"
+					class="kd-card-heading t-headline mb-4"
 					class:opacity-0={showSkeleton}
 					aria-hidden={showSkeleton ? 'true' : undefined}
 				>
@@ -848,16 +848,16 @@
 												class="border-gray-200 dark:border-gray-700"
 											>
 												<span
-													class="block px-3 py-1.5 text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide"
+													class="block px-3 py-1.5 t-label"
 													>{section.heading}</span
 												>
 												{#each section.items as item}
 													<button
 														on:click={item.handler}
-														class="w-full cursor-pointer px-3 py-2 text-sm text-left hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-2"
+														class="w-full cursor-pointer px-3 py-2 t-small text-left hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-2"
 													>
 														<span
-															class="text-xs font-mono bg-gray-100 dark:bg-gray-600 px-1.5 py-0.5 rounded"
+															class="t-meta text-current font-mono bg-gray-100 dark:bg-gray-600 px-1.5 py-0.5 rounded"
 															>{item.format}</span
 														>
 														<span>{item.label}</span>
@@ -949,7 +949,7 @@
 					</div>
 
 					<!-- 4. Source -->
-					<div class="text-xs text-gray-500 dark:text-gray-400 mt-4 flex">
+					<div class="t-meta mt-4 flex">
 						{#if source || note}
 							<div>
 								{#if source}
@@ -1018,7 +1018,7 @@
 							{/key}
 						{/if}
 						{#if source}
-							<p class="text-xs text-gray-500 dark:text-gray-400 mt-4">
+							<p class="t-meta mt-4">
 								{page.data.translations?.source}:
 								{@html source}
 							</p>
@@ -1056,13 +1056,13 @@
 					style="max-height: {textPanelMaxHeight}px;"
 				>
 					{#if text}
-						<div class="text-base max-w-xl">
+						<div class="t-body max-w-xl">
 							{@html text}
 						</div>
 					{/if}
 					{#if methods}
-						<div class="mt-4 text-base max-w-xl">
-							<svelte:element this={`h${headingLevel + 1}`} class="font-bold"
+						<div class="mt-4 t-body max-w-xl">
+							<svelte:element this={`h${headingLevel + 1}`} class="t-label"
 								>{t(page.data.translations, 'method')}</svelte:element
 							>
 							{@html methods}
@@ -1074,7 +1074,7 @@
 			<!-- Skin footer (embeds only): funding notices -->
 			{#if skin?.footer}
 				<div
-					class="mt-4 pt-3 border-t border-gray-200 dark:border-gray-800 flex flex-wrap items-end justify-between gap-3 text-xs text-gray-600 dark:text-gray-300"
+					class="mt-4 pt-3 border-t border-gray-200 dark:border-gray-800 flex flex-wrap items-end justify-between gap-3 t-meta"
 					class:opacity-0={showSkeleton}
 				>
 					{#if skin.footer.logos?.length}
@@ -1124,12 +1124,12 @@
 			{#if text || methods}
 				<div class="px-5 py-4 border-t border-gray-200 dark:border-gray-700">
 					{#if text}
-						<div class="text-base max-w-xl">
+						<div class="t-body max-w-xl">
 							{@html text}
 						</div>
 					{/if}
 					{#if methods}
-						<div class="mt-4 text-base max-w-xl">
+						<div class="mt-4 t-body max-w-xl">
 							{@html methods}
 						</div>
 					{/if}

@@ -161,14 +161,12 @@
 	/** @param {number} share */
 	const carY = (share) => 104 - share * 140;
 	// Rendered size of the car drawing: the year labels are sized against its scale so they come out
-	// at 12px (text-xs), like the years under the other pictures
+	// at 12px (t-meta), like the years under the other pictures
 	let carW = 245;
 	let carH = 122;
 	$: carYearSize = 12 / (Math.min(carW / 245, carH / 122) || 1);
 
 	const ink = 'text-gray-900 dark:text-gray-100';
-	const muted = 'text-gray-600 dark:text-gray-400';
-	const faint = 'text-gray-500 dark:text-gray-400';
 	// Baselines and grid lines of the pictures
 	const axis = 'border-gray-200 dark:border-gray-700';
 
@@ -194,7 +192,7 @@
 		>
 			<!-- Head: the icon in the colour of the tile and the title, which links to the chart -->
 			<h3
-				class="m-0 flex w-full items-start gap-2 text-base leading-tight font-bold hyphens-auto {accent(
+				class="m-0 flex w-full items-start gap-2 t-label hyphens-auto {accent(
 					tile.kind
 				)}"
 			>
@@ -223,7 +221,7 @@
 				class="min-w-0 mt-3 mb-0 min-h-[3.25rem] flex flex-wrap content-start items-baseline gap-x-2 gap-y-1 leading-none"
 			>
 				<span
-					class="text-4xl sm:text-5xl font-light font-condensed leading-[0.9] {accent(tile.kind)}"
+					class="t-display {accent(tile.kind)}"
 					>{tile.number}</span
 				>
 				{#if tile.unit || tile.caption}
@@ -231,10 +229,10 @@
 							? 'self-center'
 							: 'self-end'}">
 						{#if tile.unit}
-							<span class="block text-base leading-tight {accent(tile.kind)}">{tile.unit}</span>
+							<span class="block t-label {accent(tile.kind)}">{tile.unit}</span>
 						{/if}
 						{#if tile.caption}
-							<span class="block mt-0.5 text-xs leading-tight {muted}">{tile.caption}</span>
+							<span class="block mt-0.5 t-meta">{tile.caption}</span>
 						{/if}
 					</span>
 				{/if}
@@ -249,7 +247,7 @@
 						<div class="flex-1 flex items-stretch gap-3 pt-4 border-b {axis}">
 							<div class="flex-1 flex flex-col justify-end items-center min-w-0">
 								<div
-									class="w-full max-w-[56px] h-full shrink-0 flex justify-center pt-1 text-xs font-bold text-gray-700 dark:text-gray-200 bg-gray-200 dark:bg-gray-700 rounded-t-md"
+									class="w-full max-w-[56px] h-full shrink-0 flex justify-center pt-1 t-meta font-semibold text-current bg-gray-200 dark:bg-gray-700 rounded-t-md"
 								>
 									100&nbsp;%
 								</div>
@@ -260,10 +258,10 @@
 									style="height: {b.reduction}%"
 								></div>
 								<div
-									class="w-full max-w-[56px] shrink-0 flex justify-center pt-1.5 text-xs font-bold text-white dark:text-gray-900 bg-gray-900 dark:bg-gray-100"
+									class="w-full max-w-[56px] shrink-0 flex justify-center pt-1.5 text-white dark:text-gray-900 bg-gray-900 dark:bg-gray-100"
 									style="height: {b.share}%"
 								>
-									{#if b.share >= 25}{b.share}&nbsp;%{/if}
+									{#if b.share >= 25}<span class="t-meta font-semibold text-current">{b.share}&nbsp;%</span>{/if}
 								</div>
 							</div>
 							{#if b.target}
@@ -271,7 +269,7 @@
 								<div
 									class="flex-1 flex flex-col justify-end items-center min-w-0 {accent('cars')}"
 								>
-									<span class="mb-1 shrink-0 text-xs leading-tight font-bold whitespace-nowrap"
+									<span class="mb-1 shrink-0 t-meta font-semibold text-current whitespace-nowrap"
 										>{b.target.share}&nbsp;%</span
 									>
 									<div
@@ -281,7 +279,7 @@
 								</div>
 							{/if}
 						</div>
-						<div class="flex gap-3 mt-0.5 text-xs leading-tight {muted}">
+						<div class="flex gap-3 mt-0.5 t-meta">
 							<span class="flex-1 min-w-0 text-center">{b.firstYear}</span>
 							<span class="flex-1 min-w-0 text-center">{b.lastYear}</span>
 							{#if b.target}
@@ -317,7 +315,7 @@
 							></div>{/each}
 					</div>
 					<!-- Key at the bottom of the card, so the dots follow the number -->
-					<p class="flex items-center gap-2 mt-auto pt-2 mb-0 text-xs leading-tight {muted}">
+					<p class="flex items-center gap-2 mt-auto pt-2 mb-0 t-meta">
 						<span
 							aria-hidden="true"
 							class="shrink-0 w-2.5 h-2.5 rounded-full {d.fewer
@@ -334,7 +332,7 @@
 								<div class="flex-1" style="background: {tempColor(stripe.anomaly, s.max)}"></div>
 							{/each}
 						</div>
-						<div aria-hidden="true" class="flex justify-between mt-0.5 text-xs {muted}">
+						<div aria-hidden="true" class="flex justify-between mt-0.5 t-meta">
 							<span>{tile.stripes[0].year}</span><span
 								>{tile.stripes[tile.stripes.length - 1].year}</span
 							>
@@ -350,7 +348,7 @@
 							<div class="flex-1 bg-current" style="height: {Math.max(2, bar.height * 100)}%"></div>
 						{/each}
 					</div>
-					<div aria-hidden="true" class="flex justify-between mt-0.5 text-xs {muted}">
+					<div aria-hidden="true" class="flex justify-between mt-0.5 t-meta">
 						{#each tile.axis as year}<span>{year}</span>{/each}
 					</div>
 				{:else if tile.kind === 'cars'}
@@ -392,7 +390,7 @@
 								x="151"
 								y={carY(s.end) + 4}
 								font-size="12"
-								font-weight={s.strong ? 700 : 500}
+								font-weight={s.strong ? 600 : 400}
 								class="fill-gray-900 dark:fill-gray-100">{s.label} {s.endLabel}</text
 							>
 						{/each}
@@ -413,8 +411,8 @@
 				{:else if tile.kind === 'modal'}
 					<!-- Bracket over the part of the bar the big number counts, named like the number. The
 					     label may run past a narrow bracket, never clipped. -->
-					<div aria-hidden="true" class="mb-1 shrink-0 text-xs leading-tight" style="width: {tile.ecoShare}%">
-						<span class="block whitespace-nowrap font-medium {accent(tile.kind)}">{tile.ecoLabel}</span>
+					<div aria-hidden="true" class="mb-1 shrink-0 t-meta" style="width: {tile.ecoShare}%">
+						<span class="block whitespace-nowrap font-semibold {accent(tile.kind)}">{tile.ecoLabel}</span>
 						<div class="mt-0.5 h-1.5 border-[1.5px] border-b-0 border-current {accent(tile.kind)}"></div>
 					</div>
 					<!-- Segments in the colours of the modal-split chart, each named by its icon -->
@@ -439,20 +437,20 @@
 
 			<!-- Last line: the source, and for a weather tile the station the values come from -->
 			<p
-				class="mt-3 mb-0 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs leading-tight {faint}"
+				class="mt-3 mb-0 flex flex-wrap items-center gap-x-2 gap-y-0.5 t-meta"
 			>
 				<span>{t(tr, 'source')}: {tile.source}</span>
 				{#if showPlace(tile.place)}
 					<span class="inline-flex min-w-0 max-w-full items-center gap-1">
 						<span
-							class="inline-flex min-w-0 items-center gap-1 text-xs leading-tight font-medium whitespace-nowrap {faint}"
+							class="inline-flex min-w-0 items-center gap-1 whitespace-nowrap"
 							title={tile.place}>{@html pin}<span class="truncate">{tile.place}</span></span
 						>
 						{#if tile.station}
 							<!-- Above the tile link (z-10): why this station, and where to pick another -->
 							<button
 								type="button"
-								class="relative z-10 shrink-0 inline-flex items-center justify-center w-4 h-4 rounded-full border border-gray-400 dark:border-gray-500 text-[10px] font-bold leading-none text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700"
+								class="relative z-10 shrink-0 inline-flex items-center justify-center w-4 h-4 rounded-full border border-gray-400 dark:border-gray-500 t-meta font-semibold text-current leading-none hover:bg-gray-100 dark:hover:bg-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700"
 								aria-expanded={helpOpen === tile.kind}
 								aria-controls="station-help-{tile.kind}"
 								aria-label={tf(
@@ -470,7 +468,7 @@
 			{#if tile.station && helpOpen === tile.kind}
 				<p
 					id="station-help-{tile.kind}"
-					class="absolute inset-x-3 bottom-10 z-20 m-0 p-3 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 shadow-lg text-xs leading-snug"
+					class="absolute inset-x-3 bottom-10 z-20 m-0 p-3 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-lg t-small"
 				>
 					{tf(
 						tr,

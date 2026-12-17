@@ -83,16 +83,16 @@
 					stroke-dasharray="{((pct / 100) * CA * t).toFixed(2)} {CA.toFixed(2)}"
 					transform="rotate(-90 55 55)"
 				/>
-				<text x="55" y="57" text-anchor="middle" class="text-2xl font-bold fill-gray-900 dark:fill-white tabular-nums">
+				<text x="55" y="57" text-anchor="middle" class="t-display-sm fill-gray-900 dark:fill-white">
 					{formatNumber(pct * t)}
 				</text>
-				<text x="55" y="72" text-anchor="middle" class="text-xs fill-gray-500 dark:fill-gray-400">Prozent</text>
+				<text x="55" y="72" text-anchor="middle" class="t-meta fill-gray-500 dark:fill-gray-400">Prozent</text>
 			</svg>
 			<figcaption>
-				<div class="mt-1.5 font-bold leading-tight hyphens-auto [overflow-wrap:anywhere] text-[color:var(--text-color)] dark:text-[color:var(--text-color-dark)]" style={textColorVars(color)}>
+				<div class="mt-1.5 t-label hyphens-auto [overflow-wrap:anywhere] text-[color:var(--text-color)] dark:text-[color:var(--text-color-dark)]" style={textColorVars(color)}>
 					{category?.label || datapoint.category}
 				</div>
-				<div class="text-sm text-gray-500 dark:text-gray-400 tabular-nums">
+				<div class="t-meta tabular-nums">
 					{formatNumber(datapoint.value)} Heizungen
 				</div>
 			</figcaption>

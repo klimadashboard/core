@@ -146,11 +146,11 @@
 <!-- One row: rank | name | bar with the value right after it (text never sits on a bar) -->
 {#snippet bar(row: ShareRow, style: BarStyle, rank?: number)}
 	<li
-		class="grid h-6 items-center gap-x-2 text-sm {style === 'self' ? 'font-semibold' : ''}"
+		class="grid h-6 items-center gap-x-2 t-small {style === 'self' ? 'font-semibold' : ''}"
 		style:grid-template-columns={columns}
 		data-own={style === 'self' ? '' : undefined}
 	>
-		<span class="text-right tabular-nums text-gray-500 dark:text-gray-400">{rank ?? ''}</span>
+		<span class="t-meta text-right tabular-nums">{rank ?? ''}</span>
 		<span class="truncate" title={row.name}>{row.name}{row.computed ? '*' : ''}</span>
 		<span class="flex min-w-0 items-center">
 			<span
@@ -176,7 +176,7 @@
 {:else if error}
 	<div class="h-[300px] flex items-center justify-center text-red-500">{error}</div>
 {:else if !data.length}
-	<div class="h-[300px] flex items-center justify-center text-gray-500">
+	<div class="h-[300px] flex items-center justify-center">
 		{t(translations, 'status.noDataAvailable')}
 	</div>
 {/if}
@@ -186,7 +186,7 @@
 		<!-- Label of the 100 % line: above it, the district produces more than it consumes -->
 		{#snippet lineLabel()}
 			<span
-				class="absolute -translate-x-1/2 whitespace-nowrap text-xs text-gray-600 dark:text-gray-400"
+				class="absolute -translate-x-1/2 whitespace-nowrap t-meta"
 				style:left={width(100)}>Erzeugung = Verbrauch</span
 			>
 		{/snippet}
@@ -204,7 +204,7 @@
 				style:grid-template-columns={columns}
 				aria-hidden="true"
 			>
-				<span class="col-span-2 text-xs text-gray-600 dark:text-gray-400">Ranking</span>
+				<span class="col-span-2 t-label">Ranking</span>
 				<div class="relative">{@render lineLabel()}</div>
 			</div>
 			<div class="relative">
@@ -225,12 +225,12 @@
 						{#each top as row, i (row.id)}{@render bar(row, styleOf(row), i + 1)}{/each}
 						{#if hidden > 0}
 							<li class="grid h-6 items-center gap-x-2" style:grid-template-columns={columns}>
-								<span class="text-right text-xs tabular-nums text-gray-500 dark:text-gray-400"
+								<span class="t-meta text-right tabular-nums"
 									>{hiddenRanks}</span
 								>
 								<button
 									type="button"
-									class="col-span-2 justify-self-start text-xs text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100"
+									class="col-span-2 justify-self-start t-small"
 									aria-expanded={expanded}
 									aria-controls={listId}
 									on:click={toggle}
@@ -275,13 +275,13 @@
 		</div>
 	{/if}
 	{#if citiesAtBottom}
-		<p class="mt-3 text-xs text-gray-600 dark:text-gray-400">
+		<p class="mt-3 t-meta">
 			Kreisfreie Städte verbrauchen viel Strom auf wenig Fläche – ihr Anteil ist daher meist
 			gering.
 		</p>
 	{/if}
 	{#if references.some((r) => r.computed)}
-		<p class="mt-2 text-xs text-gray-600 dark:text-gray-400">
+		<p class="mt-2 t-meta">
 			* {t(translations, 'domain.energy.computedFromMembers')}
 		</p>
 	{/if}

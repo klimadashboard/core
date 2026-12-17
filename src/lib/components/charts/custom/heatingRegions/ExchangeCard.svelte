@@ -42,11 +42,11 @@
 			{/if}
 		</svg>
 	</div>
-	<p class="self-center flex flex-wrap items-baseline gap-x-2 gap-y-0.5 leading-none font-semibold text-[color:var(--text-color)] dark:text-[color:var(--text-color-dark)]" style={textColorVars(color)}>
-		<span class="text-[34px] tabular-nums">{formatNumber(rate.value)}</span>
-		<span class="text-[15px]">{label} pro {unitLabel}</span>
+	<p class="self-center flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-[color:var(--text-color)] dark:text-[color:var(--text-color-dark)]" style={textColorVars(color)}>
+		<span class="t-display-sm">{formatNumber(rate.value)}</span>
+		<span class="t-small font-semibold">{label} pro {unitLabel}</span>
 	</p>
-	<p class="col-span-2 text-sm leading-relaxed text-gray-700 dark:text-gray-300">
+	<p class="col-span-2 t-small">
 		müssen zwischen {CENSUS_DATE_DE.getFullYear()} und {targetYear} getauscht werden, um Klimaneutralität
 		zu erreichen.
 	</p>

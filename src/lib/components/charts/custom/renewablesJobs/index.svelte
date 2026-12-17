@@ -76,7 +76,7 @@
 {:else if error}
 	<div class="h-[300px] flex items-center justify-center text-red-500">{error}</div>
 {:else if !data}
-	<div class="h-[300px] flex items-center justify-center text-gray-500 dark:text-gray-400">Keine Daten verfügbar</div>
+	<div class="h-[300px] flex items-center justify-center">Keine Daten verfügbar</div>
 {:else}
 	<ChartSettings>
 		<Switch
@@ -107,7 +107,7 @@
 	{/if}
 
 	<ChartMap>
-		<p class="mb-3 text-sm text-gray-700 dark:text-gray-300">
+		<p class="mb-3 t-small">
 			Prozentuale Veränderung der Beschäftigung in den erneuerbaren Energien {from} bis {last}
 		</p>
 		<ChangeMap {data} {from} to={last} />

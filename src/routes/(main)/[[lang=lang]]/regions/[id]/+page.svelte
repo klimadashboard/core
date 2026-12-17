@@ -301,7 +301,7 @@
 			<div>
 				<div class="p-4">
 					<!-- Section head: the topic icon sits in the title line, in the text colour (as in the menu) -->
-					<h2 class="text-3xl text-center flex items-center justify-center gap-2.5">
+					<h2 class="t-section text-center flex items-center justify-center gap-2.5">
 						{#if section.icon}
 							<span
 								class="shrink-0 w-7 h-7 [&>svg]:w-full [&>svg]:h-full [&>svg]:stroke-[1.5]"
@@ -311,7 +311,7 @@
 						<span>{section.title}</span>
 					</h2>
 					{#if section.description}
-						<p class="text-lg text-center max-w-2xl mx-auto mt-2 leading-snug text-balance">
+						<p class="t-lead text-center max-w-2xl mx-auto mt-2 text-balance">
 							{section.description}
 						</p>
 					{/if}
@@ -331,7 +331,7 @@
 					)}
 					{@const allChartsHidden = allChartsLoaded && visibleCharts.length === 0}
 					{#if allChartsHidden}
-						<p class="text-sm text-gray-500 text-center py-8">
+						<p class="t-small text-center py-8">
 							{data.translations?.['status.noDataAvailable'] || 'Keine Daten verfügbar.'}
 						</p>
 					{:else}
@@ -410,7 +410,7 @@
 												<div class="mt-3 flex justify-center">
 													<button
 														type="button"
-														class="group pl-3.5 pr-2.5 py-1.5 flex items-center gap-2 rounded-full border border-gray-200 bg-gray-100 text-sm font-medium text-gray-700 hover:text-gray-900 hover:bg-gray-200/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 transition-colors motion-reduce:transition-none dark:bg-gray-800! dark:border-gray-700! dark:text-gray-300! dark:hover:text-white! dark:hover:bg-gray-700!"
+														class="group pl-3.5 pr-2.5 py-1.5 flex items-center gap-2 rounded-full border border-gray-200 bg-gray-100 t-small font-semibold hover:bg-gray-200/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 transition-colors motion-reduce:transition-none dark:bg-gray-800! dark:border-gray-700! dark:hover:bg-gray-700!"
 														aria-expanded="true"
 														aria-controls="folded-{rowId(row)}"
 														onclick={() => fold(row)}
@@ -456,8 +456,8 @@
 	>
 		<!-- Partner and funding logos of a design skin, set in regions_config.page_layout.skin_logos -->
 		{#if data.regionConfig?.footer_logos?.length}
-			<section id="partners" class="text-sm container my-4" aria-labelledby="partners-heading">
-				<h3 id="partners-heading" class="border-b border-b-current/20 pb-1 mb-3">Partner und Förderung</h3>
+			<section id="partners" class="t-small container my-4" aria-labelledby="partners-heading">
+				<h3 id="partners-heading" class="t-label border-b border-b-current/20 pb-1 mb-3">Partner und Förderung</h3>
 				<SkinLogos logos={data.regionConfig.footer_logos} />
 			</section>
 		{/if}

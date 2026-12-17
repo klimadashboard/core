@@ -177,7 +177,7 @@
 
 {#each listOnly ? [] : placed as p (p.year)}
 	<g
-		class="pointer-events-none text-xs transition-opacity"
+		class="pointer-events-none t-meta transition-opacity"
 		opacity={hoveredYear === null || hoveredYear === p.year ? 1 : 0.5}
 	>
 		<!-- Halo under the leader so it reads as one stroke where it crosses other lines -->

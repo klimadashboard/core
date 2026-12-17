@@ -125,7 +125,7 @@
 	>
 		<!-- Header -->
 		<div class="flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700">
-			<h2 id="embed-modal-title" class="text-lg font-bold text-gray-900 dark:text-white">
+			<h2 id="embed-modal-title" class="t-section">
 				{t(page.data.translations, 'ui.embed.title')}
 			</h2>
 			<button
@@ -151,31 +151,31 @@
 		<div class="p-4 space-y-4">
 			<!-- Embed type selection -->
 			<div>
-				<p class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+				<p class="block t-label mb-2">
 					{t(page.data.translations, 'ui.embed.type')}
 				</p>
 				<div class="flex gap-2">
 					<button
 						on:click={() => (embedType = 'script')}
 						aria-pressed={embedType === 'script'}
-						class="flex-1 px-3 py-2 rounded-lg border text-sm font-medium transition
+						class="flex-1 px-3 py-2 rounded-lg border t-small transition
 							{embedType === 'script'
 							? 'border-[#1d7a64] bg-[#28A889]/10 text-[#1d7a64] dark:border-[#5cc9a7] dark:text-[#5cc9a7]'
-							: 'border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800'}"
+							: 'border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-800'}"
 					>
-						<span class="block font-mono text-xs mb-0.5">script</span>
-						<span class="block text-xs opacity-70">{t(page.data.translations, 'ui.embed.autoHeight')}</span>
+						<span class="block t-small font-mono font-semibold mb-0.5">script</span>
+						<span class="block t-meta">{t(page.data.translations, 'ui.embed.autoHeight')}</span>
 					</button>
 					<button
 						on:click={() => (embedType = 'iframe')}
 						aria-pressed={embedType === 'iframe'}
-						class="flex-1 px-3 py-2 rounded-lg border text-sm font-medium transition
+						class="flex-1 px-3 py-2 rounded-lg border t-small transition
 							{embedType === 'iframe'
 							? 'border-[#1d7a64] bg-[#28A889]/10 text-[#1d7a64] dark:border-[#5cc9a7] dark:text-[#5cc9a7]'
-							: 'border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800'}"
+							: 'border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-800'}"
 					>
-						<span class="block font-mono text-xs mb-0.5">iframe</span>
-						<span class="block text-xs opacity-70">{t(page.data.translations, 'ui.embed.fixedHeight')}</span>
+						<span class="block t-small font-mono font-semibold mb-0.5">iframe</span>
+						<span class="block t-meta">{t(page.data.translations, 'ui.embed.fixedHeight')}</span>
 					</button>
 				</div>
 			</div>
@@ -183,7 +183,7 @@
 			<!-- Options -->
 			{#if hasOptions}
 				<div class="space-y-3">
-					<p class="block text-sm font-medium text-gray-700 dark:text-gray-300">
+					<p class="block t-label">
 						{t(page.data.translations, 'ui.embed.options')}
 					</p>
 
@@ -194,7 +194,7 @@
 								bind:checked={includeRegion}
 								class="w-4 h-4 rounded border-gray-300 text-[#1d7a64] focus:ring-[#1d7a64]"
 							/>
-							<span class="text-sm text-gray-700 dark:text-gray-300">
+							<span class="t-small">
 								{t(page.data.translations, 'ui.embed.preselectRegion')}
 							</span>
 						</label>
@@ -209,7 +209,7 @@
 									on:change={(e) => (viewMode = e.currentTarget.checked ? 'simple' : 'full')}
 									class="w-4 h-4 rounded border-gray-300 text-[#1d7a64] focus:ring-[#1d7a64]"
 								/>
-								<span class="text-sm text-gray-700 dark:text-gray-300">
+								<span class="t-small">
 									{t(page.data.translations, 'ui.embed.simpleView')}
 								</span>
 							</label>
@@ -222,7 +222,7 @@
 							bind:checked={hideTitle}
 							class="w-4 h-4 rounded border-gray-300 text-[#1d7a64] focus:ring-[#1d7a64]"
 						/>
-						<span class="text-sm text-gray-700 dark:text-gray-300">
+						<span class="t-small">
 							{t(page.data.translations, 'ui.embed.hideTitle') || 'Hide headline'}
 						</span>
 					</label>
@@ -238,7 +238,7 @@
 									on:change={() => toggleCustomOption(option.key)}
 									class="w-4 h-4 rounded border-gray-300 text-[#1d7a64] focus:ring-[#1d7a64]"
 								/>
-								<span class="text-sm text-gray-700 dark:text-gray-300">
+								<span class="t-small">
 									{option.label}
 								</span>
 							</label>
@@ -248,10 +248,10 @@
 										<button
 											on:click={() => setCustomOptionValue(option.key, choice.value)}
 											aria-pressed={state?.value === choice.value}
-											class="px-3 py-1.5 rounded text-sm font-medium transition
+											class="px-3 py-1.5 rounded t-small transition
 												{state?.value === choice.value
 												? 'bg-[#28A889]/10 text-[#1d7a64] border border-[#1d7a64] dark:text-[#5cc9a7] dark:border-[#5cc9a7]'
-												: 'border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800'}"
+												: 'border border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-800'}"
 										>
 											{choice.label}
 										</button>
@@ -265,19 +265,19 @@
 
 			<!-- Code preview -->
 			<div>
-				<p class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+				<p class="block t-label mb-2">
 					{t(page.data.translations, 'ui.embed.code')}
 				</p>
 				<div class="relative">
 					<pre
-						class="bg-gray-100 dark:bg-gray-800 rounded-lg p-3 text-xs font-mono text-gray-800 dark:text-gray-200 overflow-x-auto whitespace-pre-wrap break-all">{embedCode}</pre>
+						class="bg-gray-100 dark:bg-gray-800 rounded-lg p-3 t-meta text-current font-mono overflow-x-auto whitespace-pre-wrap break-all">{embedCode}</pre>
 				</div>
 			</div>
 
 			<!-- Copy button -->
 			<button
 				on:click={handleCopy}
-				class="w-full px-4 py-2.5 bg-[#1d7a64] hover:bg-[#17614f] text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-gray-900 rounded-lg font-medium transition flex items-center justify-center gap-2"
+				class="w-full px-4 py-2.5 bg-[#1d7a64] hover:bg-[#17614f] text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-gray-900 rounded-lg t-small font-semibold transition flex items-center justify-center gap-2"
 			>
 				{#if copied}
 					<svg

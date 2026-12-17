@@ -91,7 +91,7 @@
 				<SearchPanel variant="overlay" {lang} autofocus on:close={closeSearch} />
 				<button
 					type="button"
-					class="absolute right-3 top-3.5 rounded-lg border border-gray-300 px-2 py-1 text-xs text-gray-700 hover:bg-gray-100 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800 cursor-pointer"
+					class="absolute right-3 top-3.5 rounded-lg border border-gray-300 px-2 py-1 t-meta text-current hover:bg-gray-100 dark:border-gray-700 dark:hover:bg-gray-800 cursor-pointer"
 					on:click={closeSearch}
 				>
 					<span class="hidden sm:inline">Esc</span>
@@ -100,7 +100,7 @@
 			</div>
 
 			<div
-				class="mt-auto hidden items-center gap-4 border-t border-gray-200 px-4 py-2 text-xs text-gray-600 dark:border-gray-800 dark:text-gray-400 sm:flex"
+				class="mt-auto hidden items-center gap-4 border-t border-gray-200 px-4 py-2 t-meta dark:border-gray-800 sm:flex"
 				aria-hidden="true"
 			>
 				<span><kbd class="rounded border border-gray-300 px-1 dark:border-gray-600">↑</kbd> <kbd class="rounded border border-gray-300 px-1 dark:border-gray-600">↓</kbd> {labels.navigate}</span>

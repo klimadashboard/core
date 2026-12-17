@@ -32,14 +32,14 @@
 
 {#if items.length}
 	<!-- Compact, minimal: small line icon, short question, a small arrow; one row on desktop -->
-	<section class="container my-8 text-gray-900 dark:text-white" aria-labelledby="section-questions">
-		<h2 id="section-questions" class="text-lg font-semibold text-center mb-4">{heading}</h2>
+	<section class="container my-8" aria-labelledby="section-questions">
+		<h2 id="section-questions" class="t-section text-center mb-4">{heading}</h2>
 		<ul class="flex flex-wrap justify-center gap-x-1 gap-y-3">
 			{#each items as item}
 				<li class="w-28 flex">
 					<a
 						href="#{item.id}"
-						class="group flex flex-col items-center w-full h-full text-center gap-1.5 rounded-lg px-1 py-2 text-sm text-gray-600 dark:text-gray-400 transition-colors hover:text-gray-900 dark:hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-400"
+						class="group flex flex-col items-center w-full h-full text-center gap-1.5 rounded-lg px-1 py-2 t-small transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-400"
 					>
 						{#if item.icon}
 							<span
@@ -49,8 +49,8 @@
 								{@html item.icon}
 							</span>
 						{/if}
-						<span class="leading-snug text-balance">
-							{item.question[0]}<strong class="font-semibold text-gray-900 dark:text-white"
+						<span class="text-balance">
+							{item.question[0]}<strong class="font-semibold"
 								>{item.question[1]}</strong
 							>{item.question[2]}
 						</span>

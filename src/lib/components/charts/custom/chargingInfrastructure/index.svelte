@@ -301,7 +301,7 @@
 				{/if}
 				{#if goal}
 					<label
-						class="inline-flex items-center gap-1.5 cursor-pointer select-none text-sm text-gray-700 dark:text-gray-300"
+						class="inline-flex items-center gap-1.5 cursor-pointer select-none t-small"
 					>
 						<IconTargetArrow size={18} stroke={2} aria-hidden="true" class="shrink-0" />
 						<span>{goal.targetYear}-Ziel</span>
@@ -321,12 +321,12 @@
 	{:else if error}
 		<div class="h-[300px] flex items-center justify-center text-red-500">{error}</div>
 	{:else if !data || !zubau.length}
-		<div class="h-[300px] flex items-center justify-center text-gray-500 dark:text-gray-400">
+		<div class="h-[300px] flex items-center justify-center t-small">
 			Keine Daten verfügbar
 		</div>
 	{:else}
 		{#if kreisId && kreis && !$picked}
-			<p class="mb-3 text-sm text-gray-600 dark:text-gray-400">
+			<p class="mb-3 t-small">
 				Der Zubau im Ladesäulenregister ist nur je Kreis verfügbar: Für {region?.name} zeigt der Chart
 				{withLayerLabel(kreis.name, kreis.layer_label)}.
 			</p>
@@ -337,7 +337,7 @@
 		<div class="flex flex-wrap items-center gap-x-4 gap-y-1 mb-3">
 			<Legend items={[...SERIES]} />
 			{#if goal && showGoal}
-				<span class="inline-flex items-center gap-1.5 text-sm text-gray-700 dark:text-gray-300">
+				<span class="inline-flex items-center gap-1.5 t-small">
 					<svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true" class="flex-shrink-0">
 						{#if view === 'cumulative'}
 							<line x1="0" y1="6" x2="16" y2="6" stroke={GOAL_COLOR} stroke-width="2" stroke-dasharray="5,3" />
@@ -680,7 +680,7 @@
 		{/if}
 
 		{#if goal && showGoal}
-			<p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
+			<p class="mt-2 t-meta">
 				Ziel laut Masterplan Ladeinfrastruktur II: 1 Mio. öffentliche Ladepunkte bis Ende {goal.targetYear}{#if goal.population},
 					{activeRegion?.name ? regionPhrases(activeRegion).forRegion : 'für die Region'} anteilig {formatNumber(goal.target)} ({formatNumber(TARGET_PER_1000, 1)} je 1.000
 					Einwohner:innen){/if}. Zielpfad: {formatNumber(Math.round(goal.perYear))} zusätzliche Ladepunkte pro Jahr ab {goal.startYear}.

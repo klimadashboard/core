@@ -247,7 +247,7 @@
 			{:else if !showsComparison && comparisons.length}
 				<button
 					type="button"
-					class="cursor-pointer rounded-full px-2.5 py-1 text-xs font-medium text-blue-700 underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-blue-300"
+					class="cursor-pointer rounded-full px-2.5 py-1 t-small text-blue-700 underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-blue-300"
 					on:click={() => (currentView = 'cumulative')}
 				>
 					{comparisons.length === 1 ? 'Vergleich' : `${comparisons.length} Vergleiche`} in „Kumulativ“ anzeigen

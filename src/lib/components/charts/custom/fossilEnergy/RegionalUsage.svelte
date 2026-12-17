@@ -99,18 +99,18 @@
 <div class="mt-16">
 	<div class="md:flex items-end justify-between">
 		<div>
-			<h3 class="uppercase tracking-wide text-sm font-semibold mb-2">{currentText.eyebrow}</h3>
-			<h2 class="text-2xl max-w-md">{currentText.heading}</h2>
+			<h3 class="t-label mb-2">{currentText.eyebrow}</h3>
+			<h2 class="t-headline max-w-md">{currentText.heading}</h2>
 		</div>
 
-		<div class="mt-6 flex justify-between items-end flex-wrap text-sm">
+		<div class="mt-6 flex justify-between items-end flex-wrap t-small">
 			<div class="flex items-center gap-4 flex-wrap">
 				<div class="flex gap-2 items-center">
 					<input type="range" min="2005" max="2023" bind:value={selectedYear} aria-label="Jahr auswählen" />
 					<span>{selectedYear}</span>
 				</div>
 
-				<div class="relative text-gray-600 max-w-full">
+				<div class="relative max-w-full">
 					<select
 						name="selectedCategory"
 						bind:value={selectedCategory}
@@ -193,18 +193,18 @@
 			<div class="mt-4">
 				{#each currentText.faq as faq}
 					<details class="my-2">
-						<summary class="text-gray-800 dark:text-gray-200 border-b">{faq.question}</summary>
+						<summary class="border-b">{faq.question}</summary>
 						<p class="max-w-md">{@html faq.answer}</p>
 					</details>
 				{/each}
 			</div>
 		</div>
 
-		<p class="text-gray-400 max-w-xs text-sm md:border-l border-gray-300 md:pl-4">
+		<p class="t-meta max-w-xs md:border-l border-gray-300 md:pl-4">
 			{@html currentText.data}
 			{#if currentText.data_readmore}
 				{#if readMore}{@html currentText.data_readmore}{/if}
-				<button on:click={() => (readMore = !readMore)} type="button" class="text-gray-400 dark:text-gray-400">
+				<button on:click={() => (readMore = !readMore)} type="button">
 					{#if readMore}Weniger lesen &uarr;{:else}Mehr lesen &darr;{/if}
 				</button>
 			{/if}

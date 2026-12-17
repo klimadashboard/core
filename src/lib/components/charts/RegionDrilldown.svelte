@@ -354,7 +354,7 @@
 	});
 
 	const rowBase =
-		'flex w-full min-w-0 scroll-mt-8 items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500';
+		'flex w-full min-w-0 scroll-mt-8 items-center gap-2 rounded-md px-2 py-1.5 text-left t-small cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500';
 	const iconBtn =
 		'flex h-7 w-7 shrink-0 items-center justify-center rounded-md cursor-pointer text-gray-500 hover:bg-gray-100 hover:text-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white disabled:cursor-not-allowed disabled:opacity-40';
 </script>
@@ -417,7 +417,7 @@
 	<button
 		type="button"
 		data-pick
-		class="{rowBase} text-gray-800 hover:bg-gray-50 dark:text-gray-200 dark:hover:bg-gray-800/60"
+		class="{rowBase} hover:bg-gray-50 dark:hover:bg-gray-800/60"
 		aria-pressed={on}
 		disabled={!on && atMax}
 		onclick={() => onToggleCompare?.(r)}
@@ -428,7 +428,7 @@
 				: 'text-gray-500 dark:text-gray-400'}">{@render icon(on ? 'check' : 'plus')}</span
 		>
 		<span class="truncate">{r.name}</span>
-		{#if r.layer_label}<span class="shrink-0 text-xs text-gray-500 dark:text-gray-400">{r.layer_label}</span>{/if}
+		{#if r.layer_label}<span class="shrink-0 t-meta">{r.layer_label}</span>{/if}
 	</button>
 {/snippet}
 
@@ -439,13 +439,13 @@
 			type="button"
 			data-pick
 			class="{rowBase} {isCurrent
-				? 'bg-gray-100 font-semibold text-gray-900 dark:bg-gray-800 dark:text-white'
-				: 'text-gray-800 hover:bg-gray-50 dark:text-gray-200 dark:hover:bg-gray-800/60'}"
+				? 'bg-gray-100 font-semibold dark:bg-gray-800'
+				: 'hover:bg-gray-50 dark:hover:bg-gray-800/60'}"
 			aria-current={isCurrent ? 'true' : undefined}
 			onclick={() => pick(r)}
 		>
 			<span class="truncate">{grouped ? shortName(r) : r.name}</span>
-			{#if sub}<span class="shrink-0 text-xs font-normal text-gray-500 dark:text-gray-400">{sub}</span>{/if}
+			{#if sub}<span class="shrink-0 t-meta font-normal">{sub}</span>{/if}
 			{#if isCurrent}<span class="ml-auto text-gray-900 dark:text-white">{@render icon('check')}</span>{/if}
 		</button>
 		{@render compareToggle(r)}
@@ -457,7 +457,7 @@
 		<button
 			bind:this={buttonEl}
 			type="button"
-			class="inline-flex max-w-full cursor-pointer items-center gap-1.5 rounded-full border border-gray-300 bg-white py-1.5 pr-2.5 pl-3 text-sm text-gray-900 shadow-xs transition-colors hover:border-gray-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 dark:hover:border-gray-500"
+			class="inline-flex max-w-full cursor-pointer items-center gap-1.5 rounded-full border border-gray-300 bg-white py-1.5 pr-2.5 pl-3 t-small text-gray-900 shadow-xs transition-colors hover:border-gray-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 dark:hover:border-gray-500"
 			aria-haspopup="dialog"
 			aria-expanded={open}
 			aria-controls="{uid}-panel"
@@ -466,33 +466,33 @@
 			<span class="text-gray-500 dark:text-gray-400">{@render icon('pin')}</span>
 			<!-- Same weight as the Switch labels next to it -->
 			{#if showRootLabel}
-				<span class="truncate font-medium">{rootLabel}</span>
+				<span class="truncate">{rootLabel}</span>
 			{:else}
-				<span class="truncate font-medium">{current?.name ?? region?.name}</span>
+				<span class="truncate">{current?.name ?? region?.name}</span>
 			{/if}
 			{#if showRootLabel}
 				<!-- nothing picked yet: the label says it all -->
 			{:else if options}
-				<span class="hidden truncate text-xs text-gray-500 sm:inline dark:text-gray-400">
+				<span class="hidden truncate t-meta sm:inline">
 					{current?.layer_label ?? ''}
 				</span>
 			{:else if !tree && onToggleCompare}
-				<span class="hidden text-xs text-gray-500 sm:inline dark:text-gray-400">vergleichen</span>
+				<span class="hidden t-meta sm:inline">vergleichen</span>
 			{:else if !tree}
-				<span class="hidden truncate text-xs text-gray-500 sm:inline dark:text-gray-400">
+				<span class="hidden truncate t-meta sm:inline">
 					{current?.layer_label ?? ''}
 				</span>
 			{:else if current && current.id !== tree.root.id}
-				<span class="hidden truncate text-xs text-gray-500 sm:inline dark:text-gray-400">
+				<span class="hidden truncate t-meta sm:inline">
 					{currentParent ? regionPhrases(currentParent).inRegion : (current.layer_label ?? '')}
 				</span>
 			{:else if allNodes.length === 0 && !gemeindenCount}
 				<!-- Nothing to drill into (a Kreis with only the larger regions above): no "0 Kreise" -->
-				<span class="hidden truncate text-xs text-gray-500 sm:inline dark:text-gray-400">
+				<span class="hidden truncate t-meta sm:inline">
 					{current?.layer_label ?? ''}
 				</span>
 			{:else}
-				<span class="hidden text-xs text-gray-500 sm:inline dark:text-gray-400">
+				<span class="hidden t-meta sm:inline">
 					{rootSummary}
 				</span>
 			{/if}
@@ -534,11 +534,11 @@
 										? 'Kreis suchen…'
 										: 'Kreis oder Gemeinde suchen…'
 								: 'Region suchen…'}
-							class="w-full rounded-lg border border-gray-300 bg-white py-1.5 pr-3 pl-8 text-sm text-gray-900 placeholder:text-gray-500 focus:border-blue-500 focus:ring-2 focus:ring-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 dark:placeholder:text-gray-400"
+							class="w-full rounded-lg border border-gray-300 bg-white py-1.5 pr-3 pl-8 t-small text-gray-900 placeholder:text-gray-500 focus:border-blue-500 focus:ring-2 focus:ring-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 dark:placeholder:text-gray-400"
 						/>
 					</label>
 					{#if onToggleCompare && hasTree}
-						<p class="mt-1.5 flex items-center gap-1 px-0.5 text-xs text-gray-600 dark:text-gray-400">
+						<p class="mt-1.5 flex items-center gap-1 px-0.5 t-meta">
 							Name wählt die Region | <span class="inline-flex">{@render icon('plus')}</span> fügt sie {compareHint}
 							hinzu
 						</p>
@@ -560,7 +560,7 @@
 					{/if}
 					{#if visibleAbove.length}
 						<p
-							class="mt-2 mb-2 border-t border-gray-200 px-2 pt-2.5 text-xs font-semibold tracking-wide text-gray-600 uppercase dark:border-gray-700 dark:text-gray-300"
+							class="mt-2 mb-2 border-t border-gray-200 px-2 pt-2.5 t-label dark:border-gray-700"
 						>
 							Größere Regionen
 						</p>
@@ -572,9 +572,9 @@
 									<button
 										type="button"
 										data-pick
-										class="inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 {isCurrent
+										class="inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1 t-small focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 {isCurrent
 											? 'border-gray-900 bg-gray-900 font-semibold text-white dark:border-gray-100 dark:bg-gray-100 dark:text-gray-900'
-											: 'border-gray-300 text-gray-800 hover:border-gray-400 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-200 dark:hover:border-gray-500 dark:hover:bg-gray-800/60'}"
+											: 'border-gray-300 hover:border-gray-400 hover:bg-gray-50 dark:border-gray-600 dark:hover:border-gray-500 dark:hover:bg-gray-800/60'}"
 										aria-current={isCurrent ? 'true' : undefined}
 										title={l.layer_label ?? undefined}
 										onclick={() => pick(l)}
@@ -587,7 +587,7 @@
 					{/if}
 					{#if onToggleCompare && visibleLevels.length}
 						<p
-							class="mt-2 mb-0.5 border-t border-gray-200 px-2 pt-2.5 text-xs font-semibold tracking-wide text-gray-600 uppercase dark:border-gray-700 dark:text-gray-300"
+							class="mt-2 mb-0.5 border-t border-gray-200 px-2 pt-2.5 t-label dark:border-gray-700"
 						>
 							Vergleichen mit
 						</p>
@@ -599,7 +599,7 @@
 					{/if}
 					{#if !q && pickedElsewhere.length}
 						<p
-							class="mt-2 mb-0.5 border-t border-gray-200 px-2 pt-2.5 text-xs font-semibold tracking-wide text-gray-600 uppercase dark:border-gray-700 dark:text-gray-300"
+							class="mt-2 mb-0.5 border-t border-gray-200 px-2 pt-2.5 t-label dark:border-gray-700"
 						>
 							Im Vergleich
 						</p>
@@ -616,7 +616,7 @@
 						<!-- One block per group so its heading stays on top while its rows scroll by -->
 						<div>
 						<p
-							class="sticky -top-1.5 z-10 mt-2 mb-0.5 border-t border-gray-200 bg-white px-2 pt-2.5 pb-1 text-xs font-semibold tracking-wide text-gray-600 uppercase dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300"
+							class="sticky -top-1.5 z-10 mt-2 mb-0.5 border-t border-gray-200 bg-white px-2 pt-2.5 pb-1 t-label dark:border-gray-700 dark:bg-gray-900"
 						>
 							{g.label}
 						</p>
@@ -662,9 +662,9 @@
 					{/each}
 					{#if moreResults.length}
 						<p
-							class="mt-2 mb-0.5 border-t border-gray-200 px-2 pt-2.5 text-xs font-semibold tracking-wide text-gray-600 uppercase dark:border-gray-700 dark:text-gray-300"
+							class="mt-2 mb-0.5 border-t border-gray-200 px-2 pt-2.5 t-label dark:border-gray-700"
 						>
-							Weitere Regionen <span class="font-normal normal-case">| zum Vergleichen</span>
+							Weitere Regionen <span class="font-normal">| zum Vergleichen</span>
 						</p>
 						<ul class="space-y-0.5">
 							{#each moreResults as r (r.id)}
@@ -672,10 +672,10 @@
 							{/each}
 						</ul>
 					{:else if q.length >= 2 && poolLoading}
-						<p class="px-2 py-2 text-xs text-gray-600 dark:text-gray-400">Weitere Regionen werden geladen…</p>
+						<p class="px-2 py-2 t-meta">Weitere Regionen werden geladen…</p>
 					{/if}
 					{#if q && !visibleGroups.length && !visibleLevels.length && !moreResults.length && !visibleOptions.length && !poolLoading}
-						<p class="px-2 py-3 text-sm text-gray-600 dark:text-gray-400">Keine Region gefunden.</p>
+						<p class="px-2 py-3 t-small">Keine Region gefunden.</p>
 					{/if}
 				</div>
 				<p class="sr-only" aria-live="polite">{q ? `${resultCount} Treffer` : ''}</p>

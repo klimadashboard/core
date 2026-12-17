@@ -50,8 +50,8 @@
 <section class="grid gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-start" aria-labelledby="station-picker-title">
 	<div class="flex flex-col gap-3">
 		<div>
-			<h2 id="station-picker-title" class="text-xl md:text-2xl text-balance">Wetterstation wählen</h2>
-			<p class="text-gray-700 dark:text-gray-300 mt-1 text-balance">
+			<h2 id="station-picker-title" class="t-section text-balance">Wetterstation wählen</h2>
+			<p class="t-body mt-1 text-balance">
 				Alle Grafiken zu Temperatur und Schnee auf dieser Seite zeigen die Messungen der gewählten Station.
 			</p>
 		</div>
@@ -62,19 +62,19 @@
 			<StationSelect {stations} value={selected} small={false} hideLabel={false} />
 
 			{#if selected}
-				<dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-sm text-gray-700 dark:text-gray-300">
-					<dt class="text-gray-500 dark:text-gray-400">Seehöhe</dt>
+				<dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 t-small">
+					<dt class="font-semibold">Seehöhe</dt>
 					<dd>{formatNumber(selected.height)} m</dd>
 					{#if selected.state}
-						<dt class="text-gray-500 dark:text-gray-400">Bundesland</dt>
+						<dt class="font-semibold">Bundesland</dt>
 						<dd>{selected.state}</dd>
 					{/if}
 					{#if year(selected.start)}
-						<dt class="text-gray-500 dark:text-gray-400">Messungen seit</dt>
+						<dt class="font-semibold">Messungen seit</dt>
 						<dd>{year(selected.start)}</dd>
 					{/if}
 					{#if $stationSelection?.km != null}
-						<dt class="text-gray-500 dark:text-gray-400">Entfernung</dt>
+						<dt class="font-semibold">Entfernung</dt>
 						<dd>
 							{formatNumber($stationSelection.km)} km {$stationSelection.reason === 'location'
 								? 'von deinem Standort'
@@ -86,7 +86,7 @@
 
 			{#if suggestions.length}
 				<div>
-					<p class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+					<p class="t-label mb-1">
 						{point ? 'Weitere Stationen in der Nähe' : 'Beliebte Stationen'}
 					</p>
 					<div class="flex flex-wrap gap-1.5">

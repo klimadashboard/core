@@ -128,14 +128,14 @@
 	</svelte:fragment>
 
 	{#if !period}
-		<p class="py-8 text-center text-gray-600 dark:text-gray-400">
+		<p class="py-8 text-center">
 			Die Messungen dieser Station decken keinen der Referenzzeiträume (1961–1990 bis 1991–2020) vollständig ab.
 		</p>
 	{:else if !bars.length}
-		<p class="py-8 text-center text-gray-600 dark:text-gray-400">Für diese Auswahl gibt es keine vollständigen Messungen.</p>
+		<p class="py-8 text-center">Für diese Auswahl gibt es keine vollständigen Messungen.</p>
 	{:else}
 		{#if headline && !chart?.content?.heading}
-			<p class="text-lg md:text-xl mb-3 text-balance">{headline}</p>
+			<p class="t-headline mb-3">{headline}</p>
 		{/if}
 
 		<div bind:clientWidth={width}>
@@ -181,7 +181,7 @@
 			</Chart>
 		</div>
 
-		<div class="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-sm text-gray-700 dark:text-gray-300">
+		<div class="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 t-small">
 			<span class="inline-flex items-center gap-1.5">
 				<span class="h-3 w-16 rounded-sm" style="background: linear-gradient(90deg, #08306b, #4292c6, #d1d5db, #ef3b2c, #67000d)" aria-hidden="true"></span>
 				kühler / wärmer als Ø {period[0]}–{period[1]}{resolution !== 'year' ? ` (jeweils ${partLabel})` : ''}

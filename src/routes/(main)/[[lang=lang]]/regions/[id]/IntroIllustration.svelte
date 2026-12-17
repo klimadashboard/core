@@ -56,12 +56,12 @@
 	<!-- Title, and below it the switch between today and the better picture -->
 	<div class="absolute left-4 top-4 right-4 flex flex-col items-start gap-2">
 		<!-- h2: the illustrations sit directly under the page's h1 -->
-		<h2 class="m-0 text-base leading-tight font-bold text-white text-shadow">
+		<h2 class="m-0 t-label text-white text-shadow">
 			{translation.title || ''}
 		</h2>
 		<button
 			type="button"
-			class="inline-flex items-center gap-1.5 pl-2.5 pr-3 py-1.5 rounded-full bg-white text-gray-900 text-sm font-bold leading-none shadow-sm hover:bg-amber-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black transition-colors"
+			class="inline-flex items-center gap-1.5 pl-2.5 pr-3 py-1.5 rounded-full bg-white text-gray-900 t-small font-semibold leading-none shadow-sm hover:bg-amber-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black transition-colors"
 			aria-pressed={!!currentImage[data.id]}
 			on:click|stopPropagation={() => toggleImage(data.id)}
 		>
@@ -98,7 +98,7 @@
 		>
 			<!-- span, not p: the text from Directus brings its own <p> elements -->
 			<span
-				class="m-0 whitespace-pre-line overflow-hidden leading-snug text-ellipsis text-sm [&_p]:m-0"
+				class="m-0 whitespace-pre-line overflow-hidden t-small text-ellipsis [&_p]:m-0"
 				class:line-clamp-2={!expanded[data.id]}
 				class:block={expanded[data.id]}
 			>

@@ -70,6 +70,6 @@
 		</Button>
 	</div>
 	{#if locateError}
-		<p class="text-xs text-red-700 dark:text-red-400" role="status">{locateError}</p>
+		<p class="t-small text-red-700 dark:text-red-400" role="status">{locateError}</p>
 	{/if}
 </div>

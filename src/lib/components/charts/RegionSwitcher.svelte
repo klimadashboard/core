@@ -244,13 +244,13 @@
 	}
 
 	const chipBase =
-		'inline-flex min-h-7 items-center gap-1 rounded-full px-2.5 py-1 text-xs leading-tight transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-gray-900 disabled:cursor-not-allowed disabled:opacity-50';
+		'inline-flex min-h-7 items-center gap-1 rounded-full px-2.5 py-1 t-small transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-gray-900 disabled:cursor-not-allowed disabled:opacity-50';
 	const chipOff =
 		'bg-gray-100 text-gray-800 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700';
 	const chipOn =
 		'bg-gray-900 text-white hover:bg-gray-700 dark:bg-gray-100 dark:text-gray-900 dark:hover:bg-white';
 	const inputBase =
-		'w-full rounded-full border border-gray-300 bg-white px-3 py-1 text-sm text-gray-900 placeholder:text-gray-500 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 dark:placeholder:text-gray-400';
+		'w-full rounded-full border border-gray-300 bg-white px-3 py-1 t-small text-gray-900 placeholder:text-gray-500 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 dark:placeholder:text-gray-400';
 </script>
 
 <svelte:window on:pointerdown={onWindowPointer} on:keydown={onMenuKey} />
@@ -292,7 +292,7 @@
 		{@render icon(on ? 'check' : 'plus')}
 		<span>{label}</span>
 		{#if showLayer && r.layer_label}
-			<span class="text-xs {on ? 'text-gray-300 dark:text-gray-600' : 'text-gray-500 dark:text-gray-400'}"
+			<span class="t-meta"
 				>{r.layer_label}</span
 			>
 		{/if}
@@ -318,7 +318,7 @@
 
 {#snippet maxNote()}
 	{#if atMax}
-		<p class="text-xs text-gray-600 dark:text-gray-400">
+		<p class="t-meta">
 			Maximal {max} Vergleiche – entferne eine Linie, um weitere hinzuzufügen.
 		</p>
 	{/if}
@@ -359,7 +359,7 @@
 					{@render icon('search')}
 					{#if allPeers.length}
 						<span>{context?.peersLabel || 'Weitere'}</span>
-						<span class="tabular-nums opacity-70">{allPeers.length}</span>
+						<span class="tabular-nums t-meta">{allPeers.length}</span>
 					{:else}
 						<span>Suchen</span>
 					{/if}
@@ -388,7 +388,7 @@
 						aria-label="Regionen suchen und filtern"
 						bind:value={query}
 					/>
-					<span class="shrink-0 text-xs tabular-nums text-gray-600 dark:text-gray-400"
+					<span class="shrink-0 t-meta tabular-nums"
 						>{selectedIds.length}/{max}</span
 					>
 				</div>
@@ -398,7 +398,7 @@
 							<div class="mb-1 flex flex-wrap items-center justify-between gap-2">
 								<h4
 									id="{uid}-g-{g.label}"
-									class="text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-400"
+									class="t-label"
 								>
 									{g.label}
 								</h4>
@@ -417,7 +417,7 @@
 						<div role="group" aria-labelledby="{uid}-g-extra">
 							<h4
 								id="{uid}-g-extra"
-								class="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-400"
+								class="mb-1 t-label"
 							>
 								Weitere Regionen
 							</h4>
@@ -428,11 +428,11 @@
 							</div>
 						</div>
 					{:else if query.trim().length >= 2 && !filteredPeerGroups.length}
-						<p class="text-xs text-gray-600 dark:text-gray-400">
+						<p class="t-meta">
 							{searchLoading ? 'Regionen werden geladen…' : 'Keine Region gefunden'}
 						</p>
 					{:else if query.trim().length === 1}
-						<p class="text-xs text-gray-600 dark:text-gray-400">Für andere Regionen mind. 2 Zeichen eingeben</p>
+						<p class="t-meta">Für andere Regionen mind. 2 Zeichen eingeben</p>
 					{/if}
 				</div>
 			</div>
@@ -457,7 +457,7 @@
 			<span>Region vergleichen</span>
 			{#if selectedIds.length}
 				<span
-					class="rounded-full bg-gray-900 px-1.5 text-xs tabular-nums text-white dark:bg-gray-100 dark:text-gray-900"
+					class="rounded-full bg-gray-900 px-1.5 t-small tabular-nums text-white dark:bg-gray-100 dark:text-gray-900"
 					>{selectedIds.length}</span
 				>
 			{/if}
@@ -486,7 +486,7 @@
 				<div class="flex-1 space-y-4 overflow-y-auto p-3">
 					{#if filteredLevels.length}
 						<fieldset>
-							<legend class="mb-1.5 text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-400"
+							<legend class="mb-1.5 t-label"
 								>Übergeordnete Ebenen</legend
 							>
 							<div class="flex flex-col gap-1.5">
@@ -503,11 +503,11 @@
 					{/if}
 					{#if allPeers.length}
 						<div class="space-y-2">
-							<p class="text-sm font-medium text-gray-800 dark:text-gray-200">{context?.peersTitle}</p>
+							<p class="t-label">{context?.peersTitle}</p>
 							{#each filteredPeerGroups as g (g.label)}
 								<fieldset>
 									<legend
-										class="mb-1.5 text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-400"
+										class="mb-1.5 t-label"
 										>{g.label}</legend
 									>
 									<div class="mb-2">
@@ -529,7 +529,7 @@
 					{/if}
 					{#if menuExtra.length}
 						<fieldset>
-							<legend class="mb-1.5 text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-400"
+							<legend class="mb-1.5 t-label"
 								>Weitere Regionen</legend
 							>
 							<div class="flex flex-col gap-1.5">
@@ -544,7 +544,7 @@
 							</div>
 						</fieldset>
 					{:else if query.trim().length >= 2 && !filteredLevels.length && !filteredPeerGroups.length}
-						<p class="text-sm text-gray-600 dark:text-gray-400">
+						<p class="t-small">
 							{searchLoading ? 'Regionen werden geladen…' : 'Keine Region gefunden'}
 						</p>
 					{/if}
@@ -552,7 +552,7 @@
 				<div
 					class="flex items-center justify-between gap-2 border-t border-gray-200 px-3 py-2 dark:border-gray-700"
 				>
-					<span class="text-xs tabular-nums text-gray-600 dark:text-gray-400"
+					<span class="t-meta tabular-nums"
 						>{selectedIds.length}/{max} Vergleiche{atMax ? ' – Maximum erreicht' : ''}</span
 					>
 					<button

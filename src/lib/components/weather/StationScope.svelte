@@ -105,12 +105,12 @@
 	<StationSelect stations={choices} value={station} />
 	<slot name="controls" {station} {rows} />
 	{#if substitute && selected}
-		<p class="order-last basis-full text-xs text-gray-600 dark:text-gray-400">
+		<p class="order-last basis-full t-meta">
 			{selected.name} hat keine durchgehenden Schneemessungen – gezeigt wird die nächstgelegene Station mit
 			Schneedaten ({formatNumber(substitute.km)} km entfernt).
 		</p>
 	{:else if reasonNote}
-		<p class="order-last basis-full text-xs text-gray-600 dark:text-gray-400">{reasonNote}</p>
+		<p class="order-last basis-full t-meta">{reasonNote}</p>
 	{/if}
 </ChartSettings>
 
@@ -119,7 +119,7 @@
 {:else if loading || !station}
 	<div class="bg-gray-100 dark:bg-gray-800 rounded animate-pulse" style="height: {height}px" aria-busy="true"></div>
 {:else if !rows.length}
-	<div class="flex items-center justify-center text-gray-500 dark:text-gray-400" style="height: {height}px">
+	<div class="flex items-center justify-center t-small" style="height: {height}px">
 		Keine Daten verfügbar
 	</div>
 {:else}

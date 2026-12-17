@@ -306,7 +306,7 @@
 </script>
 
 {#if loading || regionLoading}
-	<p class="text-sm text-gray-500">Lade Emissionsdaten…</p>
+	<p class="t-small">Lade Emissionsdaten…</p>
 {:else if results.length === 0 || sectorProgress.length === 0}
 	<!-- No data: render nothing, Card/page will hide this chart based on hasData: false -->
 {:else if selectedRegion && summaryStats}
@@ -331,8 +331,8 @@
 					{@const animatedTotalProgress = totalProgress * animationProgress}
 
 					<div class="flex items-center gap-3 py-2 border-b border-current/10 mb-1">
-						<div class="w-32 flex-shrink-0 text-sm text-right pr-2">
-							<span class="font-bold">Gesamt</span>
+						<div class="w-32 flex-shrink-0 t-small text-right pr-2">
+							<span class="font-semibold">Gesamt</span>
 						</div>
 						<div class="relative flex-1" style="height: {trackHeight}px;">
 							<!-- Background track (gray rounded bar) -->
@@ -349,7 +349,7 @@
 
 							<!-- Percentage label inside bar -->
 							<span
-								class="absolute top-1/2 -translate-y-1/2 text-xs font-bold whitespace-nowrap"
+								class="absolute top-1/2 -translate-y-1/2 t-meta font-semibold text-current whitespace-nowrap"
 								style="left: calc({animatedTotalProgress}% + 6px);"
 							>
 								{Math.round(summaryStats.overallProgress)}%
@@ -375,8 +375,8 @@
 						role="presentation"
 					>
 						<!-- Sector label -->
-						<div class="w-32 flex-shrink-0 text-sm leading-none text-right pr-2">
-							<span class="font-medium">{sector.label}</span>
+						<div class="w-32 flex-shrink-0 t-small leading-none text-right pr-2">
+							<span>{sector.label}</span>
 						</div>
 
 						<!-- Track -->
@@ -402,9 +402,9 @@
 
 							<!-- Percentage label inside bar -->
 							<span
-								class="absolute top-1/2 -translate-y-1/2 text-[11px] font-semibold whitespace-nowrap {isNegative
+								class="absolute top-1/2 -translate-y-1/2 t-meta font-semibold whitespace-nowrap {isNegative
 									? 'text-red-700 dark:text-red-400'
-									: 'text-gray-900 dark:text-gray-100'}"
+									: 'text-current'}"
 								style="left: {isNegative ? '6px' : `calc(${animatedProgress}% + 6px)`};"
 							>
 								{Math.round(sector.contributionPercent)}%
@@ -415,7 +415,7 @@
 			</div>
 
 			<!-- Scale labels -->
-			<div class="flex items-center gap-3 mt-2 text-xs">
+			<div class="flex items-center gap-3 mt-2 t-meta">
 				<div class="w-32 flex-shrink-0"></div>
 				<div class="relative flex-1 flex justify-between gap-2">
 					<span>{summaryStats.baseYear}</span>
@@ -440,17 +440,17 @@
 	</div>
 
 	<!-- Legend -->
-	<div class="flex flex-wrap gap-x-6 gap-y-2 mt-6 text-xs">
+	<div class="flex flex-wrap gap-x-6 gap-y-2 mt-6 t-small">
 		<div class="flex items-center gap-2">
 			<div class="w-6 h-2 bg-current/70 rounded-full"></div>
-			<span class="opacity-70"
+			<span
 				>Ziel {regionPhrases(selectedRegion.label).inRegion}: Klimaneutralität bis {summaryStats.targetYear}</span
 			>
 		</div>
 	</div>
 
 	<!-- Source note -->
-	<div class="text-sm leading-tight mt-4 opacity-70">
+	<div class="t-meta mt-4">
 		<p class="mt-1">
 			Zeigt den Fortschritt jedes Sektors auf dem Weg zur Klimaneutralität bis {summaryStats.targetYear}.
 			Basis: {summaryStats.baseYear} ({formatNumber(summaryStats.baseYearTotal)}

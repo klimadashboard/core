@@ -374,7 +374,7 @@
 	{:else if error}
 		<div class="h-96 flex items-center justify-center text-red-500">{error}</div>
 	{:else if mainData.length === 0}
-		<div class="h-96 flex items-center justify-center text-gray-500">Keine Daten verfügbar</div>
+		<div class="h-96 flex items-center justify-center">Keine Daten verfügbar</div>
 	{:else}
 		<!-- Chart -->
 		<div class="relative">
@@ -508,7 +508,7 @@
 								text-anchor="end"
 								stroke-width="3"
 								paint-order="stroke"
-								class="text-[11px] font-semibold fill-gray-800 stroke-white dark:fill-gray-100 dark:stroke-gray-900"
+								class="t-meta font-semibold fill-gray-800 stroke-white dark:fill-gray-100 dark:stroke-gray-900"
 							>
 								+{metricMode === 'units'
 									? `${formatNumber(plannedStack.value, 0)} in Planung`
@@ -569,7 +569,7 @@
 		</div>
 
 		<!-- Legend -->
-		<div class="flex flex-wrap gap-x-4 gap-y-2 mt-4 text-sm">
+		<div class="flex flex-wrap gap-x-4 gap-y-2 mt-4 t-small">
 			{#each chartData as series}
 				{@const canRemove = !series.isGoal && !!series.id && series.id !== region?.id}
 				<button
@@ -586,7 +586,7 @@
 							? `background-image: repeating-linear-gradient(to right, ${series.color} 0, ${series.color} 5px, transparent 5px, transparent 10px);`
 							: ''}"
 					></div>
-					<span class:font-bold={hoveredSeries === series.name}>{series.name}</span>
+					<span class:font-semibold={hoveredSeries === series.name}>{series.name}</span>
 					{#if canRemove}
 						<span class="text-gray-400 hover:text-red-500 transition-colors">
 							{@render removeIcon()}

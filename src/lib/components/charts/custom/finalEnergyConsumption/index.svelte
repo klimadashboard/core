@@ -259,7 +259,7 @@
 	{:else if error}
 		<div class="h-[300px] flex items-center justify-center text-red-500">{error}</div>
 	{:else if !data}
-		<div class="h-[300px] flex items-center justify-center text-gray-500 dark:text-gray-400">
+		<div class="h-[300px] flex items-center justify-center t-small">
 			Keine Daten verfügbar
 		</div>
 	{:else}
@@ -355,7 +355,7 @@
 					{#each matrix.sectors as sector (sector.key)}
 						<span
 							role="columnheader"
-							class="px-1 pb-2 text-center text-xs sm:text-sm font-bold leading-tight text-gray-900 dark:text-gray-100 border-l border-gray-200 dark:border-gray-700"
+							class="px-1 pb-2 text-center t-meta font-semibold text-current sm:t-label border-l border-gray-200 dark:border-gray-700"
 							title={sector.label}
 						>
 							{sectorShortLabels[sector.key] ?? sector.label}
@@ -371,7 +371,7 @@
 					>
 						<span
 							role="rowheader"
-							class="flex min-w-0 items-center gap-1.5 pr-2 text-xs sm:text-sm font-medium leading-tight text-gray-800 dark:text-gray-200"
+							class="flex min-w-0 items-center gap-1.5 pr-2 t-meta text-current sm:t-small"
 						>
 							{#if carrierIcons[row.key]}
 								<svelte:component
@@ -395,18 +395,18 @@
 								class="flex flex-col items-center justify-center gap-0.5 py-1 border-l border-gray-200 dark:border-gray-700"
 							>
 								{#if v === undefined}
-									<span class="text-xs text-gray-400 dark:text-gray-500" aria-hidden="true">–</span>
+									<span class="t-meta" aria-hidden="true">–</span>
 									<span class="sr-only">kein Verbrauch</span>
 								{:else if r >= minLabelR}
 									<span
-										class="flex items-center justify-center rounded-full text-[11px] font-bold tabular-nums"
+										class="flex items-center justify-center rounded-full t-meta font-semibold tabular-nums"
 										style="width: {r * 2}px; height: {r *
 											2}px; background: {row.color}; color: {textOnFill(row.color)};"
 									>
 										{formatCell(v, sector.key)}
 									</span>
 								{:else}
-									<span class="text-[11px] font-bold tabular-nums text-gray-700 dark:text-gray-300"
+									<span class="t-meta font-semibold text-current tabular-nums"
 										>{formatCell(v, sector.key)}</span
 									>
 									{#if r > 0}
@@ -422,7 +422,7 @@
 					</div>
 				{/each}
 			</div>
-			<p class="mt-3 text-xs text-gray-600 dark:text-gray-400">
+			<p class="mt-3 t-meta">
 				Endenergieverbrauch {matrix.year} nach Energieträger und Sektor,
 				{#if matrixUnit === 'sector'}
 					als Anteil am Verbrauch des jeweiligen Sektors (jede Spalte ergibt 100&nbsp;%).
@@ -442,7 +442,7 @@
 						<!-- Heading flush with the plot: name (one line), value, then year and change as plain text -->
 						<figcaption class="pl-1">
 							<span
-								class="flex min-w-0 items-center gap-1.5 text-sm font-semibold leading-tight text-gray-900 dark:text-gray-100"
+								class="flex min-w-0 items-center gap-1.5 t-label"
 								title={cat.label}
 							>
 								{#if carrierIcons[cat.key]}
@@ -458,14 +458,14 @@
 								{/if}
 								<span class="truncate">{cat.label}</span>
 							</span>
-							<span class="mt-1.5 flex items-baseline gap-1 text-gray-900 dark:text-white">
-								<span class="text-2xl font-condensed leading-none tabular-nums"
+							<span class="mt-1.5 flex items-baseline gap-1">
+								<span class="t-display-sm"
 									>{formatTWhValue(valueOf(data, lastYear, cat.key) / 1e6)}</span
 								>
-								<span class="text-sm font-medium">TWh</span>
+								<span class="t-small">TWh</span>
 							</span>
 							<span
-								class="mt-1 flex flex-wrap items-center gap-x-1.5 text-xs tabular-nums text-gray-500 dark:text-gray-400"
+								class="mt-1 flex flex-wrap items-center gap-x-1.5 t-meta tabular-nums"
 							>
 								<span class="sr-only">Wert {lastYear}</span>
 								{#if change !== null}
@@ -570,7 +570,7 @@
 					</figure>
 				{/each}
 			</div>
-			<p class="mt-3 text-xs text-gray-600 dark:text-gray-400">
+			<p class="mt-3 t-meta">
 				Endenergieverbrauch in TWh{sharedScale
 					? ', gleiche Skala in allen Feldern.'
 					: '. Jedes Feld hat eine eigene Skala – Höhen sind nicht zwischen Feldern vergleichbar.'}

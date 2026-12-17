@@ -240,7 +240,7 @@
 		markers = items.filter((s) => !annotated.has(s.id)).map((s) => {
 			const el = document.createElement('div');
 			el.setAttribute('aria-hidden', 'true');
-			el.className = `pointer-events-none select-none whitespace-nowrap tabular-nums text-[11px] sm:text-xs font-semibold ${s.pill ? 'rounded-full px-1.5 leading-4 ring-1 ring-white dark:ring-gray-900' : ''}`;
+			el.className = `pointer-events-none select-none whitespace-nowrap tabular-nums t-meta font-semibold ${s.pill ? 'rounded-full px-1.5 ring-1 ring-white dark:ring-gray-900' : ''}`;
 			el.style.color = s.step?.text ?? 'black';
 			if (s.pill) el.style.background = s.step?.color ?? NO_DATA;
 			el.textContent = s.label;
@@ -352,11 +352,11 @@
 </script>
 
 <div class="mb-4" aria-hidden="true">
-	<div class="relative h-5 max-w-md text-xs text-gray-700 dark:text-gray-300">
+	<div class="relative h-5 max-w-md t-meta text-current">
 		<span class="absolute bottom-0.5 left-0">Rückgang</span>
 		{#if dePos != null}
 			<span
-				class="absolute bottom-0 -translate-x-1/2 whitespace-nowrap font-semibold text-gray-900 dark:text-gray-100"
+				class="absolute bottom-0 -translate-x-1/2 whitespace-nowrap font-semibold"
 				style="left: {dePos * 100}%;"
 			>
 				Deutschland {fmtChange(deValue)}
@@ -364,7 +364,7 @@
 			</span>
 		{/if}
 	</div>
-	<div class="relative max-w-md text-xs text-gray-700 dark:text-gray-300">
+	<div class="relative max-w-md t-meta text-current">
 		<div class="h-3" style="background: {GRADIENT};"></div>
 		<div class="relative h-5">
 			{#each TICKS as v, i}
@@ -409,24 +409,24 @@
 	{/if}
 	{#if best && bestAt}
 		<div
-			class="absolute pointer-events-none whitespace-nowrap text-xs leading-tight text-gray-800 sm:text-[13px] dark:text-gray-200 [text-shadow:0_0_3px_#fff,0_0_3px_#fff] dark:[text-shadow:0_0_3px_#111827,0_0_3px_#111827] {outside ? 'text-right' : ''}"
+			class="absolute pointer-events-none whitespace-nowrap t-meta text-current [text-shadow:0_0_3px_#fff,0_0_3px_#fff] dark:[text-shadow:0_0_3px_#111827,0_0_3px_#111827] {outside ? 'text-right' : ''}"
 			style={bestSlot.style || 'left: 0; top: 0; visibility: hidden;'}
 			bind:clientWidth={bestW}
 			bind:clientHeight={bestH}
 			aria-hidden="true"
 		>
-			<span class="text-gray-500 dark:text-gray-400">Größter Zuwachs</span><br />{best.name} <span class="font-semibold tabular-nums">{best.label}</span>
+			<span class="t-meta">Größter Zuwachs</span><br />{best.name} <span class="font-semibold tabular-nums">{best.label}</span>
 		</div>
 	{/if}
 	{#if worst && worstAt}
 		<div
-			class="absolute pointer-events-none whitespace-nowrap text-xs leading-tight text-gray-800 sm:text-[13px] dark:text-gray-200 [text-shadow:0_0_3px_#fff,0_0_3px_#fff] dark:[text-shadow:0_0_3px_#111827,0_0_3px_#111827]"
+			class="absolute pointer-events-none whitespace-nowrap t-meta text-current [text-shadow:0_0_3px_#fff,0_0_3px_#fff] dark:[text-shadow:0_0_3px_#111827,0_0_3px_#111827]"
 			style={worstSlot.style || 'left: 0; top: 0; visibility: hidden;'}
 			bind:clientWidth={worstW}
 			bind:clientHeight={worstH}
 			aria-hidden="true"
 		>
-			<span class="text-gray-500 dark:text-gray-400">{worstTitle}</span><br />{worst.name} <span class="font-semibold tabular-nums">{worst.label}</span>
+			<span class="t-meta">{worstTitle}</span><br />{worst.name} <span class="font-semibold tabular-nums">{worst.label}</span>
 		</div>
 	{/if}
 </div>

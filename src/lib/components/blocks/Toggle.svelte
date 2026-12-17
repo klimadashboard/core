@@ -36,7 +36,7 @@
 					itemscope
 					itemprop="acceptedAnswer"
 					itemtype="https://schema.org/Answer"
-					class="text text-lg px-4 pb-5 sm:px-5 text-gray-800 dark:text-gray-200"
+					class="text t-lead px-4 pb-5 sm:px-5"
 				>
 					<!-- Some answers in Directus carry pasted page wrappers (container, my-8): flatten them -->
 					<div

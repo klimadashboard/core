@@ -354,7 +354,7 @@
 								class="mt-1 inline-block whitespace-nowrap t-meta px-2 py-0.5 rounded-full {diff >=
 								0
 									? 'bg-green-200 text-green-900 dark:bg-green-900 dark:text-green-200'
-									: 'bg-gray-200 text-gray-800 dark:bg-gray-700 dark:text-gray-200'}"
+									: 'bg-gray-200 dark:bg-gray-700'}"
 							>
 								{diff >= 0 ? `+${fmt(diff)} TWh über Ziel` : `${fmt(-diff)} TWh Lücke`}
 							</div>

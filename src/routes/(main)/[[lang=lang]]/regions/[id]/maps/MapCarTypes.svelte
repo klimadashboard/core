@@ -465,7 +465,7 @@
 <div class="absolute top-4 left-4 z-10 flex flex-col gap-2 pointer-events-auto max-w-[calc(100%-120px)]">
 	<!-- Layer Selector -->
 	<div class="bg-white dark:bg-gray-800 rounded-full shadow-lg py-1.5 px-3 border border-gray-200 dark:border-gray-700">
-		<select bind:value={selectedLayer} class="appearance-none text-sm bg-transparent cursor-pointer">
+		<select bind:value={selectedLayer} class="appearance-none t-small bg-transparent cursor-pointer">
 			{#each layers as layer}
 				<option value={layer.key}>{getLayerLabel(layer.key)}</option>
 			{/each}
@@ -474,13 +474,13 @@
 
 	<!-- Drive Type Switcher -->
 	<div class="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-2 border border-gray-200 dark:border-gray-700">
-		<div class="text-xs font-semibold mb-2 text-gray-600 dark:text-gray-400">
+		<div class="t-label mb-2">
 			{t(translations, 'ui.map.driveType') !== 'ui.map.driveType' ? t(translations, 'ui.map.driveType') : 'Antriebsart'}
 		</div>
 		<div class="flex gap-1 flex-wrap">
 			{#each driveTypes as driveType}
 				<button
-					class="px-2 py-1 text-xs rounded transition-colors flex items-center gap-1 {selectedDriveType === driveType.key
+					class="px-2 py-1 t-small rounded transition-colors flex items-center gap-1 {selectedDriveType === driveType.key
 						? 'bg-gray-900 dark:bg-white text-white dark:text-gray-900'
 						: 'bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600'}"
 					on:click={() => (selectedDriveType = driveType.key)}
@@ -495,10 +495,10 @@
 	<!-- Legend -->
 	{#if legendSteps.length && !loading}
 		<div
-			class="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-3 text-xs border border-gray-200 dark:border-gray-700"
+			class="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-3 t-small border border-gray-200 dark:border-gray-700"
 			transition:fade
 		>
-			<div class="font-semibold mb-2">
+			<div class="t-label mb-2">
 				{getDriveTypeLabel(driveTypes.find(d => d.key === selectedDriveType))} ({t(translations, 'table.share') !== 'table.share' ? t(translations, 'table.share') : 'Anteil'})
 			</div>
 			{#each legendSteps as step}
@@ -521,10 +521,10 @@
 <!-- Tooltip -->
 {#if hoveredRegion}
 	<div
-		class="absolute z-50 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-xl p-3 text-sm pointer-events-none"
+		class="absolute z-50 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-xl p-3 t-small pointer-events-none"
 		style="left: {tooltipX + 10}px; top: {tooltipY + 10}px;"
 	>
-		<div class="font-bold mb-2 text-base">{hoveredRegion.name}</div>
+		<div class="t-label mb-2">{hoveredRegion.name}</div>
 		<div class="space-y-1">
 			{#each driveTypes as driveType}
 				{@const value = hoveredRegion[driveType.key]}

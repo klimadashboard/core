@@ -10,7 +10,7 @@
 	export let forceTicks: number[] = []; // Ticks that must be shown
 	export let rotate: number = 0; // Rotation angle for tick labels (degrees)
 	/** Tailwind classes for the tick labels (size and color), e.g. darker greys for AAA contrast */
-	export let tickClass: string = 'text-xs fill-gray-500 dark:fill-gray-400';
+	export let tickClass: string = 't-meta fill-current';
 
 	$: isBandScale = xScale && 'bandwidth' in xScale;
 
@@ -145,7 +145,7 @@
 				x={innerWidth / 2}
 				y="32"
 				text-anchor="middle"
-				class="text-xs fill-gray-600 font-medium"
+				class="t-meta fill-current"
 			>
 				{label}
 			</text>

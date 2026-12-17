@@ -31,8 +31,8 @@
 		<label
 			for={id}
 			class={small
-				? 'text-xs text-gray-500 dark:text-gray-400'
-				: 'text-sm font-medium text-gray-700 dark:text-gray-300'}
+				? 't-meta'
+				: 't-small'}
 			class:sr-only={hideLabel}
 		>
 			{label}
@@ -40,8 +40,8 @@
 		<output
 			for={id}
 			class={small
-				? 'text-xs tabular-nums text-gray-700 dark:text-gray-300'
-				: 'text-sm font-medium tabular-nums text-gray-900 dark:text-gray-100'}
+				? 't-meta text-current tabular-nums'
+				: 't-small font-semibold tabular-nums'}
 		>
 			{format(value)}
 		</output>
@@ -76,7 +76,7 @@
 		</div>
 	{/if}
 
-	<div class="flex justify-between text-xs text-gray-500 dark:text-gray-400">
+	<div class="flex justify-between t-meta">
 		<span>{format(min)}</span>
 		<span>{format(max)}</span>
 	</div>

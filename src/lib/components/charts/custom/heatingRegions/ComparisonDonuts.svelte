@@ -164,14 +164,12 @@
 		</svg>
 		<span class="min-w-0 flex-1">
 			<span
-				class="block truncate text-sm {active
-					? 'font-semibold text-gray-900 dark:text-white'
-					: 'text-gray-700 dark:text-gray-300'}"
+				class="block truncate t-small {active ? 'font-semibold' : ''}"
 			>
 				{r.name}
 			</span>
 			{#if values}
-				<span class="block text-xs tabular-nums text-gray-500 dark:text-gray-400">
+				<span class="block t-meta tabular-nums">
 					{#each FOSSIL as f, i}
 						{#if i > 0}<span aria-hidden="true">{' | '}</span><span class="sr-only">, </span>{/if}<span class="text-[color:var(--text-color)] dark:text-[color:var(--text-color-dark)]" style={textColorVars(f.color)}
 							>{f.short} {formatNumber(values[i])} %</span
@@ -179,11 +177,11 @@
 					{/each}
 				</span>
 			{:else if values === null}
-				<span class="block text-xs text-gray-500 dark:text-gray-400">Keine Daten</span>
+				<span class="block t-meta">Keine Daten</span>
 			{/if}
 		</span>
 		{#if values}
-			<span class="shrink-0 text-base font-semibold tabular-nums text-gray-900 dark:text-white">
+			<span class="shrink-0 t-body font-semibold tabular-nums">
 				<span class="sr-only">, zusammen</span>
 				{formatNumber(values[0] + values[1])} %
 			</span>

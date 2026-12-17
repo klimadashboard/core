@@ -65,12 +65,12 @@
 {:else if error}
 	<div class="h-[300px] flex items-center justify-center text-red-500">{error}</div>
 {:else if !data}
-	<div class="h-[300px] flex items-center justify-center text-gray-500 dark:text-gray-400">
+	<div class="h-[300px] flex items-center justify-center t-small">
 		Keine Daten verfügbar
 	</div>
 {:else}
 	{#if data.shownAs}
-		<p class="mb-4 text-sm text-gray-700 dark:text-gray-300">
+		<p class="mb-4 t-small">
 			Daten liegen nur für Kreise vor, gezeigt wird {data.shownAs}.
 		</p>
 	{/if}
@@ -104,7 +104,7 @@
 			...(rankOf.has(row.id) ? [{ label: 'Rang in Deutschland', value: `${rankOf.get(row.id)} von ${data?.total}` }] : [])
 		]}
 	/>
-	<p class="mt-3 text-xs text-gray-500 dark:text-gray-400">
+	<p class="mt-3 t-meta">
 		Durchschnittswerte sind ungewichtete Mittelwerte der Kreise: Die Quelle nennt keine Zahl der Stellenanzeigen
 		je Kreis.
 	</p>

@@ -367,7 +367,7 @@
 		if (center() && r?.layer !== 'country' && !isAggregateRegion(r)) {
 			const el = document.createElement('div');
 			el.className =
-				'pointer-events-none rounded bg-white/90 px-1.5 py-0.5 text-xs font-semibold text-gray-900 shadow dark:bg-gray-900/90 dark:text-white';
+				'pointer-events-none rounded bg-white/90 px-1.5 py-0.5 t-meta font-semibold text-gray-900 shadow dark:bg-gray-900/90 dark:text-white';
 			el.textContent = r?.name ?? '';
 			el.setAttribute('aria-hidden', 'true');
 			marker = new maplibregl.Marker({ element: el }).setLngLat(c).addTo(map);
@@ -585,7 +585,7 @@
 
 			{#if !hasData && !loading}
 				<div
-					class="pointer-events-none absolute inset-x-0 top-3 mx-auto w-fit rounded bg-white/90 px-3 py-1.5 text-sm text-gray-700 shadow dark:bg-gray-800/90 dark:text-gray-200"
+					class="pointer-events-none absolute inset-x-0 top-3 mx-auto w-fit rounded bg-white/90 px-3 py-1.5 t-small shadow dark:bg-gray-800/90"
 				>
 					Für {carrier.label} liegen noch keine regionalen Daten vor
 				</div>
@@ -594,16 +594,16 @@
 			{#if unitTip}
 				{@const u = unitTip.data}
 				<div
-					class="pointer-events-none absolute z-10 min-w-[11rem] rounded border border-gray-200 bg-white px-3 py-2 text-sm shadow-lg dark:border-gray-700 dark:bg-gray-800"
+					class="pointer-events-none absolute z-10 min-w-[11rem] rounded border border-gray-200 bg-white px-3 py-2 t-small shadow-lg dark:border-gray-700 dark:bg-gray-800"
 					style="left: {Math.min(unitTip.x + 12, width - 210)}px; top: {Math.max(unitTip.y - 12, 0)}px"
 				>
 					{#if !u}
-						<div class="text-gray-600 dark:text-gray-300">Lade Details…</div>
+						<div class="t-meta">Lade Details…</div>
 					{:else}
-						<div class="font-semibold text-gray-900 dark:text-white">
+						<div class="t-label">
 							{u.name || carrier.points?.labelSingular}
 						</div>
-						<dl class="mt-0.5 grid grid-cols-[auto_1fr] gap-x-2 text-xs text-gray-700 dark:text-gray-300">
+						<dl class="mt-0.5 grid grid-cols-[auto_1fr] gap-x-2 t-meta text-current">
 							<dt>Leistung</dt><dd>{formatAbsolute(u.net_power_kw, 'power')}</dd>
 							{#if u.commissioning_date}
 								<dt>In Betrieb seit</dt><dd>{new Date(u.commissioning_date).toLocaleDateString('de-DE')}</dd>
@@ -618,16 +618,16 @@
 			{:else if tooltip}
 				{@const v = values.get(tooltip.code)}
 				<div
-					class="pointer-events-none absolute z-10 min-w-[10rem] rounded border border-gray-200 bg-white px-3 py-2 text-sm shadow-lg dark:border-gray-700 dark:bg-gray-800"
+					class="pointer-events-none absolute z-10 min-w-[10rem] rounded border border-gray-200 bg-white px-3 py-2 t-small shadow-lg dark:border-gray-700 dark:bg-gray-800"
 					style="left: {Math.min(tooltip.x + 12, width - 190)}px; top: {Math.max(
 						tooltip.y - 12,
 						0
 					)}px"
 				>
-					<div class="font-semibold text-gray-900 dark:text-white">{tooltip.name}</div>
-					<div class="text-gray-800 dark:text-gray-100">{formatValue(valueOf(tooltip.code))}</div>
+					<div class="t-label">{tooltip.name}</div>
+					<div>{formatValue(valueOf(tooltip.code))}</div>
 					{#if normalize === 'area' && v}
-						<div class="text-gray-600 dark:text-gray-300">
+						<div class="t-meta">
 							{formatAbsolute(metric === 'capacity' ? v.capacity : v[metric])}
 						</div>
 					{/if}
@@ -637,7 +637,7 @@
 
 		{#if hasData && numbers.length}
 			{#if withPoints && showPoints && units.length}
-				<div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-700 dark:text-gray-300">
+				<div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 t-meta text-current">
 					<span class="inline-flex items-center gap-1.5">
 						<span class="inline-block h-2.5 w-2.5 rounded-full bg-gray-900 ring-1 ring-white dark:bg-gray-100 dark:ring-gray-900"></span>
 						{carrier.points?.label} ({formatNumber(units.length)} in Betrieb)
@@ -650,8 +650,8 @@
 					{/if}
 				</div>
 			{/if}
-			<div class="mt-3 max-w-md text-xs text-gray-700 dark:text-gray-300">
-				{#if legendUnit}<div class="mb-1 font-medium">{legendUnit}</div>{/if}
+			<div class="mt-3 max-w-md t-meta text-current">
+				{#if legendUnit}<div class="mb-1 font-semibold">{legendUnit}</div>{/if}
 				<div class="relative">
 					{#if currentPos !== null}
 						<div
@@ -690,16 +690,16 @@
 
 		{#if selected}
 			<div
-				class="mt-3 flex flex-wrap items-center justify-between gap-2 rounded border border-gray-200 bg-white px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-800"
+				class="mt-3 flex flex-wrap items-center justify-between gap-2 rounded border border-gray-200 bg-white px-3 py-2 t-small dark:border-gray-700 dark:bg-gray-800"
 				aria-live="polite"
 			>
-				<div class="text-gray-800 dark:text-gray-100">
+				<div>
 					<span class="font-semibold">{selected.name}</span>: {formatValue(valueOf(selected.code))}
 				</div>
 				{#if selected.href}
 					<a
 						href={selected.href}
-						class="rounded bg-gray-900 px-3 py-1 text-sm font-medium text-white hover:bg-gray-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 dark:bg-white dark:text-gray-900 dark:hover:bg-gray-200"
+						class="rounded bg-gray-900 px-3 py-1 t-small text-white hover:bg-gray-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 dark:bg-white dark:text-gray-900 dark:hover:bg-gray-200"
 					>
 						Zu {selected.name} wechseln
 					</a>

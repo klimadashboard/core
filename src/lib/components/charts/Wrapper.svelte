@@ -42,7 +42,7 @@
 	bind:this={item}
 >
 	<div class="flex justify-between items-center mb-1 transition">
-		<h2 class="font-bold">
+		<h2 class="t-label">
 			{chart.content?.title}
 		</h2>
 		<div class="flex items-center gap-3 transition">
@@ -101,7 +101,7 @@
 				class="group/credit flex-shrink-0 flex items-center gap-2"
 				on:click={(e) => e.stopPropagation()}
 			>
-				<span class="text-sm font-bold text-[#1d7a64] dark:text-[#5cc9a7] group-hover/credit:underline underline-offset-2">Klimadashboard.{PUBLIC_VERSION}</span>
+				<span class="t-label text-[#1d7a64] dark:text-[#5cc9a7] group-hover/credit:underline underline-offset-2">Klimadashboard.{PUBLIC_VERSION}</span>
 				<svg
 					width="256"
 					height="256"
@@ -143,18 +143,18 @@
 		</div>
 	</div>
 	{#if !showNotices}
-		<h3 class="text-2xl max-w-2xl tracking-tight">{chart.content?.heading}</h3>
+		<h3 class="t-headline max-w-2xl">{chart.content?.heading}</h3>
 
 		<div class="my-4">
 			<slot />
 		</div>
 		<div class="grid grid-cols-1 md:grid-cols-3 gap-4 pb-10">
 			{#if chart.content?.text}
-				<p class="text-lg text col-span-2">{@html chart.content?.text}</p>
+				<p class="t-lead text col-span-2">{@html chart.content?.text}</p>
 			{/if}
 			{#if chart.content?.source}
-				<div class="text-sm">
-					<div class="flex items-center gap-0.5 font-bold -mb-2">
+				<div class="t-small">
+					<div class="flex items-center gap-0.5 t-label -mb-2">
 						<svg
 							xmlns="http://www.w3.org/2000/svg"
 							class="icon icon-tabler icon-tabler-table"
@@ -181,7 +181,7 @@
 			{/if}
 		</div>
 	{:else}
-		<div class="text-lg relative overflow-hidden" style="max-height: 32rem">
+		<div class="t-lead relative overflow-hidden" style="max-height: 32rem">
 			<div class="overflow-scroll data-notices" style="max-height:32rem;">
 				{@html chart.content?.methods}
 				<div class="bottom-hint" use:observeBottomInView></div>
@@ -196,7 +196,7 @@
 	{#if chart.content?.methods}
 		<div
 			id="tab-switcher"
-			class="absolute border-t border-current/10 rounded-b-2xl bottom-0 left-0 right-0 grid grid-cols-2 bg-gray-100 dark:bg-gray-900 text-sm md:text-base"
+			class="absolute border-t border-current/10 rounded-b-2xl bottom-0 left-0 right-0 grid grid-cols-2 bg-gray-100 dark:bg-gray-900 t-small"
 		>
 			<button
 				on:mousedown={() => (showNotices = !showNotices)}

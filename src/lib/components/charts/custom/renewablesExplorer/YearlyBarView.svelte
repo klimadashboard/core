@@ -292,7 +292,7 @@
 	{#if dataLoading || regionLoading}
 		<div class="h-72 bg-gray-100 dark:bg-gray-800 rounded animate-pulse"></div>
 	{:else if data.length === 0}
-		<div class="h-72 flex items-center justify-center text-gray-500">Keine Daten verfügbar</div>
+		<div class="h-72 flex items-center justify-center">Keine Daten verfügbar</div>
 	{:else}
 		<Chart
 			data={combinedData}
@@ -419,7 +419,7 @@
 							text-anchor="end"
 							stroke-width="3"
 							paint-order="stroke"
-							class="text-[11px] font-semibold fill-gray-800 stroke-white dark:fill-gray-100 dark:stroke-gray-900"
+							class="t-meta font-semibold fill-gray-800 stroke-white dark:fill-gray-100 dark:stroke-gray-900"
 						>
 							{formatValue(undatedRow.plannedValue)}
 						</text>
@@ -480,7 +480,7 @@
 
 		<!-- Legend -->
 		{#if showLegend}
-			<div class="flex flex-wrap gap-x-4 gap-y-2 mt-4 text-sm">
+			<div class="flex flex-wrap gap-x-4 gap-y-2 mt-4 t-small">
 				<div class="flex items-center gap-2">
 					<div class="w-4 h-3 rounded-sm" style="background: {color}"></div>
 					<span>Tatsächlicher Zubau</span>
@@ -513,7 +513,7 @@
 				{/if}
 			</div>
 			{#if planned && plannedTotal > 0}
-				<p class="mt-2 text-xs text-gray-600 dark:text-gray-400">
+				<p class="mt-2 t-meta">
 					„In Planung“ heißt: im Marktstammdatenregister als geplant gemeldet, noch nicht in Betrieb.
 					{#if planned.hasDates}
 						Anlagen mit geplantem Inbetriebnahmejahr stehen schraffiert auf diesem Jahr; ohne oder mit

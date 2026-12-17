@@ -199,7 +199,7 @@
 				tabindex={isActive ? 0 : -1}
 				class="relative z-10 flex items-center gap-1.5 rounded-full {iconOnly
 					? 'px-1.5 lg:px-2.5'
-					: 'px-2.5'} py-1 text-sm font-medium
+					: 'px-2.5'} py-1 t-small
 					whitespace-nowrap overflow-hidden
 					{truncateLabel ? 'min-w-0 shrink lg:shrink-0' : 'flex-shrink-0'}
 					transition-colors duration-200 disabled:opacity-40 disabled:cursor-not-allowed
@@ -208,9 +208,7 @@
 					? accent && indicatorStyle
 						? 'text-white'
 						: 'text-black dark:text-white'
-					: accent
-						? 'text-gray-700 dark:text-gray-300 hover:text-gray-950 dark:hover:text-white'
-						: 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'}"
+					: ''}"
 			>
 				{#if view.activeIcon && isActive}
 				<!-- Icon that only marks the selected item (e.g. a map pin on the chosen region);

@@ -654,7 +654,7 @@
 </script>
 
 {#if loading || regionLoading}
-	<p class="text-sm text-gray-500">{t(page.data.translations, 'status.loadingEmissions')}</p>
+	<p class="t-small">{t(page.data.translations, 'status.loadingEmissions')}</p>
 {:else if results.length === 0 || (selectedRegion && hasOnlyClimateTargets)}
 	<!-- No data: render nothing, Card/page will hide this chart based on hasData: false -->
 {:else if selectedRegion}
@@ -673,9 +673,7 @@
 		<!-- Per-capita toggle -->
 		{#if allowPerCapita && canShowPerCapita}
 			<label
-				class="flex gap-2 text-sm items-center cursor-pointer {showPerCapita
-					? 'text-gray-700 dark:text-gray-300'
-					: 'text-gray-600 dark:text-gray-400'}"
+				class="flex gap-2 t-small items-center cursor-pointer"
 				transition:fade
 			>
 				<svg
@@ -739,7 +737,7 @@
 					<!-- X axis -->
 					<g transform="translate({margin.left},{margin.top + innerHeight})">
 						{#each xScale.ticks(width > 600 ? 10 : 5) as tick}
-							<g transform="translate({xScale(tick)}, 0)" class="text-xs">
+							<g transform="translate({xScale(tick)}, 0)" class="t-meta">
 								<line y2={5} class="stroke-current opacity-10" />
 								<text
 									y={18}
@@ -747,7 +745,7 @@
 									fill="currentColor"
 									stroke-width="3"
 									stroke-linejoin="round"
-									class="opacity-70 stroke-white [paint-order:stroke] dark:stroke-black"
+									class="stroke-white [paint-order:stroke] dark:stroke-black"
 									>{tick}</text
 								>
 							</g>
@@ -758,7 +756,7 @@
 					<g transform="translate(0,{margin.top})">
 						{#each yScale.ticks() as tick, i}
 							{@const isLast = i === yScale.ticks().length - 1}
-							<g transform="translate(0, {yScale(tick)})" class="text-xs">
+							<g transform="translate(0, {yScale(tick)})" class="t-meta">
 								<!-- Top gridline starts after the unit label to avoid intersection -->
 								<line x1={isLast ? margin.left + 70 : margin.left} x2={width} class="stroke-current opacity-10" />
 								<text
@@ -768,7 +766,7 @@
 									fill="currentColor"
 									stroke-width="3"
 									stroke-linejoin="round"
-									class="opacity-70 stroke-white [paint-order:stroke] dark:stroke-black"
+									class="stroke-white [paint-order:stroke] dark:stroke-black"
 								>
 									{tick}
 								</text>
@@ -779,7 +777,7 @@
 										fill="currentColor"
 										stroke-width="3"
 										stroke-linejoin="round"
-										class="opacity-70 stroke-white [paint-order:stroke] dark:stroke-black"
+										class="stroke-white [paint-order:stroke] dark:stroke-black"
 									>
 										{unit}
 									</text>
@@ -872,7 +870,7 @@
 							.join(' ')}
 						<g
 							transform="translate({margin.left},{margin.top})"
-							class="pointer-events-none text-xs"
+							class="pointer-events-none t-meta"
 							transition:fade={{ duration: 200 }}
 						>
 							<path d={trendD} fill="none" stroke-width="5" stroke-linecap="round" class="stroke-white dark:stroke-black" opacity="0.8" />
@@ -981,7 +979,7 @@
 
 					<!-- Trend end point and label, on top of the annotations' leader lines -->
 					{#if trend && trendEnd && trendLabel}
-						<g transform="translate({margin.left},{margin.top})" class="pointer-events-none text-xs">
+						<g transform="translate({margin.left},{margin.top})" class="pointer-events-none t-meta">
 							<circle
 								cx={xScale(trendEnd.year)}
 								cy={yScale(trendEnd.value)}
@@ -1031,7 +1029,7 @@
 	{#if listTargets && !isHorizontal}
 		{@const items = sectorTargetSummary.length ? sectorTargetSummary : targetSummary}
 		{#if items.length}
-			<ul class="mt-2 space-y-0.5 text-xs text-gray-700 dark:text-gray-300" aria-label="Ziele">
+			<ul class="mt-2 space-y-0.5 t-small" aria-label="Ziele">
 				{#each items as item (item.year)}
 					<li><span class="font-semibold tabular-nums">{item.year}:</span> {item.text}</li>
 				{/each}
@@ -1051,7 +1049,7 @@
 			<!-- Below lg the switch shows only icons: spell out which colour is which sector
 			     (screen readers get the names from the switch itself) -->
 			<ul
-				class="lg:hidden flex flex-wrap gap-x-3 gap-y-1 mt-2 text-xs text-gray-700 dark:text-gray-300"
+				class="lg:hidden flex flex-wrap gap-x-3 gap-y-1 mt-2 t-meta text-current"
 				aria-hidden="true"
 			>
 				{#each displayedCategories as c (c.key)}
@@ -1068,7 +1066,7 @@
 
 		<!-- 5-Jahres-Trend legend -->
 		{#if trend}
-			<div class="flex items-start gap-2 mt-3 text-sm text-gray-600 dark:text-gray-400">
+			<div class="flex items-start gap-2 mt-3 t-small">
 				<svg width="20" height="12" class="mt-1 shrink-0" aria-hidden="true">
 					<line x1="2" y1="6" x2="18" y2="6" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="0.5 5" class="stroke-red-700 dark:stroke-red-400" />
 				</svg>
@@ -1089,7 +1087,7 @@
 
 		<!-- Nowcast legend (when nowcast data is present and viewing all sectors) -->
 		{#if hasNowcast && activeCategory === 'all'}
-			<div class="flex items-center gap-2 mt-3 text-sm text-gray-600 dark:text-gray-400">
+			<div class="flex items-center gap-2 mt-3 t-small">
 				<span
 					class="w-4 h-3 border border-dashed border-current rounded-sm"
 					style="border-width: 1.5px;"
@@ -1105,7 +1103,7 @@
 		<div class="flex flex-wrap gap-3 mt-4">
 			{#each horizontalStackedData.sort((a, b) => b.value - a.value) as sector}
 				<div
-					class="flex items-center gap-1.5 text-sm cursor-pointer transition-opacity {hoveredSector !==
+					class="flex items-center gap-1.5 t-small cursor-pointer transition-opacity {hoveredSector !==
 						null && hoveredSector !== sector.category
 						? 'opacity-40'
 						: ''}"
@@ -1115,11 +1113,11 @@
 				>
 					<span class="w-3 h-3 rounded-sm bg-[color:var(--graphic-fill)] dark:bg-[color:var(--graphic-fill-dark)]" style={graphicFillVars(sector.category_color)}></span>
 					<span>{sector.category_label}</span>
-					<span class="text-gray-500">({formatNumber(sector.value)} {unit})</span>
+					<span>({formatNumber(sector.value)} {unit})</span>
 				</div>
 			{/each}
 			<!-- Total -->
-			<div class="flex items-center gap-1.5 text-sm font-medium">
+			<div class="flex items-center gap-1.5 t-small font-semibold">
 				<span>{t(page.data.translations, 'table.total')}:</span>
 				<span>{formatNumber(horizontalTotal)} {unit}</span>
 			</div>
@@ -1127,7 +1125,7 @@
 	{/if}
 
 	<!-- Source note -->
-	<div class="text-sm leading-tight mt-4 opacity-70">
+	<div class="t-meta mt-4">
 		{#if showPerCapita && Object.keys(getPopulationForRegion(selectedRegion.id)).length > 0}
 			<p class="mt-1">{t(page.data.translations, 'ui.emissions.perCapitaNote')}</p>
 		{:else if showPerCapita && selectedRegion.population}
@@ -1139,11 +1137,11 @@
 	</div>
 
 	{#if targetNote && !isHorizontal}
-		<p class="text-sm mt-3 text-gray-600 dark:text-gray-400">{targetNote}</p>
+		<p class="t-small mt-3">{targetNote}</p>
 	{/if}
 
 	{@const noteText = selectedRegion ? v?.[`note.${selectedRegion.id}`] : undefined}
 	{#if noteText}
-		<p class="text-sm mt-3 text-gray-600 dark:text-gray-400">{@html noteText}</p>
+		<p class="t-small mt-3">{@html noteText}</p>
 	{/if}
 {/if}

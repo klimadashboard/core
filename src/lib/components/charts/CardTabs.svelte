@@ -86,10 +86,10 @@
 			tabindex={isActive ? 0 : -1}
 			onclick={() => onSelect(tab.id)}
 			onkeydown={(e) => handleKeydown(e, i)}
-			class="group/tab relative flex shrink-0 items-center gap-1.5 rounded-t-md px-3 pt-2.5 pb-3 text-sm font-medium whitespace-nowrap transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 motion-reduce:transition-none
+			class="group/tab relative flex shrink-0 items-center gap-1.5 rounded-t-md px-3 pt-2.5 pb-3 t-small whitespace-nowrap transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 motion-reduce:transition-none
 				{isActive
-				? 'cursor-default text-gray-900 dark:text-white'
-				: 'cursor-pointer text-gray-500 hover:bg-gray-50 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800/60 dark:hover:text-gray-100'}"
+				? 'cursor-default'
+				: 'cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800/60'}"
 		>
 			{#if tab.icon}
 				<span

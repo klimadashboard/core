@@ -731,7 +731,7 @@
 		<div class="mb-2">
 			<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
 				<div
-					class="inline-flex max-w-full items-center rounded-full border text-sm shadow-xs transition-colors {nearby
+					class="inline-flex max-w-full items-center rounded-full border t-small shadow-xs transition-colors {nearby
 						? 'border-blue-600 bg-blue-50 text-gray-900 dark:border-blue-400 dark:bg-blue-950/50 dark:text-gray-100'
 						: 'border-gray-300 bg-white text-gray-900 hover:border-gray-400 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 dark:hover:border-gray-500'}"
 				>
@@ -757,12 +757,12 @@
 							<span class="shrink-0 font-semibold">
 								{nearby.points ? `${formatNumber(nearby.points)} Ladepunkte` : 'Keine Ladepunkte'}
 							</span>
-							<span class="truncate text-xs text-gray-600 dark:text-gray-300">
+							<span class="truncate t-meta">
 								{nearby.locations ? `an ${formatNumber(nearby.locations)} Standorten ` : ''}im Umkreis von 1 km
 							</span>
 						{:else}
 							<span class="truncate font-semibold">Ladepunkte in meiner Nähe</span>
-							<span class="hidden text-xs text-gray-500 sm:inline dark:text-gray-400">Umkreis 1 km</span>
+							<span class="hidden t-meta sm:inline">Umkreis 1 km</span>
 						{/if}
 					</button>
 					{#if nearby}
@@ -779,7 +779,7 @@
 				</div>
 				<!-- Before locating the privacy note sits right of the pill, afterwards it closes the details -->
 				{#if !nearby}
-					<span class="inline-flex shrink-0 items-center gap-1.5 text-xs whitespace-nowrap text-gray-600 dark:text-gray-400">
+					<span class="inline-flex shrink-0 items-center gap-1.5 t-meta whitespace-nowrap">
 						<IconShieldCheckFilled size={15} class="shrink-0 text-green-600 dark:text-green-500" aria-hidden="true" />
 						Deine Koordinaten werden nicht gespeichert.
 					</span>
@@ -789,7 +789,7 @@
 			<!-- Details, one per line; their icons line up under the pill's location icon. Always in the
 			     DOM so screen readers announce what appears in it. -->
 			<ul
-				class="space-y-0.5 pl-[13px] text-xs text-gray-600 dark:text-gray-400 {nearby || locateError ? 'mt-1' : ''}"
+				class="space-y-0.5 pl-[13px] t-meta {nearby || locateError ? 'mt-1' : ''}"
 				aria-live="polite"
 			>
 				{#if nearby?.nearest}
@@ -847,24 +847,24 @@
 
 			{#if tip}
 				<div
-					class="kd-tooltip pointer-events-none absolute z-10 min-w-[11rem] max-w-[16rem] rounded border border-gray-200 bg-white px-3 py-2 text-sm shadow-lg dark:border-gray-700 dark:bg-gray-800"
+					class="kd-tooltip pointer-events-none absolute z-10 min-w-[11rem] max-w-[16rem] rounded border border-gray-200 bg-white px-3 py-2 t-small shadow-lg dark:border-gray-700 dark:bg-gray-800"
 					style="left: {Math.min(tip.x + 12, width - 270)}px; top: {Math.max(tip.y - 12, 0)}px"
 				>
 					{#if tip.kind === 'cluster'}
-						<div class="font-semibold text-gray-900 dark:text-white">{formatNumber(tip.points)} Ladepunkte</div>
-						<div class="text-xs text-gray-700 dark:text-gray-300">
+						<div class="font-semibold">{formatNumber(tip.points)} Ladepunkte</div>
+						<div class="t-meta">
 							an {formatNumber(tip.stations)} Standorten | Klicken zum Vergrößern
 						</div>
 					{:else if !tip.station}
-						<div class="text-gray-600 dark:text-gray-300">Lade Details…</div>
+						<div class="t-meta">Lade Details…</div>
 					{:else}
 						{@const s = tip.station}
 						{@const many = s.stations > 1}
-						<div class="font-semibold text-gray-900 dark:text-white">
+						<div class="font-semibold">
 							{s.operators.slice(0, 2).join(', ')}{s.operators.length > 2 ? ` und ${s.operators.length - 2} weitere` : ''}
 						</div>
-						<div class="text-xs text-gray-600 dark:text-gray-400">{s.street}, {s.zip} {s.city}</div>
-						<dl class="mt-1 grid grid-cols-[auto_1fr] gap-x-2 text-xs text-gray-700 dark:text-gray-300">
+						<div class="t-meta">{s.street}, {s.zip} {s.city}</div>
+						<dl class="mt-1 grid grid-cols-[auto_1fr] gap-x-2 t-meta text-current">
 							<dt>Ladepunkte</dt>
 							<dd>{formatNumber(s.points)}</dd>
 							<!-- By class, only the ones present; a single class as its type -->
@@ -888,9 +888,9 @@
 		</div>
 
 		<!-- Legend: bubbles carry their number as text; the pins match the map icons (colour plus label) -->
-		<div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-700 dark:text-gray-300">
+		<div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 t-small">
 			<span class="inline-flex items-center gap-1.5">
-				<span class="inline-flex h-5 w-5 items-center justify-center rounded-full text-[9px] font-bold text-white" style="background: {BUBBLE}">12</span>
+				<span class="inline-flex h-5 w-5 items-center justify-center rounded-full text-[9px] font-semibold text-white" style="background: {BUBBLE}">12</span>
 				Ladepunkte in der Umgebung
 			</span>
 			{#each PIN_TYPES as item}
@@ -913,7 +913,7 @@
 			{/each}
 			<!-- Count of the region's stations: only once the map has filtered them -->
 			{#if shownStations !== null}
-				<span class="text-gray-500 dark:text-gray-400">
+				<span class="t-meta">
 					{formatNumber(shownStations)} Ladeeinrichtungen in Betrieb{region?.name && region.layer !== 'country'
 						? ` ${regionPhrases(region).inRegion}`
 						: ''}{data?.updateDate ? `, Stand ${formatDate(data.updateDate)}` : ''}

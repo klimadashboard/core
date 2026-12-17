@@ -139,9 +139,9 @@
 		</ChartSettings>
 	{/if}
 
-	<p class="mb-2 text-sm">
-		<span class="font-bold">{t(translations, 'table.total')}: {fmt(data.totals[yearIndex])} {unit}</span>
-		{#if data.operator}<span class="opacity-70"> | {data.operator}</span>{/if}
+	<p class="mb-2 t-small">
+		<span class="font-semibold">{t(translations, 'table.total')}: {fmt(data.totals[yearIndex])} {unit}</span>
+		{#if data.operator}<span> | {data.operator}</span>{/if}
 	</p>
 
 	<div bind:clientWidth={width} class="relative w-full select-none" style="height: {height}px">
@@ -163,7 +163,7 @@
 							y={modes.length * LANE + 16}
 							text-anchor="middle"
 							fill="currentColor"
-							class="text-xs opacity-70">{formatNumber(tick / scale.divisor, 0)}</text
+							class="t-meta">{formatNumber(tick / scale.divisor, 0)}</text
 						>
 					{/each}
 					<text
@@ -171,7 +171,7 @@
 						y={modes.length * LANE + 16}
 						text-anchor="end"
 						fill="currentColor"
-						class="text-xs opacity-70">{unit}</text
+						class="t-meta">{unit}</text
 					>
 				</g>
 
@@ -193,7 +193,7 @@
 							y={ground - 12}
 							dominant-baseline="middle"
 							fill="currentColor"
-							class="{width < 500 ? 'text-xs' : 'text-sm'} font-semibold">{mode.label}</text
+							class={width < 500 ? 't-meta font-semibold text-current' : 't-label'}>{mode.label}</text
 						>
 						<g transform="translate({NAME},0)">
 							<!-- rails or road along the whole lane -->
@@ -226,11 +226,11 @@
 								x={len + 8}
 								y={change != null ? ground - 19 : ground - 9}
 								fill="currentColor"
-								class="text-sm font-bold"
+								class="t-small font-semibold"
 								>{fmt(mode.values[yearIndex])}<tspan class="font-normal">{' '}{scale.label}</tspan></text
 							>
 							{#if change != null}
-								<text x={len + 8} y={ground - 2} fill="currentColor" class="text-xs">
+								<text x={len + 8} y={ground - 2} fill="currentColor" class="t-meta text-current">
 									<tspan class="font-semibold">{signedPercent(change)}</tspan>{#if width >= 500}<tspan
 											fill-opacity="0.7"
 											>{' '}{t(translations, 'ui.time.vsYear').replace('{year}', String(years[0]))}</tspan

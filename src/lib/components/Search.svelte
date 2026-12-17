@@ -119,6 +119,6 @@
 			</svg>
 			<span>Finde deine Region</span>
 		</button>
-		<p class="text-xs opacity-80 mt-1">Deine Koordinaten werden nicht gespeichert.</p>
+		<p class="t-meta mt-1">Deine Koordinaten werden nicht gespeichert.</p>
 	</div>
 </div>

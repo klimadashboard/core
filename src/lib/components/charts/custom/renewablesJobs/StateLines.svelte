@@ -45,7 +45,7 @@
 
 <div bind:clientWidth={width}>
 	{#if !visible.length}
-		<div class="h-[300px] flex items-center justify-center text-gray-500 dark:text-gray-400">Keine Technologie ausgewählt</div>
+		<div class="h-[300px] flex items-center justify-center">Keine Technologie ausgewählt</div>
 	{:else}
 		<Chart data={chartData} x="year" y={visible.map((t) => t.key)} height={320} yMin={0} {yMax} {margin}>
 			<svelte:fragment slot="default" let:xScale let:yScale let:innerWidth let:innerHeight let:hover>

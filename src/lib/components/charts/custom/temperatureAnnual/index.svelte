@@ -105,12 +105,12 @@
 
 <StationScope {region} {regionLoading} bind:station bind:rows onError={() => onChartData?.(null)}>
 	{#if !valid.length}
-		<p class="py-8 text-center text-gray-600 dark:text-gray-400">Für diese Station gibt es keine vollständig gemessenen Jahre.</p>
+		<p class="py-8 text-center">Für diese Station gibt es keine vollständig gemessenen Jahre.</p>
 	{:else}
 		{#if headline && !chart?.content?.heading}
-			<p class="text-lg md:text-xl mb-3 text-balance">{headline}</p>
+			<p class="t-headline mb-3">{headline}</p>
 		{/if}
-		<div class="mb-2 text-gray-700 dark:text-gray-200">
+		<div class="mb-2">
 			<Legend
 				items={[
 					{ key: 'mean', label: 'Jahresmitteltemperatur', color: YEAR_COLOR },
@@ -128,7 +128,7 @@
 					</g>
 					{@const a = annotation(xScale, yScale, innerWidth)}
 					{#if a}
-						<g class="pointer-events-none text-xs transition-opacity" opacity={hover.x === null || hover.x === warmest?.year ? 1 : 0.5}>
+						<g class="pointer-events-none t-meta transition-opacity" opacity={hover.x === null || hover.x === warmest?.year ? 1 : 0.5}>
 							<!-- Halo under the leader so it reads as one stroke where it crosses the line -->
 							<path d={a.leader} fill="none" stroke-width="4" stroke-linecap="round" class="stroke-white dark:stroke-gray-900" />
 							<path d={a.leader} fill="none" stroke-width="1" class="stroke-gray-700 dark:stroke-gray-300" />

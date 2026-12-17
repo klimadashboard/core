@@ -127,12 +127,12 @@
 {:else if error}
 	<div class="h-[300px] flex items-center justify-center text-red-500">{error}</div>
 {:else if !data}
-	<div class="h-[300px] flex items-center justify-center text-gray-500 dark:text-gray-400">
+	<div class="h-[300px] flex items-center justify-center">
 		Keine Daten verfügbar
 	</div>
 {:else}
 	{#if data.shownAs}
-		<p class="mb-4 text-sm text-gray-700 dark:text-gray-300">
+		<p class="mb-4 t-small">
 			Daten liegen nur für Kreise vor, gezeigt wird {data.shownAs}.
 		</p>
 	{/if}
@@ -178,15 +178,15 @@
 
 	{#if view === 'overview'}
 		<!-- horizontal bars per technology: measured year above (strong), estimate below (pale) -->
-		<div class="text-sm" role="figure" aria-label="Regionale Wertschöpfung in {colName}, {first} und {last}">
-			<p class="mb-3 text-xs text-gray-600 dark:text-gray-400">
+		<div class="t-small" role="figure" aria-label="Regionale Wertschöpfung in {colName}, {first} und {last}">
+			<p class="mb-3 t-meta">
 				{colName} | {SCENARIO_LABELS[scenario]}
 			</p>
 			{#if picked && !pickedValues}
-				<p class="mb-3 text-sm text-gray-700 dark:text-gray-300">Für {picked.name} liegen keine Daten vor.</p>
+				<p class="mb-3">Für {picked.name} liegen keine Daten vor.</p>
 			{/if}
 			<!-- legend: years told apart by opacity and by the year printed in front of every bar -->
-			<div class="mb-3 flex items-center gap-4 text-xs text-gray-700 dark:text-gray-300" aria-hidden="true">
+			<div class="mb-3 flex items-center gap-4 t-meta text-current" aria-hidden="true">
 				<span class="flex items-center gap-1.5"><span class="h-3 w-3 rounded-sm bg-gray-700 dark:bg-gray-300"></span>Jahr {first}</span>
 				<span class="flex items-center gap-1.5"><span class="h-3 w-3 rounded-sm bg-gray-700 opacity-30 dark:bg-gray-300"></span>Jahr {last}</span>
 			</div>
@@ -196,15 +196,15 @@
 					{@const b = colAfter[g.key]}
 					<li class="grid grid-cols-[6.5rem_1fr] sm:grid-cols-[9rem_1fr] items-center gap-x-3 {i === 1 ? 'border-t border-gray-200 pt-4 dark:border-gray-700' : ''}">
 						<div class="min-w-0">
-							<div class="text-sm font-bold leading-tight truncate {g.text}" title={g.label}>{g.label}</div>
-							<div class="text-xs tabular-nums text-gray-500 dark:text-gray-400">
+							<div class="t-label truncate {g.text}" title={g.label}>{g.label}</div>
+							<div class="t-meta tabular-nums">
 								{signed(b - a)} Mio. €<span class="sr-only"> gegenüber {first}</span>
 							</div>
 						</div>
 						<div class="space-y-1">
 							{#each [{ v: a, y: first, pale: false }, { v: b, y: last, pale: true }] as bar}
 								<div class="flex items-center gap-2">
-									<span class="w-8 shrink-0 text-[11px] tabular-nums text-gray-500 dark:text-gray-400">{bar.y}</span>
+									<span class="w-8 shrink-0 t-meta tabular-nums">{bar.y}</span>
 									<div class="flex flex-1 items-center gap-2 min-w-0">
 										<div
 											class="h-5 shrink-0 rounded-r-sm {g.barClass ?? ''}"
@@ -213,8 +213,8 @@
 										></div>
 										<span
 											class="whitespace-nowrap tabular-nums {bar.pale
-												? 'text-xs text-gray-600 dark:text-gray-400'
-												: `text-sm font-bold ${g.text}`}">{fmt(bar.v)} Mio. €</span
+												? 't-meta'
+												: `font-semibold ${g.text}`}">{fmt(bar.v)} Mio. €</span
 										>
 									</div>
 								</div>
@@ -225,7 +225,7 @@
 			</ul>
 		</div>
 	{:else}
-	<div bind:clientWidth={width} class="text-xs">
+	<div bind:clientWidth={width} class="t-meta text-current">
 		<ol class="space-y-1.5" aria-label="Rangliste {byState ? 'Bundesländer' : 'Kreise'}">
 			{#each shown as row (row.id)}
 				{@const strong = row.id === data.district?.id}
@@ -234,12 +234,12 @@
 					aria-label="{row.label}: {first} {fmt(row.a.total)}, {last} {fmt(row.b.total)} Mio. Euro"
 				>
 					<span
-						class="{compact ? 'w-24' : 'w-40'} shrink-0 text-right text-balance min-w-0 break-words leading-tight {strong
-							? 'font-bold text-gray-900 dark:text-white'
-							: 'text-gray-700 dark:text-gray-300'}"
+						class="{compact ? 'w-24' : 'w-40'} shrink-0 text-right text-balance min-w-0 break-words {strong
+							? 'font-semibold'
+							: ''}"
 						title={row.label}
 					>
-						<span class="mr-1 tabular-nums font-normal text-gray-500 dark:text-gray-400"
+						<span class="mr-1 t-meta tabular-nums font-normal"
 							>{rows.indexOf(row) + 1}.</span
 						>{row.label}
 					</span>
@@ -247,7 +247,7 @@
 					<span class="block flex-1 min-w-0 space-y-0.5">
 						{#each [{ v: row.a, y: first, pale: false }, { v: row.b, y: last, pale: true }] as bar}
 							<span class="flex items-center gap-2">
-								<span class="w-8 shrink-0 text-[10px] tabular-nums text-gray-500 dark:text-gray-400">{bar.y}</span>
+								<span class="w-8 shrink-0 t-meta tabular-nums">{bar.y}</span>
 								<span class="relative h-3 flex-1 min-w-0" aria-hidden="true">
 									<span
 										class="absolute inset-y-0 left-0 bg-green-700 dark:bg-green-500 {strong && !bar.pale
@@ -258,10 +258,10 @@
 								</span>
 								<span
 									class="w-[4.5rem] shrink-0 whitespace-nowrap tabular-nums {bar.pale
-										? 'text-gray-500 dark:text-gray-400'
+										? 't-meta'
 										: strong
-											? 'font-bold text-gray-900 dark:text-white'
-											: 'font-semibold text-gray-800 dark:text-gray-200'}">{fmt(bar.v.total)}<span class="ml-0.5 text-[10px] font-normal">Mio. €</span></span
+											? 'font-semibold'
+											: 'font-semibold'}">{fmt(bar.v.total)}<span class="ml-0.5 font-normal">Mio. €</span></span
 								>
 							</span>
 						{/each}
@@ -272,21 +272,21 @@
 		{#if rows.length > TOP_N}
 			<button
 				type="button"
-				class="mt-3 text-sm text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white underline underline-offset-2"
+				class="mt-3 t-small underline underline-offset-2"
 				aria-expanded={expanded}
 				on:click={() => (expanded = !expanded)}
 			>
 				{expanded ? `Nur die Top ${TOP_N} anzeigen` : `Alle ${rows.length} ${byState ? 'Bundesländer' : 'Kreise'} anzeigen`}
 			</button>
 		{/if}
-		<ul class="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-gray-700 dark:text-gray-300" aria-label="Legende">
+		<ul class="mt-4 flex flex-wrap gap-x-4 gap-y-1" aria-label="Legende">
 			<li class="flex items-center gap-1.5">
 				<span class="inline-block w-3 h-3 rounded-sm bg-green-700 dark:bg-green-500" aria-hidden="true"></span>oben {first}
 			</li>
 			<li class="flex items-center gap-1.5">
 				<span class="inline-block w-3 h-3 rounded-sm bg-green-700 opacity-30 dark:bg-green-500" aria-hidden="true"></span>unten {last}
 			</li>
-			<li class="text-gray-500 dark:text-gray-400">Wind und Photovoltaik gesamt</li>
+			<li class="t-meta">Wind und Photovoltaik gesamt</li>
 		</ul>
 	</div>
 	{/if}

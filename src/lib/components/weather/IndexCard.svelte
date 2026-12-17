@@ -39,9 +39,9 @@
 	style="border: 2px solid {index.color}; --index-color: {index.color}"
 >
 	<div class="text-white px-3 py-2 leading-none flex items-center gap-1 flex-wrap w-full" style="background: {index.color}">
-		<div class="text-lg leading-none">
-			<h3 class="font-bold">{index.label}</h3>
-			<p>{index.description}</p>
+		<div>
+			<h3 class="t-label">{index.label}</h3>
+			<p class="t-small">{index.description}</p>
 		</div>
 		{#if reference != null}
 			<svg
@@ -66,18 +66,18 @@
 	</div>
 	<div class="p-2 grid grid-cols-2 gap-2">
 		<div class="flex items-end gap-2">
-			<p class="text-6xl font-extralight tracking-tighter leading-[0.85em] tabular-nums text-(--index-color) dark:text-[color-mix(in_srgb,var(--index-color)_45%,white)]">
+			<p class="t-display text-(--index-color) dark:text-[color-mix(in_srgb,var(--index-color)_45%,white)]">
 				{reference == null ? '–' : formatNumber(reference)}
 			</p>
-			<p class="leading-tight font-semibold text-balance min-w-0 text-gray-800 dark:text-gray-200">
+			<p class="t-label text-balance min-w-0">
 				{reference == null ? 'kein Schnitt: zu viele Datenlücken' : referenceLabel}
 			</p>
 		</div>
 		<div class="flex items-end gap-2">
-			<p class="text-6xl font-extralight tracking-tighter leading-[0.85em] tabular-nums text-(--index-color) dark:text-[color-mix(in_srgb,var(--index-color)_45%,white)]">
+			<p class="t-display text-(--index-color) dark:text-[color-mix(in_srgb,var(--index-color)_45%,white)]">
 				{current == null ? '–' : formatNumber(current)}
 			</p>
-			<p class="leading-tight font-semibold text-balance min-w-0 text-gray-800 dark:text-gray-200">
+			<p class="t-label text-balance min-w-0">
 				{currentLabel}
 			</p>
 		</div>

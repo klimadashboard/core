@@ -24,15 +24,15 @@
 <div class="space-y-10">
 	<StationPicker center={region?.center ?? null} />
 	<section>
-		<h3 class="text-xl md:text-2xl mb-3">Kenntage</h3>
+		<h3 class="t-section mb-3">Kenntage</h3>
 		<TemperatureDays {region} {regionLoading} {onChartData} />
 	</section>
 	<section>
-		<h3 class="text-xl md:text-2xl mb-3">Kenntage pro Jahr</h3>
+		<h3 class="t-section mb-3">Kenntage pro Jahr</h3>
 		<TemperatureDaysHistory {region} {regionLoading} />
 	</section>
 	<section>
-		<h3 class="text-xl md:text-2xl mb-3">Abweichung vom langjährigen Mittel</h3>
+		<h3 class="t-section mb-3">Abweichung vom langjährigen Mittel</h3>
 		<TemperatureAnomaly {region} {regionLoading} />
 	</section>
 </div>

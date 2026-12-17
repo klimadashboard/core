@@ -224,7 +224,7 @@
 	<div
 		class="p-1.5 rounded-3xl border border-current/10 bg-white/80 dark:bg-black/60 backdrop-blur"
 	>
-		<ul class="flex flex-col gap-0.5 max-h-[75vh] overflow-y-auto no-scrollbar text-sm font-medium">
+		<ul class="flex flex-col gap-0.5 max-h-[75vh] overflow-y-auto no-scrollbar t-label">
 			{#each navSections as section}
 				{@const active = section.id === activeId}
 				<li>
@@ -232,9 +232,9 @@
 						href="#{section.id}"
 						onclick={(e) => goTo(e, section.id)}
 						aria-current={active ? 'location' : undefined}
-						class="flex items-center gap-2 px-3 py-1.5 rounded-full leading-snug transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 {active
+						class="flex items-center gap-2 px-3 py-1.5 rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 {active
 							? 'bg-black text-white dark:bg-white dark:text-black'
-							: 'text-gray-700 hover:bg-gray-100 hover:text-black dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-white'}"
+							: 'hover:bg-gray-100 dark:hover:bg-gray-800'}"
 					>
 						{#if section.icon}
 							<span class="shrink-0 w-4 h-4 [&>svg]:w-full [&>svg]:h-full" aria-hidden="true"
@@ -255,9 +255,9 @@
 									<a
 										href="#{item.anchor}"
 										aria-current={current ? 'location' : undefined}
-										class="block px-3 py-1 rounded-xl text-[13px] leading-snug transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 {current
-											? 'bg-gray-100 text-black font-semibold dark:bg-gray-800 dark:text-white'
-											: 'font-normal text-gray-600 hover:bg-gray-100 hover:text-black dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white'}"
+										class="block px-3 py-1 rounded-xl t-small transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 {current
+											? 'bg-gray-100 font-semibold dark:bg-gray-800'
+											: 'font-normal hover:bg-gray-100 dark:hover:bg-gray-800'}"
 										onclick={(e) => {
 											e.preventDefault();
 											goToItem(section.id, item);
@@ -275,7 +275,7 @@
 		<!-- Map button as in the bottom bar of the live page -->
 		<button
 			type="button"
-			class="mt-1.5 w-full flex items-center justify-center gap-1 px-3 py-2 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-500"
+			class="mt-1.5 w-full flex items-center justify-center gap-1 px-3 py-2 rounded-full bg-blue-600 hover:bg-blue-700 text-white t-small font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-500"
 			onclick={() => (mapOverlayOpen = true)}
 		>
 			{@html mapIcon}
@@ -287,7 +287,7 @@
 <!-- Mobile / tablet: floating bar at the bottom (as on the live page) -->
 <nav
 	aria-label={t(tr, 'ui.region.sections')}
-	class="xl:hidden fixed left-1/2 -translate-x-1/2 bottom-4 z-50 flex items-center text-sm md:text-base font-medium"
+	class="xl:hidden fixed left-1/2 -translate-x-1/2 bottom-4 z-50 flex items-center t-label"
 >
 	<ul
 		bind:this={mobileBar}
@@ -309,7 +309,7 @@
 					class="flex gap-1 items-center px-3 py-1 rounded-full transition-colors duration-300 motion-reduce:duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 {section.id ===
 					activeId
 						? `text-white dark:text-black ${indicator ? '' : 'bg-black dark:bg-white'}`
-						: 'text-gray-700 hover:text-black dark:text-gray-300 dark:hover:text-white'}"
+						: ''}"
 				>
 					{#if section.icon}
 						<span class="shrink-0 w-4 h-4 [&>svg]:w-full [&>svg]:h-full" aria-hidden="true"

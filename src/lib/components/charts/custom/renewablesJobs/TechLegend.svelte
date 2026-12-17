@@ -20,15 +20,15 @@
 		(hidden = soloToggle(hidden, TECH_CONFIG.map((t) => t.key), key));
 </script>
 
-<div class="flex flex-wrap gap-1 text-sm" role="group" aria-label={label}>
+<div class="flex flex-wrap gap-1 t-small" role="group" aria-label={label}>
 	{#each TECH_CONFIG as t (t.key)}
 		{@const off = hidden.has(t.key)}
 		<button
 			type="button"
 			aria-pressed={!off}
 			class="flex items-center gap-1.5 px-2 py-1 rounded transition-colors hover:bg-gray-100 dark:hover:bg-gray-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current {off
-				? 'text-gray-500 line-through dark:text-gray-400'
-				: 'text-gray-900 dark:text-gray-100'}"
+				? 'line-through opacity-60'
+				: ''}"
 			on:click={() => toggle(t.key)}
 		>
 			<span

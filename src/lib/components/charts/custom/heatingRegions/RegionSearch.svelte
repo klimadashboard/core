@@ -99,7 +99,7 @@
 
 		<input
 			type="search"
-			class="input w-full pl-11 text-sm"
+			class="input w-full pl-11 t-small"
 			placeholder="Region suchen..."
 			bind:value={query}
 			on:input={onInput}

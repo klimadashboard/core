@@ -493,7 +493,7 @@
 	{:else if error}
 		<div class="h-[300px] flex items-center justify-center text-red-500">{error}</div>
 	{:else if !data || !wedges.length}
-		<div class="h-[300px] flex items-center justify-center text-gray-500">
+		<div class="h-[300px] flex items-center justify-center t-small">
 			Keine Daten verfügbar
 		</div>
 	{:else}
@@ -800,20 +800,20 @@
 				{@const right = tip.x > (figEl?.clientWidth ?? 0) - 290}
 				{@const TipIcon = ICON[tip.wedge.key as keyof typeof ICON]}
 				<div
-					class="kd-tooltip absolute z-10 pointer-events-none w-[17rem] rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-lg p-3 text-sm text-gray-900 dark:text-gray-100"
+					class="kd-tooltip absolute z-10 pointer-events-none w-[17rem] rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-lg p-3 t-small text-gray-900 dark:text-gray-100"
 					style="left: {right ? tip.x - 288 : tip.x + 16}px; top: {tip.y + 16}px"
 					role="tooltip"
 				>
-					<div class="flex items-center gap-1.5 text-xs text-gray-600 dark:text-gray-400">
+					<div class="flex items-center gap-1.5 t-meta">
 						<TipIcon size={16} stroke={1.8} color={COLOR[tip.wedge.key]} />
 						{tip.wedge.name}
 					</div>
-					<div class="mt-0.5 font-semibold text-base">{tip.cell.name}</div>
-					<div class="mt-1 text-2xl font-semibold leading-none">
+					<div class="mt-0.5 t-label">{tip.cell.name}</div>
+					<div class="mt-1 t-display-sm">
 						+{formatNumber(tip.cell.value)} Hektar
-						<span class="text-sm font-normal text-gray-600 dark:text-gray-400">in {data.year}</span>
+						<span class="t-small font-normal">in {data.year}</span>
 					</div>
-					<div class="text-gray-600 dark:text-gray-400">
+					<div class="t-meta">
 						≈ {formatNumber(tip.cell.value / FOOTBALL_PITCH_HA)} Fußballfelder
 					</div>
 				</div>
@@ -821,7 +821,7 @@
 		</div>
 
 		<!-- Legend below the figure, in both layouts -->
-		<div class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-gray-700 dark:text-gray-300">
+		<div class="mt-3 flex flex-wrap gap-x-4 gap-y-1 t-small">
 			{#each wedges as w (w.key)}
 				{@const LegendIcon = ICON[w.key as keyof typeof ICON]}
 				<span class="inline-flex items-center gap-1.5">
@@ -837,7 +837,7 @@
 			{/each}
 		</div>
 
-		<p class="mt-3 text-xs text-gray-600 dark:text-gray-400">
+		<p class="mt-3 t-meta">
 			{#if data.net > 0}
 				Flächeninanspruchnahme {data.year}: {ha(data.net)} mehr Siedlungs- und Verkehrsfläche als
 				{data.previousYear} (netto).

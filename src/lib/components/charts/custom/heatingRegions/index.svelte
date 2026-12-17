@@ -154,7 +154,7 @@
 	$: targetYear = getTargetYear(selectedRegion?.country);
 
 	// Shared column styles of the desktop layout
-	const COLUMN_HEADING = 'text-sm font-semibold text-gray-900 dark:text-white';
+	const COLUMN_HEADING = 't-label';
 	const COLUMN_FOOTER = 'pt-3 border-t border-gray-200 dark:border-gray-700';
 
 	// Exchange rate cards (mobile slider)
@@ -163,7 +163,7 @@
 </script>
 
 {#snippet calculationNote()}
-	<p class="text-xs text-gray-500 dark:text-gray-400">
+	<p class="t-meta">
 		{#if isAT}
 			Berechnung basierend auf Mikrozensus-Daten bis zum Zieljahr {targetYear}.
 		{:else}
@@ -173,7 +173,7 @@
 {/snippet}
 
 {#snippet comparisonNote()}
-	<p class="text-xs text-gray-500 dark:text-gray-400">
+	<p class="t-meta">
 		Ring: Anteil <span class="text-[color:var(--text-color)] dark:text-[color:var(--text-color-dark)]" style={textColorVars(GAS.color)}>{GAS.short}</span> und
 		<span class="text-[color:var(--text-color)] dark:text-[color:var(--text-color-dark)]" style={textColorVars(OIL.color)}>{OIL.short}</span>, rechts beide zusammen. Antippen zeigt die Region.
 	</p>
@@ -198,15 +198,15 @@
 					<!-- A comparison region lies outside the card's region: no drill-down, only the way back -->
 					<button
 						type="button"
-						class="inline-flex max-w-full cursor-pointer items-center gap-2 rounded-full border border-gray-300 bg-white py-1.5 pr-2.5 pl-3 text-sm text-gray-900 shadow-xs transition-colors hover:border-gray-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 dark:hover:border-gray-500"
+						class="inline-flex max-w-full cursor-pointer items-center gap-2 rounded-full border border-gray-300 bg-white py-1.5 pr-2.5 pl-3 t-small text-gray-900 shadow-xs transition-colors hover:border-gray-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 dark:hover:border-gray-500"
 						title="Zurück zu {region.name}"
 						aria-label="{$picked.name} wird zum Vergleich angezeigt. Zurück zu {region.name}"
 						on:click={() => selectRegion(region)}
 					>
-						<span class="text-xs text-gray-500 dark:text-gray-400">Vergleich</span>
+						<span class="t-meta">Vergleich</span>
 						<span class="truncate font-semibold">{$picked.name}</span>
 						{#if $picked.layer_label && $picked.layer !== 'country'}
-							<span class="hidden truncate text-xs text-gray-500 sm:inline dark:text-gray-400">{$picked.layer_label}</span>
+							<span class="hidden truncate t-meta sm:inline">{$picked.layer_label}</span>
 						{/if}
 						<svg aria-hidden="true" class="ml-0.5 h-4 w-4 shrink-0 text-gray-500 dark:text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
 					</button>
@@ -229,7 +229,7 @@
 		</div>
 	{:else if selectedRegion}
 		{#if showDataMismatchBanner}
-			<div class="mb-4 px-4 py-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg text-sm text-amber-800 dark:text-amber-200">
+			<div class="mb-4 px-4 py-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg t-small text-amber-800 dark:text-amber-200">
 				Da keine Daten für {selectedRegion.name}{selectedRegion.layer_label && selectedRegion.layer !== 'country' ? ` (${selectedRegion.layer_label})` : ''} verfügbar sind, werden Daten für {dataRegion?.name}{dataRegion?.layer_label && dataRegion?.layer !== 'country' ? ` (${dataRegion.layer_label})` : ''} angezeigt.
 			</div>
 		{/if}
@@ -311,13 +311,13 @@
 			{/if}
 		{:else}
 			<div
-				class="mt-4 p-4 bg-gray-100 dark:bg-gray-800 rounded-xl text-gray-600 dark:text-gray-400"
+				class="mt-4 p-4 bg-gray-100 dark:bg-gray-800 rounded-xl t-small"
 			>
 				Keine Daten für die ausgewählte Region verfügbar. Wähle eine andere Region.
 			</div>
 		{/if}
 	{:else}
-		<div class="mt-4 p-4 bg-gray-100 dark:bg-gray-800 rounded-xl text-gray-600 dark:text-gray-400">
+		<div class="mt-4 p-4 bg-gray-100 dark:bg-gray-800 rounded-xl t-small">
 			Bitte eine Region auswählen.
 		</div>
 	{/if}

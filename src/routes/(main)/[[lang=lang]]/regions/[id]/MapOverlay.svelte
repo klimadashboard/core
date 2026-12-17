@@ -501,7 +501,7 @@
 
 			<div class="relative">
 				<pre
-					class="bg-gray-100 dark:bg-gray-900 rounded-lg p-4 text-xs overflow-x-auto whitespace-pre-wrap break-all font-mono">{embedCode}</pre>
+					class="bg-gray-100 dark:bg-gray-900 rounded-lg p-4 t-meta text-current overflow-x-auto whitespace-pre-wrap break-all font-mono">{embedCode}</pre>
 				<button
 					on:click={copyEmbedCode}
 					class="absolute top-2 right-2 p-2 bg-white dark:bg-gray-700 rounded-md shadow hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors"

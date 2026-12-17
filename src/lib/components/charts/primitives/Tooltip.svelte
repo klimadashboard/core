@@ -93,7 +93,7 @@
 	>
 		{#if title}
 			<div
-				class="font-semibold text-sm text-gray-900 dark:text-white mb-1 pb-1 border-b border-gray-100 dark:border-gray-700"
+				class="t-label mb-1 pb-1 border-b border-gray-100 dark:border-gray-700"
 			>
 				{title}
 			</div>
@@ -101,7 +101,7 @@
 
 		<div class="space-y-0.5">
 			{#each items as item}
-				<div class="flex items-center gap-2 text-sm">
+				<div class="flex items-center gap-2 t-small">
 					{#if item.icon}
 						<span class="flex-shrink-0 text-gray-500 dark:text-gray-400">{@html item.icon}</span>
 					{:else if item.color}
@@ -112,12 +112,12 @@
 					{/if}
 					<span
 						class={item.highlight
-							? 'font-bold text-gray-900 dark:text-white'
-							: 'text-gray-500 dark:text-gray-400'}>{item.label}:</span
+							? 'font-semibold'
+							: ''}>{item.label}:</span
 					>
 					<span
-						class="{item.highlight ? 'font-bold' : 'font-medium'} {item.valueClass ??
-							'text-gray-900 dark:text-white'} ml-auto">{item.value}</span
+						class="font-semibold {item.valueClass ??
+							''} ml-auto">{item.value}</span
 					>
 				</div>
 			{/each}

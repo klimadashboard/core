@@ -52,7 +52,7 @@
 
 <ol
 	bind:clientWidth={width}
-	class="space-y-1.5 text-sm"
+	class="space-y-1.5 t-small"
 	aria-label={listLabel}
 	on:mouseleave={() => (hovered = null)}
 >
@@ -71,11 +71,11 @@
 			on:blur={() => (hovered = null)}
 		>
 			<span
-				class="{compact ? 'block mb-0.5' : 'w-48 shrink-0 text-right'} truncate text-gray-900 dark:text-white {row.focus
+				class="{compact ? 'block mb-0.5' : 'w-48 shrink-0 text-right'} truncate {row.focus
 					? 'font-semibold'
 					: ''}"
 				title={row.label}
-				aria-hidden="true"><span class="tabular-nums text-gray-500 dark:text-gray-400">{i + 1}.</span> {row.label}</span
+				aria-hidden="true"><span class="tabular-nums">{i + 1}.</span> {row.label}</span
 			>
 			<div class="flex flex-1 min-w-0 items-center gap-2" aria-hidden="true">
 				<div
@@ -90,7 +90,7 @@
 						></div>
 					{/each}
 				</div>
-				<span class="flex shrink-0 items-baseline gap-1.5 whitespace-nowrap tabular-nums text-gray-900 dark:text-white">
+				<span class="flex shrink-0 items-baseline gap-1.5 whitespace-nowrap tabular-nums">
 					<slot name="value" {row} index={i} />
 				</span>
 			</div>
@@ -101,7 +101,7 @@
 {#if topN != null && rows.length > topN}
 	<button
 		type="button"
-		class="mt-3 text-sm text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white underline underline-offset-2"
+		class="mt-3 t-small underline underline-offset-2"
 		aria-expanded={expanded}
 		on:click={() => (expanded = !expanded)}
 	>

@@ -226,10 +226,10 @@
 		}ms, transform 600ms ease-out ${k * STEP}ms`;
 
 	// Stages 1 and 2 have no title: each drawing is named below ("Stellplatz (11,5 m²)"), a "≈"
-	// between them. Stage 3, the punchline, gets a white title and a grey line with the numbers.
+	// between them. Stage 3, the punchline, gets a title and a meta line with the numbers.
 	// No colour in the text: red means parking in the drawings already.
-	$: punchClass = `font-semibold text-gray-900 dark:text-gray-100 ${compact ? 'text-base' : 'text-lg'} leading-snug`;
-	$: numbersClass = `mb-2 tabular-nums text-gray-500 dark:text-gray-400 ${compact ? 'text-xs' : 'text-sm'}`;
+	$: punchClass = 't-label';
+	$: numbersClass = 'mb-2 tabular-nums t-meta';
 
 	$: stages = [
 		{
@@ -276,7 +276,7 @@
 {:else if error}
 	<div class="h-48 flex items-center justify-center text-red-500">{error}</div>
 {:else if !data || !latestData?.cars}
-	<p class="text-lg leading-snug">
+	<p class="t-lead">
 		{t(page.data.translations, 'domain.transport.selectRegionArea')}
 	</p>
 {:else}
@@ -293,7 +293,7 @@
 					<div class="grid grid-cols-[1fr_auto_1fr] items-center gap-x-1">
 						{#each [{ side: stage.top, faces: drawings[i].top }, { side: stage.bottom, faces: drawings[i].bottom }] as item, k}
 							{#if k > 0}
-								<span class="text-xl text-gray-500 dark:text-gray-400" aria-hidden="true">≈</span>
+								<span class="t-headline" aria-hidden="true">≈</span>
 							{/if}
 							<figure class="flex flex-col">
 								<svg
@@ -316,11 +316,11 @@
 										/>
 									{/each}
 								</svg>
-								<figcaption class="text-center {compact ? 'text-xs' : 'text-sm'}">
-									<span class="text-gray-900 dark:text-gray-100"
+								<figcaption class="text-center {compact ? 't-meta text-current' : 't-small'}">
+									<span
 										>{item.side.n > 1 ? `${item.side.n}× ` : ''}{item.side.name}</span
 									>
-									<span class="tabular-nums text-gray-500 dark:text-gray-400">({item.side.value})</span>
+									<span class="tabular-nums">({item.side.value})</span>
 								</figcaption>
 							</figure>
 						{/each}
@@ -394,7 +394,7 @@
 								text-anchor="middle"
 								dominant-baseline="central"
 								font-size={boxFont.toFixed(1)}
-								class="fill-white dark:fill-gray-950 font-bold">{area}</text
+								class="fill-white dark:fill-gray-950 font-semibold">{area}</text
 							>
 						{:else}
 							<text
@@ -415,7 +415,7 @@
 							text-anchor="middle"
 							dominant-baseline="central"
 							font-size="11"
-							class="fill-gray-600 dark:fill-gray-300 font-semibold uppercase tracking-wide"
+							class="fill-gray-600 dark:fill-gray-300 font-semibold"
 							>{city.name}</text
 						>
 					</svg>
@@ -429,7 +429,7 @@
 			</section>
 		</div>
 
-		<p class="text-xs text-gray-500 dark:text-gray-400">
+		<p class="t-meta">
 			Alle Vergleiche maßstabsgetreu{city ? `; der Parkplatz liegt mittig über ${city.name}` : ''}.
 			Reiner Flächenvergleich, keine Aussage über Bebaubarkeit; Stellplätze ohne Fahrgassen gerechnet.
 		</p>

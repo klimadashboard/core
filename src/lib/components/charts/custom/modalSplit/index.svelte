@@ -370,7 +370,7 @@
 		>
 			{#if segmentWidth > 25}
 				<span
-					class="absolute inset-0 flex items-center justify-center text-[10px] font-medium text-white/80"
+					class="absolute inset-0 flex items-center justify-center t-meta text-white"
 				>
 					{Math.round(segment.value)}
 				</span>
@@ -399,9 +399,9 @@
 		>
 			<div class="absolute top-1.5 left-2 flex flex-col text-white">
 				{#if segmentWidth > 45}
-					<span class="text-base font-bold leading-tight">{formatPercent(segment.value)}</span>
+					<span class="t-label">{formatPercent(segment.value)}</span>
 					{#if segmentWidth > 70}
-						<span class="leading-tight">{meta.shortLabel}</span>
+						<span class="t-small">{meta.shortLabel}</span>
 					{/if}
 				{/if}
 			</div>
@@ -441,9 +441,9 @@
 		>
 			<div class="absolute top-1.5 left-2 flex flex-col text-white">
 				{#if segmentWidth > 45}
-					<span class="text-base font-bold leading-tight">{formatPercent(segment.value)}</span>
+					<span class="t-label">{formatPercent(segment.value)}</span>
 					{#if segmentWidth > 120}
-						<span class="leading-tight">{label}</span>
+						<span class="t-small">{label}</span>
 					{/if}
 				{/if}
 			</div>
@@ -457,7 +457,7 @@
 	<div class="flex {below ? 'items-start mt-1' : 'items-end mb-1'}">
 		<div class="flex-shrink-0" style="width: {labelWidth}px;"></div>
 		<div class="flex {below ? 'flex-col-reverse' : 'flex-col'} items-start text-[#047857] dark:text-[#34d399]">
-			<span class="text-sm font-medium {below ? 'mt-0.5' : 'mb-0.5'}">
+			<span class="t-label {below ? 'mt-0.5' : 'mb-0.5'}">
 				{formatPercent(total)}
 				{t(page.data.translations, 'domain.transport.sustainable')}
 			</span>
@@ -473,9 +473,9 @@
 <!-- Snippet: Large bar of a survey year -->
 {#snippet yearBar(year: number, label: string, segments: ReturnType<typeof processYearData>)}
 	<div class="flex items-stretch" style="height: {LARGE_BAR_HEIGHT}px;">
-		<div class="flex-shrink-0 flex flex-col justify-center pr-4 opacity-70" style="width: {labelWidth}px;">
-			<span class="text-xl font-bold">{year}</span>
-			<span class="text-sm">{label}</span>
+		<div class="flex-shrink-0 flex flex-col justify-center pr-4" style="width: {labelWidth}px;">
+			<span class="t-display-sm">{year}</span>
+			<span class="t-small">{label}</span>
 		</div>
 		<div class="flex-1 relative rounded-lg overflow-hidden bg-gray-200 dark:bg-gray-700">
 			{@render largeBarSegments(mergeSegmentsForLargeBar(segments), year)}
@@ -505,7 +505,7 @@
 <!-- Snippet: Legend group -->
 {#snippet legendGroup(title: string, categories: string[])}
 	<div class="flex items-center gap-3">
-		<span class="font-bold text-gray-700 dark:text-gray-300">{title}:</span>
+		<span class="font-semibold">{title}:</span>
 		{#each categories as cat}
 			<div class="flex items-center gap-1.5">
 				<!-- Darker sky/pink fall just under 3:1 on the dark card: lighten them there (1.4.11) -->
@@ -516,7 +516,7 @@
 				>
 					<TransportIcons category={cat} size={16} />
 				</span>
-				<span class="text-gray-600 dark:text-gray-400">{categoryMeta[cat].label}</span>
+				<span>{categoryMeta[cat].label}</span>
 			</div>
 		{/each}
 	</div>
@@ -538,7 +538,7 @@
 	{:else if error}
 		<div class="h-64 flex items-center justify-center text-red-500">{error}</div>
 	{:else if !rawData.length}
-		<div class="h-64 flex items-center justify-center text-gray-500 dark:text-gray-400">
+		<div class="h-64 flex items-center justify-center t-small">
 			{t(page.data.translations, 'status.noDataForRegion')}
 		</div>
 	{:else if !ready || width === 0}
@@ -548,7 +548,7 @@
 		{#if olderYears.length > 0}
 			<div class="flex flex-wrap items-center gap-x-6 gap-y-2 mb-4">
 				<label
-					class="flex items-center gap-2 cursor-pointer text-sm text-gray-600 dark:text-gray-400"
+					class="flex items-center gap-2 cursor-pointer t-small"
 				>
 					<input
 						type="checkbox"
@@ -568,7 +568,7 @@
 						{@const segments = processYearData(rawData, year)}
 						<div class="flex items-center my-0.5" style="height: {SMALL_BAR_HEIGHT}px;">
 							<div
-								class="flex-shrink-0 flex items-center justify-end pr-3 text-xs text-gray-400"
+								class="flex-shrink-0 flex items-center justify-end pr-3 t-meta"
 								style="width: {labelWidth}px;"
 							>
 								{year}
@@ -615,8 +615,8 @@
 						class="flex-shrink-0 flex flex-col justify-center pr-4 text-[#047857] dark:text-[#34d399]"
 						style="width: {labelWidth}px;"
 					>
-						<span class="text-xl font-bold">{goalConfig.endYear}</span>
-						<span class="text-sm">Zielsetzung</span>
+						<span class="t-display-sm">{goalConfig.endYear}</span>
+						<span class="t-small">Zielsetzung</span>
 					</div>
 					<div class="flex-1 relative rounded-lg overflow-hidden bg-gray-200 dark:bg-gray-700">
 						{@render goalBarSegments(goalYearData, goalConfig.endYear)}
@@ -626,7 +626,7 @@
 		</div>
 
 		<!-- Legend -->
-		<div class="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+		<div class="mt-4 flex flex-wrap gap-x-6 gap-y-2 t-small">
 			{@render legendGroup(
 				t(page.data.translations, 'domain.transport.sustainable'),
 				categoryOrder.filter((c) => sustainableCategories.includes(c) && categoriesInData.has(c))
@@ -638,7 +638,7 @@
 		</div>
 
 		{#if selectedType === 'passenger_km'}
-			<p class="mt-3 text-xs text-gray-500 dark:text-gray-400">{passengerKmHint}</p>
+			<p class="mt-3 t-meta">{passengerKmHint}</p>
 		{/if}
 
 		<!-- Tooltip -->

@@ -76,12 +76,10 @@
 		on:mousemove={(e) => move(e, row)}
 	>
 		<span
-			class="{compact ? 'block mb-0.5' : 'w-64 shrink-0 text-right'} min-w-0 truncate leading-tight {strong
-				? 'font-bold text-gray-900 dark:text-white'
-				: 'text-gray-700 dark:text-gray-300'}"
+			class="{compact ? 'block mb-0.5' : 'w-64 shrink-0 text-right'} min-w-0 truncate {strong ? 'font-semibold' : ''}"
 			title={row.label}
 		>
-			{#if !reference}<span class="mr-1 tabular-nums font-normal text-gray-500 dark:text-gray-400">{ranked.indexOf(row) + 1}.</span>{/if}{row.label}{#if row.note}<span class="ml-1 font-normal text-gray-500 dark:text-gray-400">| {row.note}</span>{/if}
+			{#if !reference}<span class="mr-1 tabular-nums font-normal">{ranked.indexOf(row) + 1}.</span>{/if}{row.label}{#if row.note}<span class="ml-1 font-normal">| {row.note}</span>{/if}
 		</span>
 		<span class="flex flex-1 min-w-0 items-center gap-2">
 			<span class="relative h-4 flex-1 min-w-0">
@@ -93,15 +91,13 @@
 				></span>
 			</span>
 			<span
-				class="w-14 shrink-0 tabular-nums {strong
-					? 'font-bold text-gray-900 dark:text-white'
-					: 'text-gray-700 dark:text-gray-300'}">{format(row.value)}</span
+				class="w-14 shrink-0 tabular-nums {strong ? 'font-semibold' : ''}">{format(row.value)}</span
 			>
 		</span>
 	</li>
 {/snippet}
 
-<div bind:clientWidth={width} class="text-xs" on:mouseleave={() => (hovered = null)} role="presentation">
+<div bind:clientWidth={width} class="t-meta text-current" on:mouseleave={() => (hovered = null)} role="presentation">
 	<div class="relative">
 		{#if references.length}
 			<ul class="space-y-1.5" aria-label="Vergleichswerte">
@@ -135,7 +131,7 @@
 	{#if ranked.length > topN}
 		<button
 			type="button"
-			class="mt-3 text-sm text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white underline underline-offset-2"
+			class="mt-3 t-small underline underline-offset-2"
 			aria-expanded={expanded}
 			on:click={() => (expanded = !expanded)}
 		>

@@ -131,13 +131,13 @@
 	</svelte:fragment>
 
 	{#if headline && !chart?.content?.heading}
-		<p class="text-lg md:text-xl mb-4 text-balance" class:text-red-800={event.kind === 'heatWave'} class:dark:text-red-300={event.kind === 'heatWave'}>
+		<p class="t-headline mb-4" class:text-red-800={event.kind === 'heatWave'} class:dark:text-red-300={event.kind === 'heatWave'}>
 			{headline}
 		</p>
 	{/if}
 
 	{#if yearIncomplete}
-		<p class="py-8 text-center text-gray-600 dark:text-gray-400">
+		<p class="py-8 text-center">
 			Für {selectedYear} gibt es an dieser Station keine vollständigen Messungen. Wähle ein anderes Jahr oder eine andere Station.
 		</p>
 	{:else}

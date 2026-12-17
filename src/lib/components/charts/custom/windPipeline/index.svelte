@@ -121,19 +121,19 @@
 	{#if loading || regionLoading}
 		<div class="h-48 animate-pulse rounded bg-gray-100 dark:bg-gray-800"></div>
 	{:else if error}
-		<div class="flex h-48 items-center justify-center text-gray-500">{error}</div>
+		<div class="flex h-48 items-center justify-center">{error}</div>
 	{:else if !data}
-		<div class="flex h-48 items-center justify-center text-center text-gray-500">
+		<div class="flex h-48 items-center justify-center text-center">
 			{regionPhrases(name).forRegion.replace(/^f/, 'F')} liegen keine Daten zu Windkraftanlagen vor.
 		</div>
 	{:else if data.operating.units + data.planned.units === 0}
-		<div class="flex h-48 items-center justify-center text-center text-gray-500">
+		<div class="flex h-48 items-center justify-center text-center">
 			{regionPhrases(name).InRegion} gibt es keine Windräder an Land, und es sind auch keine geplant.
 		</div>
 	{:else}
-		<div class="bars text-sm" on:mouseleave={() => (hovered = null)} role="presentation">
+		<div class="bars t-small" on:mouseleave={() => (hovered = null)} role="presentation">
 			<!-- in operation -->
-			<div class="font-semibold text-gray-900 dark:text-white">In Betrieb</div>
+			<div class="t-label">In Betrieb</div>
 			<div class="track" aria-hidden="true">
 				{#if operatingRow}
 					{@const row = operatingRow}
@@ -147,16 +147,16 @@
 				{/if}
 			</div>
 			<div class="figures">
-				<div class="font-bold tabular-nums text-gray-900 dark:text-white">
+				<div class="font-semibold tabular-nums">
 					{formatPowerDe(data.operating.power_kw)}
 				</div>
-				<div class="text-xs tabular-nums text-gray-600 dark:text-gray-400">
+				<div class="t-meta tabular-nums">
 					{formatNumber(data.operating.units)} Windräder
 				</div>
 			</div>
 
 			<!-- planned, stacked by status -->
-			<div class="font-semibold text-gray-900 dark:text-white">Geplant</div>
+			<div class="t-label">Geplant</div>
 			<div class="track" aria-hidden="true">
 				{#each plannedRows as row (row.key)}
 					<div
@@ -170,10 +170,10 @@
 				{/each}
 			</div>
 			<div class="figures">
-				<div class="font-bold tabular-nums text-gray-900 dark:text-white">
+				<div class="font-semibold tabular-nums">
 					{formatPowerDe(data.planned.power_kw)}
 				</div>
-				<div class="text-xs tabular-nums text-gray-600 dark:text-gray-400">
+				<div class="t-meta tabular-nums">
 					{formatNumber(data.planned.units)} Windräder
 				</div>
 			</div>
@@ -182,7 +182,7 @@
 		<!-- legend of the planned segments -->
 		{#if plannedRows.length}
 			<ul
-				class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-700 dark:text-gray-300"
+				class="mt-3 flex flex-wrap gap-x-4 gap-y-1 t-small"
 				aria-label="Legende geplante Windräder"
 			>
 				{#each plannedRows as row (row.key)}
@@ -200,7 +200,7 @@
 		{/if}
 
 		{#if pace}
-			<p class="mt-4 text-sm text-gray-700 dark:text-gray-300">
+			<p class="mt-4 t-small">
 				In den letzten zwölf Monaten gingen {regionPhrases(name).inRegion} Windräder mit {formatPowerDe(data.lastYear.power_kw)}
 				ans Netz. In diesem Tempo dauert es rund {formatNumber(pace, pace < 10 ? 1 : 0)} Jahre, bis alle geplanten
 				Windräder laufen.

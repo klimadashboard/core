@@ -170,7 +170,7 @@
 	<!-- Explicit height: maplibre's CSS makes the map container position: relative -->
 	<div bind:this={container} class="w-full" style="height: {height}px" role="region" aria-label="Karte der Wetterstationen"></div>
 	<div
-		class="absolute top-2 left-2 z-10 flex items-center gap-1.5 rounded-full bg-white/90 dark:bg-gray-900/90 px-2 py-1 text-xs text-gray-700 dark:text-gray-300"
+		class="absolute top-2 left-2 z-10 flex items-center gap-1.5 rounded-full bg-white/90 dark:bg-gray-900/90 px-2 py-1 t-meta"
 	>
 		<span>Seehöhe 0 m</span>
 		<span class="h-2.5 w-10 rounded-full" style="background: linear-gradient(90deg, #209857, #C9B52E, #8A6BBE)" aria-hidden="true"></span>

@@ -35,7 +35,7 @@
 <div class="flex flex-col gap-1">
 	<label
 		for={id}
-		class="text-sm font-medium text-gray-700 dark:text-gray-300"
+		class="t-small"
 		class:sr-only={hideLabel}
 	>
 		{label}
@@ -48,9 +48,9 @@
 			{disabled}
 			on:change={handleChange}
 			class="block w-full cursor-pointer appearance-none rounded-full border border-gray-300 bg-white py-1.5 pr-8 pl-3
-				text-sm leading-5 font-medium text-gray-900 shadow-xs transition-colors hover:border-gray-400
+				t-small shadow-xs transition-colors hover:border-gray-400
 				focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500
-				dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 dark:hover:border-gray-500
+				dark:border-gray-600 dark:bg-gray-900 dark:hover:border-gray-500
 				disabled:cursor-not-allowed disabled:opacity-50"
 		>
 			{#if grouped}

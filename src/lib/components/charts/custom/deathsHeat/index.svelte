@@ -109,7 +109,7 @@
 </ChartSettings>
 
 {#if variant.periodLabel}
-	<p class="mb-2 text-sm text-gray-600 dark:text-gray-400">Sommer: {variant.periodLabel}</p>
+	<p class="mb-2 t-small">Sommer: {variant.periodLabel}</p>
 {/if}
 
 {#if loading}
@@ -117,7 +117,7 @@
 {:else if error}
 	<div class="h-80 flex items-center justify-center text-red-500">{error}</div>
 {:else if dataset.length === 0}
-	<div class="h-80 flex items-center justify-center text-gray-500 dark:text-gray-400">
+	<div class="h-80 flex items-center justify-center t-small">
 		Keine Daten verfügbar
 	</div>
 {:else}

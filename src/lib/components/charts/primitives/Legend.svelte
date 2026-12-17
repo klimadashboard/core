@@ -75,7 +75,7 @@
 			aria-hidden="true"
 		></span>
 	{/if}
-	<span class="text-gray-700 dark:text-gray-300">{item.label}</span>
+	<span>{item.label}</span>
 {/snippet}
 
 <div class="flex flex-wrap gap-x-4 gap-y-1" role={interactive ? 'group' : undefined} aria-label={interactive ? 'Datenreihen ein- und ausblenden' : undefined}>
@@ -83,7 +83,7 @@
 		{@const isHidden = hidden.has(item.key)}
 		{#if interactive}
 			<div
-				class="inline-flex items-center gap-1.5 text-sm cursor-pointer select-none
+				class="inline-flex items-center gap-1.5 t-small cursor-pointer select-none
 					{isHidden ? 'opacity-40' : ''}"
 				role="checkbox"
 				aria-checked={!isHidden}
@@ -95,7 +95,7 @@
 				{@render marker(item)}
 			</div>
 		{:else}
-			<div class="inline-flex items-center gap-1.5 text-sm {isHidden ? 'opacity-40' : ''}">
+			<div class="inline-flex items-center gap-1.5 t-small {isHidden ? 'opacity-40' : ''}">
 				{@render marker(item)}
 			</div>
 		{/if}

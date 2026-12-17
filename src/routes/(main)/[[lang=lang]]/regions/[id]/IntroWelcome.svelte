@@ -30,10 +30,10 @@
 		<div
 			class="flex flex-col min-w-0 w-full {outline ? 'md:w-auto md:basis-[68%] md:shrink-0' : ''}"
 		>
-			<h1 class="font-bold leading-none mb-3 hyphens-auto text-3xl 2xl:text-4xl">
+			<h1 class="t-title mb-3 hyphens-auto">
 				Klimadashboard {name}
 			</h1>
-			<p class="leading-snug mb-auto text-base">
+			<p class="t-lead mb-auto">
 				{introText}
 			</p>
 			{#if outline}
@@ -42,7 +42,7 @@
 					<RegionOutline {outline} />
 				</div>
 			{/if}
-			<div class="flex gap-2 mt-4 items-center flex-wrap leading-none text-sm pr-10">
+			<div class="flex gap-2 mt-4 items-center flex-wrap leading-none t-small pr-10">
 				<div class="flex items-center gap-0.5">
 					<svg
 						xmlns="http://www.w3.org/2000/svg"

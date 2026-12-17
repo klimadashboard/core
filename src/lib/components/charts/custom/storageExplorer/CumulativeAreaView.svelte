@@ -166,7 +166,7 @@
 	{#if dataLoading || regionLoading}
 		<div class="h-72 bg-gray-100 dark:bg-gray-800 rounded animate-pulse"></div>
 	{:else if data.length === 0}
-		<div class="h-72 flex items-center justify-center text-gray-500">Keine Daten verfügbar</div>
+		<div class="h-72 flex items-center justify-center">Keine Daten verfügbar</div>
 	{:else}
 		<Chart
 			data={data.map((d) => ({ xNum: periodToNumber(d.period), value: 0 }))}

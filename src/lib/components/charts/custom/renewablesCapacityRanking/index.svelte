@@ -105,7 +105,7 @@
 {:else if error}
 	<div class="h-[300px] flex items-center justify-center text-red-500">{error}</div>
 {:else if !rows.length}
-	<div class="h-[300px] flex items-center justify-center text-gray-500 dark:text-gray-400">
+	<div class="h-[300px] flex items-center justify-center">
 		Keine Daten verfügbar
 	</div>
 {:else}

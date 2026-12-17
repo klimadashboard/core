@@ -62,7 +62,7 @@
 <div class="flex flex-wrap items-center gap-2">
 	<!-- Home country: always shown, not removable -->
 	<span
-		class="inline-flex items-center gap-2 rounded-full border border-gray-300 dark:border-gray-600 px-3 py-1 text-sm font-semibold text-gray-800 dark:text-gray-100"
+		class="inline-flex items-center gap-2 rounded-full border border-gray-300 dark:border-gray-600 px-3 py-1 t-small font-semibold"
 	>
 		<svg width="20" height="8" aria-hidden="true">
 			<line x1="2" y1="4" x2="18" y2="4" stroke={home.color} stroke-width="3.5" stroke-linecap="round" />
@@ -73,7 +73,7 @@
 	{#each selected as id (id)}
 		{@const s = styleFor(id)}
 		<span
-			class="inline-flex items-center gap-2 rounded-full border border-gray-300 dark:border-gray-600 pl-3 pr-1 py-1 text-sm text-gray-700 dark:text-gray-200"
+			class="inline-flex items-center gap-2 rounded-full border border-gray-300 dark:border-gray-600 pl-3 pr-1 py-1 t-small"
 		>
 			<svg width="20" height="8" aria-hidden="true">
 				<line
@@ -104,7 +104,7 @@
 	<div class="relative" use:clickOutside on:click_outside={() => (open = false)}>
 		<button
 			type="button"
-			class="inline-flex items-center gap-1 rounded-full border border-dashed border-gray-400 dark:border-gray-500 px-3 py-1 text-sm text-gray-700 dark:text-gray-200 hover:border-gray-600 hover:bg-gray-50 dark:hover:border-gray-300 dark:hover:bg-gray-800"
+			class="inline-flex items-center gap-1 rounded-full border border-dashed border-gray-400 dark:border-gray-500 px-3 py-1 t-small hover:border-gray-600 hover:bg-gray-50 dark:hover:border-gray-300 dark:hover:bg-gray-800"
 			aria-haspopup="listbox"
 			aria-expanded={open}
 			on:click={() => (open ? (open = false) : openPicker())}
@@ -132,10 +132,10 @@
 						autocomplete="off"
 						class="input input-sm w-full"
 					/>
-					<div class="mt-1.5 flex items-center justify-between text-xs text-gray-500 dark:text-gray-400">
+					<div class="mt-1.5 flex items-center justify-between t-meta">
 						<span>{selected.length} von max. {max} Ländern</span>
 						{#if selected.length}
-							<button type="button" class="underline hover:text-gray-900 dark:hover:text-white" on:click={() => (selected = [])}>
+							<button type="button" class="underline" on:click={() => (selected = [])}>
 								Alle entfernen
 							</button>
 						{/if}
@@ -151,10 +151,10 @@
 							role="option"
 							aria-selected={isSelected}
 							aria-disabled={disabled}
-							class="flex cursor-pointer items-center justify-between px-3 py-1.5 text-sm
+							class="flex cursor-pointer items-center justify-between px-3 py-1.5 t-small
 								{i === activeIndex ? 'bg-gray-100 dark:bg-gray-800' : ''}
 								{disabled ? 'cursor-not-allowed opacity-40' : ''}
-								{isSelected ? 'font-semibold text-gray-900 dark:text-white' : 'text-gray-700 dark:text-gray-300'}"
+								{isSelected ? 'font-semibold' : ''}"
 							on:mousedown|preventDefault={() => toggle(opt.id)}
 							on:mousemove={() => (activeIndex = i)}
 						>
@@ -167,7 +167,7 @@
 							{/if}
 						</li>
 					{:else}
-						<li class="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">Kein Land gefunden</li>
+						<li class="px-3 py-2 t-small">Kein Land gefunden</li>
 					{/each}
 				</ul>
 			</div>

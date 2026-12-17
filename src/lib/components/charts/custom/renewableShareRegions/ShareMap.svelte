@@ -317,7 +317,7 @@
 			const el = document.createElement('div');
 			el.className =
 				// Small pill: readable on every class colour, light or dark
-				'pointer-events-none rounded px-1 py-0.5 text-[11px] leading-none whitespace-nowrap shadow-sm bg-white/90 text-gray-900 dark:bg-gray-900/85 dark:text-gray-100';
+				'pointer-events-none rounded px-1 py-0.5 t-meta leading-none whitespace-nowrap shadow-sm bg-white/90 text-gray-900 dark:bg-gray-900/85 dark:text-gray-100';
 			el.innerHTML = '<span></span> <span class="font-semibold tabular-nums"></span>';
 			el.children[0].textContent = shortName(city.name);
 			el.children[1].textContent = pct(city.share);
@@ -385,7 +385,7 @@
 		if (emphasised && emphasised !== top && c?.every(Number.isFinite)) {
 			const el = document.createElement('div');
 			el.className =
-				'pointer-events-none rounded bg-white/90 px-1.5 py-0.5 text-xs text-gray-900 shadow dark:bg-gray-900/90 dark:text-white whitespace-nowrap';
+				'pointer-events-none rounded bg-white/90 px-1.5 py-0.5 t-meta text-gray-900 shadow dark:bg-gray-900/90 dark:text-white whitespace-nowrap';
 			el.innerHTML = `<span class="font-semibold"></span> <span class="tabular-nums"></span>`;
 			el.children[0].textContent = emphasised.name;
 			el.children[1].textContent = `${formatPercent(emphasised.share, 1)} | Platz ${rankOf(emphasised)}`;
@@ -479,14 +479,14 @@
 				/>
 			</svg>
 			<div
-				class="absolute pointer-events-none max-w-[13rem] rounded bg-white/90 dark:bg-gray-900/90 px-2 py-1 text-xs leading-snug text-gray-700 dark:text-gray-300 shadow-sm {corner.top
+				class="absolute pointer-events-none max-w-[13rem] rounded bg-white/90 dark:bg-gray-900/90 px-2 py-1 t-meta text-current shadow-sm {corner.top
 					? 'top-2'
 					: 'bottom-2'} {corner.left ? 'left-2' : corner.top ? 'right-12' : 'right-2'}"
 				bind:clientWidth={noteW}
 				bind:clientHeight={noteH}
 				aria-hidden="true"
 			>
-				<div class="font-semibold text-gray-900 dark:text-gray-100">{note.name}</div>
+				<div class="font-semibold">{note.name}</div>
 				{note.text}
 			</div>
 		{/if}
@@ -496,15 +496,15 @@
 		<div
 			class="kd-tooltip absolute z-10 pointer-events-none w-60 -translate-x-1/2 {tooltipBelow
 				? ''
-				: '-translate-y-full'} rounded-md bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-lg px-3 py-2 text-xs text-gray-700 dark:text-gray-300"
+				: '-translate-y-full'} rounded-md bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-lg px-3 py-2 t-small"
 			style:left="{tooltipLeft}px"
 			style:top="{tooltipBelow ? tooltip.y + 16 : tooltip.y - 12}px"
 		>
 			<!-- Name on its own line, the kind of district and the rank in grey below it -->
-			<div class="font-semibold text-gray-900 dark:text-gray-100 leading-snug">
+			<div class="t-label">
 				{shortName(tip.row.name)}
 			</div>
-			<div class="text-gray-500 dark:text-gray-400 tabular-nums">
+			<div class="t-meta tabular-nums">
 				{[
 					tip.row.layerLabel,
 					isMember(tip.row)
@@ -522,7 +522,7 @@
 					style:background={tip.color}
 					aria-hidden="true"
 				></span>
-				<span class="text-base font-semibold text-gray-900 dark:text-gray-100 tabular-nums"
+				<span class="t-display-sm"
 					>{formatPercent(tip.row.share, 1)}</span
 				>
 			</div>
@@ -554,10 +554,10 @@
 				{#if tip.production != null && tip.consumption != null}
 					<span class="h-1.5 w-3 rounded-full" style:background={tip.color} aria-hidden="true"></span>
 					<dt>Erneuerbare Erzeugung</dt>
-					<dd class="text-right text-gray-900 dark:text-gray-100">{gwh(tip.production)}</dd>
+					<dd class="text-right">{gwh(tip.production)}</dd>
 					<span class="mx-auto h-3 w-0.5 bg-gray-900 dark:bg-gray-100" aria-hidden="true"></span>
 					<dt>Stromverbrauch</dt>
-					<dd class="text-right text-gray-900 dark:text-gray-100">{gwh(tip.consumption)}</dd>
+					<dd class="text-right">{gwh(tip.consumption)}</dd>
 					{#if tip.production > tip.consumption}
 						<span
 							class="h-1.5 w-3 rounded-full opacity-40"
@@ -565,7 +565,7 @@
 							aria-hidden="true"
 						></span>
 						<dt>Überschuss</dt>
-						<dd class="text-right font-semibold text-gray-900 dark:text-gray-100">
+						<dd class="text-right font-semibold">
 							+{gwh(tip.production - tip.consumption)}
 						</dd>
 					{/if}
@@ -574,7 +574,7 @@
 		</div>
 	{/if}
 
-	<div class="mt-3 text-xs text-gray-600 dark:text-gray-400 space-y-1">
+	<div class="mt-3 t-meta space-y-1">
 		<Legend items={legendItems} />
 		<p>
 			Anteil erneuerbarer Strom am Stromverbrauch je Kreis; ab {pct(100)} wird mehr erzeugt als verbraucht.

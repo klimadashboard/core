@@ -117,7 +117,7 @@
 	</svelte:fragment>
 
 	{#if !winters.length}
-		<p class="py-8 text-center text-gray-600 dark:text-gray-400">Für diese Station gibt es keine Schneemessungen.</p>
+		<p class="py-8 text-center">Für diese Station gibt es keine Schneemessungen.</p>
 	{:else}
 		<div class="flex flex-wrap items-center gap-x-4 gap-y-1 mb-2">
 			<Legend
@@ -127,15 +127,15 @@
 				]}
 			/>
 			{#if gaps.length}
-				<div class="inline-flex items-center gap-1.5 text-sm">
+				<div class="inline-flex items-center gap-1.5 t-small">
 					<GapMarkers swatch />
-					<span class="text-gray-700 dark:text-gray-300">Datenlücke (keine Zählung)</span>
+					<span>Datenlücke (keine Zählung)</span>
 				</div>
 			{/if}
 			{#if currentWinter}
-				<div class="inline-flex items-center gap-1.5 text-sm">
+				<div class="inline-flex items-center gap-1.5 t-small">
 					<svg width="12" height="12" aria-hidden="true"><rect width="12" height="12" fill={`url(#${hatchId})`} /></svg>
-					<span class="text-gray-700 dark:text-gray-300">Winter {currentWinter.label} (läuft noch)</span>
+					<span>Winter {currentWinter.label} (läuft noch)</span>
 				</div>
 			{/if}
 		</div>

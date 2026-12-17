@@ -221,7 +221,7 @@
 		{#each nav.topics as topic}
 			<li>
 				{#if topic.title}
-					<h3 class="flex items-center gap-2 font-bold mb-1.5 text-gray-900 dark:text-gray-100">
+					<h3 class="flex items-center gap-2 t-label mb-1.5">
 						<span
 							class="inline-flex shrink-0 items-center justify-center w-7 h-7 rounded-full bg-gray-100 dark:bg-gray-800"
 							>{@render icon(topic.icon, 'w-4 h-4')}</span
@@ -234,7 +234,7 @@
 						<li>
 							{@render navLink(
 								link,
-								'block py-1 lg:py-0.5 leading-snug text-gray-700 dark:text-gray-300 hover:text-gray-950 dark:hover:text-white hover:underline underline-offset-2 rounded aria-[current=page]:font-bold'
+								'block py-1 lg:py-0.5 hover:underline underline-offset-2 rounded aria-[current=page]:font-semibold'
 							)}
 						</li>
 					{/each}
@@ -252,12 +252,12 @@
 					class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-gray-100 dark:bg-gray-800"
 					>{@render icon(section.icon)}</span
 				>
-				<h2 class="text-lg font-bold" tabindex="-1" data-level-heading>{section.title}</h2>
+				<h2 class="t-label" tabindex="-1" data-level-heading>{section.title}</h2>
 			</div>
-			<p class="text-gray-700 dark:text-gray-300 mb-4 max-w-sm">{section.description}</p>
+			<p class="t-body mb-4 max-w-sm">{section.description}</p>
 			<a
 				href={section.allHref}
-				class="inline-flex items-center gap-1.5 font-bold rounded-full px-4 py-1.5 bg-gray-900 text-white hover:bg-gray-700 dark:bg-white dark:text-gray-900 dark:hover:bg-gray-200 {focusRing}"
+				class="inline-flex items-center gap-1.5 font-semibold rounded-full px-4 py-1.5 bg-gray-900 text-white hover:bg-gray-700 dark:bg-white dark:text-gray-900 dark:hover:bg-gray-200 {focusRing}"
 			>
 				{section.allLabel}
 				{@render arrow()}
@@ -265,7 +265,7 @@
 		</div>
 		{#if section.highlights.length}
 			<div class="lg:col-span-8">
-				<h3 class="text-xs font-bold uppercase tracking-wide text-gray-600 dark:text-gray-400 mb-2">
+				<h3 class="t-label mb-2">
 					{t('highlights')}
 				</h3>
 				<ul class="grid gap-2 sm:grid-cols-2">
@@ -273,7 +273,7 @@
 						<li>
 							<a
 								href={link.href}
-								class="flex items-center gap-3 rounded-lg px-2.5 py-1.5 bg-gray-50 dark:bg-gray-800/60 hover:bg-gray-100 dark:hover:bg-gray-800 font-medium leading-snug aria-[current=page]:ring-2 aria-[current=page]:ring-current/40 {focusRing}"
+								class="flex items-center gap-3 rounded-lg px-2.5 py-1.5 bg-gray-50 dark:bg-gray-800/60 hover:bg-gray-100 dark:hover:bg-gray-800 aria-[current=page]:ring-2 aria-[current=page]:ring-current/40 {focusRing}"
 								aria-current={page.url.pathname === link.href ? 'page' : undefined}
 							>
 								{@render thumb(section, link)}
@@ -294,7 +294,7 @@
 			{#each nav.flat as link}
 				{@render navLink(
 					link,
-					'inline-flex items-center font-bold rounded-full px-3 py-1.5 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700'
+					'inline-flex items-center font-semibold rounded-full px-3 py-1.5 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700'
 				)}
 			{/each}
 		</nav>
@@ -310,7 +310,7 @@
 							aria-expanded={open === 'topics'}
 							aria-controls="nav-panel-topics"
 							onclick={() => toggle('topics')}
-							class="inline-flex items-center gap-1 rounded-full px-3 py-1.5 font-bold cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800 aria-expanded:bg-gray-100 dark:aria-expanded:bg-gray-800 {topicsActive
+							class="inline-flex items-center gap-1 rounded-full px-3 py-1.5 font-semibold cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800 aria-expanded:bg-gray-100 dark:aria-expanded:bg-gray-800 {topicsActive
 								? 'underline decoration-2 underline-offset-[6px]'
 								: ''} {focusRing}"
 						>
@@ -327,7 +327,7 @@
 							aria-expanded={open === section.key}
 							aria-controls="nav-panel-{section.key}"
 							onclick={() => toggle(section.key)}
-							class="inline-flex items-center gap-1 rounded-full px-3 py-1.5 font-bold cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800 aria-expanded:bg-gray-100 dark:aria-expanded:bg-gray-800 {activeSection ===
+							class="inline-flex items-center gap-1 rounded-full px-3 py-1.5 font-semibold cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800 aria-expanded:bg-gray-100 dark:aria-expanded:bg-gray-800 {activeSection ===
 							section.key
 								? 'underline decoration-2 underline-offset-[6px]'
 								: ''} {focusRing}"
@@ -343,7 +343,7 @@
 			{#if open}
 				<div
 					id="nav-panel-{open}"
-					class="absolute left-0 right-0 top-full border-t border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 shadow-lg text-base"
+					class="absolute left-0 right-0 top-full border-t border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 shadow-lg t-body"
 				>
 					<div class="container py-6 max-h-[calc(100dvh-4rem)] overflow-y-auto">
 						{#if open === 'topics'}
@@ -364,7 +364,7 @@
 				aria-expanded={drawerOpen}
 				aria-controls="nav-drawer"
 				onclick={() => (drawerOpen ? closeAll() : (drawerOpen = true))}
-				class="inline-flex items-center gap-1 font-bold rounded-full px-3 py-1.5 cursor-pointer bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 {focusRing}"
+				class="inline-flex items-center gap-1 font-semibold rounded-full px-3 py-1.5 cursor-pointer bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 {focusRing}"
 			>
 				{#if drawerOpen}
 					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-6 h-6" aria-hidden="true"
@@ -383,7 +383,7 @@
 				<nav
 					id="nav-drawer"
 					aria-label={page.data.translations?.navigation ?? t('menu')}
-					class="absolute left-0 right-0 top-full border-t border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 shadow-lg text-base max-h-[calc(100dvh-3.5rem)] overflow-y-auto"
+					class="absolute left-0 right-0 top-full border-t border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 shadow-lg t-body max-h-[calc(100dvh-3.5rem)] overflow-y-auto"
 				>
 					<div class="container py-4">
 						{#if level === 'root'}
@@ -399,7 +399,7 @@
 												class="inline-flex shrink-0 items-center justify-center w-9 h-9 rounded-full bg-gray-100 dark:bg-gray-800"
 												>{@render icon('topics')}</span
 											>
-											<span class="flex-1 font-bold">{t('topics')}</span>
+											<span class="flex-1 font-semibold">{t('topics')}</span>
 											{@render chevron('w-5 h-5 -rotate-90 opacity-60')}
 										</button>
 									</li>
@@ -416,8 +416,8 @@
 												>{@render icon(section.icon)}</span
 											>
 											<span class="flex-1">
-												<span class="block font-bold">{section.title}</span>
-												<span class="block text-sm text-gray-600 dark:text-gray-400 leading-snug"
+												<span class="block font-semibold">{section.title}</span>
+												<span class="block t-small"
 													>{section.description}</span
 												>
 											</span>
@@ -430,13 +430,13 @@
 							<button
 								type="button"
 								onclick={() => goLevel('root')}
-								class="inline-flex items-center gap-1 mb-4 text-sm font-bold text-gray-700 dark:text-gray-300 cursor-pointer rounded {focusRing}"
+								class="inline-flex items-center gap-1 mb-4 t-small font-semibold cursor-pointer rounded {focusRing}"
 							>
 								{@render chevron('w-4 h-4 rotate-90')}
 								{t('back')}
 							</button>
 							{#if level === 'topics'}
-								<h2 class="text-lg font-bold mb-4" tabindex="-1" data-level-heading>{t('topics')}</h2>
+								<h2 class="t-label mb-4" tabindex="-1" data-level-heading>{t('topics')}</h2>
 								{@render topicsGrid()}
 							{:else if currentSection}
 								{@render sectionBody(currentSection)}

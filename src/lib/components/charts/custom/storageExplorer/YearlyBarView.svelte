@@ -122,19 +122,19 @@
 	{#if dataLoading || regionLoading}
 		<div class="h-72 bg-gray-100 dark:bg-gray-800 rounded animate-pulse"></div>
 	{:else if data.length === 0}
-		<div class="h-72 flex items-center justify-center text-gray-500">Keine Daten verfügbar</div>
+		<div class="h-72 flex items-center justify-center">Keine Daten verfügbar</div>
 	{:else}
 		<!-- Legend above the bars, like the charging infrastructure chart. Toggle buttons:
 		     state via aria-pressed, hidden ones also struck through (not by transparency alone). -->
-		<div class="flex flex-wrap gap-1 text-sm" role="group" aria-label="Speicherarten ein- und ausblenden">
+		<div class="flex flex-wrap gap-1 t-small" role="group" aria-label="Speicherarten ein- und ausblenden">
 			{#each activeCategories as cat}
 				{@const isHidden = hiddenCategories.has(cat.key)}
 				<button
 					type="button"
 					aria-pressed={!isHidden}
 					class="flex items-center gap-2 px-2 py-1 rounded transition-colors hover:bg-gray-100 dark:hover:bg-gray-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-gray-900 dark:focus-visible:outline-white {isHidden
-						? 'text-gray-500 line-through dark:text-gray-400'
-						: 'text-gray-900 dark:text-gray-100'}"
+						? 'line-through opacity-60'
+						: ''}"
 					onclick={() => handleLegendClick(cat.key)}
 				>
 					<BatteryIcon color={cat.color} dimmed={isHidden} />

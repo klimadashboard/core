@@ -164,7 +164,7 @@
 
 <div class="flex flex-col gap-3">
 	{#if loading}
-		<div class="flex items-center gap-2 py-6 justify-center opacity-70 text-sm">
+		<div class="flex items-center gap-2 py-6 justify-center t-small">
 			<span
 				class="h-4 w-4 animate-spin rounded-full border-2 border-current/30 border-t-current"
 			></span>
@@ -175,7 +175,7 @@
 	<div bind:this={expressEl}></div>
 
 	{#if hasExpressMethods}
-		<div class="flex items-center gap-3 text-xs uppercase tracking-wide opacity-50 my-1">
+		<div class="flex items-center gap-3 t-meta my-1">
 			<span class="h-px flex-1 bg-current/15"></span>
 			oder mit Karte
 			<span class="h-px flex-1 bg-current/15"></span>
@@ -186,13 +186,13 @@
 		<div bind:this={paymentEl}></div>
 
 		{#if errorMessage}
-			<p class="text-red-600 text-sm">{errorMessage}</p>
+			<p class="t-small text-red-600">{errorMessage}</p>
 		{/if}
 
 		<button
 			type="submit"
 			disabled={submitting || loading || !elements}
-			class="w-full py-3 rounded-full bg-green-700 text-white font-bold disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+			class="w-full py-3 rounded-full bg-green-700 text-white font-semibold disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
 		>
 			{submitting ? 'Wird verarbeitet …' : `Jetzt ${amountLabel} spenden`}
 		</button>
