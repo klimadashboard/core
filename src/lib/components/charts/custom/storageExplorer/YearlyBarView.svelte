@@ -17,12 +17,11 @@
 		getMetricField,
 		LATE_REGISTRATION_MONTHS,
 		NOTE_SPACE,
-		capacityUnit,
-		formatCapacityDe,
 		niceTop,
 		aggregateToYears,
 		formatNumber,
 		formatPeriodLabel,
+		storageTooltip,
 		type MetricMode,
 		type StoragePeriodData,
 		type StorageCategory
@@ -102,6 +101,15 @@
 		data.length > LATE_REGISTRATION_MONTHS
 			? parseInt(String(data[data.length - LATE_REGISTRATION_MONTHS]!.period).split('-')[0]!, 10)
 			: undefined;
+
+	const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+	$: lastPeriod = data.length ? String(data[data.length - 1]!.period) : '';
+	function yearTitle(year: number | string): string {
+		const [lastYear, lastMonth] = lastPeriod.split('-').map(Number);
+		return Number(year) === lastYear && lastMonth
+			? `${year} (laufendes Jahr, bis ${MONTHS[lastMonth - 1]})`
+			: String(year);
+	}
 
 	$: if (!dataLoading && data.length > 0) {
 		const chartData = buildChartData(
@@ -217,38 +225,21 @@
 			</svelte:fragment>
 
 			<svelte:fragment slot="tooltip" let:hover>
-				{@const periodData = stackedData.find((d) => d.period === hover.x)}
-				{@const stacks = periodData ? periodData.stacks.filter((s) => s.value > 0).reverse() : []}
-				<!-- Category rows share one unit; the total may use its own -->
-				{@const rowUnit = capacityUnit(stacks.map((s) => s.value))}
+				{@const yearRow = yearData.find((d) => d.period === hover.x)}
+				{@const tip = storageTooltip(
+					yearRow,
+					displayCategories,
+					'added',
+					metricMode,
+					lateRegistrationStart !== undefined && Number(hover.x) >= lateRegistrationStart
+				)}
 				<Tooltip
 					visible={hover.x !== null}
 					x={hover.clientX}
 					y={hover.clientY}
-					title={hover.x !== null ? formatPeriodLabel(hover.x) : ''}
-					items={periodData
-						? [
-								...stacks.map((s) => ({
-									label: s.category.label,
-									value:
-										metricMode === 'power'
-											? formatCapacityDe(s.value, rowUnit)
-											: formatNumber(s.value, 0),
-									color: s.category.color
-								})),
-								...(periodData.total > 0
-									? [
-											{
-												label: 'Gesamt',
-												value:
-													metricMode === 'power'
-														? formatCapacityDe(periodData.total)
-														: formatNumber(periodData.total, 0)
-											}
-										]
-									: [])
-							]
-						: []}
+					title={hover.x !== null ? yearTitle(hover.x) : ''}
+					items={tip.items}
+					note={tip.note}
 					container={containerEl}
 				/>
 			</svelte:fragment>

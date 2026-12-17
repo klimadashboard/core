@@ -132,9 +132,9 @@
 	let chartReported = false;
 	const UNRESOLVED = /\{\{[\w-]+\}\}/g;
 
-	$: rawHeading = resolveText(chart.content?.heading, resolvedPlaceholders);
+	$: rawHeading = chartData?.heading ?? resolveText(chart.content?.heading, resolvedPlaceholders);
 	$: heading = chartReported && hasUnresolvedPlaceholders(rawHeading) ? '' : rawHeading;
-	$: text = settle(resolveText(chart.content?.text, resolvedPlaceholders), chartReported);
+	$: text = chartData?.text ?? settle(resolveText(chart.content?.text, resolvedPlaceholders), chartReported);
 	$: methods = settle(resolveText(chart.content?.methods, resolvedPlaceholders), chartReported);
 	$: title = settle(resolveText(chart.content?.title, resolvedPlaceholders), chartReported);
 

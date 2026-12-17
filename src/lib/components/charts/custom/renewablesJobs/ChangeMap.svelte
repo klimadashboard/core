@@ -240,7 +240,7 @@
 		markers = items.filter((s) => !annotated.has(s.id)).map((s) => {
 			const el = document.createElement('div');
 			el.setAttribute('aria-hidden', 'true');
-			el.className = `pointer-events-none select-none whitespace-nowrap tabular-nums t-meta font-semibold ${s.pill ? 'rounded-full px-1.5 ring-1 ring-white dark:ring-gray-900' : ''}`;
+			el.className = `pointer-events-none select-none whitespace-nowrap tabular-nums t-meta font-semibold text-current ${s.pill ? 'rounded-full px-1.5 leading-4 ring-1 ring-white dark:ring-gray-900' : ''}`;
 			el.style.color = s.step?.text ?? 'black';
 			if (s.pill) el.style.background = s.step?.color ?? NO_DATA;
 			el.textContent = s.label;
@@ -352,20 +352,35 @@
 </script>
 
 <div class="mb-4" aria-hidden="true">
-	<div class="relative h-5 max-w-md t-meta text-current">
-		<span class="absolute bottom-0.5 left-0">Rückgang</span>
+	<!-- German average: label above the bar, one thin rule from the label down through the bar -->
+	<div class="relative h-6 max-w-md t-meta">
 		{#if dePos != null}
+			<!-- near the ends the label aligns with the bar edge instead of hanging over it -->
 			<span
-				class="absolute bottom-0 -translate-x-1/2 whitespace-nowrap font-semibold"
-				style="left: {dePos * 100}%;"
+				class="absolute bottom-1.5 whitespace-nowrap {dePos < 0.2
+					? ''
+					: dePos > 0.8
+						? '-translate-x-full'
+						: '-translate-x-1/2'}"
+				style="left: {dePos < 0.2 ? 0 : dePos > 0.8 ? 100 : dePos * 100}%;"
 			>
-				Deutschland {fmtChange(deValue)}
-				<span class="absolute left-1/2 top-full z-10 h-4 w-0.5 -translate-x-1/2 bg-gray-900 dark:bg-gray-100"></span>
+				Ø Deutschland <span class="font-semibold text-gray-900 dark:text-gray-100">{fmtChange(deValue)}</span>
 			</span>
+			<span
+				class="absolute bottom-0 h-1 w-0.5 -translate-x-1/2 bg-gray-900 dark:bg-gray-100"
+				style="left: {dePos * 100}%;"
+			></span>
 		{/if}
 	</div>
-	<div class="relative max-w-md t-meta text-current">
-		<div class="h-3" style="background: {GRADIENT};"></div>
+	<div class="relative max-w-md t-meta">
+		<div class="relative h-3" style="background: {GRADIENT};">
+			{#if dePos != null}
+				<span
+					class="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-gray-900 dark:bg-gray-100"
+					style="left: {dePos * 100}%;"
+				></span>
+			{/if}
+		</div>
 		<div class="relative h-5">
 			{#each TICKS as v, i}
 				<!-- the two ends align with the bar's edges instead of hanging over them -->
@@ -381,6 +396,16 @@
 					<span class="tabular-nums whitespace-nowrap">{pct(v)}</span>
 				</div>
 			{/each}
+		</div>
+		<!-- bracket naming the negative range (−10 … 0 %) -->
+		<div class="relative mt-0.5 h-6">
+			<div
+				class="absolute top-0 flex flex-col items-center"
+				style="left: {legendPos(DOMAIN[0]) * 100}%; width: {(legendPos(0) - legendPos(DOMAIN[0])) * 100}%;"
+			>
+				<span class="h-1.5 w-full border-x border-b border-gray-500 dark:border-gray-400"></span>
+				<span class="whitespace-nowrap">Rückgang</span>
+			</div>
 		</div>
 	</div>
 </div>

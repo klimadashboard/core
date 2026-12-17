@@ -103,7 +103,7 @@
 	{#if view === 'ranking'}
 		<Ranking {data} year={Number(year)} {from} />
 	{:else if lineSeries}
-		<StateLines series={lineSeries} years={data.years} {from} />
+		<StateLines series={lineSeries} years={data.years.filter((y) => y >= from)} {from} />
 	{/if}
 
 	<ChartMap>
