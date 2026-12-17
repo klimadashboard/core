@@ -87,7 +87,7 @@
 						<form method="POST" action="?/amount" use:enhance={submit} class="mt-4 flex flex-wrap items-end gap-2">
 							<input type="hidden" name="customerId" value={sub.customerId} />
 							<input type="hidden" name="subscriptionId" value={sub.id} />
-							<label class="flex flex-col gap-1 t-label">
+							<label class="flex flex-col gap-1 t-small">
 								Neuer Betrag (€)
 								<input
 									name="amount"

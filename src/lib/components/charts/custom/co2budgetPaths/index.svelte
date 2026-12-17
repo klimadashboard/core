@@ -165,7 +165,7 @@
 		</div>
 		<div>
 			<div class="flex gap-2 items-center bg-gray-100 rounded-full py-1 px-3">
-				<label class="flex items-center gap-1 {showKSGGoal ? 'font-semibold' : ''}">
+				<label class="flex items-center gap-1">
 					<input type="checkbox" bind:checked={showKSGGoal} />
 					<span>Reduktionspfad der Bundesregierung anzeigen</span>
 				</label>
