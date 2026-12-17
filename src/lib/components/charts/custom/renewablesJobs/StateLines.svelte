@@ -56,7 +56,7 @@
 					{innerWidth}
 					{innerHeight}
 					format={(v) => String(v)}
-					tickCount={isMobile ? 4 : 6}
+					tickCount={Math.min(isMobile ? 4 : 6, years.length - 1)}
 					forceTicks={[years[0], lastYear]}
 				/>
 
