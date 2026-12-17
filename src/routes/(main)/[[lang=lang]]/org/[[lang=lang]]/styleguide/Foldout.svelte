@@ -53,9 +53,9 @@
 			aria-controls={id}
 			onclick={unfold}
 		>
-			<span class="md:text-lg font-semibold text-gray-900 dark:text-white leading-tight text-balance">
+			<span class="t-label text-balance">
 				{title}
-				{#if meta}<span class="ml-2 text-sm font-normal text-gray-500 dark:text-gray-400 tabular-nums">{meta}</span>{/if}
+				{#if meta}<span class="ml-2 t-meta font-normal tabular-nums">{meta}</span>{/if}
 			</span>
 			<span
 				class="shrink-0 w-8 h-8 flex items-center justify-center rounded-full bg-gray-100 text-gray-700 group-hover:bg-gray-200 group-hover:text-gray-900 transition-colors motion-reduce:transition-none dark:bg-gray-800 dark:text-gray-300 dark:group-hover:bg-gray-700 dark:group-hover:text-white"
@@ -68,23 +68,22 @@
 	{/if}
 	<div
 		{id}
-		class="grid transition-[grid-template-rows,opacity] duration-500 ease-in-out motion-reduce:transition-opacity motion-reduce:duration-200 {open
-			? 'grid-rows-[1fr] opacity-100'
+		class="grid transition-[grid-template-rows,opacity] duration-500 ease-in-out motion-reduce:transition-opacity motion-reduce:duration-200 {open ? 'grid-rows-[1fr] opacity-100'
 			: 'grid-rows-[0fr] opacity-0'}"
 		inert={!open}
 	>
 		<div class="min-h-0 overflow-hidden">
 			{#if open}
-				<p class="md:text-lg font-semibold leading-tight mb-3">
+				<p class="t-label mb-3">
 					{title}
-					{#if meta}<span class="ml-2 text-sm font-normal text-gray-500 dark:text-gray-400 tabular-nums">{meta}</span>{/if}
+					{#if meta}<span class="ml-2 t-meta font-normal tabular-nums">{meta}</span>{/if}
 				</p>
 			{/if}
 			{#if rendered}{@render children()}{/if}
 			<div class="mt-3 flex justify-center">
 				<button
 					type="button"
-					class="group pl-3.5 pr-2.5 py-1.5 flex items-center gap-2 rounded-full border border-gray-200 bg-gray-100 text-sm font-medium text-gray-700 hover:text-gray-900 hover:bg-gray-200/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 transition-colors motion-reduce:transition-none dark:bg-gray-800 dark:border-gray-700 dark:text-gray-300 dark:hover:text-white dark:hover:bg-gray-700"
+					class="group pl-3.5 pr-2.5 py-1.5 flex items-center gap-2 rounded-full border border-gray-200 bg-gray-100 t-small font-semibold hover:bg-gray-200/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 transition-colors motion-reduce:transition-none dark:bg-gray-800 dark:border-gray-700 dark:hover:bg-gray-700"
 					aria-expanded="true"
 					aria-controls={id}
 					onclick={fold}

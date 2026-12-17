@@ -45,16 +45,16 @@
 </script>
 
 <section id="regionen" class="mt-20 scroll-mt-20">
-	<h2 class="text-3xl font-semibold">Regionale Dashboards</h2>
-	<p class="mt-2 max-w-2xl text-gray-700 dark:text-gray-300">
-		Jede Region hat eine eigene Seite unter <code class="font-mono text-sm">/regions/[id]</code>. Vorbild ist
+	<h2 class="t-section">Regionale Dashboards</h2>
+	<p class="t-body mt-2 max-w-2xl">
+		Jede Region hat eine eigene Seite unter <code class="font-mono">/regions/[id]</code>. Vorbild ist
 		das Dashboard der Metropolregion Nürnberg. Von oben nach unten: Einstiegsraster, Fragen-Navigation,
 		Themenabschnitte mit Grafikzeilen. Am Rand begleitet eine Navigation durch die Seite.
 	</p>
 
 	<!-- Einstiegsraster -->
-	<h3 class="text-xl font-semibold mt-10">Einstiegsraster</h3>
-	<p class="text-sm text-gray-600 dark:text-gray-400 mt-1 max-w-2xl">
+	<h3 class="t-label mt-10">Einstiegsraster</h3>
+	<p class="t-small mt-1 max-w-2xl">
 		Kacheln ohne Rand, 4 px Abstand (<code class="font-mono">gap-1 p-1</code>), alle
 		<code class="font-mono">rounded-xl</code>. Links die Willkommenskachel über zwei Spalten, rechts eine
 		Bildstrecke über zwei Zeilen, dazwischen Kennzahl-Kacheln. Je nach Breite 2 bis 4 Kachelspalten
@@ -63,20 +63,20 @@
 	<div class="mt-4 grid grid-cols-2 md:grid-cols-[1fr_1fr_40%] gap-1 p-1 bg-white dark:bg-gray-950 rounded-xl border border-gray-200 dark:border-gray-800">
 		<!-- Willkommenskachel -->
 		<div class="col-span-2 rounded-xl bg-gradient-to-tr from-[#006E54] to-[#004636] text-white p-4 flex flex-col min-h-48">
-			<p class="font-semibold leading-none mb-3 text-3xl">Klimadashboard<br />Musterregion</p>
-			<p class="leading-snug text-base mb-auto max-w-md">
+			<p class="t-title mb-3">Klimadashboard<br />Musterregion</p>
+			<p class="t-lead mb-auto max-w-md">
 				Das Klimadashboard zeigt die Auswirkungen der Klimakrise in deiner Region und begleitet die
 				Umsetzung der Energie- und Mobilitätswende.
 			</p>
-			<p class="flex gap-3 mt-4 text-sm leading-none">
+			<p class="flex gap-3 mt-4 t-small leading-none">
 				<span>Metropolregion</span><span>3,6 Mio.</span><span>21 808 km²</span>
 			</p>
 		</div>
 		<!-- Bildstrecke -->
 		<div class="col-span-2 md:col-span-1 md:row-span-2 rounded-xl bg-gray-100 dark:bg-gray-800 min-h-48 relative overflow-hidden flex items-end p-4">
 			<div>
-				<p class="text-sm font-semibold">Bildstrecke</p>
-				<p class="text-sm text-gray-600 dark:text-gray-400">
+				<p class="t-label">Bildstrecke</p>
+				<p class="t-small">
 					Illustrationen mit Leitfrage („Wie wär’s besser?“), wechseln alle 7,5 s, Seitenpunkte unten rechts.
 				</p>
 			</div>
@@ -89,19 +89,19 @@
 		<!-- Kennzahl-Kacheln -->
 		{#each [{ bg: '#3F4A8A', title: 'Emissionsreduktion', n: '−33', unit: '% 1990–2022', cap: 'Ziel 2045: klimaneutral' }, { bg: '#865000', title: 'Solar-Ausbau', n: '43.682', unit: 'neue Anlagen 2026', cap: 'Neue Anlagen pro Jahr' }] as k}
 			<div class="relative flex flex-col p-4 rounded-xl text-white min-h-44" style="background-color: {k.bg}">
-				<h4 class="text-base leading-tight font-semibold">{k.title}</h4>
+				<h4 class="t-label">{k.title}</h4>
 				<p class="mt-3 flex flex-wrap items-baseline gap-x-1.5 leading-none">
-					<span class="text-3xl sm:text-4xl font-light tracking-[-0.01em]">{k.n}</span>
-					<span class="text-sm leading-tight text-white/80">{k.unit}</span>
+					<span class="t-display">{k.n}</span>
+					<span class="t-label">{k.unit}</span>
 				</p>
-				<p class="mt-1.5 text-sm leading-snug text-white/80">{k.cap}</p>
-				<p class="mt-auto pt-3 text-xs leading-tight text-white/80">Quelle: Beispielwerte</p>
+				<p class="mt-1.5 t-meta">{k.cap}</p>
+				<p class="mt-auto pt-3 t-meta">Quelle: Beispielwerte</p>
 			</div>
 		{/each}
 	</div>
 
-	<h4 class="font-semibold mt-8">Reihenfarben auf dunklen Kacheln</h4>
-	<p class="text-sm text-gray-600 dark:text-gray-400 mt-1 max-w-2xl">
+	<h4 class="t-label mt-8">Reihenfarben auf dunklen Kacheln</h4>
+	<p class="t-small mt-1 max-w-2xl">
 		Mini-Grafiken in den Kacheln nutzen aufgehellte Töne (<code class="font-mono">TINTS</code>), damit sie auf
 		den dunklen Flächen mindestens 4:1 erreichen.
 	</p>
@@ -109,15 +109,15 @@
 		{#each tints as c}
 			<div class="text-white">
 				<div class="h-10 rounded-lg" style="background-color: {c.hex}"></div>
-				<p class="text-xs font-semibold mt-1">{c.name}</p>
-				<p class="font-mono text-xs text-white/80 uppercase">{c.hex}</p>
+				<p class="t-meta font-semibold text-current mt-1">{c.name}</p>
+				<p class="font-mono t-meta uppercase">{c.hex}</p>
 			</div>
 		{/each}
 	</div>
 
 	<!-- Fragen-Navigation -->
-	<h3 class="text-xl font-semibold mt-10">Fragen-Navigation</h3>
-	<p class="text-sm text-gray-600 dark:text-gray-400 mt-1 max-w-2xl">
+	<h3 class="t-label mt-10">Fragen-Navigation</h3>
+	<p class="t-small mt-1 max-w-2xl">
 		Unter dem Einstiegsraster: ein Eintrag pro Abschnitt, Strich-Icon, kurze Frage mit fettem Schlüsselwort,
 		kleiner Pfeil. Die Frage kommt aus dem CMS, das Schlüsselwort steht dort in <code class="font-mono">**…**</code>
 		(<code class="font-mono">SectionQuestions.svelte</code>, live).
@@ -127,19 +127,19 @@
 	</div>
 
 	<!-- Abschnittskopf + Umschalter -->
-	<h3 class="text-xl font-semibold mt-10">Abschnittskopf und Grafik-Umschalter</h3>
-	<p class="text-sm text-gray-600 dark:text-gray-400 mt-1 max-w-2xl">
-		Jeder Abschnitt beginnt zentriert: Icon in Textfarbe in der Titelzeile (<code class="font-mono">text-3xl</code>,
-		normal, nicht fett), darunter die Einleitung in <code class="font-mono">text-lg</code>. Teilen sich mehrere
+	<h3 class="t-label mt-10">Abschnittskopf und Grafik-Umschalter</h3>
+	<p class="t-small mt-1 max-w-2xl">
+		Jeder Abschnitt beginnt zentriert: Icon in Textfarbe in der Titelzeile (<code class="font-mono">t-section</code>),
+		darunter die Einleitung in <code class="font-mono">t-lead</code>. Teilen sich mehrere
 		Grafiken eine Zeile, wechselt ein grüner Umschalter (<code class="font-mono">Switch</code> mit
 		<code class="font-mono">accent="#1d7a64"</code>, live) zwischen ihnen.
 	</p>
 	<div class="mt-4 rounded-xl border border-gray-200 dark:border-gray-800 py-8 px-4">
-		<h4 class="text-3xl text-center flex items-center justify-center gap-2.5">
+		<h4 class="t-section text-center flex items-center justify-center gap-2.5">
 			<span class="shrink-0 w-7 h-7 [&>svg]:w-full [&>svg]:h-full [&>svg]:stroke-[1.5]" aria-hidden="true">{@html icons.emissions}</span>
 			<span>Emissionen</span>
 		</h4>
-		<p class="text-lg text-center max-w-2xl mx-auto mt-2 leading-snug text-balance">
+		<p class="t-lead text-center max-w-2xl mx-auto mt-2 text-balance">
 			Die Reduktion von Treibhausgasemissionen ist von entscheidender Bedeutung. Doch wie sieht es in
 			deiner Region aus?
 		</p>
@@ -159,8 +159,8 @@
 	</div>
 
 	<!-- Eingeklappte Grafik -->
-	<h3 class="text-xl font-semibold mt-10">Eingeklappte Grafik</h3>
-	<p class="text-sm text-gray-600 dark:text-gray-400 mt-1 max-w-2xl">
+	<h3 class="t-label mt-10">Eingeklappte Grafik</h3>
+	<p class="t-small mt-1 max-w-2xl">
 		Weitere Grafiken eines Abschnitts starten eingeklappt: eine Zeile mit Titel und rundem Chevron. Aufgeklappt
 		erscheint die Grafikkarte, darunter ein Pill-Button zum Einklappen. Die Höhe animiert über
 		<code class="font-mono">grid-template-rows</code>, bei reduzierter Bewegung nur die Deckkraft.
@@ -172,7 +172,7 @@
 			onclick={() => (open = !open)}
 			class="group w-full flex items-center justify-between gap-4 text-left rounded-xl border border-gray-200 bg-white px-4 py-4 sm:px-5 hover:border-gray-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 transition-colors motion-reduce:transition-none dark:bg-gray-900 dark:border-gray-800 dark:hover:border-gray-600"
 		>
-			<span class="md:text-lg font-semibold text-gray-900 dark:text-white leading-tight text-balance">Endenergieverbrauch</span>
+			<span class="t-label text-balance">Endenergieverbrauch</span>
 			<span
 				class="shrink-0 w-8 h-8 flex items-center justify-center rounded-full bg-gray-100 text-gray-700 group-hover:bg-gray-200 group-hover:text-gray-900 transition-colors dark:bg-gray-800 dark:text-gray-300 dark:group-hover:bg-gray-700 dark:group-hover:text-white"
 				aria-hidden="true"
@@ -181,12 +181,11 @@
 			</span>
 		</button>
 		<div
-			class="grid transition-[grid-template-rows,opacity] duration-500 ease-in-out motion-reduce:transition-opacity motion-reduce:duration-200 {open
-				? 'grid-rows-[1fr] opacity-100'
+			class="grid transition-[grid-template-rows,opacity] duration-500 ease-in-out motion-reduce:transition-opacity motion-reduce:duration-200 {open ? 'grid-rows-[1fr] opacity-100'
 				: 'grid-rows-[0fr] opacity-0'}"
 		>
 			<div class="min-h-0 overflow-hidden">
-				<div class="mt-2 rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-5 text-sm text-gray-600 dark:text-gray-400">
+				<div class="mt-2 rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-5 t-small">
 					Hier steht die Grafikkarte (siehe Visualisierungen → Grafikkarte).
 				</div>
 			</div>
@@ -194,20 +193,20 @@
 	</div>
 
 	<!-- Navigation -->
-	<h3 class="text-xl font-semibold mt-10">Navigation</h3>
-	<p class="text-sm text-gray-600 dark:text-gray-400 mt-1 max-w-2xl">
+	<h3 class="t-label mt-10">Navigation</h3>
+	<p class="t-small mt-1 max-w-2xl">
 		Ab <code class="font-mono">xl</code> eine feste Seitenleiste links (240 px), darunter eine schwebende Leiste
 		unten in der Mitte. Beide halbtransparent mit Unschärfe, der aktive Abschnitt schwarz (dunkel: weiß). In der
 		Seitenleiste klappen die Grafiken des aktiven Abschnitts auf. „Karte öffnen“ ist die einzige blaue
 		Schaltfläche (<code class="font-mono">bg-blue-600</code>).
 	</p>
-	<p class="text-sm text-gray-700 dark:text-gray-300 mt-3 max-w-2xl">
+	<p class="t-small mt-3 max-w-2xl">
 		Live zu sehen auf dieser Seite: Der Styleguide nutzt dieselbe Navigation (<code class="font-mono">regions/[id]/Navigation.svelte</code>), links ab <code class="font-mono">xl</code>, sonst unten. Auf Regionsseiten kommt der blaue Kartenknopf dazu.
 	</p>
 
 	<!-- Regionsübersicht -->
-	<h3 class="text-xl font-semibold mt-10">Regionsübersicht</h3>
-	<p class="text-sm text-gray-700 dark:text-gray-300 mt-2 max-w-2xl">
+	<h3 class="t-label mt-10">Regionsübersicht</h3>
+	<p class="t-small mt-2 max-w-2xl">
 		<code class="font-mono">/regions</code> öffnet mit einer Karte über die volle Breite. Oben links liegt eine dunkle Karte
 		mit Titel, Suchfeld (<code class="font-mono">.input</code>) und dem grünen Knopf „Finde deine Region“ (Standort).
 		Darunter ein generierter Absatz mit Links zu den größten, kleinsten und kuriosesten Regionen, dann die Liste von A bis Z.
@@ -215,8 +214,8 @@
 	</p>
 
 	<!-- Layout-Regeln -->
-	<h3 class="text-xl font-semibold mt-10">Spalte und Abstände</h3>
-	<ul class="text-sm space-y-1.5 mt-2 text-gray-700 dark:text-gray-300 max-w-2xl">
+	<h3 class="t-label mt-10">Spalte und Abstände</h3>
+	<ul class="t-small space-y-1.5 mt-2 max-w-2xl">
 		<li>Inhalt in einer Spalte <code class="font-mono">max-w-4xl</code>, mittig. Zwischen xl und 1440 px links 17 rem Platz für die Seitenleiste.</li>
 		<li>Abschnitte: <code class="font-mono">mt-16 md:mt-24</code>, der erste <code class="font-mono">mt-10</code>. Anker mit <code class="font-mono">scroll-mt-24</code>.</li>
 		<li>Grafikzeilen untereinander mit <code class="font-mono">gap-6</code>, Umschalter 12 px über der Karte.</li>

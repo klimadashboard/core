@@ -69,7 +69,7 @@
 				</RegionProvider>
 			</div>
 		{:catch}
-			<p class="text-sm text-red-700 dark:text-red-400">Vorschau konnte nicht geladen werden.</p>
+			<p class="t-small text-red-700 dark:text-red-400">Vorschau konnte nicht geladen werden.</p>
 		{/await}
 	{:else}
 		<div class="absolute inset-0 rounded-lg bg-gray-100 dark:bg-gray-800"></div>

@@ -25,7 +25,7 @@
 		v >= 4.5
 			? 'text-gray-900 dark:text-gray-100'
 			: v >= 3
-				? 'text-gray-700 dark:text-gray-300'
+				? ''
 				: 'text-red-800 dark:text-red-300';
 </script>
 
@@ -34,14 +34,14 @@
 		class="rounded-lg border border-black/10 dark:border-white/10 {compact ? 'h-14' : 'h-24'}"
 		style="background-color: {hex};"
 	></div>
-	<figcaption class="mt-1.5 text-sm leading-tight">
-		{#if name}<span class="font-semibold block">{name}</span>{/if}
-		<span class="font-mono text-xs text-gray-600 dark:text-gray-400 uppercase">{hex}</span>
-		{#if token}<span class="font-mono text-xs text-gray-500 block">{token}</span>{/if}
-		<span class="text-xs block tabular-nums mt-0.5">
+	<figcaption class="mt-1.5 t-small">
+		{#if name}<span class="t-label block">{name}</span>{/if}
+		<span class="font-mono t-meta uppercase">{hex}</span>
+		{#if token}<span class="font-mono t-meta block">{token}</span>{/if}
+		<span class="t-meta text-current block tabular-nums mt-0.5">
 			<span class={tone(onLight)} title="Kontrast auf Weiß {fmt(onLight)}:1">hell: {use(onLight)}{compact ? '' : ` · ${fmt(onLight)}`}</span>
 		</span>
-		<span class="text-xs block tabular-nums">
+		<span class="t-meta text-current block tabular-nums">
 			<span class={tone(onDark)} title="Kontrast auf gray-900 {fmt(onDark)}:1">dunkel: {use(onDark)}{compact ? '' : ` · ${fmt(onDark)}`}</span>
 		</span>
 	</figcaption>

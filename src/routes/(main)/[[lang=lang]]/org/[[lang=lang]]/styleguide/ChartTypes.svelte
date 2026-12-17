@@ -105,12 +105,12 @@
 </script>
 
 <div id="diagrammtypen" class="mt-12 scroll-mt-20">
-	<h3 class="text-xl font-semibold">Diagrammtypen</h3>
-	<p class="mt-1 max-w-2xl text-sm text-gray-700 dark:text-gray-300">
+	<h3 class="t-label">Diagrammtypen</h3>
+	<p class="t-small mt-1 max-w-2xl">
 		Die Formen, die das Klimadashboard nutzt, jeweils an einer echten Grafik von der Website: live geladen, ohne
 		Grafikkarte und ohne Bedienelemente, auf die Hälfte verkleinert. Darunter steht, wofür sich der Typ eignet, aus
 		welchen Bausteinen er gebaut wird und welche Grafiken ihn heute verwenden. Erhoben aus dem Code unter
-		<code class="font-mono text-sm">charts/custom</code>; manche Grafiken kombinieren mehrere Typen. Quiz und Rechner
+		<code class="font-mono">charts/custom</code>; manche Grafiken kombinieren mehrere Typen. Quiz und Rechner
 		fehlen, weil keine davon derzeit eingebunden ist.
 	</p>
 
@@ -120,19 +120,19 @@
 				<svelte:boundary>
 					<ChartMini id={t.preview.id} regionId={t.preview.regionId ?? null} height={220} hideControls={!!t.preview.hideControls} />
 					{#snippet failed()}
-						<div class="h-[220px] flex items-center justify-center rounded-lg bg-gray-100 dark:bg-gray-800 text-sm text-gray-600 dark:text-gray-400">
+						<div class="h-[220px] flex items-center justify-center rounded-lg bg-gray-100 dark:bg-gray-800 t-small">
 							Vorschau abgestürzt
 						</div>
 					{/snippet}
 				</svelte:boundary>
 				<figcaption class="mt-3">
-					<p class="font-semibold">{t.name}</p>
-					<p class="text-xs text-gray-500 dark:text-gray-400">
+					<p class="t-label">{t.name}</p>
+					<p class="t-meta">
 						Beispiel: {t.preview.title} (<span class="font-mono">{t.preview.folder}</span>)
 					</p>
-					<p class="text-sm text-gray-700 dark:text-gray-300 mt-1">{t.use}</p>
-					<p class="text-xs text-gray-500 dark:text-gray-400 mt-2"><span class="font-semibold">Bausteine:</span> {t.blocks}</p>
-					<p class="text-xs text-gray-500 dark:text-gray-400 mt-1 font-mono break-words">{t.charts.join(', ')}</p>
+					<p class="t-small mt-1">{t.use}</p>
+					<p class="t-meta mt-2"><span class="font-semibold">Bausteine:</span> {t.blocks}</p>
+					<p class="t-meta mt-1 font-mono break-words">{t.charts.join(', ')}</p>
 				</figcaption>
 			</figure>
 		{/each}

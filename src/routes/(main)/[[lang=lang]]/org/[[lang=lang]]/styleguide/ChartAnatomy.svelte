@@ -181,8 +181,8 @@
 </script>
 
 <div id="anatomie" class="mt-10 scroll-mt-20">
-	<h3 class="text-xl font-semibold">Aufbau</h3>
-	<p class="mt-1 max-w-2xl text-sm text-gray-700 dark:text-gray-300">
+	<h3 class="t-label">Aufbau</h3>
+	<p class="t-small mt-1 max-w-2xl">
 		Jede Grafik steckt in derselben Karte (<code class="font-mono">charts/Card.svelte</code>). Das Beispiel ist live: der
 		PV-Ausbau in der Metropolregion Nürnberg. Klicke auf eine Nummer, um zu sehen, was der Baustein ist und welche
 		Regeln gelten. Schriftwerte werden direkt aus der Karte gemessen.
@@ -199,7 +199,7 @@
 					</Card>
 				</div>
 			{:catch}
-				<p class="text-sm text-red-700 dark:text-red-400">Beispielgrafik konnte nicht geladen werden.</p>
+				<p class="t-small text-red-700 dark:text-red-400">Beispielgrafik konnte nicht geladen werden.</p>
 			{/await}
 
 			<!-- Markierungen: Rahmen sind nur Deko, die Nummern sind anklickbar -->
@@ -208,8 +208,7 @@
 					{#if b}
 						<div
 							aria-hidden="true"
-							class="absolute rounded-md border-2 border-dashed transition-opacity duration-150 {active === i
-								? 'border-blue-600 bg-blue-600/10 opacity-100 dark:border-blue-300 dark:bg-blue-300/10'
+							class="absolute rounded-md border-2 border-dashed transition-opacity duration-150 {active === i ? 'border-blue-600 bg-blue-600/10 opacity-100 dark:border-blue-300 dark:bg-blue-300/10'
 								: 'border-blue-600/60 dark:border-blue-300/50 ' + (active === null ? 'opacity-100' : 'opacity-20')}"
 							style="left:{b.x}px;top:{b.y}px;width:{b.w}px;height:{b.h}px"
 						></div>
@@ -220,8 +219,7 @@
 							on:click={() => toggle(i)}
 							on:mouseenter={() => (hover = i)}
 							on:mouseleave={() => (hover = null)}
-							class="pointer-events-auto cursor-pointer absolute -translate-x-1/2 -translate-y-1/2 flex items-center justify-center w-6 h-6 rounded-full text-xs font-semibold tabular-nums shadow ring-2 ring-white dark:ring-gray-900 transition-transform focus:outline-none focus-visible:ring-blue-500 {active === i
-								? 'bg-blue-600 text-white scale-125 dark:bg-blue-300 dark:text-black'
+							class="pointer-events-auto cursor-pointer absolute -translate-x-1/2 -translate-y-1/2 flex items-center justify-center w-6 h-6 rounded-full t-meta font-semibold tabular-nums shadow ring-2 ring-white dark:ring-gray-900 transition-transform focus:outline-none focus-visible:ring-blue-500 {active === i ? 'bg-blue-600 text-white scale-125 dark:bg-blue-300 dark:text-black'
 								: 'bg-blue-700 text-white dark:bg-blue-300 dark:text-black hover:scale-110'}"
 							style="left:{Math.max(12, b.x)}px;top:{Math.max(12, b.y)}px"
 						>
@@ -246,17 +244,17 @@
 						on:mouseleave={() => (hover = null)}
 					>
 						<span
-							class="shrink-0 flex items-center justify-center w-6 h-6 rounded-full text-xs font-semibold tabular-nums bg-blue-700 text-white dark:bg-blue-300 dark:text-black {boxes[i] ? '' : 'opacity-40'}"
+							class="shrink-0 flex items-center justify-center w-6 h-6 rounded-full t-meta font-semibold tabular-nums bg-blue-700 text-white dark:bg-blue-300 dark:text-black {boxes[i] ? '' : 'opacity-40'}"
 							>{i + 1}</span
 						>
-						<span class="font-semibold flex-1">{n.label}</span>
+						<span class="t-label flex-1">{n.label}</span>
 						<svg aria-hidden="true" class="w-4 h-4 shrink-0 text-gray-500 transition-transform {selected === i ? 'rotate-180' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6l6 -6" /></svg>
 					</button>
 					{#if selected === i}
 						<div id="anatomie-note-{i}" class="pl-11 pr-2 pb-2">
-							<p class="text-sm text-gray-700 dark:text-gray-300">{n.text}</p>
+							<p class="t-small">{n.text}</p>
 							{#if styles[i]}
-								<p class="mt-0.5 font-mono text-xs text-gray-500 dark:text-gray-400">{styles[i]}</p>
+								<p class="mt-0.5 font-mono t-meta">{styles[i]}</p>
 							{/if}
 						</div>
 					{/if}

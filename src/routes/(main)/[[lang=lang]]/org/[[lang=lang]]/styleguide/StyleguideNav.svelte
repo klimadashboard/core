@@ -1,7 +1,7 @@
 <!--
 	Inhaltsverzeichnis des Styleguides im Look der Regionsnavigation (regions/[id]/Navigation.svelte):
 	- Desktop (xl): schwebende Karte links, aktiver Abschnitt als schwarze Pille, seine Unterpunkte
-	  (h3.text-xl) klappen darunter auf. Steht nie über dem Seitenkopf (#sg-intro) und weicht dem Footer aus.
+	  (h3.t-label ohne data-toc="skip") klappen darunter auf. Steht nie über dem Seitenkopf (#sg-intro) und weicht dem Footer aus.
 	- Kleinere Bildschirme: schwebende Leiste unten, die Pille wandert zum Abschnitt im Bild.
 	Ohne Kartenknopf, weil der Styleguide keine Region hat.
 -->
@@ -52,7 +52,7 @@
 			const el = document.getElementById(s.id);
 			if (!el) continue;
 			const seen = new Set<string>();
-			map[s.id] = [...el.querySelectorAll<HTMLElement>('h3.text-xl')]
+			map[s.id] = [...el.querySelectorAll<HTMLElement>('h3.t-label:not([data-toc="skip"])')]
 				// Nur Überschriften des Styleguides, nicht die in eingebetteten Grafiken und Karten
 				.filter((h) => !h.closest('.kd-card, [inert], figure, article') && !h.classList.contains('kd-card-heading'))
 				.map((h) => {
@@ -170,7 +170,7 @@
 	style={sidebarTop === null ? undefined : `top: ${sidebarTop}px`}
 >
 	<div class="p-1.5 rounded-3xl border border-current/10 bg-white/80 dark:bg-black/60 backdrop-blur">
-		<ul class="flex flex-col gap-0.5 max-h-[75vh] overflow-y-auto no-scrollbar text-sm font-medium">
+		<ul class="flex flex-col gap-0.5 max-h-[75vh] overflow-y-auto no-scrollbar t-label">
 			{#each all as s (s.id)}
 				{@const active = s.id === activeId}
 				<li>
@@ -178,9 +178,8 @@
 						href="#{s.id === START ? '' : s.id}"
 						onclick={(e) => goTo(e, s.id)}
 						aria-current={active ? 'location' : undefined}
-						class="flex items-center gap-2 px-3 py-1.5 rounded-full leading-snug transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 {active
-							? 'bg-black text-white dark:bg-white dark:text-black'
-							: 'text-gray-700 hover:bg-gray-100 hover:text-black dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-white'}"
+						class="flex items-center gap-2 px-3 py-1.5 rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 {active ? 'bg-black text-white dark:bg-white dark:text-black'
+							: 'hover:bg-gray-100 dark:hover:bg-gray-800'}"
 					>
 						{@render icon(s)}
 						<span class="min-w-0 text-balance">{s.title}</span>
@@ -194,9 +193,8 @@
 										href="#{it.id}"
 										onclick={(e) => goTo(e, it.id)}
 										aria-current={current ? 'location' : undefined}
-										class="block px-3 py-1 rounded-xl text-sm leading-snug transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 {current
-											? 'bg-gray-100 text-black font-semibold dark:bg-gray-800 dark:text-white'
-											: 'font-normal text-gray-600 hover:bg-gray-100 hover:text-black dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white'}"
+										class="block px-3 py-1 rounded-xl t-small transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 {current ? 'bg-gray-100 font-semibold dark:bg-gray-800'
+											: 'font-normal hover:bg-gray-100 dark:hover:bg-gray-800'}"
 									>
 										{it.title}
 									</a>
@@ -211,7 +209,7 @@
 </nav>
 
 <!-- Mobil / Tablet: Leiste unten -->
-<nav aria-label="Inhalt" class="xl:hidden fixed left-1/2 -translate-x-1/2 bottom-4 z-50 flex items-center text-sm md:text-base font-medium">
+<nav aria-label="Inhalt" class="xl:hidden fixed left-1/2 -translate-x-1/2 bottom-4 z-50 flex items-center t-label">
 	<ul
 		bind:this={bar}
 		class="relative isolate max-w-[85vw] overflow-scroll no-scrollbar px-2 py-1 rounded-full border border-current/10 bg-white/80 dark:bg-black/60 backdrop-blur shadow-sm flex items-center"
@@ -229,9 +227,8 @@
 					href="#{s.id === START ? '' : s.id}"
 					onclick={(e) => goTo(e, s.id)}
 					aria-current={s.id === activeId ? 'location' : undefined}
-					class="flex gap-1 items-center px-3 py-1 rounded-full transition-colors duration-300 motion-reduce:duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 {s.id === activeId
-						? `text-white dark:text-black ${indicator ? '' : 'bg-black dark:bg-white'}`
-						: 'text-gray-700 hover:text-black dark:text-gray-300 dark:hover:text-white'}"
+					class="flex gap-1 items-center px-3 py-1 rounded-full transition-colors duration-300 motion-reduce:duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 {s.id === activeId ? `text-white dark:text-black ${indicator ? '' : 'bg-black dark:bg-white'}`
+						: ''}"
 				>
 					{@render icon(s)}
 					<span class="whitespace-nowrap">{s.title}</span>

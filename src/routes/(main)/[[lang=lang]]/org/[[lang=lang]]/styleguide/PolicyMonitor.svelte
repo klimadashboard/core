@@ -68,16 +68,16 @@
 </script>
 
 {#if failed}
-	<p class="text-sm text-red-700 dark:text-red-400 mt-4">Maßnahmen konnten nicht geladen werden</p>
+	<p class="t-small text-red-700 dark:text-red-400 mt-4">Maßnahmen konnten nicht geladen werden</p>
 {:else if !statuses.length}
 	<div class="h-40 mt-4 rounded-2xl bg-gray-100 dark:bg-gray-800 animate-pulse"></div>
 {:else}
 	{#if mode === 'monitor'}<!-- Status-Zählung wie PoliciesStatusSummary -->
-	<p class="mt-5 text-base">{policies.length} Maßnahmen gefunden.</p>
+	<p class="mt-5 t-body">{policies.length} Maßnahmen gefunden.</p>
 	<ul class="flex gap-x-4 gap-y-1 flex-wrap mt-1">
 		{#each counts.filter((c) => c.n) as { s, n }}
 			<li class="flex items-center gap-1">
-				<span class="w-6 h-6 rounded-full font-semibold grid" style="background: {s.color}; color: {s.colorText}"><span class="m-auto text-sm">{n}</span></span>
+				<span class="w-6 h-6 rounded-full font-semibold grid" style="background: {s.color}; color: {s.colorText}"><span class="m-auto">{n}</span></span>
 				{s.label}
 			</li>
 		{/each}
@@ -91,8 +91,8 @@
 	<!-- Beispielkarten wie PoliciesGrid -->
 	<div class="grid gap-1 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 mt-6">
 		{#each examples as p (p.id)}
-			<div class="p-3 bg-current/5 rounded-2xl text-sm">
-				<h4 class="font-semibold text-xl leading-tight hyphens-auto">{p.title}</h4>
+			<div class="p-3 bg-current/5 rounded-2xl t-small">
+				<h4 class="t-section hyphens-auto">{p.title}</h4>
 				<div class="flex gap-1 items-center mt-2 flex-wrap font-semibold">
 					{#if p.status}
 						<span class="px-3 py-1 rounded-full" style="background-color: {p.status.color}; color: {p.status.colorText}">{p.status.label}</span>
@@ -106,22 +106,22 @@
 	</div>
 
 	{/if}{#if mode === 'colors'}<!-- Status-Farben mit Kontrast der Schrift -->
-			<p class="text-sm text-gray-600 dark:text-gray-400 mt-1 max-w-2xl">
+			<p class="t-small mt-1 max-w-2xl">
 		Kontrast der Schrift auf dem Status-Feld. Die Bedeutung steht immer als Wort im Feld, nie nur als Farbe.
 	</p>
 	<div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3 mt-3">
 		{#each statuses as s}
 			{@const c = contrastRatio(s.color, s.colorText)}
 			<div>
-				<div class="h-16 rounded-lg border border-black/10 dark:border-white/10 p-2 text-sm font-semibold leading-tight" style="background: {s.color}; color: {s.colorText}">{s.label}</div>
-				<p class="font-mono text-xs mt-1 uppercase">{s.color} / {s.colorText}</p>
-				<p class="text-xs tabular-nums {c >= 4.5 ? 'text-gray-600 dark:text-gray-400' : 'text-red-800 dark:text-red-300'}">
+				<div class="h-16 rounded-lg border border-black/10 dark:border-white/10 p-2 t-label" style="background: {s.color}; color: {s.colorText}">{s.label}</div>
+				<p class="font-mono t-meta text-current mt-1 uppercase">{s.color} / {s.colorText}</p>
+				<p class="t-meta tabular-nums {c >= 4.5 ? '' : 'text-red-800 dark:text-red-300'}">
 					{fmt(c)}:1 {c >= 4.5 ? 'AA' : 'unter 4,5'}
 				</p>
 			</div>
 		{/each}
 	</div>
-	<p class="text-sm text-gray-600 dark:text-gray-400 mt-3 max-w-2xl">
+	<p class="t-small mt-3 max-w-2xl">
 		Hinweis: Rot (noch nicht umgesetzt) und Grün (umgesetzt) sind die Endpunkte der Skala. Das ist nur vertretbar,
 		weil jede Karte den Status als Text trägt.
 	</p>

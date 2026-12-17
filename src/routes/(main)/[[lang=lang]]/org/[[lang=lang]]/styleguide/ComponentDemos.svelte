@@ -30,8 +30,8 @@
 	];
 </script>
 
-<h3 class="text-xl font-semibold mt-10">Tabs</h3>
-<p class="text-sm text-gray-600 dark:text-gray-400 mt-1 max-w-2xl">
+<h3 class="t-label mt-10">Tabs</h3>
+<p class="t-small mt-1 max-w-2xl">
 	<code class="font-mono">charts/CardTabs.svelte</code>: unterstrichene Reiter der Grafikkarte, mit
 	<code class="font-mono">role="tablist"</code>, Pfeiltasten, Pos1 und Ende. Auf schmalen Bildschirmen zeigen inaktive
 	Reiter nur ihr Icon.
@@ -44,15 +44,15 @@
 			role="tabpanel"
 			aria-labelledby="tab-sg-{t.id}"
 			hidden={active !== t.id}
-			class="mt-3 text-sm text-gray-600 dark:text-gray-400"
+			class="mt-3 t-small"
 		>
 			Inhalt des Reiters „{t.label}“.
 		</div>
 	{/each}
 </div>
 
-<h3 class="text-xl font-semibold mt-10">Tooltip und Legende</h3>
-<p class="text-sm text-gray-600 dark:text-gray-400 mt-1 max-w-2xl">
+<h3 class="t-label mt-10">Tooltip und Legende</h3>
+<p class="t-small mt-1 max-w-2xl">
 	<code class="font-mono">Legend</code> über der Grafik, Reihen nach Farbe und Strichart unterschieden.
 	<code class="font-mono">Tooltip</code> folgt dem Zeiger und nennt jeden Wert mit Einheit. Mit der Maus über die
 	Grafik fahren. Beispieldaten.
@@ -61,8 +61,8 @@
 	<DemoChart />
 </div>
 
-<h3 class="text-xl font-semibold mt-10">Tabelle</h3>
-<p class="text-sm text-gray-600 dark:text-gray-400 mt-1 max-w-2xl">
+<h3 class="t-label mt-10">Tabelle</h3>
+<p class="t-small mt-1 max-w-2xl">
 	<code class="font-mono">charts/primitives/Table.svelte</code>: Tabellenansicht jeder Grafik und ihre Textalternative.
 	Spalten sortierbar per Klick oder Tastatur, Zahlen rechtsbündig über <code class="font-mono">format</code>. Beispielwerte.
 </p>

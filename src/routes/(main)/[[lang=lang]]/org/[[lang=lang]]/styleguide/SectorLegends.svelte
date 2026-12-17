@@ -83,12 +83,12 @@
 <div class="rounded-xl border border-gray-200 dark:border-gray-800 p-4 space-y-5">
 	{#each groups as g}
 		<div>
-			<p class="text-sm font-semibold">{g.title}</p>
-			<p class="text-xs text-gray-500 dark:text-gray-400 mb-2 font-mono">{g.source}</p>
+			<p class="t-label">{g.title}</p>
+			<p class="t-meta mb-2 font-mono">{g.source}</p>
 			<Legend items={g.items} />
 		</div>
 	{/each}
-	<p class="text-xs text-gray-500 dark:text-gray-400">
+	<p class="t-meta">
 		Icon in der Farbe der Reihe statt Farbfeld, Text immer daneben. Gleiche Bedeutung, gleiches Icon: Verkehr ist
 		überall das Auto, Gebäude und Haushalte das Haus. Ohne passendes Icon fällt die Legende auf einen Farbpunkt zurück.
 	</p>

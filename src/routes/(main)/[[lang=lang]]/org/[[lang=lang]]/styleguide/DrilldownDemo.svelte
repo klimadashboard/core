@@ -26,7 +26,7 @@
 </script>
 
 <div>
-	<p class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Regionsdrilldown</p>
+	<p class="t-label mb-1">Regionsdrilldown</p>
 	{#if region}
 		<RegionDrilldown
 			{region}
@@ -36,15 +36,15 @@
 			onToggleCompare={toggle}
 			compareMax={3}
 		/>
-		<p class="text-xs text-gray-500 mt-2">
+		<p class="t-meta mt-2">
 			Zustand: Region={active?.name ?? region.name}, Vergleich={compare.map((c) => c.name).join(', ') || '–'}
 		</p>
 	{:else if failed}
-		<p class="text-sm text-red-700 dark:text-red-400">Region konnte nicht geladen werden</p>
+		<p class="t-small text-red-700 dark:text-red-400">Region konnte nicht geladen werden</p>
 	{:else}
 		<div class="h-10 w-64 rounded-full bg-gray-100 dark:bg-gray-800 animate-pulse"></div>
 	{/if}
-	<p class="text-xs text-gray-500 mt-2 max-w-md">
+	<p class="t-meta mt-2 max-w-md">
 		<code class="font-mono">charts/RegionDrilldown.svelte</code>: wechselt eine Grafik auf eine Region innerhalb der
 		Kartenregion (Metropolregion → Kreise → Gemeinden). Optional <code class="font-mono">＋ Vergleich</code> je
 		Zeile, <code class="font-mono">depth="districts"</code> nur Kreise, <code class="font-mono">levelsAbove</code>
