@@ -20,6 +20,10 @@
 @utility t-title {
 	@apply text-4xl md:text-5xl font-semibold leading-[1.05] tracking-tight text-balance;
 }
+/* Compact title for a title that sits inside a tile or card (regional dashboard intro, map overlay). */
+@utility t-title-sm {
+	@apply text-3xl 2xl:text-4xl font-semibold leading-none tracking-tight text-balance;
+}
 @utility t-section {
 	@apply text-2xl md:text-3xl font-semibold leading-tight;
 }

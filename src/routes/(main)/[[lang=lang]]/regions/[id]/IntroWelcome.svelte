@@ -34,12 +34,12 @@
 		<div
 			class="flex flex-col min-w-0 w-full {outline ? 'md:w-auto md:basis-[68%] md:shrink-0' : ''}"
 		>
-			<h1 class="t-title mb-3 hyphens-auto">
+			<h1 class="t-title-sm mb-3 hyphens-auto">
 				Klimadashboard {#each nameParts as part, i}{#if i > 0}<span class="whitespace-nowrap"
 							>Metropolregion</span
 						>{/if}{part}{/each}
 			</h1>
-			<p class="t-lead mb-auto">
+			<p class="t-body mb-auto">
 				{introText}
 			</p>
 			{#if outline}

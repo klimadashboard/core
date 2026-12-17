@@ -234,6 +234,7 @@
 
 	const typeScale = [
 		{ role: 'Seitentitel (H1)', cls: 't-title', size: '36 → 48 px · 600', sample: 'Die Daten und Fakten zum Klima' },
+		{ role: 'Seitentitel in Kachel', cls: 't-title-sm', size: '30 → 36 px · 600 · Regionen-Intro, Kartenbox', sample: 'Klimadashboard Metropolregion Nürnberg' },
 		{ role: 'Abschnitt (H2)', cls: 't-section', size: '24 → 30 px · 600', sample: 'Ängste und Sorgen in der Klimakrise' },
 		{ role: 'Aussage (H3)', cls: 't-headline', size: '20 → 24 px · 400', sample: 'Woher genau kommen Deutschlands Emissionen?' },
 		{ role: 'Rubrik / Kartentitel', cls: 't-label', size: '14 px · 600 · normale Schreibung', sample: 'Emissionen' },
@@ -493,7 +494,7 @@
 
 		<h3 class="t-label mt-10">Textstile</h3>
 		<p class="t-small mt-1 max-w-2xl">
-			Zehn Rollen, als Utilities in <code class="font-mono">app.css</code> (<code class="font-mono">t-…</code>). Keine
+			Zehn Rollen plus eine kompakte Titel-Variante für Kacheln, als Utilities in <code class="font-mono">app.css</code> (<code class="font-mono">t-…</code>). Keine
 			eigenen Kombinationen aus Größe, Gewicht und Grau, keine Versal-Rubriken. Bestandsaufnahme und Begründung:
 			<a href="/org/styleguide/typografie" class="underline underline-offset-4">Typografie: Inventar und Vorschlag</a>.
 		</p>

@@ -89,7 +89,7 @@
 				<div
 					class="max-w-xl pointer-events-auto bg-white/40 dark:bg-gray-700/40 backdrop-blur-sm rounded-2xl p-4 shadow-md"
 				>
-					<h1 class="t-title max-w-md mb-3">
+					<h1 class="t-title-sm max-w-md mb-3">
 						Klima, Energie und Mobilität bei dir vor Ort
 					</h1>
 					<Search />

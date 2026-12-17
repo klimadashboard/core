@@ -218,6 +218,7 @@ Use the type-role utilities from `src/lib/app.css` — never hand-combine `text-
 | Class | Use |
 |---|---|
 | `t-title` | Page title (H1), once per page |
+| `t-title-sm` | Page title that sits inside a tile or card (regional dashboard intro tile, map overlay box) |
 | `t-section` | Section heading (H2) |
 | `t-headline` | Chart statement above a chart (full sentence, regular weight) |
 | `t-label` | Card titles, eyebrows, group headings in menus/panels — sentence case, may carry the sector color + icon |

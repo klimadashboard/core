@@ -63,7 +63,7 @@
 	<div class="mt-4 grid grid-cols-2 md:grid-cols-[1fr_1fr_40%] gap-1 p-1 bg-white dark:bg-gray-950 rounded-xl border border-gray-200 dark:border-gray-800">
 		<!-- Willkommenskachel -->
 		<div class="col-span-2 rounded-xl bg-gradient-to-tr from-[#006E54] to-[#004636] text-white p-4 flex flex-col min-h-48">
-			<p class="t-title mb-3">Klimadashboard<br />Musterregion</p>
+			<p class="t-title-sm mb-3">Klimadashboard<br />Musterregion</p>
 			<p class="t-lead mb-auto max-w-md">
 				Das Klimadashboard zeigt die Auswirkungen der Klimakrise in deiner Region und begleitet die
 				Umsetzung der Energie- und Mobilitätswende.
