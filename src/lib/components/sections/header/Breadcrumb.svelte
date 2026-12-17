@@ -51,7 +51,7 @@
 	});
 </script>
 
-<div class="hidden sm:block">
+<div class="hidden sm:block lg:hidden">
 	<ol class="flex space-x-2">
 		{#each breadcrumbs as crumb, index}
 			<li class="flex items-center">
