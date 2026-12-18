@@ -34,7 +34,7 @@
 				{ key: 'energy', label: 'Energie', color: '#BD3737', iconComponent: IconBolt },
 				{ key: 'buildings', label: 'Gebäude', color: '#4880A8', iconComponent: IconHome2 },
 				{ key: 'industry', label: 'Industrie', color: '#616480', iconComponent: IconBuildingFactory2 },
-				{ key: 'transport', label: 'Verkehr', color: '#D47D00', iconComponent: IconCar },
+				{ key: 'transport', label: 'Verkehr', color: '#EE9A30', iconComponent: IconCar },
 				{ key: 'agriculture', label: 'Landwirtschaft', color: '#65987D', iconComponent: IconTractor },
 				{ key: 'waste', label: 'Abfall', color: '#B7693D', iconComponent: IconRecycle },
 				{ key: 'fgases', label: 'F-Gase', color: '#4D9DAE', iconComponent: IconWind }
@@ -45,7 +45,7 @@
 			source: 'emissionsRegion für Städte und Landkreise · bisko_*',
 			items: [
 				{ key: 'wohnen', label: 'Wohnen', color: '#4880A8', iconComponent: IconHome2 },
-				{ key: 'verkehr', label: 'Verkehr', color: '#D47D00', iconComponent: IconCar },
+				{ key: 'verkehr', label: 'Verkehr', color: '#EE9A30', iconComponent: IconCar },
 				{ key: 'industrie', label: 'Industrie', color: '#B43469', iconComponent: IconBuildingFactory2 },
 				{ key: 'ghd', label: 'Gewerbe, Handel, Dienstleistungen', color: '#0EA77A', iconComponent: IconBuildingStore },
 				{ key: 'ghdi', label: 'GHD und Industrie', color: '#616480', iconComponent: IconBuildingFactory2 },
@@ -57,7 +57,7 @@
 			title: 'Energieträger (Endenergie)',
 			source: 'finalEnergyConsumption · energy_final_consumption_category',
 			items: [
-				{ key: 'strom', label: 'Strom', color: '#BD8A00', iconComponent: IconBolt },
+				{ key: 'strom', label: 'Strom', color: '#E5A91E', iconComponent: IconBolt },
 				{ key: 'erdgas', label: 'Erdgas', color: '#4880A8', iconComponent: IconFlame },
 				{ key: 'fernwaerme', label: 'Fernwärme', color: '#B7693D', iconComponent: IconTemperature },
 				{ key: 'heizoel', label: 'Heizöl', color: '#616480', iconComponent: IconBarrel },
@@ -74,7 +74,7 @@
 			items: [
 				{ key: 'haushalte', label: 'Haushalte', color: '#4880A8', iconComponent: IconHome2 },
 				{ key: 'ghdi', label: 'Gewerbe, Handel, Dienstleistungen, Industrie', color: '#0DA67A', iconComponent: IconBuildingFactory2 },
-				{ key: 'verkehr', label: 'Verkehr', color: '#D47D00', iconComponent: IconCar }
+				{ key: 'verkehr', label: 'Verkehr', color: '#EE9A30', iconComponent: IconCar }
 			]
 		}
 	];

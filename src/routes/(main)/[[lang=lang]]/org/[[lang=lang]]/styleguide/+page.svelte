@@ -65,7 +65,7 @@
 				{ name: 'Gebäude', hex: '#4880A8', uses: 'buildings' },
 				{ name: 'Industrie', hex: '#616480', uses: 'industry' },
 				{ name: 'Landwirtschaft', hex: '#65987D', uses: 'agriculture' },
-				{ name: 'Verkehr', hex: '#D47D00', uses: 'mobility, transport' },
+				{ name: 'Verkehr', hex: '#EE9A30', uses: 'mobility, transport' },
 				{ name: 'Abfall', hex: '#B7693D', uses: 'waste' },
 				{ name: 'F-Gase', hex: '#4D9DAE', uses: 'fgases' },
 				{ name: 'Wirtschaft', hex: '#47A28C', uses: 'economy' },
@@ -80,7 +80,7 @@
 				{ name: 'Gewerbe, Handel, Dienstleistungen', hex: '#0DA67A' },
 				{ name: 'GHD und Industrie', hex: '#616480' },
 				{ name: 'Industrie', hex: '#B43469' },
-				{ name: 'Verkehr', hex: '#D47D00' },
+				{ name: 'Verkehr', hex: '#EE9A30' },
 				{ name: 'Städtische Liegenschaften', hex: '#675BB6' },
 				{ name: 'Unternehmen', hex: '#BB2D5E' }
 			]
@@ -89,8 +89,8 @@
 			title: 'Energieformen',
 			note: 'Strom und erneuerbare Quellen, Wärme und Kraftstoffe.',
 			colors: [
-				{ name: 'Strom', hex: '#BD8A00', uses: 'Endenergie' },
-				{ name: 'Photovoltaik', hex: '#E0A906', uses: 'Ausnahme, etwa 2:1 auf Weiß' },
+				{ name: 'Strom', hex: '#E5A91E', uses: 'Endenergie' },
+				{ name: 'Photovoltaik', hex: '#E0A906', uses: 'Ausnahme' },
 				{ name: 'Wind', hex: '#003B80' },
 				{ name: 'Wasserkraft', hex: '#11707F' },
 				{ name: 'Biomasse', hex: '#4A7A22' },
@@ -109,7 +109,7 @@
 			colors: [
 				{ name: 'Haushalte', hex: '#4880A8' },
 				{ name: 'Gewerbe, Handel, Dienstleistungen, Industrie', hex: '#0DA67A' },
-				{ name: 'Verkehr', hex: '#D47D00' }
+				{ name: 'Verkehr', hex: '#EE9A30' }
 			]
 		},
 		{
@@ -132,7 +132,7 @@
 				{ name: 'Regionalbahn', hex: '#BD3737' },
 				{ name: 'S-Bahn', hex: '#0DA67A' },
 				{ name: 'U-Bahn', hex: '#4880A8' },
-				{ name: 'Straßenbahn', hex: '#D47D00' },
+				{ name: 'Straßenbahn', hex: '#EE9A30' },
 				{ name: 'Bus', hex: '#8E5BB5' }
 			]
 		},
@@ -167,7 +167,7 @@
 			title: 'Ladeinfrastruktur',
 			colors: [
 				{ name: 'Normalladepunkte', hex: '#31AAA9' },
-				{ name: 'Schnellladepunkte', hex: '#F5B700' },
+				{ name: 'Schnellladepunkte', hex: '#EBAA00' },
 				{ name: 'HPC-Ladepunkte', hex: '#A82020' }
 			]
 		},
@@ -365,7 +365,9 @@
 				Neue Farben vor dem Eintragen in Directus oder im Code hier prüfen.
 			</p>
 			<p class="t-small">
-				Einzige Ausnahme ist Photovoltaik (#E0A906): abgedunkelt wirkt das Gelb senfig. Farben, die trotzdem
+				Ausnahme sind die Gelb- und Orangetöne Photovoltaik (#E0A906), Verkehr (#EE9A30), Strom (#E5A91E) und
+				Schnellladepunkte (#EBAA00) mit etwa 2–2,3:1 auf Weiß: auf 3:1 abgedunkelt wirken sie senfig oder braun.
+				Die Werte bleiben über Tooltip und Tabelle zugänglich. Andere Farben, die trotzdem
 				unter 3:1 liegen, dunkeln oder hellen <code class="font-mono">graphicFillVars</code> und
 				<code class="font-mono">graphicLineVars</code> ($lib/utils/themedColor) zur Laufzeit im selben Farbton ab.
 				Das ist nur ein Auffangnetz.

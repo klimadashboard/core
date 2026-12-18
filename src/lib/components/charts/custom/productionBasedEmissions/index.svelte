@@ -66,7 +66,7 @@
 		{
 			key: 'Verkehr',
 			label: 'Verkehr',
-			color: '#D47D00',
+			color: '#EE9A30',
 			iconComponent: IconCar
 		},
 		{
