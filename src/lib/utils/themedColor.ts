@@ -148,10 +148,11 @@ function blend(rgb: number[], bg: number[], opacity: number): number[] {
 }
 
 /**
- * Brand colours drawn as they are even though they miss 3:1: a darkened PV yellow reads as
- * mustard, so it keeps its own shade (#E0A906 is about 2:1 on white) by editorial choice.
+ * Yellows and ambers drawn as they are even though they miss 3:1 on white (about 2–2.3:1):
+ * darkened to 3:1 they turn mustard or brown, so they keep a lighter shade by editorial choice.
+ * PV #E0A906, Verkehr/Mobilität #EE9A30, Strom #E5A91E, Schnellladepunkte #EBAA00.
  */
-const KEEP_AS_IS = new Set(['#e0a906']);
+const KEEP_AS_IS = new Set(['#e0a906', '#ee9a30', '#e5a91e', '#ebaa00']);
 
 /**
  * `color`, or the same hue moved in lightness until it reaches 3:1 against the card background

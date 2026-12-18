@@ -199,7 +199,7 @@ export const CHARGING_CLASSES = [
 	// NLP and HPC in the colours of the map pins (Normal- / Schnellladen)
 	// `short`: compact name for tooltips ("davon 2 HPC-Ladepunkte")
 	{ key: 'nlp', label: 'Normalladepunkte (≤ 22 kW)', short: 'Normalladepunkte', color: ZUBAU_COLORS.normal },
-	{ key: 'slp', label: 'Schnellladepunkte (> 22 kW – < 150 kW)', short: 'Schnellladepunkte', color: '#F5B700' },
+	{ key: 'slp', label: 'Schnellladepunkte (> 22 kW – < 150 kW)', short: 'Schnellladepunkte', color: '#EBAA00' },
 	{
 		key: 'hpc',
 		label: 'High Power Charging Ladepunkte (≥ 150 kW)',
