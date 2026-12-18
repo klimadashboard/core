@@ -1,4 +1,5 @@
-import type { Region } from '$lib/utils/getRegion';
+import { withLayerLabel, type Region } from '$lib/utils/getRegion';
+import { regionPhrases } from '$lib/utils/regionPhrase';
 import type { TableColumn, ChartData, ChartFetchParams } from '$lib/components/charts/types';
 import { formatNumber, formatPower, formatPercent, formatDate } from '$lib/utils/formatters';
 import { getAggregateCodes, getAggregateMembers } from '$lib/utils/regionAggregation';
@@ -39,6 +40,8 @@ export interface ChargingRawData {
 	zubau: ZubauYear[];
 	/** Stichtag of the register the Zubau comes from */
 	zubauUpdateDate: string | null;
+	/** No public charging point in the region: series and Zubau are zeros, so the goal can still be shown */
+	empty?: boolean;
 }
 
 async function regionParam(region: Region | null, fetch: typeof globalThis.fetch) {
@@ -83,9 +86,16 @@ export async function fetchData(
 		withZubau ? fetchZubau(region, fetch) : null
 	]);
 
-	const series: ChargingYear[] = (main.by_period || []).filter(
+	let series: ChargingYear[] = (main.by_period || []).filter(
 		(d: ChargingYear) => Number(d.period) >= FIRST_YEAR
 	);
+	// A region with no public charging point (e.g. a small Gemeinde): a zero series up to the year
+	// Germany's data reaches, so the chart and its 2030 goal look like those of other regions
+	const empty = !series.length && !!param;
+	if (empty) {
+		const lastYear = Number(germany?.by_period?.at(-1)?.period) || new Date().getFullYear();
+		series = Array.from({ length: lastYear - FIRST_YEAR + 1 }, (_, i) => zeroYear(FIRST_YEAR + i));
+	}
 	const latest = series.at(-1);
 	if (!latest) return null;
 
@@ -109,9 +119,33 @@ export async function fetchData(
 		comparisons,
 		updateDate: main.update_date ?? null,
 		source: main.source || 'Bundesnetzagentur, Ladesäulenregister (CC BY 4.0)',
-		zubau: zubau?.years ?? [],
-		zubauUpdateDate: zubau?.updateDate ?? null
+		zubau: empty ? zeroZubau(series) : zubau?.years ?? [],
+		zubauUpdateDate: empty ? main.update_date ?? null : zubau?.updateDate ?? null,
+		empty
 	};
+}
+
+function zeroYear(year: number): ChargingYear {
+	return {
+		period: String(year),
+		charging_points_normal: 0,
+		charging_points_fast: 0,
+		charging_points: 0,
+		power_kw_normal: 0,
+		power_kw_fast: 0,
+		power_kw: 0,
+		stations: 0,
+		added_charging_points: 0
+	};
+}
+
+/** Zubau of the zero series: no charging point commissioned in any year */
+function zeroZubau(series: ChargingYear[]): ZubauYear[] {
+	const currentYear = new Date().getFullYear();
+	return series
+		.map((d) => Number(d.period))
+		.filter((year) => year > FIRST_YEAR)
+		.map((year) => ({ period: year, nlp: 0, slp: 0, hpc: 0, total: 0, partial: year >= currentYear }));
 }
 
 /**
@@ -248,7 +282,8 @@ export function getPlaceholders(data: ChargingRawData, region: Region | null): R
 	const first = data.series[0];
 	return {
 		// Stichtag of the Ladesäulenregister, e.g. for the source: "… (Stand: {{updateDate}})"
-		updateDate: data.updateDate ? formatDate(data.updateDate) : '',
+		// The register's Stichtag once the Zubau is loaded (browser), else the API's date
+		updateDate: (data.zubauUpdateDate ?? data.updateDate) ? formatDate((data.zubauUpdateDate ?? data.updateDate)!) : '',
 		firstYear: first?.period ?? '',
 		firstChargingPoints: first ? formatNumber(first.charging_points) : '',
 		goalTarget: goal ? formatNumber(goal.target) : '',
@@ -270,7 +305,15 @@ export function getPlaceholders(data: ChargingRawData, region: Region | null): R
 }
 
 export function buildChartData(data: ChargingRawData, region: Region | null): ChartData {
+	const InRegion = data.empty ? inRegionPhrase(region) : '';
 	return {
+		// No charging point: own heading and text instead of the Directus template ("gibt es 0 …")
+		...(data.empty
+			? {
+					heading: `${InRegion} gibt es aktuell keinen öffentlichen Ladepunkt.`,
+					text: `<p>Die Visualisierung zeigt den jährlichen Zubau an öffentlichen Ladepunkten und den Bestand. ${InRegion} ist laut Ladesäulenregister der Bundesnetzagentur aktuell kein öffentlicher Ladepunkt in Betrieb. Mit dem Schalter lässt sich der Pfad zum Ziel für ${CHARGING_GOAL.targetYear} einblenden.</p>`
+				}
+			: {}),
 		hasData: data.series.length > 0,
 		raw: data.series,
 		table: {
@@ -283,10 +326,17 @@ export function buildChartData(data: ChargingRawData, region: Region | null): Ch
 		map: { energy: 'charging' },
 		meta: {
 			updateDate: data.updateDate ?? undefined,
-			source: data.source,
+			// Used when the chart in Directus has no source of its own
+			source: `Ladesäulenregister der Bundesnetzagentur${data.zubauUpdateDate ?? data.updateDate ? ` (Stand: ${formatDate((data.zubauUpdateDate ?? data.updateDate)!)})` : ""}`,
 			region
 		}
 	};
+}
+
+/** "In Jübar" / "Im Landkreis …": the region as the empty state names it */
+export function inRegionPhrase(region: Region | null): string {
+	const layerLabel = region?.layer !== 'country' ? region?.layer_label : null;
+	return regionPhrases(withLayerLabel(region?.name || 'Deutschland', layerLabel)).InRegion;
 }
 
 export async function fetchChartData({ fetch, regionId }: ChartFetchParams): Promise<ChartData | null> {

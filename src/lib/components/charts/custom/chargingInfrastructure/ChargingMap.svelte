@@ -145,8 +145,13 @@
 
 	// Browser only: never load the ~4 MB of locations during SSR
 	onMount(() => {
-		loadLocations()
-			.then((d) => (data = d))
+		// A Gemeinde's own count comes with the chart's series: the locations only carry their Kreis.
+		// Loaded before the map, which needs it to decide whether to show the surroundings.
+		Promise.all([loadLocations(), loadMunicipalityStations()])
+			.then(([d, n]) => {
+				municipalityStations = n;
+				data = d;
+			})
 			.catch((e) => (error = e.message))
 			.finally(() => (loading = false));
 	});
@@ -154,13 +159,31 @@
 	const themeOf = (): BasemapTheme => (pageIsDark() ? 'dark' : 'light');
 	let basemapTheme: BasemapTheme = 'light';
 
+	$: isMunicipality = region?.layer === 'municipality';
+	/** Stations (Ladeeinrichtungen) in the Gemeinde, from the register series; null if unknown */
+	let municipalityStations: number | null = null;
+	async function loadMunicipalityStations(): Promise<number | null> {
+		if (region?.layer !== 'municipality' || !region.id) return null;
+		try {
+			const res = await fetch(
+				`https://base.klimadashboard.org/get-charging-growth?group=year&region=${encodeURIComponent(region.id)}`
+			);
+			if (!res.ok) return null;
+			const body = await res.json();
+			return body.by_period?.at(-1)?.stations ?? 0;
+		} catch {
+			return null;
+		}
+	}
+
 	/**
 	 * Which locations belong to the region, by the district (Kreis AGS as a number) the endpoint
 	 * assigned them: an aggregate region its member districts, a state its districts, a district
-	 * or municipality its district. Germany (or no region): all, so null.
+	 * its own. Germany (or no region): all, so null. A Gemeinde: all as well, since the locations
+	 * only carry their Kreis; its outline marks the Gemeinde and the neighbours' stations stay visible.
 	 */
 	function regionFilter(members: string | null): ((district: number) => boolean) | null {
-		if (!region || region.layer === 'country') return null;
+		if (!region || region.layer === 'country' || region.layer === 'municipality') return null;
 		if (members) {
 			const set = new Set(members.split(',').map((c) => parseInt(c.slice(0, 5), 10)));
 			return (d) => set.has(d);
@@ -331,6 +354,39 @@
 				[Math.max(lon + dLon, far?.lon ?? -Infinity), Math.max(lat + dLat, far?.lat ?? -Infinity)]
 			],
 			{ padding: { top: 48, bottom: 24, left: 24, right: 24 }, maxZoom: 16, duration: 900 }
+		);
+	}
+
+	/** Closest locations a Gemeinde without its own station zooms out to */
+	const SURROUNDING_LOCATIONS = 3;
+	/**
+	 * A Gemeinde without a station: widen the view from its centre to its closest locations,
+	 * so the map shows where the next charging points are instead of an empty outline
+	 */
+	function showSurroundings() {
+		if (!map || !data) return;
+		const [lon, lat] = center();
+		const p = data.points;
+		const kx = Math.cos(rad(lat));
+		const closest: Array<{ d2: number; lon: number; lat: number }> = [];
+		for (let i = 0; i < p.length; i += data.stride) {
+			const d2 = ((p[i + 1] - lon) * kx) ** 2 + (p[i + 2] - lat) ** 2;
+			if (closest.length < SURROUNDING_LOCATIONS || d2 < closest[closest.length - 1].d2) {
+				closest.push({ d2, lon: p[i + 1], lat: p[i + 2] });
+				closest.sort((a, b) => a.d2 - b.d2);
+				if (closest.length > SURROUNDING_LOCATIONS) closest.pop();
+			}
+		}
+		if (!closest.length) return;
+		// Symmetric around the centre, so the Gemeinde stays in the middle
+		const dLon = Math.max(...closest.map((c) => Math.abs(c.lon - lon)));
+		const dLat = Math.max(...closest.map((c) => Math.abs(c.lat - lat)));
+		map.fitBounds(
+			[
+				[lon - dLon, lat - dLat],
+				[lon + dLon, lat + dLat]
+			],
+			{ padding: 40, maxZoom: ZOOM.municipality, duration: 0 }
 		);
 	}
 
@@ -699,6 +755,7 @@
 				});
 
 			mapReady = true;
+			if (isMunicipality && municipalityStations === 0) showSurroundings();
 		});
 
 		stopThemeWatch = onThemeChange((dark) => {
@@ -842,7 +899,7 @@
 				bind:this={mapContainer}
 				class="h-full w-full"
 				role="img"
-				aria-label="Karte der {formatNumber(shownStations ?? data?.count ?? 0)} öffentlichen Ladeeinrichtungen {regionPhrases(region?.name ? region : 'Deutschland').inRegion}, zu Bubbles mit der Zahl ihrer Ladepunkte zusammengefasst"
+				aria-label="Karte der {formatNumber((isMunicipality ? municipalityStations : shownStations) ?? data?.count ?? 0)} öffentlichen Ladeeinrichtungen {regionPhrases(region?.name ? region : 'Deutschland').inRegion}, zu Bubbles mit der Zahl ihrer Ladepunkte zusammengefasst"
 			></div>
 
 			{#if tip}
@@ -912,7 +969,18 @@
 				</span>
 			{/each}
 			<!-- Count of the region's stations: only once the map has filtered them -->
-			{#if shownStations !== null}
+			{#if isMunicipality}
+				<!-- The map shows all locations around a Gemeinde: the count is its own, from the register series -->
+				{#if municipalityStations !== null}
+					<span class="t-meta">
+						{municipalityStations === 0
+							? `Keine Ladeeinrichtung in Betrieb ${regionPhrases(region).inRegion}, die Karte zeigt die nächstgelegenen`
+							: `${formatNumber(municipalityStations)} ${municipalityStations === 1 ? 'Ladeeinrichtung' : 'Ladeeinrichtungen'} in Betrieb ${regionPhrases(region).inRegion}`}{data?.updateDate
+							? `, Stand ${formatDate(data.updateDate)}`
+							: ''}
+					</span>
+				{/if}
+			{:else if shownStations !== null}
 				<span class="t-meta">
 					{formatNumber(shownStations)} Ladeeinrichtungen in Betrieb{region?.name && region.layer !== 'country'
 						? ` ${regionPhrases(region).inRegion}`

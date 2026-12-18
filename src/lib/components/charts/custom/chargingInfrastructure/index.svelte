@@ -19,7 +19,6 @@
 	import { formatNumber, formatDate } from '$lib/utils/formatters';
 	import ChartSettings from '$lib/components/charts/ChartSettings.svelte';
 	import RegionDrilldown from '$lib/components/charts/RegionDrilldown.svelte';
-	import { fetchRegion, withLayerLabel } from '$lib/utils/getRegion';
 	import { hasDrilldown } from '$lib/utils/regionTree';
 	import {
 		fetchData,
@@ -34,7 +33,7 @@
 	import { interpolateLab } from 'd3-interpolate';
 
 	export let region: Region | null = null;
-	export let onChartData: ((data: ChartData | null) => void) | undefined = undefined;
+	export let onChartData: ((data: ChartData | null, failed?: boolean) => void) | undefined = undefined;
 
 	// Stacked bottom → top: NLP, SLP, HPC (power per charging point)
 	const SERIES = CHARGING_CLASSES;
@@ -67,18 +66,7 @@
 	// (the switcher only appears for aggregate regions such as a Metropolregion)
 	const picked = createRegionSwitch();
 	$: picked.follow(region);
-	// The register's Zubau is only assigned to Kreise: on a Gemeinde page the chart shows its Kreis,
-	// so bars, goal and map all describe the same region
-	$: kreisId =
-		region?.layer === 'municipality'
-			? (region.parents?.find((p) => p.layer === 'district')?.id ?? null)
-			: null;
-	let kreis: Region | null = null;
-	$: if (kreisId && kreis?.id !== kreisId)
-		fetchRegion(kreisId).then((r) => {
-			if (r?.id === kreisId) kreis = r;
-		});
-	$: activeRegion = $picked ?? (kreisId ? kreis : region);
+	$: activeRegion = $picked ?? region;
 
 	// Only offer the dropdown (and its settings row) where there is something to drill into
 	let drillable = false;
@@ -273,18 +261,19 @@
 		error = null;
 		try {
 			data = await fetchData(r);
+			// No charging point at all: a placeholder that says so, instead of hiding the card
 			onChartData?.(data ? buildChartData(data, r) : null);
 		} catch (e) {
 			console.error('[ChargingInfrastructure] Error:', e);
 			error = e instanceof Error ? e.message : 'Fehler beim Laden';
 			data = null;
-			onChartData?.(null);
+			onChartData?.(null, true);
 		} finally {
 			loading = false;
 		}
 	}
 
-	$: if (!kreisId || kreis) loadData(activeRegion);
+	$: loadData(activeRegion);
 </script>
 
 <div bind:clientWidth={containerWidth}>
@@ -325,12 +314,6 @@
 			Keine Daten verfügbar
 		</div>
 	{:else}
-		{#if kreisId && kreis && !$picked}
-			<p class="mb-3 t-small">
-				Der Zubau im Ladesäulenregister ist nur je Kreis verfügbar: Für {region?.name} zeigt der Chart
-				{withLayerLabel(kreis.name, kreis.layer_label)}.
-			</p>
-		{/if}
 		<!-- Legend: the goal swatch repeats the mark (dashed bar or dashed line), so it never relies on colour alone.
 		     In the cumulative view without the goal the end labels right of the areas name the classes. -->
 		{#if view !== 'cumulative' || (goal && showGoal)}
@@ -375,7 +358,7 @@
 			margin={{ top: 15, right: labelRoom, bottom: 35, left: isMobile ? 40 : 55 }}
 		>
 			<svelte:fragment slot="default" let:xScale let:yScale let:innerWidth let:innerHeight let:hover>
-				<AxisY mode="grid" {yScale} {innerWidth} {innerHeight} />
+				<AxisY mode="grid" {yScale} {innerWidth} {innerHeight} integerTicks />
 				{#each cumulativeSeries as s (s.key)}
 					<Area
 						data={s.points.map((p) => ({ year: p.year, y0: p.y0 / cumDivisor, y1: p.y1 / cumDivisor }))}
@@ -418,16 +401,19 @@
 				     the classes are named by the legend above -->
 				{#if goalLine.length && cumulativeTotals.length}
 					{@const last = cumulativeTotals[cumulativeTotals.length - 1]}
-					{@const tx = (xScale as any)(last.year) + DOT_GAP}
-					{@const ty = (yScale as any)(last.total / cumDivisor)}
-					<!-- Current stock: pulsing point as in the gas usage chart -->
-					<g transform="translate({(xScale as any)(last.year)},{ty})" class="pointer-events-none">
-						<circle r="3.5" class="fill-gray-900 dark:fill-white" />
-						<circle r="3.5" class="fill-gray-900 dark:fill-white">
-							<animate attributeName="r" from="3.5" to="8.5" dur="1.5s" repeatCount="indefinite" />
-							<animate attributeName="opacity" from="0.8" to="0" dur="1.5s" repeatCount="indefinite" />
-						</circle>
-					</g>
+					{@const px = (xScale as any)(last.year)}
+					{@const py = (yScale as any)(last.total / cumDivisor)}
+					<!-- Near the x axis (e.g. a stock of 0) the value line would cover the year ticks: then both
+					     lines go above the axis, right of the point and right of the rising goal path -->
+					{@const above = py + labelSize * 1.5 + 4 > innerHeight}
+					{@const ty = above ? py - labelSize * 2 - 6 : py}
+					{@const g0x = (xScale as any)(goalLine[0].year)}
+					{@const g0y = (yScale as any)(goalLine[0].value / cumDivisor)}
+					{@const g1x = (xScale as any)(goalLine[1].year)}
+					{@const g1y = (yScale as any)(goalLine[1].value / cumDivisor)}
+					{@const top = ty - labelSize / 2}
+					{@const goalX = g1y !== g0y ? g0x + ((g1x - g0x) * (top - g0y)) / (g1y - g0y) : g0x}
+					{@const tx = above ? Math.max(px, goalX) + DOT_GAP : px + DOT_GAP}
 					<text
 						x={tx}
 						y={ty}
@@ -570,6 +556,7 @@
 				{/if}
 				<AxisY
 					mode="labels"
+					integerTicks
 					{yScale}
 					{innerWidth}
 					{innerHeight}
@@ -588,6 +575,20 @@
 						(y, i) => containerWidth >= 640 || i % 2 === 0 || i === cumYears.length - 1
 					)}
 				/>
+				<!-- Current stock: pulsing point as in the gas usage chart, after the axis so it lies on top of it -->
+				{#if goalLine.length && cumulativeTotals.length}
+					{@const last = cumulativeTotals[cumulativeTotals.length - 1]}
+					<g
+						transform="translate({(xScale as any)(last.year)},{(yScale as any)(last.total / cumDivisor)})"
+						class="pointer-events-none"
+					>
+						<circle r="3.5" class="fill-gray-900 dark:fill-white" />
+						<circle r="3.5" class="fill-gray-900 dark:fill-white">
+							<animate attributeName="r" from="3.5" to="8.5" dur="1.5s" repeatCount="indefinite" />
+							<animate attributeName="opacity" from="0.8" to="0" dur="1.5s" repeatCount="indefinite" />
+						</circle>
+					</g>
+				{/if}
 			</svelte:fragment>
 
 			<svelte:fragment slot="tooltip" let:hover>
@@ -625,7 +626,7 @@
 				let:innerHeight
 				let:hover
 			>
-				<AxisY mode="grid" {yScale} {innerWidth} {innerHeight} />
+				<AxisY mode="grid" {yScale} {innerWidth} {innerHeight} integerTicks />
 				<!-- Goal path: drawn first so the actual Zubau of the current year sits on top -->
 				{#if goal}
 					{#each goalYears as year (year)}
@@ -651,6 +652,7 @@
 				<BarStack data={stackedData} x="period" {xScale} {yScale} {hover} radius={2} />
 				<AxisY
 					mode="labels"
+					integerTicks
 					{yScale}
 					{innerWidth}
 					{innerHeight}
