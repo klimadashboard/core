@@ -367,7 +367,8 @@ function modalTile(
 /**
  * The climate indices of the tiles, in the order they are used. 'heat' is the
  * one a region config asks for by name; the others stand ready as backups (BACKUP_KINDS below).
- * Title and unit are the fallbacks of the keys ui.region.tile.<kind>.title / .unit.
+ * Title and unit are the fallbacks of the keys ui.region.tile.<kind>.title / .unit, in German
+ * and (panelEn / unitEn) for every other language, as not every key is translated in Directus.
  */
 /** The singular of the first word of a day tile's unit ("1 Nacht", not "1 Nächte") */
 const SINGULAR: Record<string, string> = { Tage: 'Tag', Nächte: 'Nacht', days: 'day', nights: 'night' };
@@ -378,12 +379,18 @@ function dayUnit(unit: string, count: number): string {
 }
 
 const DAY_TILES = [
-	{ kind: 'heat', index: 'heatDay', panel: 'Hitzetage', unit: 'Tage ≥ 30 °C in {year}' },
-	{ kind: 'tropicalNights', index: 'tropicalNight', panel: 'Tropennächte', unit: 'Nächte ≥ 20 °C in {year}' },
-	{ kind: 'summerDays', index: 'summerDay', panel: 'Sommertage', unit: 'Tage ≥ 25 °C in {year}' },
-	{ kind: 'frostDays', index: 'frostDay', panel: 'Frosttage', unit: 'Tage unter 0 °C in {year}' },
-	{ kind: 'snowDays', index: 'snowCoverDay', panel: 'Schneetage', unit: 'Tage mit Schnee in {year}' },
-	{ kind: 'iceDays', index: 'iceDay', panel: 'Eistage', unit: 'Tage durchgehend unter 0 °C in {year}' }
+	{ kind: 'heat', index: 'heatDay', panel: 'Hitzetage', unit: 'Tage ≥ 30 °C in {year}',
+		panelEn: 'Heat days', unitEn: 'days ≥ 30 °C in {year}' },
+	{ kind: 'tropicalNights', index: 'tropicalNight', panel: 'Tropennächte', unit: 'Nächte ≥ 20 °C in {year}',
+		panelEn: 'Tropical nights', unitEn: 'nights ≥ 20 °C in {year}' },
+	{ kind: 'summerDays', index: 'summerDay', panel: 'Sommertage', unit: 'Tage ≥ 25 °C in {year}',
+		panelEn: 'Summer days', unitEn: 'days ≥ 25 °C in {year}' },
+	{ kind: 'frostDays', index: 'frostDay', panel: 'Frosttage', unit: 'Tage unter 0 °C in {year}',
+		panelEn: 'Frost days', unitEn: 'days below 0 °C in {year}' },
+	{ kind: 'snowDays', index: 'snowCoverDay', panel: 'Schneetage', unit: 'Tage mit Schnee in {year}',
+		panelEn: 'Snow days', unitEn: 'days with snow in {year}' },
+	{ kind: 'iceDays', index: 'iceDay', panel: 'Eistage', unit: 'Tage durchgehend unter 0 °C in {year}',
+		panelEn: 'Ice days', unitEn: 'days below 0 °C all day in {year}' }
 ];
 
 /** Every climate index by key (snow cover days are an index of their own on .at) */
@@ -447,7 +454,8 @@ function daysTile(
 	weather: Weather | null,
 	spec: (typeof DAY_TILES)[number],
 	chart: string,
-	tr: Translations
+	tr: Translations,
+	lang: string
 ) {
 	const index = INDICES.get(spec.index);
 	if (!weather || !index) return null;
@@ -472,10 +480,10 @@ function daysTile(
 		// from a weather station: links to the start of its section, with a note on the station
 		station: true,
 		chart,
-		title: tf(tr, `ui.region.tile.${spec.kind}.title`, {}, spec.panel),
+		title: tf(tr, `ui.region.tile.${spec.kind}.title`, {}, lang === 'de' ? spec.panel : spec.panelEn),
 		place: weather.station.name,
 		number: String(count),
-		unit: dayUnit(tf(tr, `ui.region.tile.${spec.kind}.unit`, { year }, spec.unit), count),
+		unit: dayUnit(tf(tr, `ui.region.tile.${spec.kind}.unit`, { year }, lang === 'de' ? spec.unit : spec.unitEn), count),
 		dots: {
 			common: Math.min(count, avg),
 			change: Math.abs(count - avg),
@@ -596,7 +604,7 @@ export async function loadIntroTiles({
 						tr
 					);
 				case 'heat':
-					return daysTile(weather, DAY_TILES[0], tile.chart, tr);
+					return daysTile(weather, DAY_TILES[0], tile.chart, tr, lang);
 				case 'summer':
 					return summer;
 				case 'modal':
@@ -615,9 +623,14 @@ export async function loadIntroTiles({
 	for (const spec of DAY_TILES) {
 		if (list.length >= TARGET_TILES) break;
 		if (shown.has(spec.kind)) continue;
-		const tile = daysTile(weather, spec, weatherChart, tr);
+		const tile = daysTile(weather, spec, weatherChart, tr, lang);
 		if (tile) list.push(tile as Row);
 	}
+
+	// Modal split last, behind the backups too: where the last row is not full, its last tile
+	// spans the rest of the row, and the bar of the modal split is the one that gains from that
+	const modal = list.findIndex((t) => t.kind === 'modal');
+	if (modal >= 0) list.push(...list.splice(modal, 1));
 
 	return list.map((tile) => ({ ...tile, source: shortSource(tile.source) }));
 }

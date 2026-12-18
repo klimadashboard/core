@@ -300,12 +300,13 @@
 					-->
 					<!-- Key above the dots, so the reader knows what grey means before reading them -->
 					<p class="flex items-center gap-2 mt-0 mb-2 t-meta">
-						<span
-							aria-hidden="true"
-							class="shrink-0 w-2.5 h-2.5 rounded-full {d.fewer
-								? 'border-2 border-gray-300 dark:border-gray-600'
-								: 'bg-gray-300 dark:bg-gray-600'}"
-						></span><span>Ø {d.reference}: {d.avg}</span>
+						<!-- No swatch where the average is 0: there are no grey dots it could stand for -->
+						{#if d.avg}<span
+								aria-hidden="true"
+								class="shrink-0 w-2.5 h-2.5 rounded-full {d.fewer
+									? 'border-2 border-gray-300 dark:border-gray-600'
+									: 'bg-gray-300 dark:bg-gray-600'}"
+							></span>{/if}<span>Ø {d.reference}: {d.avg}</span>
 					</p>
 					<div
 						aria-hidden="true"
