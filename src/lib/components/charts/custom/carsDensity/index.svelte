@@ -450,6 +450,7 @@
 							{innerHeight}
 							format={formatYear}
 							tickCount={years.length}
+							integerTicks
 							forceTicks={[xDomain[0], xDomain[1]]}
 							tickClass="t-meta fill-gray-600 dark:fill-gray-300"
 						/>

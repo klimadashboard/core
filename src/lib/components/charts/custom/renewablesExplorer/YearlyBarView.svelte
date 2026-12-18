@@ -228,7 +228,9 @@
 				? 'Mio. Anlagen'
 				: unitsDivisor >= 1_000
 					? 'Tsd. Anlagen'
-					: 'Anlagen';
+					: yMax <= 1
+						? 'Anlage' // top tick is "1"
+						: 'Anlagen';
 	$: yFormat = (v: number) => {
 		// Small regions (e.g. biomass in a city) have sub-unit ticks like 0.2 MW: keep one decimal
 		const scaled = metricMode === 'power' ? convertPowerUnit(v, maxAbs) : v / unitsDivisor;
@@ -328,7 +330,14 @@
 					</defs>
 				</g>
 
-				<AxisY {yScale} {innerWidth} {innerHeight} format={yFormat} {unit} integerTicks={unit === 'Anlagen'} />
+				<AxisY
+					{yScale}
+					{innerWidth}
+					{innerHeight}
+					format={yFormat}
+					{unit}
+					integerTicks={metricMode === 'units' && unitsDivisor === 1}
+				/>
 				{@const lastYear = yearRows.length > 0 ? yearRows[yearRows.length - 1].year : null}
 				<AxisX
 					{xScale}

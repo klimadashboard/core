@@ -235,7 +235,7 @@
 		if (metricMode === 'units') {
 			if (maxValue >= 1_000_000) return 'Mio. Anlagen';
 			if (maxValue >= 1_000) return 'Tsd. Anlagen';
-			return 'Anlagen';
+			return maxValue <= 1 ? 'Anlage' : 'Anlagen'; // top tick "1" → singular
 		}
 		const suffix = selectedEnergy === 'solar' ? 'p' : '';
 		if (selectedUnit === 'perArea') return `kW${suffix}/km²`;
@@ -403,7 +403,14 @@
 					let:innerHeight
 					let:hover
 				>
-					<AxisY {yScale} {innerWidth} {innerHeight} format={yFormat} unit={unitLabel} integerTicks={unitLabel === 'Anlagen'} />
+					<AxisY
+						{yScale}
+						{innerWidth}
+						{innerHeight}
+						format={yFormat}
+						unit={unitLabel}
+						integerTicks={metricMode === 'units' && divisor === 1}
+					/>
 					{#if plannedStack}
 						<g style="--planned: {colors.dark}; --planned-dark: {colors.light}">
 							<defs>
