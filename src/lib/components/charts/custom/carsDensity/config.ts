@@ -141,14 +141,27 @@ export async function fetchData(
 		mobilityFilter.region = { _eq: regionCode };
 	}
 
+	const fetchRows = (filter: any) =>
+		directus.request(
+			readItems<RawMobilityRecord>('mobility_cars', {
+				filter,
+				fields: ['period', 'region', 'category', 'value', 'source'],
+				limit: -1
+			})
+		);
+
+	// Kreisfreie Stadt (AGS xxxxx000): same area as its Kreis, whose series (KBA FZ 1.2) is longer
+	// and more current than the municipal one (FZ 3), so use the Kreis rows when there are any
+	const districtCode =
+		countryCode === 'DE' && inputRegion?.layer === 'municipality' && /^\d{5}000$/.test(regionCode ?? '')
+			? regionCode!.slice(0, 5)
+			: null;
+	const districtData = districtCode
+		? await fetchRows({ ...mobilityFilter, region: { _eq: districtCode } })
+		: [];
+
 	// Fetch mobility data (filtered if region specified)
-	let rawData = await directus.request(
-		readItems<RawMobilityRecord>('mobility_cars', {
-			filter: mobilityFilter,
-			fields: ['period', 'region', 'category', 'value', 'source'],
-			limit: -1
-		})
-	);
+	let rawData = districtData.length ? districtData : await fetchRows(mobilityFilter);
 
 	// If no direct data found for region, try to aggregate from child municipalities
 	// This handles cases like Vienna (state) where data exists at Bezirk level
