@@ -298,6 +298,15 @@
 						where they have become fewer, the common ones are this year's (in colour) and
 						the difference are the days that have gone (grey outlines).
 					-->
+					<!-- Key above the dots, so the reader knows what grey means before reading them -->
+					<p class="flex items-center gap-2 mt-0 mb-2 t-meta">
+						<span
+							aria-hidden="true"
+							class="shrink-0 w-2.5 h-2.5 rounded-full {d.fewer
+								? 'border-2 border-gray-300 dark:border-gray-600'
+								: 'bg-gray-300 dark:bg-gray-600'}"
+						></span><span>Ø {d.reference}: {d.avg}</span>
+					</p>
 					<div
 						aria-hidden="true"
 						class="grid gap-2 w-full max-w-[280px] {accent(tile.kind)}"
@@ -314,15 +323,6 @@
 									: 'bg-current'}"
 							></div>{/each}
 					</div>
-					<!-- Key at the bottom of the card, so the dots follow the number -->
-					<p class="flex items-center gap-2 mt-auto pt-2 mb-0 t-meta">
-						<span
-							aria-hidden="true"
-							class="shrink-0 w-2.5 h-2.5 rounded-full {d.fewer
-								? 'border-2 border-gray-300 dark:border-gray-600'
-								: 'bg-gray-300 dark:bg-gray-600'}"
-						></span><span>Ø {d.reference}: {d.avg}</span>
-					</p>
 				{:else if tile.kind === 'summer'}
 					{@const s = tile.scale}
 					{#if tile.stripes?.length}

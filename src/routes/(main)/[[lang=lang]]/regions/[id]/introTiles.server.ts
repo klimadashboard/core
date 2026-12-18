@@ -253,10 +253,10 @@ function carsTile(
 	regionName: string,
 	tr: Translations
 ) {
-	const latest = types?.raw?.[0] as Row | undefined;
+	// Number and lines both from the stock (history chart): the types chart prefers new
+	// registrations where a region has them, and its share would not match the line below
 	const rows = (history?.raw || []) as Row[];
-	if (!types || !latest || rows.length < 2) return null;
-	const counts = latest.categories || {};
+	if (!history || rows.length < 2) return null;
 	const first = rows[0];
 	const last = rows[rows.length - 1];
 	const yearOf = (r: Row) => new Date(r.date).getFullYear();
@@ -265,8 +265,11 @@ function carsTile(
 		chart,
 		title: tf(tr, 'ui.region.tile.cars.title', {}, 'Pkw-Entwicklung'),
 		// As with the emissions: the registrations may be those of a larger region
-		place: (types.placeholders?.regionName as string) || regionName,
-		number: pct((latest.shares?.Elektro ?? 0) * 100),
+		place:
+			(history.placeholders?.regionName as string) ||
+			(types?.placeholders?.regionName as string) ||
+			regionName,
+		number: pct((last.Elektro ?? 0) * 100),
 		unit: tf(tr, 'ui.region.tile.cars.unit', {}, 'E-Autos'),
 		lines: {
 			firstYear: yearOf(first),
@@ -280,19 +283,27 @@ function carsTile(
 			})),
 			startLabel: pct((first.Elektro ?? 0) * 100)
 		},
-		source: carsSource(types)
+		source: carsSource(history)
 	};
 }
 
 /**
  * Who registered the cars: the register named in the chart's source (KBA in Germany, Statistik
- * Austria in Austria). DESTATIS in the German source is not behind the shares.
+ * Austria in Austria). DESTATIS in the German source is not behind the shares. Where a city's
+ * own statistics office is part of the source (Stuttgart), it is named: the latest values are its.
  */
-function carsSource(types: ChartData): string {
-	const source = String(types.meta?.source || '');
+function carsSource(d: ChartData): string {
+	// The part before " | ": after it comes the note on data of a larger region
+	const source = String(d.meta?.source || '').replace(/<[^>]+>/g, '').split(' | ')[0];
 	if (/statistik austria/i.test(source)) return 'Statistik Austria';
-	if (/kraftfahrt|kba/i.test(source) || !source) return 'Kraftfahrt-Bundesamt';
-	return source.replace(/<[^>]+>/g, '').trim();
+	// Parts of a stitched series: "A, DESTATIS (GENESIS, Tabelle …), Kraftfahrt-Bundesamt (…)"
+	const parts = source
+		.split(/,\s*(?![^()]*\))/)
+		.map((p) => p.trim())
+		.filter(Boolean);
+	const local = parts.find((p) => !/kraftfahrt|kba|destatis|genesis/i.test(p));
+	if (local) return local.replace(/\s*\([^)]*\)\s*$/, '');
+	return 'Kraftfahrt-Bundesamt';
 }
 
 const MODES = [
