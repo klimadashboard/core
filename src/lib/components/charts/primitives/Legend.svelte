@@ -37,13 +37,24 @@
 	}
 </script>
 
-<div class="flex flex-wrap gap-x-4 gap-y-1" role={interactive ? 'group' : undefined} aria-label={interactive ? 'Toggle chart series' : undefined}>
+<!-- interactive: one grey track like the Switch control, so it reads as a choice;
+     selected series white like the active Switch option, deselected ones transparent and faded -->
+<div
+	class={interactive
+		? 'inline-flex flex-wrap gap-1 max-w-full rounded-3xl p-1 bg-gray-100 border border-gray-200 dark:bg-gray-800 dark:border-gray-700'
+		: 'flex flex-wrap gap-x-4 gap-y-1'}
+	role={interactive ? 'group' : undefined}
+	aria-label={interactive ? 'Toggle chart series' : undefined}
+>
 	{#each items as item (item.key)}
 		{@const isHidden = hidden.has(item.key)}
 		{#if interactive}
 			<div
-				class="inline-flex items-center gap-1.5 text-sm cursor-pointer select-none
-					{isHidden ? 'opacity-40' : ''}"
+				class="inline-flex items-center gap-1.5 text-sm cursor-pointer select-none rounded-full px-2.5 py-1
+					transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500
+					{isHidden
+					? 'opacity-40 hover:bg-white/60 dark:hover:bg-gray-900/60'
+					: 'bg-white dark:bg-gray-900'}"
 				role="checkbox"
 				aria-checked={!isHidden}
 				aria-label={item.label}
