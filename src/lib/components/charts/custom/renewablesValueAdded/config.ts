@@ -6,6 +6,7 @@
 // - country, state, aggregate (Metropolregion, …): ranking of its districts (country: all of them)
 // - district: ranking of the districts of its state, the district highlighted
 // - municipality: as its district
+// - state, and a city state's district or municipality: ranking of the states, the state highlighted
 // Values are absolute (Mio. Euro), so regions are the sums of their districts.
 import type { ChartData, ChartFetchParams, TableColumn } from '$lib/components/charts/types';
 import { loadDirectusCsv } from '$lib/utils/directusCsv';
@@ -57,8 +58,10 @@ export interface ValueAddedData {
 	regionName: string;
 	/** districts of the ranking */
 	members: District[];
-	/** states of the country, only for the country page */
+	/** states of the country: on the country page, on a state page and for a city state */
 	states: Reference[];
+	/** the state highlighted in the state ranking (a state page or a city state), else null */
+	stateId: string | null;
 	/** the region itself (unless a district), its parents with data and the country, largest last */
 	references: Reference[];
 	/** the page region itself if it is a district */
@@ -159,7 +162,31 @@ export async function loadValueAdded(
 	const scope = await districtComparison(fetch, page, all, (ds) => ({ values: sum(ds) }));
 	if (!scope) return null;
 	const { region, members, references, district, shownAs } = scope;
-	const states = scope.states;
+
+	// a state, or a city state (its state holds a single Kreis), is ranked among the states
+	const ownState =
+		region.layer === 'state'
+			? region.id
+			: region.layer === 'district' && members.length === 1
+				? ((region.parents ?? []).find((p) => p.layer === 'state')?.id ?? null)
+				: null;
+	let states = scope.states;
+	if (ownState && !states.length) {
+		const stateRegions = (await directus.request(
+			readItems('regions', {
+				filter: { layer: { _eq: 'state' }, country: { _eq: page.country } },
+				fields: ['id', 'name', 'layer'],
+				limit: -1
+			})
+		)) as any[];
+		states = stateRegions
+			.map((s) => {
+				const ds = membersOf(all, s.id);
+				return { id: s.id, name: s.name, layer: s.layer, count: ds.length, values: sum(ds) };
+			})
+			.filter((s) => s.count);
+	}
+	const stateId = ownState && states.some((s) => s.id === ownState) ? ownState : null;
 
 	return {
 		periods,
@@ -169,6 +196,7 @@ export async function loadValueAdded(
 		regionName: region.name,
 		members,
 		states,
+		stateId,
 		references,
 		district,
 		all,

@@ -32,6 +32,12 @@
 	let error: string | null = null;
 	let scenario: Scenario = 'minimum';
 	let level: 'district' | 'state' = 'district';
+	// a state page and a city state open the ranking on the states
+	let levelFor: string | null = null;
+	$: if (data && data.regionId !== levelFor) {
+		levelFor = data.regionId;
+		level = data.stateId ? 'state' : 'district';
+	}
 	let view: 'overview' | 'ranking' = 'overview';
 	let expanded = false;
 	const TOP_N = 10;
@@ -84,7 +90,10 @@
 				.map((r) => ({ id: r.id, label: r.label, a: at(r.values, first), b: at(r.values, last) }))
 				.sort((a, b) => b.a.total - a.a.total)
 		: [];
-	$: shown = expanded ? rows : rows.filter((r, i) => i < TOP_N || r.id === data?.district?.id);
+	$: highlightId = byState ? data?.stateId : data?.district?.id;
+	$: shown = expanded ? rows : rows.filter((r, i) => i < TOP_N || r.id === highlightId);
+	// a city state ranks only itself among the Kreise of its state: no level switch then
+	$: showLevelSwitch = !!data?.states.length && (data.members.length > 1 || !data.stateId);
 	$: max = Math.max(1, ...rows.flatMap((r) => [r.a.total, r.b.total])) * 1.02;
 
 	// bars: one group per technology; PV Freifläche striped so it isn't told apart from PV Dach by colour alone
@@ -163,7 +172,7 @@
 				/>
 			</div>
 		{/if}
-		{#if view === 'ranking' && data.states.length}
+		{#if view === 'ranking' && showLevelSwitch}
 			<Switch
 				label="Ebene"
 				views={[
@@ -228,7 +237,7 @@
 	<div bind:clientWidth={width} class="t-meta text-current">
 		<ol class="space-y-1.5" aria-label="Rangliste {byState ? 'Bundesländer' : 'Kreise'}">
 			{#each shown as row (row.id)}
-				{@const strong = row.id === data.district?.id}
+				{@const strong = row.id === highlightId}
 				<li
 					class="flex items-center gap-2"
 					aria-label="{row.label}: {first} {fmt(row.a.total)}, {last} {fmt(row.b.total)} Mio. Euro"
