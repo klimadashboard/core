@@ -70,7 +70,7 @@ export interface ValueAddedData {
 	all: District[];
 	/** number of districts with data in the country */
 	total: number;
-	/** set when the page region has no data of its own and is shown through its district */
+	/** set when the page region is shown through a district of another name */
 	shownAs: string | null;
 }
 
@@ -201,7 +201,8 @@ export async function loadValueAdded(
 		district,
 		all,
 		total: all.length,
-		shownAs
+		// a kreisfreie Stadt is its own Kreis: the note would only repeat the page name
+		shownAs: shownAs && shownAs !== page.name ? shownAs : null
 	};
 }
 

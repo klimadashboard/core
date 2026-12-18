@@ -145,7 +145,8 @@
 			Daten liegen nur für Kreise vor, gezeigt wird {data.shownAs}.
 		</p>
 	{/if}
-	<ChartSettings>
+	<!-- the table lists every district, year and scenario: none of these controls change it -->
+	<ChartSettings chartOnly>
 		<Switch
 			label="Ansicht"
 			views={[
@@ -206,9 +207,12 @@
 					<li class="grid grid-cols-[6.5rem_1fr] sm:grid-cols-[9rem_1fr] items-center gap-x-3 {i === 1 ? 'border-t border-gray-200 pt-4 dark:border-gray-700' : ''}">
 						<div class="min-w-0">
 							<div class="t-label truncate {g.text}" title={g.label}>{g.label}</div>
-							<div class="t-meta tabular-nums">
-								{signed(b - a)} Mio. €<span class="sr-only"> gegenüber {first}</span>
-							</div>
+							<!-- no change line when it rounds to 0,0 -->
+							{#if Math.round(Math.abs(b - a) * 10) > 0}
+								<div class="t-meta tabular-nums">
+									{signed(b - a)} Mio. €<span class="sr-only"> gegenüber {first}</span>
+								</div>
+							{/if}
 						</div>
 						<div class="space-y-1">
 							{#each [{ v: a, y: first, pale: false }, { v: b, y: last, pale: true }] as bar}
@@ -238,8 +242,9 @@
 		<ol class="space-y-1.5" aria-label="Rangliste {byState ? 'Bundesländer' : 'Kreise'}">
 			{#each shown as row (row.id)}
 				{@const strong = row.id === highlightId}
+				<!-- own row highlighted as in the renewablesJobs ranking: grey band, semibold label -->
 				<li
-					class="flex items-center gap-2"
+					class="flex items-center gap-2 rounded {strong ? 'bg-gray-100 dark:bg-gray-800 -mx-1 px-1 py-0.5' : ''}"
 					aria-label="{row.label}: {first} {fmt(row.a.total)}, {last} {fmt(row.b.total)} Mio. Euro"
 				>
 					<span
@@ -259,9 +264,7 @@
 								<span class="w-8 shrink-0 t-meta tabular-nums">{bar.y}</span>
 								<span class="relative h-3 flex-1 min-w-0" aria-hidden="true">
 									<span
-										class="absolute inset-y-0 left-0 bg-green-700 dark:bg-green-500 {strong && !bar.pale
-											? 'ring-2 ring-offset-1 ring-gray-900 dark:ring-white dark:ring-offset-gray-900'
-											: ''}"
+										class="absolute inset-y-0 left-0 bg-green-700 dark:bg-green-500"
 										style="width: {(bar.v.total / max) * 100}%; opacity: {bar.pale ? 0.3 : 1};"
 									></span>
 								</span>
