@@ -9,6 +9,9 @@
 	Less important controls go into <ChartSettings secondary>: the Card keeps them behind a
 	"Mehr Einstellungen" toggle so busy charts stay compact.
 
+	Controls that don't change the table (e.g. a scenario switch when the table lists every
+	scenario) go into <ChartSettings chartOnly>: the Card hides them on the table tab.
+
 	Outside a Card (region overview tiles, Wrapper, small charts) the controls render in place.
 	Card itself renders the collected controls with <ChartSettings outlet />.
 -->
@@ -21,14 +24,24 @@
 	let {
 		children,
 		secondary = false,
-		outlet = false
-	}: { children?: Snippet; secondary?: boolean; outlet?: boolean } = $props();
+		chartOnly = false,
+		outlet = false,
+		tab = 'chart'
+	}: {
+		children?: Snippet;
+		secondary?: boolean;
+		/** hide these controls on the Card's table tab (they don't change the table) */
+		chartOnly?: boolean;
+		outlet?: boolean;
+		/** outlet only: the Card's active tab */
+		tab?: string;
+	} = $props();
 
 	const target = getChartSettings();
 
 	$effect(() => {
 		if (outlet || !target || !children) return;
-		const entry: ChartSetting = { snippet: children, secondary };
+		const entry: ChartSetting = { snippet: children, secondary, chartOnly };
 		target.update((list) => [...list, entry]);
 		return () => target.update((list) => list.filter((s) => s !== entry));
 	});
@@ -36,8 +49,9 @@
 	// Outlet only
 	let expanded = $state(false);
 	const id = `settings-more-${Math.random().toString(36).slice(2, 8)}`;
-	const primary = $derived(($target ?? []).filter((s) => !s.secondary));
-	const more = $derived(($target ?? []).filter((s) => s.secondary));
+	const visible = $derived(($target ?? []).filter((s) => tab === 'chart' || !s.chartOnly));
+	const primary = $derived(visible.filter((s) => !s.secondary));
+	const more = $derived(visible.filter((s) => s.secondary));
 	const tr = (key: string, fallback: string) => page.data.translations?.[key] ?? fallback;
 </script>
 

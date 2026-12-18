@@ -314,7 +314,7 @@
 
 	// Chart settings apply to the chart and its table, not to the map or the info text
 	$: showChartSettings =
-		$chartSettings.length > 0 && (activeTab === 'chart' || activeTab === 'table');
+		$chartSettings.some((s) => activeTab === 'chart' || (activeTab === 'table' && !s.chartOnly));
 
 	let liveTabLabel = '';
 	$: settingsLabel = page.data.translations?.['ui.card.settings'] ?? 'Einstellungen';
@@ -796,7 +796,7 @@
 					{:else if showChartSettings}
 						<!-- Single view: the chart's own controls share the row with the actions -->
 						<div class="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 self-center px-3 py-2">
-							<ChartSettings outlet />
+							<ChartSettings outlet tab={activeTab} />
 						</div>
 					{/if}
 					<div class="ml-auto flex shrink-0 items-center gap-0.5 self-center py-1.5 pr-1 sm:pr-1.5">
@@ -921,7 +921,7 @@
 					<div
 						class="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-gray-200 bg-gray-50 px-4 py-2.5 sm:px-5 dark:border-gray-700/70 dark:bg-gray-800/40"
 					>
-						<ChartSettings outlet />
+						<ChartSettings outlet tab={activeTab} />
 					</div>
 				{/if}
 			</div>

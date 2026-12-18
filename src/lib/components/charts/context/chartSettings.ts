@@ -9,6 +9,8 @@ export interface ChartSetting {
 	snippet: Snippet;
 	/** Shown behind the "Mehr Einstellungen" toggle */
 	secondary: boolean;
+	/** Only shown on the chart tab: controls that don't change the table (it lists every case) */
+	chartOnly: boolean;
 }
 
 const KEY = Symbol('chart-settings');
