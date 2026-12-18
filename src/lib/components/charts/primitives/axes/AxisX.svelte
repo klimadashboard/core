@@ -11,6 +11,8 @@
 	export let rotate: number = 0; // Rotation angle for tick labels (degrees)
 	/** Tailwind classes for the tick labels (size and color), e.g. darker greys for AAA contrast */
 	export let tickClass: string = 't-meta fill-current';
+	/** Linear scales only: whole-number ticks, e.g. years (no "’22.5") */
+	export let integerTicks: boolean = false;
 
 	$: isBandScale = xScale && 'bandwidth' in xScale;
 
@@ -73,6 +75,7 @@
 
 		// For linear scales - use effectiveTickCount for responsive sizing
 		let baseTicks = xScale.ticks?.(effectiveTickCount) ?? [];
+		if (integerTicks) baseTicks = baseTicks.filter((t: number) => Number.isInteger(t));
 
 		// Add forced ticks
 		if (forceTicks.length > 0) {
