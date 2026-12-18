@@ -4,6 +4,9 @@
 	- Pkw:   CarExplorer     (collection `vehicle_registrations`, passenger cars)
 	- Lkw:   VehicleExplorer (collection `vehicle_registrations`, mode "truck")
 	- Busse: VehicleExplorer (collection `vehicle_registrations`, mode "bus")
+	- Zweiräder: VehicleExplorer (mode "twowheeler": mopeds + motorcycles)
+	- Traktoren: VehicleExplorer (mode "tractor": agricultural tractors)
+	Lkw, Busse, Zweiräder and Traktoren have a federal state dropdown (Pkw: Austria only, the states have no plug-in split).
 	Data sources: docs/data-sources-mobility.md
 	CMS option `{"view": "truck"}` sets the initial view.
 	Placeholder {{vehicleType}} = "Autos" / "Lkw" / "Busse" for the selected view, e.g. CMS heading
@@ -14,12 +17,12 @@
 	import Switch from '$lib/components/Switch.svelte';
 	import { onMount } from 'svelte';
 	import type { ChartData } from '../../types';
-	import { loadTextPlaceholders } from './config';
+	import { loadTextPlaceholders, AUSTRIA } from './config';
 	import type { Region } from '$lib/utils/getRegion';
 	import CarExplorer from './CarExplorer.svelte';
 	import VehicleExplorer from './VehicleExplorer.svelte';
 	// same icon set as the rest of the site (e.g. IconCar in the emissions charts)
-	import { IconCar, IconTruck, IconBus } from '@tabler/icons-svelte-runes';
+	import { IconCar, IconTruck, IconBus, IconMoped, IconTractor } from '@tabler/icons-svelte-runes';
 
 	export let chart: any = undefined;
 	export let region: Region | null = null;
@@ -28,7 +31,9 @@
 	const VIEWS = [
 		{ value: 'car', label: 'Pkw', icon: IconCar, vehicleType: 'Autos' },
 		{ value: 'truck', label: 'Lkw', icon: IconTruck, vehicleType: 'Lkw' },
-		{ value: 'bus', label: 'Busse', icon: IconBus, vehicleType: 'Busse' }
+		{ value: 'bus', label: 'Busse', icon: IconBus, vehicleType: 'Busse' },
+		{ value: 'twowheeler', label: 'Zweiräder', icon: IconMoped, vehicleType: 'Zweiräder' },
+		{ value: 'tractor', label: 'Traktoren', icon: IconTractor, vehicleType: 'Traktoren' }
 	] as const;
 	let view: string = VIEWS.some((v) => v.value === chart?.options?.view) ? chart.options.view : 'car';
 
@@ -36,6 +41,8 @@
 	// - {{vehicleType}} of the selected view (used in the CMS heading)
 	// - the text placeholders for Pkw, Lkw and Busse (config.ts), loaded once, independent of the selected view,
 	//   because the CMS text has one paragraph per vehicle type
+	let regionId = AUSTRIA; // federal state dropdown of the Lkw / Busse / Zweiräder / Traktoren views
+	$: explorerMode =view as 'truck' | 'bus' | 'twowheeler' | 'tractor';
 	$: vehicleType = VIEWS.find((v) => v.value === view)?.vehicleType ?? '';
 	let textPlaceholders: Record<string, string> = {};
 	let lastData: ChartData | null = null;
@@ -71,7 +78,7 @@
 		{#if view === 'car'}
 			<CarExplorer onChartData={forwardChartData} />
 		{:else}
-			<VehicleExplorer onChartData={forwardChartData} mode={view === 'bus' ? 'bus' : 'truck'} />
+			<VehicleExplorer onChartData={forwardChartData} mode={explorerMode} bind:regionId />
 		{/if}
 	{/key}
 </div>

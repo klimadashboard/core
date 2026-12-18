@@ -298,7 +298,6 @@
 					bind:hidden
 					items={GROUPS.map((g) => ({ key: g.key, label: g.label, color: g.color, dashed: chartType === 'line' && DASH[g.key] != null }))}
 				/>
-				<p class="mt-1 t-meta">Antriebsarten in der Legende an- und abwählen.</p>
 			</div>
 		{/if}
 

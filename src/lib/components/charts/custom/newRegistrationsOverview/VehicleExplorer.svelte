@@ -1,14 +1,17 @@
 <!--
-	Lkw / Busse views of newRegistrationsOverview: new registrations in Austria by fuel type.
+	Lkw / Busse / Zweiräder / Traktoren views of newRegistrationsOverview: new registrations by fuel type,
+	for Austria or one federal state (dropdown; monthly data from January 2025, full year 2024).
 	mode "truck" (default): one goods vehicle class at a time, picked with four icon tiles above the chart
 	(N1 vans, N2 light trucks, N3 heavy trucks, semi-trailer tractors).
+	mode "twowheeler": mopeds (L1e) and motorcycles (L3e), two tiles.
 	mode "bus": buses (M2 + M3), no tiles.
+	mode "tractor": agricultural tractors, no tiles.
 	Data: Directus collection `vehicle_registrations` (see docs/data-sources-mobility.md)
 	(Statistik Austria, Kfz-Neuzulassungen nach Bundesland und Kraftstoffart bzw. Energiequelle).
 -->
 <script lang="ts">
 	import Switch from '$lib/components/Switch.svelte';
-	import { onMount } from 'svelte';
+	import { browser } from '$app/environment';
 	import { readItems } from '@directus/sdk';
 	import getDirectusInstance from '$lib/utils/directus';
 	import { Chart, AxisX, AxisY, BarStack, Line, Tooltip, Legend } from '$lib/components/charts/primitives';
@@ -17,6 +20,8 @@
 	import { formatNumber } from '$lib/utils/formatters';
 	import type { ChartData } from '../../types';
 	import TruckIcon from './TruckIcon.svelte';
+	import { Select } from '$lib/components/ui';
+	import { IconMoped, IconMotorbike } from '@tabler/icons-svelte-runes';
 
 	type Row = {
 		year: number;
@@ -26,11 +31,19 @@
 		period: string;
 		value: number | null;
 	};
-	type VehicleClass = 'truck_n1' | 'truck_n2' | 'truck_n3' | 'semi_trailer_tractor' | 'bus_m2_m3';
+	type VehicleClass =
+		| 'truck_n1'
+		| 'truck_n2'
+		| 'truck_n3'
+		| 'semi_trailer_tractor'
+		| 'bus_m2_m3'
+		| 'moped_l1e'
+		| 'motorcycle_l3e'
+		| 'agricultural_tractor';
 
 	export let onChartData: ((data: ChartData | null) => void) | undefined = undefined;
-	/** "truck" (four classes with icon tiles) or "bus" */
-	export let mode: 'truck' | 'bus' = 'truck';
+	/** "truck" (four classes with icon tiles), "twowheeler" (mopeds + motorcycles, two tiles), "bus" or "tractor" */
+	export let mode: 'truck' | 'bus' | 'twowheeler' | 'tractor' = 'truck';
 
 	const MONTHS = ['Jänner', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 	const MONTHS_SHORT = ['Jän', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
@@ -43,7 +56,34 @@
 		{ key: 'semi_trailer_tractor', label: 'Sattelzugmaschinen', sub: 'für Sattelauflieger', short: 'Sattelzugmaschinen' }
 	];
 	const BUS_CLASSES: VehicleClassInfo[] = [{ key: 'bus_m2_m3', label: 'Busse', sub: 'Klasse M2 und M3', short: 'Busse' }];
-	const CLASSES = mode === 'bus' ? BUS_CLASSES : TRUCK_CLASSES;
+	const TWO_WHEELER_CLASSES: VehicleClassInfo[] = [
+		{ key: 'moped_l1e', label: 'Mopeds', sub: 'Klasse L1e · bis 45 km/h', short: 'Mopeds' },
+		{ key: 'motorcycle_l3e', label: 'Motorräder', sub: 'Klasse L3e', short: 'Motorräder' }
+	];
+	const TRACTOR_CLASSES: VehicleClassInfo[] = [
+		{ key: 'agricultural_tractor', label: 'Traktoren', sub: 'Land- und Forstwirtschaft', short: 'Traktoren' }
+	];
+	const CLASSES = { truck: TRUCK_CLASSES, bus: BUS_CLASSES, twowheeler: TWO_WHEELER_CLASSES, tractor: TRACTOR_CLASSES }[mode];
+	const TILE_ICONS: Partial<Record<VehicleClass, any>> = { moped_l1e: IconMoped, motorcycle_l3e: IconMotorbike };
+
+	// Austria and the nine federal states (region ids of the Klimadashboard database)
+	const REGIONS = [
+		{ value: AUSTRIA, label: 'Österreich' },
+		{ value: '2bc3faed-7cb4-492c-9097-145a0f8f1f01', label: 'Burgenland' },
+		{ value: '9297c491-c419-4ca5-a10f-4d7b93998909', label: 'Kärnten' },
+		{ value: '39b741d5-c7ca-4ff2-9c5c-c0709daea62c', label: 'Niederösterreich' },
+		{ value: '9cde29fb-d189-4461-b766-5dfd3de56303', label: 'Oberösterreich' },
+		{ value: 'b9b8feef-4d7d-4c23-ac21-60377d96ead0', label: 'Salzburg' },
+		{ value: '63bf6c1a-cb90-40f9-913e-daba7431fd56', label: 'Steiermark' },
+		{ value: 'a4bafe0a-f71b-40a0-8d1d-1baa8af05692', label: 'Tirol' },
+		{ value: 'fc5cfc23-3b75-4b7a-9d50-6e4ec018bd1a', label: 'Vorarlberg' },
+		{ value: '76888a3b-ce35-482c-88e6-79cff27be8c5', label: 'Wien' }
+	];
+	/** selected region (bound by index.svelte, so the choice is kept when switching Lkw / Busse / Zweiräder / Traktoren) */
+	export let regionId: string = AUSTRIA;
+	$: regionName = REGIONS.find((r) => r.value === regionId)?.label ?? '';
+	// file name part: "oesterreich", "niederoesterreich", "kaernten" …
+	$: regionSlug = regionName.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue');
 
 	// stack order bottom → top; colours as in the car stock chart (carsTypes/config.ts → categoryConfig)
 	// (this source has no plug-in split, so hybrids include plug-in hybrids)
@@ -96,28 +136,41 @@
 		return labels;
 	}
 
-	onMount(async () => {
+	// load the selected region; on a region switch the old chart stays visible until the new data has arrived
+	let request = 0;
+	let regionLoading = false;
+	async function load(region: string) {
+		const id = ++request;
+		regionLoading = true;
 		try {
 			const rows = (await getDirectusInstance().request(
 				readItems('vehicle_registrations', {
-					filter: { region: { _eq: AUSTRIA }, vehicle_class: { _in: CLASSES.map((c) => c.key) } },
+					filter: { region: { _eq: region }, vehicle_class: { _in: CLASSES.map((c) => c.key) } },
 					fields: ['year', 'month', 'vehicle_class', 'fuel_type', 'period', 'value'],
 					limit: -1
 				})
 			)) as Row[];
+			if (id !== request) return;
 			data = rows.map((r) => ({
 				...r,
 				year: Number(r.year),
 				month: Number(r.month),
 				value: r.value == null ? null : Number(r.value)
 			}));
+			error = null;
 		} catch (e) {
+			if (id !== request) return;
 			error = (e as Error).message;
 			onChartData?.(null);
 		} finally {
-			loading = false;
+			if (id === request) {
+				loading = false;
+				regionLoading = false;
+			}
 		}
-	});
+	}
+	// browser only (no fetch during server-side rendering)
+	$: if (browser) load(regionId);
 
 	// (class|year|month|period) → fuel_type → value
 	$: lookup = (() => {
@@ -238,9 +291,10 @@
 					{ key: 'total', label: 'Gesamt', align: 'right', format: fmt }
 				],
 				rows: tableRows,
-				filename: `neuzulassungen_${vehicleClass}_${period === 'month' ? 'monat' : 'jahr'}`
+				filename: `neuzulassungen_${vehicleClass}_${regionSlug}_${period === 'month' ? 'monat' : 'jahr'}`
 			},
 			placeholders: {
+				regionName,
 				latestMonth: latestMonthBar ? `${MONTHS[latestMonthBar.month - 1]} ${latestMonthBar.year}` : '',
 				latestElectricShare: latestShare != null ? formatNumber(latestShare, 1) : ''
 			},
@@ -261,10 +315,24 @@
 	<div class="h-[560px] flex items-center justify-center t-small">Keine Daten verfügbar</div>
 {:else}
 	<div class="flex flex-col gap-4" bind:clientWidth={width}>
-		<!-- vehicle class tiles (trucks only) -->
+		<!-- federal state -->
+		<div class="flex items-center gap-3">
+			<div class="w-56">
+				<Select label="Region" hideLabel small bind:value={regionId} options={REGIONS} />
+			</div>
+			{#if regionLoading}
+				<span class="t-meta" aria-live="polite">lädt …</span>
+			{/if}
+		</div>
+
+		<!-- vehicle class tiles (trucks, two-wheelers) -->
 		{#if CLASSES.length > 1}
 		<!-- same look as the Pkw / Lkw / Busse switch: one track, the selected class as a raised white segment -->
-		<div role="radiogroup" aria-label="Fahrzeugklasse" class="grid grid-cols-2 md:grid-cols-4 gap-1 rounded-xl bg-gray-100 p-1 dark:bg-gray-800">
+		<div
+			role="radiogroup"
+			aria-label="Fahrzeugklasse"
+			class="grid grid-cols-2 {CLASSES.length > 2 ? 'md:grid-cols-4' : ''} gap-1 rounded-xl bg-gray-100 p-1 dark:bg-gray-800"
+		>
 			{#each CLASSES as c (c.key)}
 				{@const active = c.key === vehicleClass}
 				{@const stat = tileStats[c.key]}
@@ -281,7 +349,11 @@
 				>
 					<!-- same box for every icon so the four vehicles look balanced -->
 					<span class="flex h-7 w-11 shrink-0 items-center justify-center">
-						<TruckIcon type={c.key as Exclude<VehicleClass, 'bus_m2_m3'>} size={22} />
+						{#if TILE_ICONS[c.key]}
+							<svelte:component this={TILE_ICONS[c.key]} size={24} stroke={1.75} aria-hidden="true" />
+						{:else}
+							<TruckIcon type={c.key as any} size={22} />
+						{/if}
 					</span>
 					<span class="flex min-w-0 flex-col">
 						<span class="truncate t-label">{c.label}</span>
@@ -343,7 +415,6 @@
 					bind:hidden
 					items={GROUPS.map((g) => ({ key: g.key, label: g.label, color: g.color, dashed: chartType === 'line' && DASH[g.key] != null }))}
 				/>
-				<p class="mt-1 t-meta">Antriebsarten in der Legende an- und abwählen.</p>
 			</div>
 		{/if}
 
