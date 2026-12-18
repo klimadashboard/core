@@ -328,7 +328,7 @@
 					</defs>
 				</g>
 
-				<AxisY {yScale} {innerWidth} {innerHeight} format={yFormat} {unit} />
+				<AxisY {yScale} {innerWidth} {innerHeight} format={yFormat} {unit} integerTicks={unit === 'Anlagen'} />
 				{@const lastYear = yearRows.length > 0 ? yearRows[yearRows.length - 1].year : null}
 				<AxisX
 					{xScale}

@@ -47,6 +47,8 @@
 	let isLoading = true;
 	let activeTab: 'chart' | 'map' | 'table' | 'text' = 'chart';
 	let chartData: ChartData | null = null;
+	// The chart could not load its data (onChartData(null, true)): not the same as having none
+	let chartFailed = false;
 	let showDownloadMenu = false;
 	let showEmbedModal = false;
 	// Fixed height for the info text, same as the table: deriving it from the card's current
@@ -162,22 +164,27 @@
 
 	// A chart that reported no data at all (null) has none for this region either: the region
 	// page leaves its card out instead of showing an empty shell
+	// A load error keeps the card: the reader sees the chart's error message instead of a gap.
 	$: if (chartData !== null) {
 		dispatch('dataAvailable', { hasData });
+	} else if (chartFailed) {
+		dispatch('dataAvailable', { hasData: true });
 	} else if (chartReported) {
 		dispatch('dataAvailable', { hasData: false });
 	}
-	$: source =
-		settle(
-			resolveText(
-				(chart.content?.source || chartData?.meta?.source || '').replace(
-					/^<p>([\s\S]*?)<\/p>\s*$/m,
-					'$1'
+	// without data its placeholders stay empty ("Quelle: ,"): no source line for a failed load
+	$: source = chartFailed
+		? undefined
+		: settle(
+				resolveText(
+					(chart.content?.source || chartData?.meta?.source || '').replace(
+						/^<p>([\s\S]*?)<\/p>\s*$/m,
+						'$1'
+					),
+					resolvedPlaceholders
 				),
-				resolvedPlaceholders
-			),
-			chartReported
-		) || undefined;
+				chartReported
+			) || undefined;
 
 	$: note = chartData?.meta?.note;
 
@@ -314,7 +321,7 @@
 
 	// Chart settings apply to the chart and its table, not to the map or the info text
 	$: showChartSettings =
-		$chartSettings.length > 0 && (activeTab === 'chart' || activeTab === 'table');
+		$chartSettings.some((s) => activeTab === 'chart' || (activeTab === 'table' && !s.chartOnly));
 
 	let liveTabLabel = '';
 	$: settingsLabel = page.data.translations?.['ui.card.settings'] ?? 'Einstellungen';
@@ -796,7 +803,7 @@
 					{:else if showChartSettings}
 						<!-- Single view: the chart's own controls share the row with the actions -->
 						<div class="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 self-center px-3 py-2">
-							<ChartSettings outlet />
+							<ChartSettings outlet tab={activeTab} />
 						</div>
 					{/if}
 					<div class="ml-auto flex shrink-0 items-center gap-0.5 self-center py-1.5 pr-1 sm:pr-1.5">
@@ -921,7 +928,7 @@
 					<div
 						class="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-gray-200 bg-gray-50 px-4 py-2.5 sm:px-5 dark:border-gray-700/70 dark:bg-gray-800/40"
 					>
-						<ChartSettings outlet />
+						<ChartSettings outlet tab={activeTab} />
 					</div>
 				{/if}
 			</div>
@@ -940,8 +947,9 @@
 				>
 					<div class="relative">
 						<RegionProvider {regionId} let:region let:loading>
-							{@const onChartData = (data: ChartData | null) => {
+							{@const onChartData = (data: ChartData | null, failed = false) => {
 								chartData = data;
+								chartFailed = !data && failed;
 								chartReported = true;
 							}}
 							<slot {region} regionLoading={loading} {onChartData} snapshotData={snapshot} />

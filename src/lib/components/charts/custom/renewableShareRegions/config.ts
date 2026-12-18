@@ -25,7 +25,6 @@ import { getLatestPopulation } from '$lib/utils/population';
 import { withLayerLabel } from '$lib/utils/getRegion';
 
 const COLLECTION = 'energy_renewable_share_regions';
-
 interface RegionRef {
 	id: string;
 	name: string;
@@ -276,6 +275,13 @@ export async function fetchChartData({
 				.find(Boolean)
 		: undefined;
 
+	// Key figures of the compared districts for the info text
+	const pool = members.length ? members : peers;
+	const ranked = pool.filter((r) => Number.isFinite(r.share));
+	const first = ranked[0];
+	const last = ranked.at(-1);
+	const surplus = ranked.filter((r) => r.share >= 100).length;
+
 	const columns: TableColumn[] = [
 		{ key: 'name', label: t(translations, 'table.region'), align: 'left' },
 		{
@@ -320,7 +326,15 @@ export async function fetchChartData({
 			stateName: state?.name ?? '',
 			stateShare: state ? formatPercent(state.share, 1) : '',
 			regionName: withLayerLabel(headedRegion.name, headedRegion.layer_label),
-			peerGroup
+			peerGroup,
+			districtCount: ranked.length > 1 ? ranked.length : '',
+			surplusCount: ranked.length > 1 ? String(surplus) : '',
+			topName: ranked.length > 1 ? first.name : '',
+			topShare: ranked.length > 1 ? formatPercent(first.share, 0) : '',
+			bottomName: ranked.length > 1 ? last!.name : '',
+			bottomShare: ranked.length > 1 ? formatPercent(last!.share, 0) : '',
+			source: sources,
+			missingRegions: missing.join(', ')
 		},
 		meta: {
 			source: sources || undefined,

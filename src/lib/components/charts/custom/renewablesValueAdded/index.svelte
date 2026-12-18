@@ -24,7 +24,7 @@
 	} from './config';
 
 	export let region: Region | null = null;
-	export let onChartData: ((data: ChartData | null) => void) | undefined = undefined;
+	export let onChartData: ((data: ChartData | null, failed?: boolean) => void) | undefined = undefined;
 	export let chart: { config?: Record<string, any> | null } | null = null;
 
 	let data: ValueAddedData | null = null;
@@ -32,6 +32,12 @@
 	let error: string | null = null;
 	let scenario: Scenario = 'minimum';
 	let level: 'district' | 'state' = 'district';
+	// a state page and a city state open the ranking on the states
+	let levelFor: string | null = null;
+	$: if (data && data.regionId !== levelFor) {
+		levelFor = data.regionId;
+		level = data.stateId ? 'state' : 'district';
+	}
 	let view: 'overview' | 'ranking' = 'overview';
 	let expanded = false;
 	const TOP_N = 10;
@@ -52,7 +58,7 @@
 			console.error('[renewablesValueAdded]', e);
 			error = 'Die Daten konnten nicht geladen werden.';
 			data = null;
-			onChartData?.(null);
+			onChartData?.(null, true); // a load error, not "no data": the card stays and shows it
 		} finally {
 			if (token === request) loading = false;
 		}
@@ -84,7 +90,10 @@
 				.map((r) => ({ id: r.id, label: r.label, a: at(r.values, first), b: at(r.values, last) }))
 				.sort((a, b) => b.a.total - a.a.total)
 		: [];
-	$: shown = expanded ? rows : rows.filter((r, i) => i < TOP_N || r.id === data?.district?.id);
+	$: highlightId = byState ? data?.stateId : data?.district?.id;
+	$: shown = expanded ? rows : rows.filter((r, i) => i < TOP_N || r.id === highlightId);
+	// a city state ranks only itself among the Kreise of its state: no level switch then
+	$: showLevelSwitch = !!data?.states.length && (data.members.length > 1 || !data.stateId);
 	$: max = Math.max(1, ...rows.flatMap((r) => [r.a.total, r.b.total])) * 1.02;
 
 	// bars: one group per technology; PV Freifläche striped so it isn't told apart from PV Dach by colour alone
@@ -136,7 +145,8 @@
 			Daten liegen nur für Kreise vor, gezeigt wird {data.shownAs}.
 		</p>
 	{/if}
-	<ChartSettings>
+	<!-- the table lists every district, year and scenario: none of these controls change it -->
+	<ChartSettings chartOnly>
 		<Switch
 			label="Ansicht"
 			views={[
@@ -163,7 +173,7 @@
 				/>
 			</div>
 		{/if}
-		{#if view === 'ranking' && data.states.length}
+		{#if view === 'ranking' && showLevelSwitch}
 			<Switch
 				label="Ebene"
 				views={[
@@ -197,9 +207,12 @@
 					<li class="grid grid-cols-[6.5rem_1fr] sm:grid-cols-[9rem_1fr] items-center gap-x-3 {i === 1 ? 'border-t border-gray-200 pt-4 dark:border-gray-700' : ''}">
 						<div class="min-w-0">
 							<div class="t-label truncate {g.text}" title={g.label}>{g.label}</div>
-							<div class="t-meta tabular-nums">
-								{signed(b - a)} Mio. €<span class="sr-only"> gegenüber {first}</span>
-							</div>
+							<!-- no change line when it rounds to 0,0 -->
+							{#if Math.round(Math.abs(b - a) * 10) > 0}
+								<div class="t-meta tabular-nums">
+									{signed(b - a)} Mio. €<span class="sr-only"> gegenüber {first}</span>
+								</div>
+							{/if}
 						</div>
 						<div class="space-y-1">
 							{#each [{ v: a, y: first, pale: false }, { v: b, y: last, pale: true }] as bar}
@@ -228,9 +241,10 @@
 	<div bind:clientWidth={width} class="t-meta text-current">
 		<ol class="space-y-1.5" aria-label="Rangliste {byState ? 'Bundesländer' : 'Kreise'}">
 			{#each shown as row (row.id)}
-				{@const strong = row.id === data.district?.id}
+				{@const strong = row.id === highlightId}
+				<!-- own row highlighted as in the renewablesJobs ranking: grey band, semibold label -->
 				<li
-					class="flex items-center gap-2"
+					class="flex items-center gap-2 rounded {strong ? 'bg-gray-100 dark:bg-gray-800 -mx-1 px-1 py-0.5' : ''}"
 					aria-label="{row.label}: {first} {fmt(row.a.total)}, {last} {fmt(row.b.total)} Mio. Euro"
 				>
 					<span
@@ -250,9 +264,7 @@
 								<span class="w-8 shrink-0 t-meta tabular-nums">{bar.y}</span>
 								<span class="relative h-3 flex-1 min-w-0" aria-hidden="true">
 									<span
-										class="absolute inset-y-0 left-0 bg-green-700 dark:bg-green-500 {strong && !bar.pale
-											? 'ring-2 ring-offset-1 ring-gray-900 dark:ring-white dark:ring-offset-gray-900'
-											: ''}"
+										class="absolute inset-y-0 left-0 bg-green-700 dark:bg-green-500"
 										style="width: {(bar.v.total / max) * 100}%; opacity: {bar.pale ? 0.3 : 1};"
 									></span>
 								</span>

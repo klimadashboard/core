@@ -253,10 +253,10 @@ function carsTile(
 	regionName: string,
 	tr: Translations
 ) {
-	const latest = types?.raw?.[0] as Row | undefined;
+	// Number and lines both from the stock (history chart): the types chart prefers new
+	// registrations where a region has them, and its share would not match the line below
 	const rows = (history?.raw || []) as Row[];
-	if (!types || !latest || rows.length < 2) return null;
-	const counts = latest.categories || {};
+	if (!history || rows.length < 2) return null;
 	const first = rows[0];
 	const last = rows[rows.length - 1];
 	const yearOf = (r: Row) => new Date(r.date).getFullYear();
@@ -265,8 +265,11 @@ function carsTile(
 		chart,
 		title: tf(tr, 'ui.region.tile.cars.title', {}, 'Pkw-Entwicklung'),
 		// As with the emissions: the registrations may be those of a larger region
-		place: (types.placeholders?.regionName as string) || regionName,
-		number: pct((latest.shares?.Elektro ?? 0) * 100),
+		place:
+			(history.placeholders?.regionName as string) ||
+			(types?.placeholders?.regionName as string) ||
+			regionName,
+		number: pct((last.Elektro ?? 0) * 100),
 		unit: tf(tr, 'ui.region.tile.cars.unit', {}, 'E-Autos'),
 		lines: {
 			firstYear: yearOf(first),
@@ -280,19 +283,27 @@ function carsTile(
 			})),
 			startLabel: pct((first.Elektro ?? 0) * 100)
 		},
-		source: carsSource(types)
+		source: carsSource(history)
 	};
 }
 
 /**
  * Who registered the cars: the register named in the chart's source (KBA in Germany, Statistik
- * Austria in Austria). DESTATIS in the German source is not behind the shares.
+ * Austria in Austria). DESTATIS in the German source is not behind the shares. Where a city's
+ * own statistics office is part of the source (Stuttgart), it is named: the latest values are its.
  */
-function carsSource(types: ChartData): string {
-	const source = String(types.meta?.source || '');
+function carsSource(d: ChartData): string {
+	// The part before " | ": after it comes the note on data of a larger region
+	const source = String(d.meta?.source || '').replace(/<[^>]+>/g, '').split(' | ')[0];
 	if (/statistik austria/i.test(source)) return 'Statistik Austria';
-	if (/kraftfahrt|kba/i.test(source) || !source) return 'Kraftfahrt-Bundesamt';
-	return source.replace(/<[^>]+>/g, '').trim();
+	// Parts of a stitched series: "A, DESTATIS (GENESIS, Tabelle …), Kraftfahrt-Bundesamt (…)"
+	const parts = source
+		.split(/,\s*(?![^()]*\))/)
+		.map((p) => p.trim())
+		.filter(Boolean);
+	const local = parts.find((p) => !/kraftfahrt|kba|destatis|genesis/i.test(p));
+	if (local) return local.replace(/\s*\([^)]*\)\s*$/, '');
+	return 'Kraftfahrt-Bundesamt';
 }
 
 const MODES = [
@@ -356,15 +367,30 @@ function modalTile(
 /**
  * The climate indices of the tiles, in the order they are used. 'heat' is the
  * one a region config asks for by name; the others stand ready as backups (BACKUP_KINDS below).
- * Title and unit are the fallbacks of the keys ui.region.tile.<kind>.title / .unit.
+ * Title and unit are the fallbacks of the keys ui.region.tile.<kind>.title / .unit, in German
+ * and (panelEn / unitEn) for every other language, as not every key is translated in Directus.
  */
+/** The singular of the first word of a day tile's unit ("1 Nacht", not "1 Nächte") */
+const SINGULAR: Record<string, string> = { Tage: 'Tag', Nächte: 'Nacht', days: 'day', nights: 'night' };
+
+function dayUnit(unit: string, count: number): string {
+	if (count !== 1) return unit;
+	return unit.replace(/^\S+/, (word) => SINGULAR[word] ?? word);
+}
+
 const DAY_TILES = [
-	{ kind: 'heat', index: 'heatDay', panel: 'Hitzetage', unit: 'Tage ≥ 30 °C in {year}' },
-	{ kind: 'tropicalNights', index: 'tropicalNight', panel: 'Tropennächte', unit: 'Nächte ≥ 20 °C in {year}' },
-	{ kind: 'summerDays', index: 'summerDay', panel: 'Sommertage', unit: 'Tage ≥ 25 °C in {year}' },
-	{ kind: 'frostDays', index: 'frostDay', panel: 'Frosttage', unit: 'Tage unter 0 °C in {year}' },
-	{ kind: 'snowDays', index: 'snowCoverDay', panel: 'Schneetage', unit: 'Tage mit Schnee in {year}' },
-	{ kind: 'iceDays', index: 'iceDay', panel: 'Eistage', unit: 'Tage durchgehend unter 0 °C in {year}' }
+	{ kind: 'heat', index: 'heatDay', panel: 'Hitzetage', unit: 'Tage ≥ 30 °C in {year}',
+		panelEn: 'Heat days', unitEn: 'days ≥ 30 °C in {year}' },
+	{ kind: 'tropicalNights', index: 'tropicalNight', panel: 'Tropennächte', unit: 'Nächte ≥ 20 °C in {year}',
+		panelEn: 'Tropical nights', unitEn: 'nights ≥ 20 °C in {year}' },
+	{ kind: 'summerDays', index: 'summerDay', panel: 'Sommertage', unit: 'Tage ≥ 25 °C in {year}',
+		panelEn: 'Summer days', unitEn: 'days ≥ 25 °C in {year}' },
+	{ kind: 'frostDays', index: 'frostDay', panel: 'Frosttage', unit: 'Tage unter 0 °C in {year}',
+		panelEn: 'Frost days', unitEn: 'days below 0 °C in {year}' },
+	{ kind: 'snowDays', index: 'snowCoverDay', panel: 'Schneetage', unit: 'Tage mit Schnee in {year}',
+		panelEn: 'Snow days', unitEn: 'days with snow in {year}' },
+	{ kind: 'iceDays', index: 'iceDay', panel: 'Eistage', unit: 'Tage durchgehend unter 0 °C in {year}',
+		panelEn: 'Ice days', unitEn: 'days below 0 °C all day in {year}' }
 ];
 
 /** Every climate index by key (snow cover days are an index of their own on .at) */
@@ -428,7 +454,8 @@ function daysTile(
 	weather: Weather | null,
 	spec: (typeof DAY_TILES)[number],
 	chart: string,
-	tr: Translations
+	tr: Translations,
+	lang: string
 ) {
 	const index = INDICES.get(spec.index);
 	if (!weather || !index) return null;
@@ -453,10 +480,10 @@ function daysTile(
 		// from a weather station: links to the start of its section, with a note on the station
 		station: true,
 		chart,
-		title: tf(tr, `ui.region.tile.${spec.kind}.title`, {}, spec.panel),
+		title: tf(tr, `ui.region.tile.${spec.kind}.title`, {}, lang === 'de' ? spec.panel : spec.panelEn),
 		place: weather.station.name,
 		number: String(count),
-		unit: tf(tr, `ui.region.tile.${spec.kind}.unit`, { year }, spec.unit),
+		unit: dayUnit(tf(tr, `ui.region.tile.${spec.kind}.unit`, { year }, lang === 'de' ? spec.unit : spec.unitEn), count),
 		dots: {
 			common: Math.min(count, avg),
 			change: Math.abs(count - avg),
@@ -577,7 +604,7 @@ export async function loadIntroTiles({
 						tr
 					);
 				case 'heat':
-					return daysTile(weather, DAY_TILES[0], tile.chart, tr);
+					return daysTile(weather, DAY_TILES[0], tile.chart, tr, lang);
 				case 'summer':
 					return summer;
 				case 'modal':
@@ -596,9 +623,14 @@ export async function loadIntroTiles({
 	for (const spec of DAY_TILES) {
 		if (list.length >= TARGET_TILES) break;
 		if (shown.has(spec.kind)) continue;
-		const tile = daysTile(weather, spec, weatherChart, tr);
+		const tile = daysTile(weather, spec, weatherChart, tr, lang);
 		if (tile) list.push(tile as Row);
 	}
+
+	// Modal split last, behind the backups too: where the last row is not full, its last tile
+	// spans the rest of the row, and the bar of the modal split is the one that gains from that
+	const modal = list.findIndex((t) => t.kind === 'modal');
+	if (modal >= 0) list.push(...list.splice(modal, 1));
 
 	return list.map((tile) => ({ ...tile, source: shortSource(tile.source) }));
 }
