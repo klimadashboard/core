@@ -227,11 +227,16 @@ export function buildChartData(data: ValueAddedData): ChartData {
 				...(values[key(p, s)] ?? empty())
 			}))
 		);
+	// the page's own Kreis first, then the sums (state, country), then the other Kreise
+	const ownId = data.district?.id;
+	const districtRows = (d: District) => rowsOf(d.name, d.layerLabel ?? 'Kreis', d.values);
 	const rows = [
+		...data.members.filter((d) => d.id === ownId).flatMap(districtRows),
 		...data.references.flatMap((r) => rowsOf(r.name, `Summe von ${r.count} Kreisen`, r.values)),
-		...[...data.members]
+		...data.members
+			.filter((d) => d.id !== ownId)
 			.sort((a, b) => a.name.localeCompare(b.name, 'de'))
-			.flatMap((d) => rowsOf(d.name, d.layerLabel ?? 'Kreis', d.values))
+			.flatMap(districtRows)
 	];
 
 	const now = data.periods[0];
