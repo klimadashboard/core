@@ -1,6 +1,7 @@
 <!-- $lib/components/charts/primitives/Chart.svelte -->
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, setContext } from 'svelte';
+	import { writable } from 'svelte/store';
 	import { scaleLinear, scaleBand } from 'd3-scale';
 	import { min, max } from 'd3-array';
 	import { page } from '$app/state';
@@ -45,6 +46,12 @@
 		yMin ?? Math.min(0, min(allYValues) ?? 0),
 		yMax ?? Math.max(0, max(allYValues) ?? 1)
 	];
+
+	// Highest data value, read by AxisY to decide where its unit fits. Only known for a single
+	// y field: with several fields (e.g. stacked series) the drawn maximum can be their sum.
+	const dataMax = writable<number | null>(null);
+	setContext('chart-data-max', dataMax);
+	$: dataMax.set(yFields.length === 1 && allYValues.length ? (max(allYValues) ?? null) : null);
 
 	// Scales - only create when we have valid dimensions
 	$: xScale =

@@ -1,5 +1,7 @@
 <!-- $lib/components/charts/primitives/axes/AxisY.svelte -->
 <script lang="ts">
+	import { getContext } from 'svelte';
+	import { readable, type Readable } from 'svelte/store';
 	export let yScale: any;
 	export let innerWidth: number;
 	export let innerHeight: number;
@@ -16,7 +18,19 @@
 	 */
 	export let mode: 'all' | 'grid' | 'labels' = 'all';
 
+	// Highest data value from the surrounding <Chart> (null if unknown)
+	const dataMax = getContext<Readable<number | null> | undefined>('chart-data-max') ?? readable(null);
+
 	$: ticks = yScale?.ticks?.(tickCount) ?? [];
+	$: topTick = ticks.at(-1);
+	/**
+	 * Where the unit goes:
+	 *   'beside' – wide charts whose data stays clearly below the top tick: next to it, like "20.000 t CO₂e"
+	 *   'below'  – otherwise: under the top tick label, in the label column outside the plot area
+	 */
+	$: dataStaysBelowTopTick =
+		$dataMax !== null && topTick !== undefined && !!yScale && yScale($dataMax) - yScale(topTick) >= 14;
+	$: unitPlacement = innerWidth >= 400 && dataStaysBelowTopTick ? 'beside' : 'below';
 	$: showGrid = mode === 'all' || mode === 'grid';
 	$: showLabels = mode === 'all' || mode === 'labels';
 </script>
@@ -42,20 +56,33 @@
 
 		<!-- Tick labels + unit -->
 		{#if showLabels}
-			{#each ticks as tick}
-				<text x="-4" y={yScale(tick)} dy="0.32em" text-anchor="end" class="t-meta fill-current">
+			{#each ticks as tick, i}
+				{@const y = yScale(tick)}
+				{@const isLast = i === ticks.length - 1}
+				{@const labelText = format(tick)}
+				{@const textW = labelText.length * 7 + 2}
+
+				<text x="-4" {y} dy="0.32em" text-anchor="end" class="t-meta fill-current">
 					{format(tick)}
 				</text>
+				{#if isLast && unit}
+					{#if unitPlacement === 'beside'}
+						<!-- Room next to the top tick (all data below it): "20.000 t CO₂e" -->
+						<rect
+							x="-2"
+							{y}
+							width={unit.length * 7 + 10}
+							height="20"
+							transform="translate(0, -10)"
+							class="fill-white dark:fill-gray-900"
+						/>
+						<text x="2" {y} dy="0.32em" class="t-meta fill-current">{unit}</text>
+					{:else}
+						<!-- Below the top tick label, right-aligned in the label column: never covers bars or lines -->
+						<text x="-4" y={y + 16} dy="0.32em" text-anchor="end" class="t-meta fill-current">{unit}</text>
+					{/if}
+				{/if}
 			{/each}
-			<!-- unit above the top tick label, in the top margin, so it never covers bars or lines that reach the top.
-			     Left-aligned with the widest tick label; longer units run to the right over the (empty) margin. -->
-			{#if unit && ticks.length}
-				{@const topY = Math.min(yScale(ticks[ticks.length - 1]), 0)}
-				{@const labelW = Math.max(...ticks.map((t) => String(format(t)).length)) * 7}
-				<text x={-4 - labelW} y={topY - 13} dy="0.32em" class="t-meta fill-current">
-					{unit}
-				</text>
-			{/if}
 
 			{#if label}
 				<text
