@@ -506,7 +506,8 @@
 				// Only the region's stations: no bubbles from neighbouring districts
 				data: features(data, regionFilter(members)),
 				cluster: true,
-				clusterRadius: 45,
+				// Wide enough apart that even the largest bubbles (radius 30 plus halo) hardly touch
+				clusterRadius: 64,
 				clusterMaxZoom: 14,
 				clusterProperties: { points: ['+', ['get', 'points']] }
 			});
@@ -548,14 +549,15 @@
 				}
 			});
 
-			// Bubbles: area grows with the charging points, a soft halo like a ripple
-			const radius: any = ['interpolate', ['linear'], ['sqrt', ['get', 'points']], 1, 9, 10, 15, 50, 30, 150, 46];
+			// Bubbles: size grows with the charging points but levels off, so country-wide bubbles of tens of
+			// thousands do not swallow each other; a soft halo like a ripple
+			const radius: any = ['interpolate', ['linear'], ['log10', ['get', 'points']], 0, 9, 1, 12, 2, 16, 3, 21, 4, 26, 5, 30];
 			map.addLayer({
 				id: 'cluster-halo',
 				type: 'circle',
 				source: 'stations',
 				filter: ['has', 'point_count'],
-				paint: { 'circle-color': BUBBLE, 'circle-opacity': 0.25, 'circle-radius': ['+', radius, 5] }
+				paint: { 'circle-color': BUBBLE, 'circle-opacity': 0.25, 'circle-radius': ['+', radius, 4] }
 			});
 			map.addLayer({
 				id: 'clusters',
@@ -580,11 +582,12 @@
 					'text-field': [
 						'case',
 						['>=', ['get', 'points'], 10000],
-						['concat', ['number-format', ['/', ['get', 'points'], 1000], { locale: 'de', 'max-fraction-digits': 0 }], ' Tsd'],
+						// rounded first: number-format alone keeps the decimals ("34,887 Tsd")
+							['concat', ['number-format', ['round', ['/', ['get', 'points'], 1000]], { locale: 'de' }], ' Tsd'],
 						['number-format', ['get', 'points'], { locale: 'de' }]
 					],
 					'text-font': ['Noto Sans Bold'],
-					'text-size': ['interpolate', ['linear'], ['get', 'points'], 10, 11, 1000, 13, 10000, 15],
+					'text-size': ['interpolate', ['linear'], ['get', 'points'], 10, 11, 1000, 12, 10000, 13],
 					'text-allow-overlap': true
 				},
 				paint: { 'text-color': '#FFFFFF', 'text-halo-color': 'rgba(0,0,0,0.25)', 'text-halo-width': 1 }
