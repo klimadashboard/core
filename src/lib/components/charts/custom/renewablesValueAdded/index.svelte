@@ -24,7 +24,7 @@
 	} from './config';
 
 	export let region: Region | null = null;
-	export let onChartData: ((data: ChartData | null) => void) | undefined = undefined;
+	export let onChartData: ((data: ChartData | null, failed?: boolean) => void) | undefined = undefined;
 	export let chart: { config?: Record<string, any> | null } | null = null;
 
 	let data: ValueAddedData | null = null;
@@ -58,7 +58,7 @@
 			console.error('[renewablesValueAdded]', e);
 			error = 'Die Daten konnten nicht geladen werden.';
 			data = null;
-			onChartData?.(null);
+			onChartData?.(null, true); // a load error, not "no data": the card stays and shows it
 		} finally {
 			if (token === request) loading = false;
 		}

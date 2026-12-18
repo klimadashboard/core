@@ -45,10 +45,10 @@ Required props — always exactly these two:
 
 ```svelte
 export let region: Region | null = null;
-export let onChartData: ((data: ChartData | null) => void) | undefined = undefined;
+export let onChartData: ((data: ChartData | null, failed?: boolean) => void) | undefined = undefined;
 ```
 
-Call `onChartData(data)` on success, `onChartData(null)` on error.
+Call `onChartData(data)` on success, `onChartData(null)` when the region has no data, and `onChartData(null, true)` when loading failed: the card then stays on the region page and shows your error instead of disappearing.
 
 Always handle all three states: loading skeleton, error, empty data.
 
