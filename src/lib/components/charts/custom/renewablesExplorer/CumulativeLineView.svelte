@@ -403,7 +403,7 @@
 					let:innerHeight
 					let:hover
 				>
-					<AxisY {yScale} {innerWidth} {innerHeight} format={yFormat} unit={unitLabel} />
+					<AxisY {yScale} {innerWidth} {innerHeight} format={yFormat} unit={unitLabel} integerTicks={unitLabel === 'Anlagen'} />
 					{#if plannedStack}
 						<g style="--planned: {colors.dark}; --planned-dark: {colors.light}">
 							<defs>
