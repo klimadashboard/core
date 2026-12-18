@@ -141,7 +141,7 @@
 			colors: [
 				{ name: 'Zu Fuß', hex: '#0369A1' },
 				{ name: 'Fahrrad, E-Bike', hex: '#0E7490' },
-				{ name: 'Öffentlicher Verkehr', hex: '#A16207' },
+				{ name: 'Öffentlicher Verkehr', hex: '#EBAA00', uses: 'Ausnahme' },
 				{ name: 'Motorrad', hex: '#92400E' },
 				{ name: 'Auto (selbst gefahren)', hex: '#BE185D' },
 				{ name: 'Auto (mitgefahren)', hex: '#7C3AED' },
@@ -365,8 +365,8 @@
 				Neue Farben vor dem Eintragen in Directus oder im Code hier prüfen.
 			</p>
 			<p class="t-small">
-				Ausnahme sind die Gelb- und Orangetöne Photovoltaik (#E0A906), Verkehr (#EE9A30), Strom (#E5A91E) und
-				Schnellladepunkte (#EBAA00) mit etwa 2–2,3:1 auf Weiß: auf 3:1 abgedunkelt wirken sie senfig oder braun.
+				Ausnahme sind die Gelb- und Orangetöne Photovoltaik (#E0A906), Verkehr (#EE9A30), Strom (#E5A91E) sowie
+				Schnellladepunkte und ÖPNV im Modal Split (#EBAA00) mit etwa 2–2,3:1 auf Weiß: auf 3:1 abgedunkelt wirken sie senfig oder braun.
 				Die Werte bleiben über Tooltip und Tabelle zugänglich. Andere Farben, die trotzdem
 				unter 3:1 liegen, dunkeln oder hellen <code class="font-mono">graphicFillVars</code> und
 				<code class="font-mono">graphicLineVars</code> ($lib/utils/themedColor) zur Laufzeit im selben Farbton ab.

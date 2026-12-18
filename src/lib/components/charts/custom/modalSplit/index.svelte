@@ -1,7 +1,7 @@
 <!-- $lib/components/charts/custom/modalSplit/index.svelte -->
 <script lang="ts">
 	import { createRegionSwitch } from '$lib/utils/regionSwitch';
-	import { graphicLineVars } from '$lib/utils/themedColor';
+	import { graphicLineVars, textOnFill as inkOn } from '$lib/utils/themedColor';
 	import type { ChartData } from '$lib/components/charts/types';
 	import type { Region } from '$lib/utils/getRegion';
 	import { scaleLinear } from 'd3-scale';
@@ -370,7 +370,8 @@
 		>
 			{#if segmentWidth > 25}
 				<span
-					class="absolute inset-0 flex items-center justify-center t-meta text-white"
+					class="absolute inset-0 flex items-center justify-center t-meta"
+					style="color: {inkOn(colors.main)}"
 				>
 					{Math.round(segment.value)}
 				</span>
@@ -386,6 +387,7 @@
 		{@const segmentX = xScale(segment.x0)}
 		{@const colors = categoryColors[segment.category]}
 		{@const meta = categoryMeta[segment.category]}
+		{@const ink = inkOn(colors.main)}
 		<div
 			class="absolute top-0 bottom-0 cursor-pointer"
 			style="left: {segmentX}px; width: {segmentWidth}px; background: {colors.main};"
@@ -397,7 +399,7 @@
 			on:mouseleave={handleBarMouseLeave}
 			role="presentation"
 		>
-			<div class="absolute top-1.5 left-2 flex flex-col text-white">
+			<div class="absolute top-1.5 left-2 flex flex-col" style="color: {ink}">
 				{#if segmentWidth > 45}
 					<span class="t-label">{formatPercent(segment.value)}</span>
 					{#if segmentWidth > 70}
@@ -407,7 +409,7 @@
 			</div>
 			{#if segmentWidth > 14}
 				{@const iconSize = segmentWidth > 35 ? 20 : 14}
-				<div class="absolute bottom-1.5 text-white opacity-80" style="left: {Math.min(8, (segmentWidth - iconSize) / 2)}px;">
+				<div class="absolute bottom-1.5 opacity-80" style="left: {Math.min(8, (segmentWidth - iconSize) / 2)}px; color: {ink};">
 					<TransportIcons category={segment.category} size={iconSize} />
 				</div>
 			{/if}

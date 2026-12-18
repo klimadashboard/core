@@ -166,7 +166,7 @@ export function getCategoryMeta(
 	};
 }
 
-// WCAG AA compliant color palette with sufficient contrast against white text (4.5:1 minimum)
+// Segment colours. Labels on a segment use black or white, whichever reads better (textOnFill).
 // Colors chosen for maximum distinguishability - spread across color wheel
 // Sustainable modes: blue-cyan-teal-yellow spectrum
 // Motorized: orange, rose/pink, violet - distinctly different hues
@@ -174,7 +174,7 @@ export const categoryColors: Record<string, { main: string; light: string; dark:
 	on_foot: { main: '#0369a1', light: '#e0f2fe', dark: '#075985' }, // Sky-700 - contrast 5.14:1
 	bicycle: { main: '#0e7490', light: '#cffafe', dark: '#155e75' }, // Cyan-700 - contrast 5.36:1
 	e_bike: { main: '#0e7490', light: '#cffafe', dark: '#155e75' }, // Cyan-700 - same as bicycle
-	public_transport: { main: '#a16207', light: '#fef3c7', dark: '#854d0e' }, // Yellow-700 - contrast 4.92:1
+	public_transport: { main: '#EBAA00', light: '#fef3c7', dark: '#854d0e' }, // golden yellow (editorial exception, ~2:1 on white): labels on it are dark
 	motorbike: { main: '#92400e', light: '#fef3c7', dark: '#78350f' }, // Amber-800 - contrast 7.8:1
 	car_driver: { main: '#be185d', light: '#fce7f3', dark: '#9d174d' }, // Pink-700 - contrast 5.64:1
 	car_passenger: { main: '#7c3aed', light: '#f3e8ff', dark: '#6d28d9' }, // Violet-600 - contrast 5.70:1
