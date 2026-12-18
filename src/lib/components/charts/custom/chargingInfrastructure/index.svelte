@@ -283,8 +283,9 @@
 			{#if zubau.length}
 				<Switch views={viewOptions} activeView={view} on:itemClick={(e) => (view = e.detail)} />
 			{/if}
-			<!-- One row: region drill-down (to a Kreis of the card's region), then the goal toggle -->
-			<div class="order-last flex w-full flex-wrap items-center gap-x-4 gap-y-2">
+			<!-- One row: region drill-down (to a Kreis of the card's region), then the goal toggle.
+			     Without a drill-down (e.g. a Gemeinde) the goal toggle sits next to the view switch -->
+			<div class={drillable ? 'order-last flex w-full flex-wrap items-center gap-x-4 gap-y-2' : 'contents'}>
 				{#if drillable}
 					<RegionDrilldown {region} activeId={activeRegion?.id ?? null} onSelect={picked.select} depth="districts" />
 				{/if}
