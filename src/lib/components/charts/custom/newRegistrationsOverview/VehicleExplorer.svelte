@@ -425,7 +425,7 @@
 			xType="band"
 			height={360}
 			yMin={0}
-			yMax={measure === 'share' && chartType === 'bar' ? 100 : null}
+			yMax={measure === 'share' ? 100 : null}
 			padding={period === 'month' ? 0.15 : 0.35}
 			margin={{ top: 15, right: lineEndLabels ? 110 : 10, bottom: 35, left: 55 }}
 		>
