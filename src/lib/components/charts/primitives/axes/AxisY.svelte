@@ -42,30 +42,20 @@
 
 		<!-- Tick labels + unit -->
 		{#if showLabels}
-			{#each ticks as tick, i}
-				{@const y = yScale(tick)}
-				{@const isLast = i === ticks.length - 1}
-				{@const labelText = format(tick)}
-				{@const textW = labelText.length * 7 + 2}
-
-				<text x="-4" {y} dy="0.32em" text-anchor="end" class="t-meta fill-current">
+			{#each ticks as tick}
+				<text x="-4" y={yScale(tick)} dy="0.32em" text-anchor="end" class="t-meta fill-current">
 					{format(tick)}
 				</text>
-				{#if isLast && unit}
-					{@const unitText = unit}
-					<rect
-						x="-2"
-						{y}
-						width={unitText.length * 7 + 10}
-						height="20"
-						transform="translate(0, -10)"
-						class="fill-white dark:fill-gray-900"
-					/>
-					<text x="2" {y} dy="0.32em" class="t-meta fill-current">
-						{unit}
-					</text>
-				{/if}
 			{/each}
+			<!-- unit above the top tick label, in the top margin, so it never covers bars or lines that reach the top.
+			     Left-aligned with the widest tick label; longer units run to the right over the (empty) margin. -->
+			{#if unit && ticks.length}
+				{@const topY = Math.min(yScale(ticks[ticks.length - 1]), 0)}
+				{@const labelW = Math.max(...ticks.map((t) => String(format(t)).length)) * 7}
+				<text x={-4 - labelW} y={topY - 13} dy="0.32em" class="t-meta fill-current">
+					{unit}
+				</text>
+			{/if}
 
 			{#if label}
 				<text
