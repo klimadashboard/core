@@ -369,6 +369,14 @@ function modalTile(
  * one a region config asks for by name; the others stand ready as backups (BACKUP_KINDS below).
  * Title and unit are the fallbacks of the keys ui.region.tile.<kind>.title / .unit.
  */
+/** The singular of the first word of a day tile's unit ("1 Nacht", not "1 Nächte") */
+const SINGULAR: Record<string, string> = { Tage: 'Tag', Nächte: 'Nacht', days: 'day', nights: 'night' };
+
+function dayUnit(unit: string, count: number): string {
+	if (count !== 1) return unit;
+	return unit.replace(/^\S+/, (word) => SINGULAR[word] ?? word);
+}
+
 const DAY_TILES = [
 	{ kind: 'heat', index: 'heatDay', panel: 'Hitzetage', unit: 'Tage ≥ 30 °C in {year}' },
 	{ kind: 'tropicalNights', index: 'tropicalNight', panel: 'Tropennächte', unit: 'Nächte ≥ 20 °C in {year}' },
@@ -467,7 +475,7 @@ function daysTile(
 		title: tf(tr, `ui.region.tile.${spec.kind}.title`, {}, spec.panel),
 		place: weather.station.name,
 		number: String(count),
-		unit: tf(tr, `ui.region.tile.${spec.kind}.unit`, { year }, spec.unit),
+		unit: dayUnit(tf(tr, `ui.region.tile.${spec.kind}.unit`, { year }, spec.unit), count),
 		dots: {
 			common: Math.min(count, avg),
 			change: Math.abs(count - avg),
