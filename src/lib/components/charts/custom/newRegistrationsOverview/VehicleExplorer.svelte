@@ -250,11 +250,25 @@
 	$: fmtCount = (v: number) => formatNumber(v, 0);
 	$: current = CLASSES.find((c) => c.key === vehicleClass)!;
 
-	// monthly x axis: every January with the year, always the latest month ("Okt 26")
+	// monthly x axis: always the latest month ("Nov 26"); Januaries with the year only as dense as the width allows
+	// (every year, or every 2nd, 3rd … on phones), and none so close to the latest month that the labels overlap
 	$: lastKey = stacked.at(-1)?.x;
+	$: monthPx = Math.max(width - 55 - (lineEndLabels ? 110 : 10), 1) / Math.max(stacked.length, 1);
+	$: yearStep = [1, 2, 3, 4, 5].find((s) => monthPx * 12 * s >= 40) ?? 5;
+	$: minGapMonths = Math.ceil(46 / monthPx);
 	$: xTicks =
 		period === 'month' && lastKey
-			? [...stacked.map((b) => b.x).filter((x, i, all) => x.endsWith('-01') && all.length - 1 - i >= 3), lastKey]
+			? [
+					...stacked
+						.map((b) => b.x)
+						.filter(
+							(x, i, all) =>
+								x.endsWith('-01') &&
+								(Number(x.slice(0, 4)) - Number(all[0].slice(0, 4))) % yearStep === 0 &&
+								all.length - 1 - i >= minGapMonths
+						),
+					lastKey
+				]
 			: [];
 	$: xFormat = (v: string) => {
 		if (period !== 'month') return v;
