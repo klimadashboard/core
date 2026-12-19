@@ -148,11 +148,19 @@
 			sample: '2024 lagen die Treibhausgasemissionen in Stuttgart 56,0 % unter dem Wert von 1990.'
 		},
 		{
+			token: 't-eyebrow',
+			role: 'Grafiktitel (Eyebrow)',
+			cls: `text-base font-semibold leading-tight ${ink}`,
+			spec: '16 px · 600 · normale Schreibung',
+			use: 'Der Titel über der Kernaussage einer Grafikkarte, auch eingeklappt und im Snapshot. Mindestens so groß wie die Klimadashboard-Attribution daneben (t-label).',
+			sample: 'Treibhausgasemissionen'
+		},
+		{
 			token: 't-label',
 			role: 'Rubrik / Kartentitel',
 			cls: `text-sm font-semibold leading-tight ${ink}`,
 			spec: '14 px · 600 · normale Schreibung',
-			use: 'Ersetzt alle Eyebrows, Kartentitel, Gruppenüberschriften in Menüs und Panels. Darf die Sektorfarbe tragen, plus Icon. Nicht für Labels von Bedienelementen, die sind t-small.',
+			use: 'Ersetzt alle sonstigen Eyebrows, Kartentitel, Gruppenüberschriften in Menüs und Panels. Darf die Sektorfarbe tragen, plus Icon. Nicht für Labels von Bedienelementen, die sind t-small.',
 			sample: 'Emissionen'
 		},
 		{
