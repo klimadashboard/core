@@ -2,6 +2,7 @@
 	import formatNumber from '$lib/stores/formatNumber';
 	import Chart from '$lib/components/charts/index.svelte';
 	import GasUsage from '$lib/components/charts/small/gasUsage.svelte';
+	import GasStorage from '$lib/components/charts/small/gasStorage.svelte';
 	import Emissions from '$lib/components/charts/small/emissions.svelte';
 	import Co2Concentration from '$lib/components/charts/small/co2Concentration.svelte';
 	export let block;
@@ -10,6 +11,10 @@
 		{
 			key: 'gasUsage',
 			component: GasUsage
+		},
+		{
+			key: 'gasStorage',
+			component: GasStorage
 		},
 		{
 			key: 'emissions',

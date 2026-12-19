@@ -29,14 +29,19 @@
 			y: d.value
 		}));
 
-		const data = processedData.filter((d) => d.period.year() == dayjs().year());
-		const dataComparison = processedData.filter((d) => d.period.year() == dayjs().year() - 1);
+		// Compare the latest year with data against the one before. Using the latest data point
+		// instead of today's year keeps the chart (and its labels) right in early January, before
+		// the first values of the new year are published.
+		const latestYear = processedData.length
+			? processedData[processedData.length - 1].period.year()
+			: dayjs().year();
+		const data = processedData.filter((d) => d.period.year() == latestYear);
+		const dataComparison = processedData.filter((d) => d.period.year() == latestYear - 1);
 
-		return { data, dataComparison };
+		return { data, dataComparison, labels: [String(latestYear), String(latestYear - 1)] };
 	};
 
 	const xLabels = ['Januar', 'Dezember'];
-	const labels = ['2025', '2024'];
 
 	$: promise = getGasUsageData();
 
@@ -79,6 +84,7 @@
 </script>
 
 {#await promise then d}
+	{#if d.data.length}
 	<div
 		class="h-14 mt-2 -mb-1 w-full relative"
 		bind:clientWidth={chartWidth}
@@ -142,7 +148,8 @@
 						class="fill-current animate-pulse"
 					/>
 
-					{#if labels}
+					{#if d.labels}
+						{@const labels = d.labels}
 						<g class="t-meta font-semibold text-current">
 							{#if labels[0]}
 								<text
@@ -168,4 +175,5 @@
 			</svg>
 		{/if}
 	</div>
+	{/if}
 {/await}
