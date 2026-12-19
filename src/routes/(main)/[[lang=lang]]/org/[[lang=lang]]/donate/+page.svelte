@@ -1,79 +1,52 @@
 <script lang="ts">
 	import { browser } from '$app/environment';
 	import Projects from './Projects.svelte';
-	import Checkout from './Checkout.svelte';
 	import PaymentMethods from '$lib/components/PaymentMethods.svelte';
-	import { IconLock } from '@tabler/icons-svelte-runes';
+	import { IconLock, IconBuildingBank, IconCreditCard } from '@tabler/icons-svelte-runes';
 	import { page } from '$app/state';
-	import { goto } from '$app/navigation';
 	import getDirectusInstance from '$lib/utils/directus';
-	import { calculateCardFee, MIN_DONATION_EUR } from '$lib/utils/donationFee';
+	import {
+		calculateFee,
+		MIN_DONATION_EUR,
+		MAX_DONATION_EUR,
+		MAX_MONTHLY_DONATION_EUR
+	} from '$lib/utils/donationFee';
 	import { taxRegime, needsAddress, needsBirthdate } from '$lib/donationTax';
 	import { isDonationBannerVariantId } from '$lib/donationBannerVariants';
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import QRCode from 'qrcode';
 
-	// Off while we have no working payment provider: the form then turns into a
-	// bank-transfer helper (IBAN, payment reference, GiroCode) with no server calls.
-	const cardEnabled = page.data.cardEnabled === true;
+	// Online donations run through Mollie's hosted checkout. When they're switched
+	// off (or the fraud circuit breaker has tripped) the form is a bank-transfer
+	// helper only: IBAN, payment reference and GiroCode, with no server calls.
+	const onlineEnabled = page.data.onlineEnabled === true;
 
-	// ───────────────────────────────── UI state
-	let error = '';
+	// ───────────────────────────────── Payment method & frequency
+	type Method = 'online' | 'bank';
+	let method: Method = onlineEnabled ? 'online' : 'bank';
 
-	// Invisible ALTCHA proof-of-work, solved freshly before every payment creation —
-	// the server rejects any creation without one (card-testing defence).
-	let altchaWidget:
-		| (HTMLElement & { reset: () => void; verify: () => Promise<{ payload: string } | null> })
-		| null = null;
-	async function solveAltcha(): Promise<string> {
-		if (!altchaWidget)
-			throw new Error('Sicherheitsprüfung nicht geladen. Bitte lade die Seite neu.');
-		altchaWidget.reset();
-		const result = await altchaWidget.verify();
-		if (!result?.payload)
-			throw new Error('Sicherheitsprüfung fehlgeschlagen. Bitte lade die Seite neu.');
-		return result.payload;
-	}
-
-	// Instant checkout: a PaymentIntent is created automatically (debounced) once the
-	// required fields are filled in — no extra "continue" step. The "Jetzt spenden"
-	// button is always visible; it's just disabled/grey until that's ready, and the
-	// Express Checkout (Apple Pay / Google Pay / Link) buttons load in additionally
-	// once the real Checkout mounts.
-	let clientSecret: string | null = null;
-	let subscriptionId: string | null = null;
-	let creatingIntent = false;
-	let lastIntentFingerprint = '';
-	let lastChargeFingerprint = '';
-	let intentTimer: ReturnType<typeof setTimeout>;
-
-	// Recurring donations (Stripe Subscriptions, monthly only) — same amounts as
-	// one-time, managed afterwards via Stripe's own Customer Portal.
 	type Frequency = 'onetime' | 'recurring';
 	let frequency: Frequency = 'onetime';
 
-	$: regime = taxRegime(country);
-	$: isValid =
-		name &&
-		email &&
-		amountEUR(amount) >= MIN_DONATION_EUR &&
-		(!needsBirthdate(country, wantsReceipt) || birthdate) &&
-		(!needsAddress(country, wantsReceipt) || (addressLine && zip && city));
+	// Monthly gifts are smaller — offering one-time amounts there scares people off.
+	const presets: Record<Frequency, number[]> = {
+		onetime: [30, 50, 100, 200],
+		recurring: [10, 20, 30, 50]
+	};
+	const defaults: Record<Frequency, number> = { onetime: 50, recurring: 20 };
+	$: suggestedAmounts = presets[frequency];
 
-	/** The address as the API expects it, or undefined when this country needs none. */
-	$: addressPayload =
-		needsAddress(country, wantsReceipt) && addressLine && zip && city
-			? { addressLine, zip, city, state: state || undefined, details2: details2 || undefined }
-			: undefined;
+	// Amount = the DONATION, excluding any covered fee. `customAmount` stays separate
+	// so the free-text field is empty while a preset is selected.
+	let amount: number | '' = defaults.onetime;
+	let customAmount = '';
 
-	// Form fields
+	// ───────────────────────────────── Donor fields
 	let name = '';
 	let email = '';
-	let birthdate = ''; // "YYYY-MM-DD" — required for AT (tax reporting) or an opted-in receipt
-
-	// Country drives the tax-deductibility messaging + which fields are needed.
+	let birthdate = ''; // "YYYY-MM-DD" — AT tax reporting, or an opted-in receipt
 	let country = 'AT';
-	let wantsReceipt = false; // only relevant/shown when country !== 'AT'
+	let wantsReceipt = false; // only offered outside AT/DE
 	let state = '';
 	let zip = '';
 	let city = '';
@@ -81,25 +54,219 @@
 	let details2 = '';
 	let coverFee = false;
 	let newsletter = false; // optional, opt-in — the only genuine consent on this form
+	let website = ''; // honeypot, never shown to people
 
-	// Countries from Directus, loaded in onMount
 	type CountryOption = { id: string; name_de: string };
 	let countries: CountryOption[] = [];
 
-	// Amount (DONATION amount, excludes any covered fee). `customAmount` is kept
-	// separate so the free-text field stays empty while a preset is selected,
-	// rather than echoing the preset back at the donor.
-	let amount: number | '' = 50;
-	let customAmount = '';
-	const suggestedAmounts = [30, 50, 100, 200];
+	$: regime = taxRegime(country);
+	$: euro = amountEUR(amount);
+	$: maxOnline = frequency === 'recurring' ? MAX_MONTHLY_DONATION_EUR : MAX_DONATION_EUR;
+	$: fee = euro > 0 ? calculateFee(euro) : { fee: 0, total: 0 };
+	$: chargedEUR = coverFee ? fee.total : euro;
 
-	// Bank transfer details — shown in the FAQ as a manual alternative, not a form.
+	/** The address as the API expects it, or undefined when this country needs none. */
+	$: addressPayload =
+		needsAddress(country, wantsReceipt) && addressLine && zip && city
+			? { addressLine, zip, city, state: state || undefined, details2: details2 || undefined }
+			: undefined;
+
+	// ───────────────────────────────── Validation — shown after the first submit,
+	// instead of a greyed-out button nobody can explain to themselves.
+	let submitted = false;
+	$: errors = validate(
+		method,
+		euro,
+		name,
+		email,
+		country,
+		wantsReceipt,
+		birthdate,
+		addressLine,
+		zip,
+		city,
+		maxOnline
+	);
+	function validate(
+		m: Method,
+		eur: number,
+		n: string,
+		e: string,
+		c: string,
+		receipt: boolean,
+		dob: string,
+		line: string,
+		z: string,
+		ci: string,
+		max: number
+	): Record<string, string> {
+		const out: Record<string, string> = {};
+		if (m === 'online') {
+			if (eur < MIN_DONATION_EUR)
+				out.amount = `Online geht es ab €${MIN_DONATION_EUR} — per Überweisung ist jeder Betrag willkommen.`;
+			else if (eur > max)
+				out.amount = `Online geht es bis €${max.toLocaleString('de-AT')} — für größere Beträge bitte per Überweisung.`;
+			if (n.trim().length < 2) out.name = 'Bitte gib deinen Namen an.';
+			if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e.trim()))
+				out.email = 'Bitte gib eine gültige E-Mail-Adresse an.';
+			if (needsBirthdate(c, receipt) && !dob) out.birthdate = 'Bitte gib dein Geburtsdatum an.';
+			if (needsAddress(c, receipt) && !(line && z && ci))
+				out.address = 'Bitte gib deine vollständige Anschrift an.';
+		}
+		return out;
+	}
+
+	// ───────────────────────────────── Setup
+	let bannerVariant: string | null = null;
+	let altchaWidget:
+		| (HTMLElement & {
+				reset: () => void;
+				verify: () => Promise<{ payload: string } | null>;
+		  })
+		| null = null;
+
+	onMount(async () => {
+		// Registers <altcha-widget>; browser-only, and only needed for online payments.
+		if (onlineEnabled) import('altcha').catch((e) => console.error('ALTCHA failed to load', e));
+
+		if (location.hash === '#ueberweisung') method = 'bank';
+
+		const presetAmount = page.url.searchParams.get('amount');
+		if (presetAmount) {
+			const parsed = parseFloat(presetAmount);
+			if (!isNaN(parsed) && parsed > 0) {
+				amount = parsed;
+				if (!suggestedAmounts.includes(parsed)) customAmount = String(parsed);
+			}
+		}
+
+		// Which donation-banner headline brought the donor here (A/B test).
+		const bannerParam = page.url.searchParams.get('banner');
+		if (isDonationBannerVariantId(bannerParam)) bannerVariant = bannerParam;
+
+		if (presetAmount || bannerParam) {
+			const url = new URL(window.location.href);
+			url.searchParams.delete('amount');
+			url.searchParams.delete('banner');
+			window.history.replaceState({}, '', url.toString());
+		}
+
+		try {
+			const directus = getDirectusInstance(fetch);
+			// @ts-ignore
+			const res = await directus.request<any[]>(
+				// @ts-ignore
+				(await import('@directus/sdk')).readItems('countries', {
+					fields: ['id', 'name_de'],
+					limit: 500,
+					sort: ['name_de']
+				})
+			);
+			if (Array.isArray(res)) countries = res as CountryOption[];
+			if (!countries.find((c) => c.id === country)) {
+				country = countries.find((c) => c.id === 'AT')?.id ?? countries[0]?.id ?? 'AT';
+			}
+		} catch (e) {
+			console.error('Failed to load countries from Directus', e);
+		}
+	});
+
+	function amountEUR(a: number | ''): number {
+		return typeof a === 'number' && isFinite(a) ? Math.max(0, a) : 0;
+	}
+	function selectSuggestedAmount(val: number) {
+		amount = val;
+		customAmount = '';
+		window.rybbit?.event('Donation Amount', { amount: val, preset: 'true' });
+	}
+	function handleCustomAmount(e: Event) {
+		customAmount = (e.currentTarget as HTMLInputElement).value;
+		const parsed = parseFloat(customAmount.replace(',', '.'));
+		amount = isNaN(parsed) ? '' : parsed;
+	}
+	function selectFrequency(f: Frequency) {
+		if (f === frequency) return;
+		// Moving between the two preset rows: follow along, unless the donor typed
+		// their own amount — that one stays.
+		if (!customAmount) amount = defaults[f];
+		frequency = f;
+		window.rybbit?.event('Donation Frequency', { frequency: f });
+	}
+	function selectMethod(m: Method) {
+		method = m;
+		window.rybbit?.event('Donation Method', { method: m });
+	}
+	function toggleWantsReceipt() {
+		wantsReceipt = !wantsReceipt;
+		window.rybbit?.event('Donation Receipt Toggle', { wantsReceipt: String(wantsReceipt) });
+	}
+
+	// ───────────────────────────────── Online checkout
+
+	let starting = false;
+	let error = '';
+
+	async function solveAltcha(): Promise<string> {
+		if (!altchaWidget) throw new Error('Sicherheitsprüfung nicht geladen. Bitte lade die Seite neu.');
+		altchaWidget.reset();
+		const result = await altchaWidget.verify();
+		if (!result?.payload) throw new Error('Sicherheitsprüfung fehlgeschlagen. Bitte lade die Seite neu.');
+		return result.payload;
+	}
+
+	async function startCheckout() {
+		submitted = true;
+		error = '';
+		if (Object.keys(errors).length) {
+			await tick();
+			document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+			return;
+		}
+		starting = true;
+		try {
+			const altcha = await solveAltcha();
+			const res = await fetch(`${window.location.pathname}/api/create-payment`, {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({
+					amount: euro,
+					frequency,
+					coverFee,
+					newsletter,
+					name: name.trim(),
+					email: email.trim(),
+					country,
+					birthdate: birthdate || undefined,
+					wantsReceipt,
+					address: addressPayload,
+					altcha,
+					website
+				})
+			});
+			const body = await res.json().catch(() => null);
+			if (!res.ok || !body?.checkoutUrl) {
+				throw new Error(body?.message || 'Zahlung konnte nicht gestartet werden.');
+			}
+			window.rybbit?.event('Donation Checkout', {
+				frequency,
+				amount: euro,
+				coverFee: String(coverFee),
+				...(bannerVariant && { banner: bannerVariant })
+			});
+			window.location.href = body.checkoutUrl;
+			// Stay in the "starting" state while the browser navigates away.
+		} catch (e: any) {
+			error = e?.message || 'Zahlung konnte nicht gestartet werden. Bitte versuche es erneut.';
+			window.rybbit?.event('Donation Error', { method: 'online', message: error });
+			starting = false;
+		}
+	}
+
+	// ───────────────────────────────── Bank transfer
+
 	const iban = 'AT10 3468 0000 0133 6452';
 	const bic = 'RZOOAT2L680';
-	const bankName = 'Raiffeisenbank Gunskirchen';
 	const receiverName = 'Klimadashboard';
-
-	// ───────────────────────────────── Bank transfer (used while card payments are off)
 
 	/** "1990-04-23" → "23.04.1990" */
 	function formatDob(iso: string): string {
@@ -108,8 +275,7 @@
 	}
 
 	// SEPA allows 140 characters of unstructured reference. Name (and, for Austria,
-	// birthdate) is what lets us match the transfer to the donor and report it to the
-	// Finanzamt, so that's all it carries.
+	// birthdate) is what lets us match the transfer and report it to the Finanzamt.
 	$: remittance = [
 		'Spende',
 		name.trim().slice(0, 100),
@@ -140,16 +306,14 @@
 	// EPC requires error correction "M" and a single UTF-8 byte-mode segment.
 	let qrSvg = '';
 	let qrToken = 0;
-	$: if (browser && !cardEnabled) renderQr(epcPayload(amountEUR(amount), remittance));
+	$: if (browser && method === 'bank') renderQr(epcPayload(euro, remittance));
 	async function renderQr(data: string) {
 		const token = ++qrToken;
 		try {
-			const svg = await QRCode.toString([{ data: new TextEncoder().encode(data), mode: 'byte' }], {
-				type: 'svg',
-				errorCorrectionLevel: 'M',
-				margin: 1,
-				color: { dark: '#000000', light: '#ffffff' }
-			});
+			const svg = await QRCode.toString(
+				[{ data: new TextEncoder().encode(data), mode: 'byte' }],
+				{ type: 'svg', errorCorrectionLevel: 'M', margin: 1, color: { dark: '#000000', light: '#ffffff' } }
+			);
 			if (token === qrToken) qrSvg = svg;
 		} catch (e) {
 			console.error('GiroCode rendering failed', e);
@@ -170,6 +334,8 @@
 		}
 	}
 
+	const fmt = (v: number) => v.toFixed(2).replace('.', ',');
+
 	/** Germany needs the address for the Zuwendungsbestätigung — a transfer doesn't carry it. */
 	$: receiptMailto = `mailto:team@klimadashboard.org?subject=${encodeURIComponent(
 		'Zuwendungsbestätigung für meine Überweisung'
@@ -177,7 +343,7 @@
 		[
 			'Hallo Klimadashboard-Team,',
 			'',
-			`ich habe ${amountEUR(amount) > 0 ? `${amountEUR(amount).toFixed(2).replace('.', ',')} € ` : ''}überwiesen (Verwendungszweck: ${remittance}) und hätte gern eine Zuwendungsbestätigung an:`,
+			`ich habe ${euro > 0 ? `${fmt(euro)} € ` : ''}überwiesen (Verwendungszweck: ${remittance}) und hätte gern eine Zuwendungsbestätigung an:`,
 			'',
 			name,
 			[addressLine, details2].filter(Boolean).join(', '),
@@ -186,199 +352,17 @@
 		].join('\n')
 	)}`;
 
-	let bannerVariant: string | null = null;
-
-	onMount(async () => {
-		// Registers <altcha-widget>; browser-only, and only needed for card payments.
-		if (cardEnabled) import('altcha').catch((e) => console.error('ALTCHA failed to load', e));
-
-		const presetAmount = page.url.searchParams.get('amount');
-
-		if (presetAmount) {
-			const parsed = parseFloat(presetAmount);
-			if (!isNaN(parsed) && parsed > 0) {
-				amount = parsed;
-				// An amount that isn't one of the presets belongs in the free-text field,
-				// otherwise it would look like nothing is selected at all.
-				if (!suggestedAmounts.includes(parsed)) customAmount = String(parsed);
-			}
-		}
-
-		// Which donation-banner headline brought the donor here (A/B test).
-		const bannerParam = page.url.searchParams.get('banner');
-		if (isDonationBannerVariantId(bannerParam)) bannerVariant = bannerParam;
-
-		if (presetAmount || bannerParam) {
-			const url = new URL(window.location.href);
-			url.searchParams.delete('amount');
-			url.searchParams.delete('banner');
-			window.history.replaceState({}, '', url.toString());
-		}
-
-		try {
-			if (!countries?.length) {
-				const directus = getDirectusInstance(fetch);
-				// @ts-ignore
-				const res = await directus.request<any[]>(
-					// @ts-ignore
-					(await import('@directus/sdk')).readItems('countries', {
-						fields: ['id', 'name_de'],
-						limit: 500,
-						sort: ['name_de']
-					})
-				);
-				if (Array.isArray(res)) countries = res as CountryOption[];
-			}
-			if (!countries.find((c) => c.id === country)) {
-				const at = countries.find((c) => c.id === 'AT');
-				country = at?.id ?? countries[0]?.id ?? 'AT';
-			}
-		} catch (e) {
-			console.error('Failed to load countries from Directus', e);
-		}
-	});
-
-	function amountEUR(a: number | ''): number {
-		return typeof a === 'number' ? Math.max(0, a) : 0;
-	}
-	function selectSuggestedAmount(val: number) {
-		amount = val;
-		customAmount = '';
-		window.rybbit?.event('Donation Amount', { amount: val, preset: 'true' });
-	}
-	function handleCustomAmount(e: Event) {
-		customAmount = (e.currentTarget as HTMLInputElement).value;
-		const parsed = parseFloat(customAmount);
-		amount = isNaN(parsed) ? '' : parsed;
-	}
-	function selectFrequency(f: Frequency) {
-		frequency = f;
-		window.rybbit?.event('Donation Frequency', { frequency: f });
-	}
-	function toggleWantsReceipt() {
-		wantsReceipt = !wantsReceipt;
-		window.rybbit?.event('Donation Receipt Toggle', { wantsReceipt: String(wantsReceipt) });
-	}
-
-	// ───────────────────────────────── Instant checkout: create/refresh the
-	// PaymentIntent automatically whenever the relevant fields settle (debounced),
-	// instead of waiting for an explicit "continue" click.
-	$: if (browser && cardEnabled) {
-		// Only what the donor is actually charged may recreate the intent. Donor
-		// details deliberately do NOT: they don't change the amount, and rebuilding
-		// the intent would tear down and remount the Stripe element underneath the
-		// donor — which an iOS date wheel does dozens of times while it spins. Those
-		// fields are pushed onto the intent just before confirming instead.
-		const charge = JSON.stringify({ amount: amountEUR(amount), frequency, coverFee });
-
-		// A Stripe Elements group is pinned to one PaymentIntent for its whole life —
-		// it cannot be re-pointed at another. So the moment the charge changes, the
-		// mounted element is stale and must be torn down immediately, not after the
-		// debounce: otherwise Apple Pay would happily confirm the previous intent
-		// (which is how a monthly donation once went through as a one-off charge).
-		if (charge !== lastChargeFingerprint) {
-			lastChargeFingerprint = charge;
-			clientSecret = null;
-		}
-
-		if (isValid && charge !== lastIntentFingerprint) {
-			lastIntentFingerprint = charge;
-			clearTimeout(intentTimer);
-			intentTimer = setTimeout(createPaymentIntent, 600);
-		} else if (!isValid && clientSecret) {
-			clientSecret = null;
-			lastIntentFingerprint = '';
-		}
-	}
-
-	/** Pushes current donor details onto the intent right before it's confirmed. */
-	async function syncMetadata() {
-		if (!clientSecret) return;
-		await fetch(`${window.location.pathname}/api/update-payment-intent`, {
-			method: 'POST',
-			headers: { 'content-type': 'application/json' },
-			body: JSON.stringify({
-				clientSecret,
-				subscriptionId: subscriptionId ?? undefined,
-				name,
-				email,
-				country,
-				birthdate: birthdate || undefined,
-				wantsReceipt,
-				newsletter,
-				address: addressPayload
-			})
-		});
-	}
-
-	async function createPaymentIntent() {
-		creatingIntent = true;
-		error = '';
-		try {
-			const altcha = await solveAltcha();
-			const res = await fetch(`${window.location.pathname}/api/create-payment-intent`, {
-				method: 'POST',
-				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify({
-					amount: amountEUR(amount),
-					frequency,
-					coverFee,
-					newsletter,
-					name,
-					email,
-					country,
-					birthdate: birthdate || undefined,
-					wantsReceipt,
-					address: addressPayload,
-					altcha
-				})
-			});
-			if (!res.ok) {
-				const body = await res.json().catch(() => null);
-				throw new Error(body?.message || 'Zahlung konnte nicht vorbereitet werden.');
-			}
-			const body = await res.json();
-			clientSecret = body.clientSecret;
-			subscriptionId = body.subscriptionId ?? null;
-		} catch (e: any) {
-			error = e?.message || 'Zahlung konnte nicht vorbereitet werden. Bitte versuche es erneut.';
-			clientSecret = null;
-		} finally {
-			creatingIntent = false;
-		}
-	}
-
-	async function handleCardSuccess() {
-		window.rybbit?.event('Donation Success', {
-			method: 'card',
-			frequency,
-			amount: amountEUR(amount),
-			...(bannerVariant && { banner: bannerVariant })
-		});
-		// A full navigation rather than an in-page state swap: scrolling a long form
-		// back to a banner is unreliable, and donors were being left mid-FAQ.
-		await goto(thanksUrl(), { replaceState: true });
-	}
-	function handleCardError(e: CustomEvent) {
-		window.rybbit?.event('Donation Error', { method: 'card', message: e.detail?.message });
-	}
-
-	/**
-	 * The thank-you page verifies the intent itself before congratulating anyone, so
-	 * the secret travels with the donor. `type` is display-only — it just decides
-	 * whether the manage-your-donation link is shown.
-	 */
-	function thanksUrl(): string {
-		const params = new URLSearchParams({ type: frequency });
-		if (clientSecret) params.set('payment_intent_client_secret', clientSecret);
-		return `${page.url.pathname}/danke?${params}`;
-	}
-
 	const returnTo = page.url.searchParams.get('returnTo');
-
 	function cleanURL(url: string) {
 		return url.replace(/^https?:\/\//, '');
 	}
+
+	const inputClass =
+		'input input-filled w-full';
+	const borderFor = (field: string, errs: Record<string, string>, show: boolean) =>
+		show && errs[field]
+			? 'border-red-500 dark:border-red-400'
+			: 'border-gray-200 dark:border-gray-700';
 </script>
 
 <div class="max-w-3xl mx-auto p-4">
@@ -388,11 +372,7 @@
 			class="underline underline-offset-2"
 		>
 			&larr; zurück zu
-			{#if returnTo}
-				{cleanURL(returnTo)}
-			{:else}
-				klimadashboard.org
-			{/if}
+			{#if returnTo}{cleanURL(returnTo)}{:else}klimadashboard.org{/if}
 		</a>
 	</p>
 	<h1 class="t-title mb-4 mt-8">
@@ -416,26 +396,27 @@
 		>.
 	</p>
 
-	<div
-		class="mt-8 bg-white dark:bg-gray-900 border border-current/10 rounded-3xl shadow-sm p-5 sm:p-6"
+	<form
+		class="relative mt-8 bg-white dark:bg-gray-900 border border-current/10 rounded-3xl shadow-sm p-5 sm:p-6"
+		novalidate
+		on:submit|preventDefault={() => (method === 'online' ? startCheckout() : null)}
 	>
-		{#if !cardEnabled}
+		{#if !onlineEnabled}
 			<div
 				role="status"
 				class="mb-5 rounded-2xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/25 px-4 py-3 t-small text-amber-950 dark:text-amber-100"
 			>
-				<b>Online-Zahlung ist gerade vorübergehend nicht möglich</b> — wir wechseln den Zahlungsanbieter.
-				Bis dahin kannst du ganz einfach per Überweisung spenden: Betrag wählen, Daten ausfüllen und
-				den QR-Code mit deiner Banking-App scannen. So kommt deine Spende ohne Gebühren an.
+				<b>Online-Zahlung ist gerade vorübergehend nicht möglich.</b> Per Überweisung kommt deine Spende
+				ganz einfach und ohne Gebühren an: Betrag wählen, Daten ausfüllen und den QR-Code mit deiner
+				Banking-App scannen.
 			</div>
 		{/if}
 
-		<!-- ───────────────── Einmalig / Monatlich — segmented control.
-			     Native radios inside a fieldset, styled in the donation green. -->
+		<!-- ───────────────── Einmalig / Monatlich -->
 		<fieldset class="mb-5">
 			<legend class="sr-only">Wie oft möchtest du spenden?</legend>
 			<div class="flex p-1 gap-1 rounded-full bg-gray-100 dark:bg-gray-800 max-w-xs mx-auto">
-				{#each [{ value: 'onetime', label: 'Einmalig' }, { value: 'recurring', label: '&hearts; Monatlich' }] as opt}
+				{#each [{ value: 'onetime', label: 'Einmalig' }, { value: 'recurring', label: '♥ Monatlich' }] as opt}
 					<label class="flex-1 relative">
 						<input
 							type="radio"
@@ -447,16 +428,21 @@
 						/>
 						<span
 							class="block text-center t-small py-2 rounded-full cursor-pointer transition-colors
-									peer-focus-visible:ring-2 peer-focus-visible:ring-green-600 peer-focus-visible:ring-offset-1
-									{frequency === opt.value
+								peer-focus-visible:ring-2 peer-focus-visible:ring-green-600 peer-focus-visible:ring-offset-1
+								{frequency === opt.value
 								? 'bg-green-600 text-white shadow-sm'
 								: 'hover:bg-white/70 dark:hover:bg-gray-700'}"
 						>
-							{@html opt.label}
+							{opt.label}
 						</span>
 					</label>
 				{/each}
 			</div>
+			{#if frequency === 'recurring'}
+				<p class="text-center t-small mt-2">
+					Monatliche Spenden geben uns Planungssicherheit — jederzeit online änderbar oder kündbar.
+				</p>
+			{/if}
 		</fieldset>
 
 		<!-- ───────────────── Amount -->
@@ -473,14 +459,14 @@
 							type="radio"
 							name="amount"
 							value={amt}
-							checked={amount === amt}
+							checked={amount === amt && !customAmount}
 							on:change={() => selectSuggestedAmount(amt)}
 							class="sr-only peer"
 						/>
 						<span
 							class="block text-center py-2.5 rounded-xl border cursor-pointer transition-colors
-									peer-focus-visible:ring-2 peer-focus-visible:ring-green-600 peer-focus-visible:ring-offset-1
-									{amount === amt
+								peer-focus-visible:ring-2 peer-focus-visible:ring-green-600 peer-focus-visible:ring-offset-1
+								{amount === amt && !customAmount
 								? 'bg-green-600 text-white border-transparent'
 								: 'border-gray-200 dark:border-gray-700 hover:border-green-600'}"
 						>
@@ -491,30 +477,76 @@
 			</div>
 
 			<label
-				class="mt-2 flex items-center gap-2 rounded-full border border-gray-200 bg-white px-4 py-2 focus-within:ring-2 focus-within:ring-blue-600/30 dark:border-gray-700 dark:bg-gray-900"
+				class="mt-2 flex items-center gap-2 rounded-full border bg-white px-4 py-2 focus-within:ring-2 focus-within:ring-blue-600/30 dark:bg-gray-900 {borderFor(
+					'amount',
+					errors,
+					submitted
+				)}"
 			>
 				<span aria-hidden="true">€</span>
 				<span class="sr-only">Anderer Betrag in Euro</span>
 				<input
-					type="number"
-					min="1"
-					max="9999"
-					step="1"
+					type="text"
+					inputmode="decimal"
 					placeholder="Anderer Betrag"
 					class="w-full bg-transparent outline-none"
 					value={customAmount}
 					on:input={handleCustomAmount}
+					aria-invalid={submitted && !!errors.amount}
+					aria-describedby={submitted && errors.amount ? 'err-amount' : undefined}
 				/>
 				{#if frequency === 'recurring'}
 					<span class="t-meta whitespace-nowrap">/ Monat</span>
 				{/if}
 			</label>
+			{#if submitted && errors.amount}
+				<p id="err-amount" class="t-small mt-2 text-red-600 dark:text-red-400">
+					{errors.amount}
+					{#if method === 'online'}
+						<button
+							type="button"
+							class="underline underline-offset-2"
+							on:click={() => selectMethod('bank')}>Zur Überweisung</button
+						>
+					{/if}
+				</p>
+			{/if}
 		</fieldset>
-		{#if cardEnabled && amount && amount < MIN_DONATION_EUR}
-			<p class="t-small mt-2 text-center">
-				Mindestspende mit Kartenzahlung sind {MIN_DONATION_EUR}€, damit die Verwaltungskosten im
-				Rahmen bleiben. Du kannst aber sehr gern direkt per Überweisung spenden, siehe unten.
-			</p>
+
+		<!-- ───────────────── Payment method -->
+		{#if onlineEnabled}
+			<fieldset class="mt-6">
+				<legend class="block t-label mb-2">
+					Wie möchtest du zahlen?
+				</legend>
+				<div class="grid grid-cols-2 gap-2" id="ueberweisung">
+					{#each [{ value: 'online', label: 'Online', sub: 'Karte, Google Pay, eps', icon: IconCreditCard }, { value: 'bank', label: 'Überweisung', sub: 'per QR-Code, ohne Gebühren', icon: IconBuildingBank }] as opt}
+						<label class="relative">
+							<input
+								type="radio"
+								name="method"
+								value={opt.value}
+								checked={method === opt.value}
+								on:change={() => selectMethod(opt.value as Method)}
+								class="sr-only peer"
+							/>
+							<span
+								class="flex items-start gap-2 h-full rounded-xl border px-3 py-2.5 cursor-pointer transition-colors
+									peer-focus-visible:ring-2 peer-focus-visible:ring-green-600 peer-focus-visible:ring-offset-1
+									{method === opt.value
+									? 'border-green-600 bg-green-50 dark:bg-green-900/25'
+									: 'border-gray-200 dark:border-gray-700 hover:border-green-600'}"
+							>
+								<opt.icon size={20} stroke={1.5} class="shrink-0 mt-0.5" aria-hidden="true" />
+								<span>
+									<span class="block font-medium">{opt.label}</span>
+									<span class="block t-meta">{opt.sub}</span>
+								</span>
+							</span>
+						</label>
+					{/each}
+				</div>
+			</fieldset>
 		{/if}
 
 		<!-- ───────────────── Donor info -->
@@ -525,21 +557,31 @@
 					<input
 						id="name"
 						type="text"
-						class="input input-filled w-full"
+						autocomplete="name"
+						class="{inputClass} {borderFor('name', errors, submitted)}"
 						bind:value={name}
-						required
+						aria-invalid={submitted && !!errors.name}
+						aria-describedby={submitted && errors.name ? 'err-name' : undefined}
 					/>
+					{#if submitted && errors.name}
+						<p id="err-name" class="t-small text-red-600 dark:text-red-400">{errors.name}</p>
+					{/if}
 				</div>
-				{#if cardEnabled}
+				{#if method === 'online'}
 					<div class="flex flex-col gap-1">
-						<label for="email">Email</label>
+						<label for="email">E-Mail <span class="t-meta">für deine Bestätigung</span></label>
 						<input
 							id="email"
 							type="email"
+							autocomplete="email"
 							bind:value={email}
-							class="input input-filled w-full"
-							required
+							class="{inputClass} {borderFor('email', errors, submitted)}"
+							aria-invalid={submitted && !!errors.email}
+							aria-describedby={submitted && errors.email ? 'err-email' : undefined}
 						/>
+						{#if submitted && errors.email}
+							<p id="err-email" class="t-small text-red-600 dark:text-red-400">{errors.email}</p>
+						{/if}
 					</div>
 				{/if}
 			</div>
@@ -548,7 +590,8 @@
 				<label for="country">Land</label>
 				<select
 					id="country"
-					class="input input-filled w-full"
+					autocomplete="country"
+					class="{inputClass} border-gray-200 dark:border-gray-700"
 					bind:value={country}
 				>
 					{#if !countries.length}
@@ -565,28 +608,22 @@
 				<div
 					class="rounded-2xl border border-green-300 dark:border-green-800 bg-green-100 dark:bg-green-900/25 px-4 py-3 text-green-900 dark:text-green-200 t-small"
 				>
-					<b>Deine Spende ist in Österreich steuerlich absetzbar.</b> Wir melden sie automatisch mit
-					deinem Namen & Geburtsdatum ans Finanzamt — dafür brauchen wir nur dein Geburtsdatum, keine
-					Adresse.
+					<b>Deine Spende ist in Österreich steuerlich absetzbar.</b> Wir melden sie automatisch mit deinem
+					Namen & Geburtsdatum ans Finanzamt — dafür brauchen wir nur dein Geburtsdatum, keine Adresse.
 				</div>
 				{@render birthdateField()}
 			{:else if regime === 'DE'}
-				<!-- Germany: the Verein is in the Zuwendungsempfängerregister, but as a
-					     foreign recipient every deductible donation needs a Bestätigung nach
-					     amtlichem Muster (§ 50 Abs. 1 EStDV) — which requires the address.
-					     There is no simplified-proof shortcut, so this isn't optional. -->
+				<!-- Germany: foreign recipient → every deductible donation needs a
+				     Bestätigung nach amtlichem Muster (§ 50 Abs. 1 EStDV), which requires
+				     the address. No simplified-proof shortcut, so this isn't optional. -->
 				<div
 					class="rounded-2xl border border-green-300 dark:border-green-800 bg-green-100 dark:bg-green-900/25 px-4 py-3 text-green-900 dark:text-green-200 t-small"
 				>
-					<b>Deine Spende ist in Deutschland steuerlich absetzbar.</b> Wir sind beim
-					Bundeszentralamt für Steuern im
-					<a
-						href="https://zer.bzst.de/"
-						target="_blank"
-						rel="noopener"
-						class="underline underline-offset-2">Zuwendungsempfängerregister</a
-					> eingetragen. Für die Zuwendungsbestätigung schreibt das Finanzamt uns deine Anschrift vor
-					— die Bestätigung schicken wir dir nach deiner Zahlung per E-Mail.
+					<b>Deine Spende ist in Deutschland steuerlich absetzbar.</b> Wir sind beim Bundeszentralamt
+					für Steuern im
+					<a href="https://zer.bzst.de/" target="_blank" rel="noopener" class="underline underline-offset-2"
+						>Zuwendungsempfängerregister</a
+					> eingetragen. Für die Zuwendungsbestätigung schreibt das Finanzamt uns deine Anschrift vor.
 				</div>
 				{@render addressFields()}
 			{:else}
@@ -595,17 +632,10 @@
 				>
 					Spenden aus {countries.find((c) => c.id === country)?.name_de ?? 'diesem Land'} sind bei uns
 					aktuell nicht steuerlich absetzbar.
-					<button
-						type="button"
-						class="underline underline-offset-2 ml-1"
-						on:click={toggleWantsReceipt}
-					>
-						{wantsReceipt
-							? 'Doch keine Spendenbescheinigung nötig'
-							: 'Ich möchte trotzdem eine Spendenbescheinigung'}
+					<button type="button" class="underline underline-offset-2 ml-1" on:click={toggleWantsReceipt}>
+						{wantsReceipt ? 'Doch keine Spendenbescheinigung nötig' : 'Ich möchte trotzdem eine Spendenbescheinigung'}
 					</button>
 				</div>
-
 				{#if wantsReceipt}
 					{@render birthdateField()}
 					{@render addressFields()}
@@ -619,11 +649,16 @@
 				<input
 					id="birthdate"
 					type="date"
+					autocomplete="bday"
 					bind:value={birthdate}
-					class="input input-filled w-full"
+					class="{inputClass} {borderFor('birthdate', errors, submitted)}"
 					min="1900-01-01"
-					required
+					aria-invalid={submitted && !!errors.birthdate}
+					aria-describedby={submitted && errors.birthdate ? 'err-birthdate' : undefined}
 				/>
+				{#if submitted && errors.birthdate}
+					<p id="err-birthdate" class="t-small text-red-600 dark:text-red-400">{errors.birthdate}</p>
+				{/if}
 			</div>
 		{/snippet}
 
@@ -634,9 +669,10 @@
 					<input
 						id="addressLine"
 						type="text"
+						autocomplete="street-address"
 						bind:value={addressLine}
-						class="input input-filled w-full"
-						required
+						class="{inputClass} {borderFor('address', errors, submitted && !addressLine)}"
+						aria-invalid={submitted && !!errors.address && !addressLine}
 					/>
 				</div>
 				<div class="flex flex-col gap-1">
@@ -644,9 +680,10 @@
 					<input
 						id="zip"
 						type="text"
+						autocomplete="postal-code"
 						bind:value={zip}
-						class="input input-filled w-full"
-						required
+						class="{inputClass} {borderFor('address', errors, submitted && !zip)}"
+						aria-invalid={submitted && !!errors.address && !zip}
 					/>
 				</div>
 				<div class="flex flex-col gap-1">
@@ -654,131 +691,118 @@
 					<input
 						id="city"
 						type="text"
+						autocomplete="address-level2"
 						bind:value={city}
-						class="input input-filled w-full"
-						required
+						class="{inputClass} {borderFor('address', errors, submitted && !city)}"
+						aria-invalid={submitted && !!errors.address && !city}
 					/>
 				</div>
 				<div class="flex flex-col gap-1">
 					<label for="details2">Adresszusatz (optional)</label>
-					<input
-						id="details2"
-						type="text"
-						bind:value={details2}
-						class="input input-filled w-full"
-					/>
+					<input id="details2" type="text" bind:value={details2} class="{inputClass} border-gray-200 dark:border-gray-700" />
 				</div>
+				{#if submitted && errors.address}
+					<p class="t-small text-red-600 dark:text-red-400 sm:col-span-2">{errors.address}</p>
+				{/if}
 			</div>
 		{/snippet}
 
-		<div class="mt-4 grid gap-2" class:hidden={!cardEnabled}>
-			{#if cardEnabled && amount && amountEUR(amount) >= MIN_DONATION_EUR}
-				{@const { fee } = calculateCardFee(amountEUR(amount))}
-				<label class="flex items-start gap-2 t-small cursor-pointer">
-					<input type="checkbox" bind:checked={coverFee} class="mt-0.5" />
-					<span>
-						Ich übernehme die {frequency === 'recurring' ? 'monatliche ' : ''}Kartengebühr von
-						<b>€{fee.toFixed(2)}</b>, damit 100% meiner Spende ankommt.
-					</span>
-				</label>
-			{/if}
-
-			<!-- Optional and unticked: marketing email is the one thing here that
-				     genuinely needs consent, so it stays separate from the donation. -->
-			<label class="flex items-start gap-2 t-small cursor-pointer">
-				<input type="checkbox" bind:checked={newsletter} class="mt-0.5" />
-				<span>
-					Ja, ich möchte den Klimadashboard-Newsletter mit neuen Datenvisualisierungen erhalten.
-					Abmeldung jederzeit möglich.
-				</span>
-			</label>
+		<!-- Honeypot: off-screen and out of the tab order, so only bots fill it. -->
+		<div class="absolute -left-[9999px] w-px h-px overflow-hidden" aria-hidden="true">
+			<label>Website <input type="text" name="website" tabindex="-1" autocomplete="off" bind:value={website} /></label>
 		</div>
 
-		{#if error}
-			<p class="text-red-600 t-small mt-3">{error}</p>
-		{/if}
+		{#if method === 'online'}
+			<div class="mt-4 grid gap-2">
+				{#if euro >= MIN_DONATION_EUR}
+					<label class="flex items-start gap-2 t-small cursor-pointer">
+						<input type="checkbox" bind:checked={coverFee} class="mt-0.5" />
+						<span>
+							Ich übernehme die {frequency === 'recurring' ? 'monatliche ' : ''}Transaktionsgebühr von
+							<b>€{fmt(fee.fee)}</b>, damit meine Spende vollständig ankommt.
+						</span>
+					</label>
+				{/if}
+				<!-- Optional and unticked: marketing email is the one thing here that
+				     genuinely needs consent, so it stays separate from the donation. -->
+				<label class="flex items-start gap-2 t-small cursor-pointer">
+					<input type="checkbox" bind:checked={newsletter} class="mt-0.5" />
+					<span>
+						Ja, ich möchte den Klimadashboard-Newsletter mit neuen Datenvisualisierungen erhalten.
+						Abmeldung jederzeit möglich.
+					</span>
+				</label>
+			</div>
 
-		<!-- ───────────────── Checkout: always-visible button, Express Checkout
-			     (Apple Pay / Google Pay / Link) loads in additionally once ready -->
-		<div class="mt-6">
-			{#if !cardEnabled}
-				{@render bankTransfer()}
-			{:else}
-				<!-- Invisible proof-of-work, solved before each payment is created. -->
-				<altcha-widget
-					bind:this={altchaWidget}
-					challenge={`${page.url.pathname}/api/altcha-challenge`}
-					display="invisible"
-					auto="off"
-					hidelogo
-					hidefooter
-				></altcha-widget>
-				{#if clientSecret}
-					<!-- Keyed on the secret: Stripe Elements read it once at mount, so a
-					     changed intent needs a brand-new component, not an updated prop. -->
-					{#key clientSecret}
-						{@const chargedEUR = coverFee
-							? calculateCardFee(amountEUR(amount)).total
-							: amountEUR(amount)}
-						<Checkout
-							{clientSecret}
-							amountLabel={`€${chargedEUR.toFixed(2)}${frequency === 'recurring' ? '/Monat' : ''}`}
-							returnUrl={`${page.url.origin}${thanksUrl()}`}
-							recurring={frequency === 'recurring'}
-							amountCents={Math.round(chargedEUR * 100)}
-							managementUrl={`${page.url.origin}/donate/manage`}
-							{syncMetadata}
-							on:success={handleCardSuccess}
-							on:error={handleCardError}
-						/>
-					{/key}
-				{:else}
+			<!-- Invisible proof-of-work, solved before each payment is created. -->
+			<altcha-widget
+				bind:this={altchaWidget}
+				challenge={`${page.url.pathname}/api/altcha-challenge`}
+				display="invisible"
+				auto="off"
+				hidelogo
+				hidefooter
+			></altcha-widget>
+
+			{#if error}
+				<p role="alert" class="text-red-600 dark:text-red-400 t-small mt-4">
+					{error}
 					<button
 						type="button"
-						disabled
-						class="w-full py-3 rounded-full bg-green-700 text-white font-semibold opacity-40 cursor-not-allowed"
+						class="underline underline-offset-2"
+						on:click={() => selectMethod('bank')}>Stattdessen per Überweisung spenden</button
 					>
-						{creatingIntent ? 'Wird vorbereitet …' : 'Jetzt spenden'}
-					</button>
-					{#if !isValid}
-						<p class="t-small text-center mt-2">Bitte Betrag, Name und Email angeben.</p>
-					{/if}
-				{/if}
+				</p>
+			{/if}
 
-				<!-- ───────────────── Trust strip + Art. 13 DSGVO notice.
-				     An information duty, not a consent one: the donation itself is
-				     processed on the basis of contract and legal obligation
-				     (bookkeeping, Finanzamt-Meldung), so there is nothing here to
-				     tick — only to disclose. -->
-				<div class="mt-4 flex flex-col items-center gap-2">
+			<div class="mt-6">
+				<button
+					type="submit"
+					disabled={starting}
+					class="w-full py-3.5 rounded-full bg-green-700 hover:bg-green-800 text-white text-lg font-semibold disabled:opacity-60 cursor-pointer disabled:cursor-wait flex items-center justify-center gap-2 focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-2"
+				>
+					{#if starting}
+						<span
+							class="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white"
+							aria-hidden="true"
+						></span>
+						Sichere Zahlung wird geöffnet …
+					{:else}
+						{euro > 0 ? `€${fmt(chargedEUR)}${frequency === 'recurring' ? ' monatlich' : ''} spenden` : 'Jetzt spenden'}
+					{/if}
+				</button>
+
+				<!-- Trust strip + Art. 13 DSGVO notice (an information duty, not a consent
+				     one: the donation is processed on the basis of contract and legal
+				     obligation, so there is nothing to tick — only to disclose). -->
+				<div class="mt-4 flex flex-col items-center gap-2 text-center">
 					<p class="flex items-center gap-1.5 t-meta">
 						<IconLock size={15} stroke={1.5} aria-hidden="true" />
-						Sichere, SSL-verschlüsselte Zahlung über Stripe. Wir speichern keine Kartendaten.
+						Sichere Zahlung über Mollie, einen europäischen Zahlungsdienstleister (Amsterdam). Deine
+						Zahlungsdaten gibst du nur bei Mollie ein — wir sehen sie nie.
 					</p>
-					<p class="t-meta text-center max-w-md">
+					<PaymentMethods />
+					<p class="t-meta max-w-md">
 						Wir verarbeiten deine Angaben, um deine Spende abzuwickeln, sie zu verbuchen und — in
 						Österreich — ans Finanzamt zu melden. Mehr dazu in unserer
 						<a href="/datenschutz" class="underline underline-offset-2">Datenschutzerklärung</a>.
 					</p>
-					<PaymentMethods />
 				</div>
-			{/if}
-		</div>
-	</div>
+			</div>
+		{:else}
+			<div class="mt-6">{@render bankTransfer()}</div>
+		{/if}
+	</form>
 
 	{#snippet bankTransfer()}
 		{@const fields = [
 			{ id: 'receiver', label: 'Empfänger', value: receiverName },
 			{ id: 'iban', label: 'IBAN', value: iban, mono: true },
 			{ id: 'bic', label: 'BIC', value: bic, mono: true },
-			...(amountEUR(amount) > 0
-				? [{ id: 'amount', label: 'Betrag', value: amountEUR(amount).toFixed(2).replace('.', ',') }]
-				: []),
+			...(euro > 0 ? [{ id: 'amount', label: 'Betrag', value: fmt(euro) }] : []),
 			{ id: 'reference', label: 'Verwendungszweck', value: remittance }
 		]}
-		<div
-			class="rounded-2xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 p-4 sm:p-5"
-		>
+		<div class="rounded-2xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 p-4 sm:p-5">
 			<h2 class="t-label">Deine Überweisung</h2>
 			<div class="mt-3 grid sm:grid-cols-[1fr_auto] gap-5 items-start">
 				<dl class="grid gap-2 t-small">
@@ -820,8 +844,8 @@
 			<div class="mt-4 grid gap-2 t-small">
 				{#if !name.trim()}
 					<p class="text-amber-800 dark:text-amber-300">
-						Gib oben deinen Namen an, damit er im Verwendungszweck steht — sonst können wir deine
-						Spende nicht zuordnen.
+						Gib oben deinen Namen an, damit er im Verwendungszweck steht — sonst können wir deine Spende
+						nicht zuordnen.
 					</p>
 				{/if}
 				{#if regime === 'AT'}
@@ -833,8 +857,8 @@
 				{/if}
 				{#if regime === 'DE' || wantsReceipt}
 					<p>
-						Für deine Zuwendungsbestätigung brauchen wir deine Anschrift, die bei einer Überweisung
-						nicht mitkommt.
+						Für deine Zuwendungsbestätigung brauchen wir deine Anschrift, die bei einer Überweisung nicht
+						mitkommt.
 						<a href={receiptMailto} class="underline underline-offset-2"
 							>Schick sie uns nach der Überweisung per E-Mail</a
 						> — die Nachricht ist schon vorausgefüllt.
@@ -857,32 +881,34 @@
 			In Österreich und in Deutschland ja. In Österreich melden wir deine Spende mit Namen &
 			Geburtsdatum automatisch ans Finanzamt. In Deutschland sind wir beim Bundeszentralamt für
 			Steuern im Zuwendungsempfängerregister eingetragen; dort brauchst du für den
-			Sonderausgabenabzug eine Zuwendungsbestätigung, die wir dir nach deiner Zahlung zuschicken —
-			dafür benötigen wir deine Anschrift. In allen anderen Ländern ist deine Spende nicht
-			absetzungsfähig; du kannst aber trotzdem eine formale Spendenbescheinigung anfordern.
+			Sonderausgabenabzug eine Zuwendungsbestätigung, die wir dir zuschicken — dafür benötigen wir
+			deine Anschrift. In allen anderen Ländern ist deine Spende nicht absetzungsfähig; du kannst
+			aber trotzdem eine formale Spendenbescheinigung anfordern.
+		</p>
+
+		<h3 class="font-semibold mt-4">Wie kann ich online bezahlen?</h3>
+		<p>
+			Mit Kredit- oder Debitkarte, Google Pay oder eps-Überweisung. Die Zahlung wickelt
+			Mollie ab, ein von der niederländischen Zentralbank (De Nederlandsche Bank) beaufsichtigter
+			Zahlungsdienstleister mit Sitz in Amsterdam. Deine Karten- oder Kontodaten gibst du nur auf der
+			gesicherten Zahlungsseite von Mollie ein; wir bekommen sie nie zu sehen.
 		</p>
 
 		<h3 class="font-semibold mt-4">Kann ich meine monatliche Spende ändern oder kündigen?</h3>
 		<p>
-			{#if cardEnabled}
-				Ja, jederzeit — über die <a href="/donate/manage" class="underline underline-offset-2"
-					>Verwaltung deiner Spende</a
-				>
-				schicken wir dir einen Link zu, mit dem du deine Zahlungsmethode ändern oder deine monatliche
-				Spende beenden kannst.
-			{:else}
-				Ja, jederzeit — eine monatliche Spende läuft als Dauerauftrag über deine Bank, den du in
-				deinem Online-Banking ändern oder beenden kannst.
-			{/if}
+			Ja, jederzeit — in der <a href="/donate/manage" class="underline underline-offset-2"
+				>Spendenverwaltung</a
+			> schicken wir dir einen Link, mit dem du den Betrag ändern oder deine Spende beenden kannst. Spendest
+			du per Dauerauftrag, änderst du ihn direkt in deinem Online-Banking.
 		</p>
 
 		<h3 class="font-semibold mt-4">Kann ich auch per Banküberweisung spenden?</h3>
-		<p>Ja. Überweise deinen Wunschbetrag direkt an:</p>
+		<p>Ja, ganz ohne Gebühren. Überweise deinen Wunschbetrag an:</p>
 		<p class="font-mono t-body mt-2">
 			{receiverName}<br />
 			IBAN: {iban}<br />
 			BIC: {bic}<br />
-			{bankName}
+			Raiffeisenbank Gunskirchen
 		</p>
 		<p class="mt-2">
 			Bitte gib als Verwendungszweck deinen Namen an. Bist du in Österreich steuerpflichtig, ergänze
@@ -890,14 +916,10 @@
 			zuordnen und automatisch ans Finanzamt melden.
 		</p>
 
-		<h3 class="font-semibold mt-4">
-			Wofür gibt der Verein Klimadashboard Geld aus und wie finanziert er sich?
-		</h3>
-
+		<h3 class="font-semibold mt-4">Wofür gibt der Verein Klimadashboard Geld aus und wie finanziert er sich?</h3>
 		<p>
-			Auf unserer <a
-				href="/finance"
-				class="font-semibold underline underline-offset-3 decoration-[#EA9010]">Open Finance</a
+			Auf unserer <a href="/finance" class="font-semibold underline underline-offset-3 decoration-[#EA9010]"
+				>Open Finance</a
 			>
 			Seite bekommst du einen detaillierten Blick in unsere Einnahmen und Ausgaben.
 		</p>
@@ -907,21 +929,20 @@
 		<Projects />
 
 		<p class="mt-4">
-			Interesse, mit einer größeren Spende gleich ein ganzes Projekt zu finanzieren? Schreib uns
-			gern an <a href="mailto:team@klimadashboard.org" class="underline">team@klimadashboard.org</a
-			>.
+			Interesse, mit einer größeren Spende gleich ein ganzes Projekt zu finanzieren? Schreib uns gern
+			an <a href="mailto:team@klimadashboard.org" class="underline">team@klimadashboard.org</a>.
 		</p>
 
-		<h3 class="font-semibold mt-4">Bekomme ich eine Spendenbescheinigung?</h3>
+		<h3 class="font-semibold mt-4">Bekomme ich eine Spendenbestätigung?</h3>
 		<p>
-			Bist du in Österreich steuerpflichtig, melden wir deine Spende automatisch ans Finanzamt —
-			eine gesonderte Spendenbescheinigung brauchst du dafür nicht. Spendest du aus Deutschland,
-			bekommst du automatisch eine Zuwendungsbestätigung nach amtlichem Muster; spendest du
-			regelmäßig, fassen wir das Jahr in einer einzigen Sammelbestätigung zusammen. Aus allen
-			anderen Ländern kannst du beim Spenden angeben, dass du eine formale Spendenbescheinigung
-			möchtest; steuerlich absetzbar ist sie dort aktuell nicht.
+			Nach jeder Online-Spende bekommst du eine Bestätigung per E-Mail. Bist du in Österreich
+			steuerpflichtig, melden wir deine Spende automatisch ans Finanzamt — eine gesonderte
+			Spendenbescheinigung brauchst du dafür nicht. Spendest du aus Deutschland, bekommst du eine
+			Zuwendungsbestätigung nach amtlichem Muster; spendest du regelmäßig, fassen wir das Jahr in einer
+			einzigen Sammelbestätigung zusammen. Aus allen anderen Ländern kannst du beim Spenden angeben,
+			dass du eine formale Spendenbescheinigung möchtest.
 		</p>
 
-		<p class="mt-4">&hearts; Danke für deine Unterstützung.</p>
+		<p class="mt-4">♥ Danke für deine Unterstützung.</p>
 	</div>
 </div>

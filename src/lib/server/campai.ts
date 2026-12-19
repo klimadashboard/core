@@ -93,6 +93,8 @@ export async function createDebtor(args: {
  * open item against the debtor's account (visible in "Offene Posten"), no printed
  * document, no formal receipt. This org's chart of accounts uses cost-center
  * "Sphären" accounting, so costCenter1 must be set on every position.
+ * Every position also needs `dimensions` (required since Dec 2026, a 400
+ * otherwise). The org has no dimensions defined, so it is always empty.
  */
 export async function createRevenueReceipt(args: {
 	fetch: typeof globalThis.fetch;
@@ -100,6 +102,8 @@ export async function createRevenueReceipt(args: {
 	accountName: string;
 	amountEUR: number;
 	description: string;
+	/** Unique per payment — the webhook's dedupe key (max 30 chars). */
+	receiptNumber?: string;
 	dbg: string;
 }) {
 	assertEnvCampai();
@@ -116,13 +120,15 @@ export async function createRevenueReceipt(args: {
 		'/receipts/revenue',
 		{
 			account: debtorAccount,
-			receiptNumber: `SPENDE-${Date.now()}`,
+			receiptNumber: args.receiptNumber ?? `SPENDE-${Date.now()}`,
 			totalGrossAmount: amountCents,
 			receiptDate: toISO(today),
 			dueDate: toISO(due),
 			accountName,
 			description,
-			positions: [{ account: 40400, amount: amountCents, description, costCenter1: 1 }]
+			positions: [
+				{ account: 40400, amount: amountCents, description, costCenter1: 1, dimensions: [] }
+			]
 		},
 		dbg,
 		'revenue receipt create'
@@ -138,7 +144,30 @@ export async function createRevenueReceipt(args: {
  */
 const PAYMENT_ACCOUNT = 18000;
 
-/** Marks a revenue receipt as paid immediately — used for the card path, where payment is already confirmed by the time we book it. */
+/**
+ * Finds a receipt by its exact number. Campai's searchTerm is a fuzzy text search,
+ * so results are filtered for an exact match — keep numbers alphanumeric plus "-"
+ * so the search can't tokenise them apart (confirmed live with SPENDE-<digits>).
+ */
+export async function findReceiptByNumber(args: {
+	fetch: typeof globalThis.fetch;
+	receiptNumber: string;
+	dbg: string;
+}): Promise<{ _id: string; paymentStatus?: string } | null> {
+	assertEnvCampai();
+	const res = await campaiPost(
+		args.fetch,
+		'/finance/receipts/list',
+		{ searchTerm: args.receiptNumber, limit: 20 },
+		args.dbg,
+		'receipt lookup'
+	);
+	const receipts: { _id: string; receiptNumber?: string; paymentStatus?: string }[] =
+		res?.receipts ?? [];
+	return receipts.find((r) => r.receiptNumber === args.receiptNumber) ?? null;
+}
+
+/** Marks a revenue receipt as paid immediately — used for online payments, which are already confirmed by the time we book it. */
 export async function markReceiptPaid(args: {
 	fetch: typeof globalThis.fetch;
 	receiptId: string;
@@ -163,7 +192,7 @@ export async function markReceiptPaid(args: {
  * (Germany always, elsewhere on opt-in): only paid donation-type receipts show up
  * in Campai's "requireDonation" view, which createDonationsFromReceipts turns into
  * the actual Spendenbestätigung / Zuwendungsbestätigung. Revenue receipts never do
- * (confirmed live). Nothing is sent from here: the donor already paid by card, and
+ * (confirmed live). Nothing is sent from here: the donor already paid online, and
  * Campai's own receipt email reads as a payment request.
  */
 export async function createDonationReceipt(args: {
@@ -176,6 +205,8 @@ export async function createDonationReceipt(args: {
 	amountEUR: number;
 	address: Address;
 	intro: string;
+	/** Unique per payment — the webhook's dedupe key (max 30 chars). */
+	receiptNumber?: string;
 	dbg: string;
 }) {
 	assertEnvCampai();
@@ -199,6 +230,7 @@ export async function createDonationReceipt(args: {
 			},
 			title: 'Deine Spende | Klimadashboard',
 			intro,
+			...(args.receiptNumber ? { receiptNumber: args.receiptNumber } : {}),
 			account: debtorAccount,
 			accountName: name,
 			receiptDate: toISO(today),
@@ -212,7 +244,8 @@ export async function createDonationReceipt(args: {
 					details: birthdate ? `Geburtsdatum: ${birthdate}` : '',
 					amount: amountCents,
 					account: 40400,
-					costCenter1: 1
+					costCenter1: 1,
+					dimensions: []
 				}
 			],
 			queueReceiptDocument: false

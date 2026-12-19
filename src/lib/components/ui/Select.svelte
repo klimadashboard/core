@@ -47,11 +47,7 @@
 			{value}
 			{disabled}
 			on:change={handleChange}
-			class="block w-full cursor-pointer appearance-none rounded-full border border-gray-300 bg-white py-1.5 pr-8 pl-3
-				t-small shadow-xs transition-colors hover:border-gray-400
-				focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500
-				dark:border-gray-600 dark:bg-gray-900 dark:hover:border-gray-500
-				disabled:cursor-not-allowed disabled:opacity-50"
+			class="input input-sm block w-full"
 		>
 			{#if grouped}
 				{#each groups as group}
@@ -70,20 +66,5 @@
 				{/each}
 			{/if}
 		</select>
-
-		<!-- Same chevron as the region menu (RegionDrilldown) and the same height, font and border
-		     as its button, so dropdowns, region menu and switches read as one set of controls -->
-		<svg
-			class="pointer-events-none absolute top-1/2 right-2.5 h-4 w-4 -translate-y-1/2 text-gray-500 dark:text-gray-400"
-			viewBox="0 0 24 24"
-			fill="none"
-			stroke="currentColor"
-			stroke-width="2"
-			stroke-linecap="round"
-			stroke-linejoin="round"
-			aria-hidden="true"
-		>
-			<path d="m6 9 6 6 6-6" />
-		</svg>
 	</div>
 </div>
