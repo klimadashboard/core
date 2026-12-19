@@ -7,61 +7,23 @@ import type {
 	ChartFetchParams,
 	EmbedOptionDeclaration
 } from '$lib/components/charts/types';
-import { formatNumber, formatPeriodDate } from '$lib/utils/formatters';
+import { formatDate, formatNumber, formatPeriodDate } from '$lib/utils/formatters';
 import { PUBLIC_VERSION } from '$env/static/public';
 import { filterCategoryValues } from '$lib/components/charts/utils/privacyFilter';
 import { readItems } from '@directus/sdk';
 import getDirectusInstance from '$lib/utils/directus';
-import { getAggregateMembers } from '$lib/utils/regionAggregation';
+import {
+	compactSources,
+	fetchCarRegistrations,
+	fetchCarStock,
+	firstWithData,
+	LAYER_LABELS as layerLabels,
+	OWNERSHIP_CATEGORIES,
+	type CarRegionCandidate
+} from '$lib/utils/mobilityCars';
 import { regionPhrases } from '$lib/utils/regionPhrase';
 
 export type DataMode = 'bestand' | 'neuzulassungen';
-
-// Get country code from PUBLIC_VERSION
-const getCountryCode = () => PUBLIC_VERSION.toUpperCase();
-
-// Layer hierarchy for fallback (smallest/most local first)
-const layerHierarchy = [
-	'municipality',
-	'gemeinde',
-	'district',
-	'bezirk',
-	'kreis',
-	'landkreis',
-	'city',
-	'stadt',
-	'region',
-	'regierungsbezirk',
-	'bundesland',
-	'state',
-	'country',
-	'land'
-];
-
-/** Readable German labels for layer values (used as fallback when layer_label is empty) */
-const layerLabels: Record<string, string> = {
-	municipality: 'Gemeinde',
-	gemeinde: 'Gemeinde',
-	district: 'Bezirk',
-	bezirk: 'Bezirk',
-	kreis: 'Kreis',
-	landkreis: 'Landkreis',
-	city: 'Stadt',
-	stadt: 'Stadt',
-	region: 'Region',
-	regierungsbezirk: 'Regierungsbezirk',
-	bundesland: 'Bundesland',
-	state: 'Bundesland',
-	country: 'Land',
-	land: 'Land'
-};
-
-/** Get priority for a layer (lower = more local = preferred) */
-function getLayerPriority(layer: string): number {
-	const lowerLayer = layer.toLowerCase();
-	const index = layerHierarchy.findIndex((l) => lowerLayer.includes(l));
-	return index === -1 ? 999 : index;
-}
 
 export interface VehicleParams {
 	layer?: 'municipality' | 'district';
@@ -76,7 +38,6 @@ export interface FetchResult {
 	regionId: string;
 	regionName: string;
 	regionLayerLabel: string;
-	layerPriority: number;
 	/** Whether any category values were suppressed for data privacy */
 	hasPrivacySuppression?: boolean;
 }
@@ -98,351 +59,132 @@ export interface VehicleRawData {
 }
 
 // Category configuration with colors and order
-// Colors chosen to work well in both light and dark modes
+// color = light mode; colorDark (optional) overrides it in dark mode
 // Order: clean (left) to dirty (right), with "Sonstige" at the end
-export const categoryConfig: Record<string, { label: string; color: string; order: number }> = {
-	Elektro: { label: 'Elektro', color: '#10B981', order: 0 },
-	'Plug-in-Hybrid': { label: 'Plug-in', color: '#8B5CF6', order: 1 },
-	Hybrid: { label: 'Hybrid', color: '#38BDF8', order: 2 },
-	'Hybrid (ohne Plug-in)': { label: 'Hybrid', color: '#38BDF8', order: 2 },
+export const categoryConfig: Record<
+	string,
+	{ label: string; color: string; colorDark?: string; order: number }
+> = {
+	Elektro: { label: 'Elektro', color: '#059669', colorDark: '#10B981', order: 0 },
+	'Plug-in-Hybrid': { label: 'Plug-in', color: '#0284C7', order: 1 },
+	Hybrid: { label: 'Hybrid', color: 'oklch(40% 0.07 215)', colorDark: 'oklch(55% 0.05 210)', order: 2 },
+	'Hybrid (ohne Plug-in)': { label: 'Hybrid', color: 'oklch(40% 0.07 215)', colorDark: 'oklch(55% 0.05 210)', order: 2 },
 	Gas: { label: 'Gas', color: '#EF4444', order: 3 },
-	Benzin: { label: 'Benzin', color: '#F59E0B', order: 4 },
-	Diesel: { label: 'Diesel', color: '#DB2777', order: 5 },
-	Sonstige: { label: 'Sonstige', color: '#94A3B8', order: 99 }
+	Benzin: {
+		label: 'Benzin',
+		color: 'oklch(50% 0.01 60)',
+		colorDark: 'oklch(70.7% 0.022 261.325)',
+		order: 4
+	},
+	Diesel: { label: 'Diesel', color: 'oklch(52% 0.13 40)', colorDark: 'oklch(56% 0.13 40)', order: 5 },
+	Sonstige: {
+		label: 'Sonstige',
+		color: 'oklch(60% 0.06 260)',
+		colorDark: 'oklch(75% 0.06 260)',
+		order: 99
+	}
 };
 
 // Fallback colors (work in both light and dark modes)
 export const fallbackColors = ['#10B981', '#3B82F6', '#94A3B8', '#EF4444', '#F59E0B'];
 
-/** Fetch Bestand data from the mobility cars endpoint */
-async function fetchBestandData(
-	region: Region | null
-): Promise<{
-	data: VehicleRawData;
-	categories: string[];
-	updateDate: string;
-	regionName: string;
-	source: string;
-	hasPrivacySuppression?: boolean;
-} | null> {
-	const country = getCountryCode();
-	const isCountryLevel = !region || region.layer === 'country';
-	// Aggregate regions (Metropolregion): sum their member districts like the country branch
-	const members = await getAggregateMembers(region);
-	const memberIds = members ? new Set(members.map((m) => m.id)) : null;
+type ShareResult = Omit<FetchResult, 'regionId' | 'regionName' | 'regionLayerLabel'> & { regionName: string };
 
-	let yearData: Record<string, Record<string, number>>;
-	let regionName: string;
-	let source: string;
+const byOrder = (a: string, b: string) => (categoryConfig[a]?.order ?? 99) - (categoryConfig[b]?.order ?? 99);
 
-	if (isCountryLevel || memberIds) {
-		// Country-level: fetch all districts and aggregate
-		const url = `https://base.klimadashboard.org/get-mobility-cars?layer=district&country=${country}&includeMeta=true`;
-		const resp = await fetch(url);
-		if (!resp.ok) return null;
+/** Absolute values and shares of the given categories, after the privacy filter */
+function sharesOf(values: Record<string, number>, categories: string[], year: number) {
+	const raw = Object.fromEntries(categories.map((c) => [c, values[c] || 0]));
+	const { data: absolute, hasPrivacySuppression } = filterCategoryValues(raw);
+	const total = Object.values(absolute).reduce((sum, v) => sum + v, 0);
+	const shares = Object.fromEntries(categories.map((c) => [c, total > 0 ? absolute[c] / total : 0]));
+	return { data: { year, total, categories: absolute, shares } as VehicleRawData, hasPrivacySuppression };
+}
 
-		const districts = await resp.json();
-		if (!Array.isArray(districts) || districts.length === 0) return null;
-
-		yearData = {};
-		const allSourceParts = new Set<string>();
-
-		for (const district of districts) {
-			if (memberIds && !memberIds.has(district.region?.id)) continue;
-			const dData = district.data || {};
-			if (district.source) {
-				for (const part of String(district.source).split(',')) {
-					const trimmed = part.trim();
-					if (trimmed) allSourceParts.add(trimmed);
-				}
-			}
-
-			for (const [year, categories] of Object.entries(dData)) {
-				// Only yearly stocks (1 January) are comparable across districts; some districts
-				// (Stuttgart) add monthly values like "2026-10-31", which would otherwise become
-				// the "latest" period and stand in for the whole sum
-				if (!/^\d{4}$/.test(year)) continue;
-				// Stuttgart's yearly KBA rows hold only "Insgesamt"; its drive types come from its
-				// own monthly series (Statistisches Amt Stuttgart): use the stock on 31.12. before
-				const hasDriveTypes = Object.keys(categories as Record<string, number>).some(
-					(cat) => !['Insgesamt', 'Privat', 'Firmen'].includes(cat)
-				);
-				const values = hasDriveTypes ? categories : (dData[`${+year - 1}-12-31`] ?? categories);
-				if (!yearData[year]) yearData[year] = {};
-				for (const [cat, val] of Object.entries(values as Record<string, number>)) {
-					yearData[year][cat] = (yearData[year][cat] || 0) + ((val as number) || 0);
-				}
-			}
-		}
-
-		regionName = memberIds
-			? region!.name
-			: country === 'DE' ? 'Deutschland' : country === 'AT' ? 'Österreich' : country;
-		// Keep raw source parts — will be filtered by displayed year later
-		source = [...allSourceParts].join(', ');
-	} else {
-		// Single-region: use the region-specific endpoint
-		const regionKey = region?.id || (country === 'DE' ? 'DE' : country);
-		const url = `https://base.klimadashboard.org/get-mobility-cars?region=${encodeURIComponent(regionKey)}&country=${country}&includeMeta=true`;
-
-		const resp = await fetch(url);
-		if (!resp.ok) {
-			if (resp.status === 404 || resp.status === 400) return null;
-			throw new Error(`Endpoint error ${resp.status}`);
-		}
-
-		const result = await resp.json();
-		if (result.error) return null;
-
-		yearData = result.data || {};
-		regionName = result.region?.name || region?.name || (country === 'DE' ? 'Deutschland' : country);
-		source = result.source || result.meta?.source || '';
-	}
-
-	const periods = Object.keys(yearData).sort();
-
-	if (periods.length === 0) {
-		return null;
-	}
-
-	// Get the latest period (date string like "2026-04-30" or legacy year string)
-	const latestPeriod = periods[periods.length - 1];
+/** Stock by drive type in the latest period (1 January, or a later monthly value) */
+async function fetchBestandData(region: CarRegionCandidate, fetchFn: typeof fetch): Promise<ShareResult | null> {
+	const stock = await fetchCarStock(region, fetchFn);
+	const periods = stock ? Object.keys(stock.periods).sort() : [];
+	const latestPeriod = periods.at(-1);
+	if (!stock || !latestPeriod) return null;
+	const latest = stock.periods[latestPeriod];
 	const latestYear = new Date(latestPeriod).getFullYear();
-	const latestYearData = yearData[latestPeriod] || {};
 
-	// Filter source to only show entries relevant to the displayed year
-	if (source.includes(',')) {
-		const sourceParts = source.split(',').map((s) => s.trim()).filter(Boolean);
-		const yearStr = String(latestYear);
-		const matching = sourceParts.filter((p) => p.includes(yearStr));
-		const partsToDedup = matching.length > 0 ? matching : sourceParts;
-		const baseNames = new Set(partsToDedup.map((s) => s.replace(/\s+\d{4}(-\d{2})?$/, '')));
-		source = [...baseNames].join(', ');
-	}
+	// Only the sources relevant to the displayed year
+	const parts = [...stock.sourceCounts.keys()];
+	const source =
+		stock.summed || parts.length > 1
+			? compactSources(parts.some((p) => p.includes(String(latestYear))) ? parts.filter((p) => p.includes(String(latestYear))) : parts)
+			: stock.rawSource;
 
-	// Get all categories (excluding 'Insgesamt', 'Privat', 'Firmen' which are ownership types, not drive types)
-	const excludedCategories = ['Insgesamt', 'Privat', 'Firmen'];
-	const allCategories = Object.keys(latestYearData).filter((k) => !excludedCategories.includes(k));
+	// No drive types (only ownership totals): null lets the next larger region step in
+	const categories = Object.keys(latest).filter((k) => !OWNERSHIP_CATEGORIES.includes(k)).sort(byOrder);
+	if (!categories.length) return null;
 
-	// If no usable categories found (only Privat/Firmen/Insgesamt), return null to trigger fallback
-	if (allCategories.length === 0) {
-		return null;
-	}
-
-	// Sort categories by configured order
-	const categories = allCategories.sort((a, b) => {
-		const orderA = categoryConfig[a]?.order ?? 99;
-		const orderB = categoryConfig[b]?.order ?? 99;
-		return orderA - orderB;
-	});
-
-	// Build raw data for latest year
-	const rawCategoriesData: Record<string, number> = {};
-
-	for (const cat of categories) {
-		rawCategoriesData[cat] = latestYearData[cat] || 0;
-	}
-
-	// Apply privacy filter to category values
-	const { data: categoriesData, hasPrivacySuppression } = filterCategoryValues(rawCategoriesData);
-
-	// Recalculate total after privacy filtering
-	const filteredTotal = Object.values(categoriesData).reduce((sum, val) => sum + val, 0);
-
-	// Calculate shares from filtered values
-	const sharesData: Record<string, number> = {};
-	for (const cat of categories) {
-		sharesData[cat] = filteredTotal > 0 ? categoriesData[cat] / filteredTotal : 0;
-	}
-
-	const data: VehicleRawData = {
-		year: latestYear,
-		total: filteredTotal,
-		categories: categoriesData,
-		shares: sharesData
-	};
-
-	const updateDate = new Date(latestPeriod).toISOString();
-
-	return { data, categories, updateDate, regionName, source, hasPrivacySuppression };
-}
-
-/** Fetch Neuzulassungen data from Directus */
-async function fetchNeuzulassungenData(
-	region: Region | null
-): Promise<{
-	data: VehicleRawData;
-	categories: string[];
-	updateDate: string;
-	regionName: string;
-	source: string;
-	hasPrivacySuppression?: boolean;
-} | null> {
-	const country = getCountryCode();
-	const defaultRegionName =
-		country === 'DE' ? 'Deutschland' : country === 'AT' ? 'Österreich' : country;
-
-	// Only rows for the region itself: the table holds single regions (e.g. Stuttgart), so
-	// summing all rows of a country would pass those regions off as the whole country.
-	// Without a region id (bare country code) there is nothing to look up: `region` is a UUID field
-	if (!region?.id || region.id === country) {
-		return null;
-	}
-	const url = `https://base.klimadashboard.org/items/mobility_cars_registrations?filter[region][_eq]=${region.id}&filter[country][_eq]=${country}&sort=-period&limit=-1`;
-
-	const response = await fetch(url);
-	if (!response.ok) {
-		return null;
-	}
-
-	const result = await response.json();
-	const records = (result.data || []) as Array<{
-		region: string;
-		country: string;
-		period: string;
-		category: string;
-		value: number;
-		source?: string;
-	}>;
-
-	if (records.length === 0) {
-		return null;
-	}
-
-	// Get the latest period
-	const periods = [...new Set(records.map((r) => r.period))].sort();
-	const latestPeriod = periods[periods.length - 1];
-	const latestRecords = records.filter((r) => r.period === latestPeriod);
-
-	// Get all categories and sort by configured order
-	const categories = [...new Set(latestRecords.map((r) => r.category))].sort((a, b) => {
-		const orderA = categoryConfig[a]?.order ?? 99;
-		const orderB = categoryConfig[b]?.order ?? 99;
-		return orderA - orderB;
-	});
-
-	// Build data structure - values are now absolute numbers
-	const rawCategoriesData: Record<string, number> = {};
-
-	// First pass: collect absolute values
-	for (const cat of categories) {
-		const record = latestRecords.find((r) => r.category === cat);
-		rawCategoriesData[cat] = record?.value || 0;
-	}
-
-	// Apply privacy filter to category values
-	const { data: categoriesData, hasPrivacySuppression } = filterCategoryValues(rawCategoriesData);
-
-	// Calculate total from filtered values
-	const total = Object.values(categoriesData).reduce((sum, val) => sum + val, 0);
-
-	// Calculate shares from filtered absolute values
-	const sharesData: Record<string, number> = {};
-	for (const cat of categories) {
-		sharesData[cat] = total > 0 ? categoriesData[cat] / total : 0;
-	}
-
-	const date = new Date(latestPeriod);
-	const year = date.getFullYear();
-
-	const data: VehicleRawData = {
-		year,
-		total,
-		categories: categoriesData,
-		shares: sharesData
-	};
-
-	const updateDate = date.toISOString();
-	const regionName = region?.name || defaultRegionName;
-
-	// Extract source from first record
-	const source = records[0]?.source || '';
-
-	return { data, categories, updateDate, regionName, source, hasPrivacySuppression };
-}
-
-/** Fetch data for multiple region candidates and return the best match (most local with data) */
-export async function fetchDataWithFallback(
-	regionCandidates: Array<{ id: string; name: string; layer?: string; layer_label?: string }>,
-	params: VehicleParams
-): Promise<FetchResult | null> {
-	const country = getCountryCode();
-	const countryName = country === 'DE' ? 'Deutschland' : country === 'AT' ? 'Österreich' : country;
-
-	// If no candidates, add country as fallback
-	const candidates =
-		regionCandidates.length > 0
-			? regionCandidates
-			: [{ id: country, name: countryName, layer: 'country', layer_label: 'Land' }];
-
-	// Try fetching for each candidate in parallel
-	const results = await Promise.all(
-		candidates.map(async (candidate) => {
-			try {
-				// Create a minimal Region object for the fetch functions
-				const regionObj: Region = {
-					id: candidate.id,
-					name: candidate.name,
-					layer: candidate.layer || 'unknown'
-				} as Region;
-
-				const result =
-					params.mode === 'neuzulassungen'
-						? await fetchNeuzulassungenData(regionObj)
-						: await fetchBestandData(regionObj);
-
-				if (result && Object.keys(result.data.shares).length > 0) {
-					return {
-						...result,
-						regionId: candidate.id,
-						regionName: result.regionName || candidate.name,
-						// Use layer_label from the region object (passed from getRegion), not from API response
-						regionLayerLabel: candidate.layer_label || '',
-						layerPriority: getLayerPriority(candidate.layer || 'unknown')
-					} as FetchResult;
-				}
-			} catch (err) {
-				// Ignore errors, try next candidate
-			}
-			return null;
-		})
-	);
-
-	// Filter out null results and sort by layer priority (lowest = most local)
-	const validResults = results.filter((r): r is FetchResult => r !== null);
-	validResults.sort((a, b) => a.layerPriority - b.layerPriority);
-
-	// Return the most local result with data
-	return validResults[0] || null;
-}
-
-/** Check data availability for multiple region candidates */
-export async function checkDataAvailabilityWithFallback(
-	regionCandidates: Array<{ id: string; name: string; layer?: string; layer_label?: string }>
-): Promise<{
-	hasBestand: boolean;
-	hasNeuzulassungen: boolean;
-	bestandRegion: { id: string; name: string } | null;
-	neuzulassungenRegion: { id: string; name: string } | null;
-}> {
-	const [bestandResult, neuzulassungenResult] = await Promise.all([
-		fetchDataWithFallback(regionCandidates, { mode: 'bestand' }),
-		fetchDataWithFallback(regionCandidates, { mode: 'neuzulassungen' })
-	]);
-
+	const { data, hasPrivacySuppression } = sharesOf(latest, categories, latestYear);
 	return {
-		hasBestand: bestandResult !== null,
-		hasNeuzulassungen: neuzulassungenResult !== null,
-		bestandRegion: bestandResult
-			? { id: bestandResult.regionId, name: bestandResult.regionName }
-			: null,
-		neuzulassungenRegion: neuzulassungenResult
-			? { id: neuzulassungenResult.regionId, name: neuzulassungenResult.regionName }
-			: null
+		data,
+		categories,
+		updateDate: new Date(latestPeriod).toISOString(),
+		regionName: stock.regionName,
+		source,
+		hasPrivacySuppression
 	};
 }
 
-/** Convert raw data to waffle chart cell data */
+/** New registrations by drive type in the latest period */
+async function fetchNeuzulassungenData(region: CarRegionCandidate, fetchFn: typeof fetch): Promise<ShareResult | null> {
+	const records = await fetchCarRegistrations(region.id, fetchFn);
+	const latestPeriod = records?.at(-1)?.period;
+	if (!records || !latestPeriod) return null;
+	const latest = records.filter((r) => r.period === latestPeriod);
+	const categories = [...new Set(latest.map((r) => r.category))].sort(byOrder);
+	const values = Object.fromEntries(latest.map((r) => [r.category, r.value || 0]));
+	const date = new Date(latestPeriod);
+	const { data, hasPrivacySuppression } = sharesOf(values, categories, date.getFullYear());
+	return {
+		data,
+		categories,
+		updateDate: date.toISOString(),
+		regionName: region.name,
+		source: records[0]?.source || '',
+		hasPrivacySuppression
+	};
+}
+
+/** The most local candidate with data for the mode (the region itself, then its parents) */
+export async function fetchDataWithFallback(
+	regionCandidates: CarRegionCandidate[],
+	params: VehicleParams,
+	fetchFn: typeof fetch = fetch
+): Promise<FetchResult | null> {
+	const load = params.mode === 'neuzulassungen' ? fetchNeuzulassungenData : fetchBestandData;
+	const result = await firstWithData(regionCandidates, async (c) => {
+		const r = await load(c, fetchFn);
+		return r && Object.keys(r.data.shares).length > 0 ? r : null;
+	});
+	if (!result) return null;
+	const { candidate, ...rest } = result;
+	return {
+		...rest,
+		regionId: candidate.id,
+		regionName: rest.regionName || candidate.name,
+		regionLayerLabel: candidate.layer_label || ''
+	};
+}
+
+/** Both modes for the candidates; the charts keep the results instead of loading them again */
+export async function checkDataAvailabilityWithFallback(
+	regionCandidates: CarRegionCandidate[],
+	fetchFn: typeof fetch = fetch
+): Promise<{ bestand: FetchResult | null; neuzulassungen: FetchResult | null }> {
+	const [bestand, neuzulassungen] = await Promise.all([
+		fetchDataWithFallback(regionCandidates, { mode: 'bestand' }, fetchFn),
+		fetchDataWithFallback(regionCandidates, { mode: 'neuzulassungen' }, fetchFn)
+	]);
+	return { bestand, neuzulassungen };
+}
+
 export function buildWaffleData(data: VehicleRawData, categories: string[]): VehicleShareData[] {
 	const result: VehicleShareData[] = [];
 
@@ -495,7 +237,7 @@ export function buildWaffleData(data: VehicleRawData, categories: string[]): Veh
 			result.push({
 				key,
 				label: config?.label || 'Sonstige',
-				color: config?.color || '#94A3B8',
+				color: config?.color || 'oklch(60% 0.06 260)',
 				share: sonstigeShare,
 				absolute: sonstigeAbsolute,
 				cells
@@ -515,18 +257,6 @@ export function buildWaffleData(data: VehicleRawData, categories: string[]): Veh
 	return result;
 }
 
-/** Build array of 100 cells for the waffle grid */
-export function buildWaffleGrid(waffleData: VehicleShareData[]): string[] {
-	const grid: string[] = [];
-
-	for (const category of waffleData) {
-		for (let i = 0; i < category.cells; i++) {
-			grid.push(category.key);
-		}
-	}
-
-	return grid;
-}
 
 /** Format percentage with German locale (comma as decimal separator) */
 function formatPercent(value: number): string {
@@ -559,6 +289,13 @@ export function getTableColumns(periodLabel?: string): TableColumn[] {
 	];
 }
 
+/** A word underlined in the colour of its category, light and dark (as in the heating title) */
+function underlined(word: string, key: string): string {
+	const c = categoryConfig[key];
+	const light = c?.color || 'currentColor';
+	return `<span class="underline underline-offset-4 decoration-[var(--c)] dark:decoration-[var(--cd)]" style="--c: ${light}; --cd: ${c?.colorDark || light}">${word}</span>`;
+}
+
 /** Generate dynamic title based on mode and electric share */
 function generateTitle(waffleData: VehicleShareData[], regionName: string, mode: DataMode): string {
 	const elektro = waffleData.find((c) => c.key === 'Elektro');
@@ -570,7 +307,7 @@ function generateTitle(waffleData: VehicleShareData[], regionName: string, mode:
 		const diesel = waffleData.find((c) => c.key === 'Diesel');
 		const fossilShare = (benzin?.share ?? 0) + (diesel?.share ?? 0);
 		const fossilPercent = Math.round(fossilShare * 100);
-		return `${regionPhrases(String(regionName)).InRegion} werden ${fossilPercent}% der Autos mit fossilen Kraftstoffen betankt – Elektroautos machen bisher lediglich ${elektroPercent}% aus.`;
+		return `${regionPhrases(regionName).InRegion} fahren ${fossilPercent} % der Pkw mit ${underlined('Benzin', 'Benzin')} oder ${underlined('Diesel', 'Diesel')}, lediglich ${elektroPercent} % rein ${underlined('elektrisch', 'Elektro')}.`;
 	}
 
 	// For Neuzulassungen: dynamic phrasing based on electric share
@@ -579,35 +316,35 @@ function generateTitle(waffleData: VehicleShareData[], regionName: string, mode:
 	const sharePercent = elektroShare * 100;
 
 	if (sharePercent >= 50) {
-		return `Mehr als jeder zweite Neuwagen ${regionPhrases(String(regionName)).inRegion} ist ein E-Auto.`;
+		return `Mehr als jeder zweite Neuwagen ${regionPhrases(regionName).inRegion} ist ein E-Auto.`;
 	} else if (sharePercent === 50) {
-		return `Jeder zweite Neuwagen ${regionPhrases(String(regionName)).inRegion} ist ein E-Auto.`;
+		return `Jeder zweite Neuwagen ${regionPhrases(regionName).inRegion} ist ein E-Auto.`;
 	} else if (sharePercent >= 45) {
-		return `Fast jeder zweite Neuwagen ${regionPhrases(String(regionName)).inRegion} ist ein E-Auto.`;
+		return `Fast jeder zweite Neuwagen ${regionPhrases(regionName).inRegion} ist ein E-Auto.`;
 	} else if (sharePercent >= 40) {
-		return `Zwei von fünf Neuwagen ${regionPhrases(String(regionName)).inRegion} sind E-Autos.`;
+		return `Zwei von fünf Neuwagen ${regionPhrases(regionName).inRegion} sind E-Autos.`;
 	} else if (sharePercent > 33.33) {
-		return `Mehr als jeder dritte Neuwagen ${regionPhrases(String(regionName)).inRegion} ist ein E-Auto.`;
+		return `Mehr als jeder dritte Neuwagen ${regionPhrases(regionName).inRegion} ist ein E-Auto.`;
 	} else if (sharePercent >= 30) {
-		return `Fast jeder dritte Neuwagen ${regionPhrases(String(regionName)).inRegion} ist ein E-Auto.`;
+		return `Fast jeder dritte Neuwagen ${regionPhrases(regionName).inRegion} ist ein E-Auto.`;
 	} else if (sharePercent > 25) {
-		return `Mehr als jeder vierte Neuwagen ${regionPhrases(String(regionName)).inRegion} ist ein E-Auto.`;
+		return `Mehr als jeder vierte Neuwagen ${regionPhrases(regionName).inRegion} ist ein E-Auto.`;
 	} else if (sharePercent >= 23) {
-		return `Fast jeder vierte Neuwagen ${regionPhrases(String(regionName)).inRegion} ist ein E-Auto.`;
+		return `Fast jeder vierte Neuwagen ${regionPhrases(regionName).inRegion} ist ein E-Auto.`;
 	} else if (sharePercent > 20) {
-		return `Mehr als jeder fünfte Neuwagen ${regionPhrases(String(regionName)).inRegion} ist ein E-Auto.`;
+		return `Mehr als jeder fünfte Neuwagen ${regionPhrases(regionName).inRegion} ist ein E-Auto.`;
 	} else if (sharePercent >= 18) {
-		return `Fast jeder fünfte Neuwagen ${regionPhrases(String(regionName)).inRegion} ist ein E-Auto.`;
+		return `Fast jeder fünfte Neuwagen ${regionPhrases(regionName).inRegion} ist ein E-Auto.`;
 	} else if (sharePercent > 16.67) {
-		return `Mehr als jeder sechste Neuwagen ${regionPhrases(String(regionName)).inRegion} ist ein E-Auto.`;
+		return `Mehr als jeder sechste Neuwagen ${regionPhrases(regionName).inRegion} ist ein E-Auto.`;
 	} else if (sharePercent >= 14) {
-		return `Fast jeder sechste Neuwagen ${regionPhrases(String(regionName)).inRegion} ist ein E-Auto.`;
+		return `Fast jeder sechste Neuwagen ${regionPhrases(regionName).inRegion} ist ein E-Auto.`;
 	} else if (sharePercent > 10) {
-		return `Mehr als jeder zehnte Neuwagen ${regionPhrases(String(regionName)).inRegion} ist ein E-Auto.`;
+		return `Mehr als jeder zehnte Neuwagen ${regionPhrases(regionName).inRegion} ist ein E-Auto.`;
 	} else if (sharePercent >= 8) {
-		return `Fast jeder zehnte Neuwagen ${regionPhrases(String(regionName)).inRegion} ist ein E-Auto.`;
+		return `Fast jeder zehnte Neuwagen ${regionPhrases(regionName).inRegion} ist ein E-Auto.`;
 	} else {
-		return `${elektroPercent}% der Neuwagen ${regionPhrases(String(regionName)).inRegion} sind E-Autos.`;
+		return `${elektroPercent}% der Neuwagen ${regionPhrases(regionName).inRegion} sind E-Autos.`;
 	}
 }
 
@@ -621,7 +358,12 @@ export function getPlaceholders(
 	layerLabel?: string,
 	updateDate?: string
 ): Record<string, string | number> {
-	const lastUpdateDate = updateDate ? formatPeriodDate(updateDate) : '';
+	// Bestand in DE is a stock on a fixed Stichtag (1 January): show the exact date
+	const lastUpdateDate = !updateDate
+		? ''
+		: mode === 'bestand' && PUBLIC_VERSION === 'de'
+			? formatDate(updateDate)
+			: formatPeriodDate(updateDate);
 	const placeholders: Record<string, string | number> = {
 		year: data.year,
 		total: formatNumber(data.total, 0),
@@ -645,23 +387,6 @@ export function getPlaceholders(
 	}
 
 	return placeholders;
-}
-
-/** Check which data modes are available for a region (legacy - use checkDataAvailabilityWithFallback instead) */
-export async function checkDataAvailability(
-	region: Region | null
-): Promise<{ hasBestand: boolean; hasNeuzulassungen: boolean }> {
-	const [bestandResult, neuzulassungenResult] = await Promise.all([
-		fetchBestandData(region).catch(() => null),
-		fetchNeuzulassungenData(region).catch(() => null)
-	]);
-
-	// Check if data has meaningful content
-	const hasBestand = bestandResult !== null && Object.keys(bestandResult.data.shares).length > 0;
-	const hasNeuzulassungen =
-		neuzulassungenResult !== null && Object.keys(neuzulassungenResult.data.shares).length > 0;
-
-	return { hasBestand, hasNeuzulassungen };
 }
 
 /** Build ChartData object */
@@ -725,8 +450,8 @@ export function buildChartData(
 		const originalRegionDisplay = originalLabel
 			? `${fallbackInfo.originalRegionName} (${originalLabel})`
 			: fallbackInfo.originalRegionName;
-		const disclaimer = `Daten für ${dataRegionDisplay} (nicht verfügbar für ${originalRegionDisplay})`;
-		sourceText = sourceText ? `${sourceText} · ${disclaimer}` : disclaimer;
+		const disclaimer = `Daten ${regionPhrases(dataRegionDisplay).forRegion} (nicht verfügbar ${regionPhrases(originalRegionDisplay).forRegion})`;
+		sourceText = sourceText ? `${sourceText} | ${disclaimer}` : disclaimer;
 	}
 
 	// Build regionName with layer_label suffix for disambiguation (e.g., "Meißen (Landkreis)")
@@ -801,9 +526,9 @@ export async function fetchChartData({
 		};
 	});
 
-	const neuzulassungenResult = await fetchDataWithFallback(candidates, { mode: 'neuzulassungen' });
+	const neuzulassungenResult = await fetchDataWithFallback(candidates, { mode: 'neuzulassungen' }, fetchFn);
 	const activeMode: DataMode = neuzulassungenResult ? 'neuzulassungen' : 'bestand';
-	const result = neuzulassungenResult ?? (await fetchDataWithFallback(candidates, { mode: 'bestand' }));
+	const result = neuzulassungenResult ?? (await fetchDataWithFallback(candidates, { mode: 'bestand' }, fetchFn));
 	if (!result) return null;
 
 	const waffleData = buildWaffleData(result.data, result.categories);

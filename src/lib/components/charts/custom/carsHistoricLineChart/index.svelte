@@ -1,5 +1,8 @@
 <!-- $lib/components/charts/custom/vehicleRegistrations/index.svelte -->
 <script lang="ts">
+	import { spreadLabels } from '$lib/components/charts/utils/spreadLabels';
+	import { createRegionSwitch } from '$lib/utils/regionSwitch';
+	import ChartSettings from '$lib/components/charts/ChartSettings.svelte';
 	import { page } from '$app/state';
 	import type { ChartData } from '$lib/components/charts/types';
 	import type { Region } from '$lib/utils/getRegion';
@@ -10,8 +13,10 @@
 	import Tooltip from '$lib/components/charts/primitives/Tooltip.svelte';
 	import Switch from '$lib/components/Switch.svelte';
 	import { t } from '$lib/utils/t';
+	import RegionDrilldown from '$lib/components/charts/RegionDrilldown.svelte';
+	import { PUBLIC_VERSION } from '$env/static/public';
+	import { formatNumber } from '$lib/utils/formatters';
 	import {
-		fetchDataWithFallback,
 		buildChartData,
 		buildSeriesConfigs,
 		checkDataAvailabilityWithFallback,
@@ -66,13 +71,28 @@
 	// Mode switch
 	let activeMode: DataMode = 'neuzulassungen';
 
-	// Build region candidates from current region + parents (for fallback)
+	// Region shown in the chart: the card's region, a Kreis (AT: also Gemeinde) inside it or a
+	// larger region around it, picked in the RegionDrilldown (as in carsArea / carsTypes)
+	const picked = createRegionSwitch();
+	$: picked.follow(region);
+	$: activeRegion = $picked ?? region;
+
+	// Drive types exist per Kreis in DE (Gemeinden only have Privat/Firmen), per Gemeinde in AT
+	const drilldownDepth: 'all' | 'districts' = PUBLIC_VERSION === 'at' ? 'all' : 'districts';
+	$: showDrilldown = !regionLoading && !!region?.layer && region.layer !== 'country';
+
+	// Build region candidates from the shown region + parents (for fallback)
 	// The API accepts region IDs directly, so we just pass the IDs
 	// Only treat as region if it has a valid layer (page content items from RegionProvider don't)
-	$: regionCandidates = region?.layer
+	$: regionCandidates = activeRegion?.layer
 		? [
-				{ id: region.id, name: region.name, layer: region.layer, layer_label: region.layer_label },
-				...(region.parents?.map((p: any) => ({
+				{
+					id: activeRegion.id,
+					name: activeRegion.name,
+					layer: activeRegion.layer,
+					layer_label: activeRegion.layer_label
+				},
+				...(activeRegion.parents?.map((p: any) => ({
 					id: p.id,
 					name: p.name || 'Parent region',
 					layer: p.layer,
@@ -91,7 +111,6 @@
 	$: showSwitch = hasBestand && hasNeuzulassungen;
 
 	// Derived
-	$: params = { mode: activeMode };
 
 	// Transform data for Chart component (needs numeric x values)
 	$: chartData = data.map((d) => ({
@@ -146,46 +165,17 @@
 						key: series.key,
 						label: series.label,
 						color: series.color,
+						colorDark: series.colorDark,
 						x: lastRow?.date.getTime() || 0,
 						y: value,
-						displayValue: `${(value * 100).toFixed(1)}%`
+						displayValue: `${formatNumber(value * 100, 1)} %`
 					};
 				})
 			: [];
 
-	// Resolve label positions to avoid overlaps
-	function resolveOverlaps(
-		labels: typeof labelData,
-		yScale: (v: number) => number,
-		minSpacing: number = 18
-	): Array<(typeof labelData)[0] & { adjustedY: number }> {
-		if (labels.length === 0) return [];
-
-		// Sort by y position (descending value = ascending screen position)
-		const sorted = [...labels]
-			.map((l) => ({ ...l, adjustedY: yScale(l.y) }))
-			.sort((a, b) => a.adjustedY - b.adjustedY);
-
-		// Push overlapping labels apart
-		for (let i = 1; i < sorted.length; i++) {
-			const prev = sorted[i - 1];
-			const curr = sorted[i];
-			const overlap = prev.adjustedY + minSpacing - curr.adjustedY;
-			if (overlap > 0) {
-				curr.adjustedY = prev.adjustedY + minSpacing;
-			}
-		}
-
-		// If labels went off the bottom, push everything up
-		const maxY = Math.max(...sorted.map((l) => l.adjustedY));
-		const chartBottom = yScale(0);
-		if (maxY > chartBottom - 10) {
-			const shift = maxY - (chartBottom - 10);
-			sorted.forEach((l) => (l.adjustedY -= shift));
-		}
-
-		return sorted;
-	}
+	// Label positions next to the line ends without overlaps, kept above the x axis
+	const resolveOverlaps = (labels: typeof labelData, yScale: (v: number) => number, spacing = 18) =>
+		spreadLabels(labels.map((l) => ({ ...l, target: yScale(l.y) })), spacing, 0, yScale(0) - 10);
 
 	// Format functions
 	function formatDate(timestamp: number): string {
@@ -209,16 +199,24 @@
 		checkAvailability();
 	}
 
+	// Both modes are loaded once per region; switching the mode only picks the other result
+	let results: Awaited<ReturnType<typeof checkDataAvailabilityWithFallback>> | null = null;
+	let request = 0;
+
 	async function checkAvailability() {
+		const token = ++request;
 		loading = true;
 		availabilityChecked = false;
 
 		try {
 			const availability = await checkDataAvailabilityWithFallback(regionCandidates);
-			hasBestand = availability.hasBestand;
-			hasNeuzulassungen = availability.hasNeuzulassungen;
-			bestandRegion = availability.bestandRegion;
-			neuzulassungenRegion = availability.neuzulassungenRegion;
+			if (token !== request) return; // a newer region was picked meanwhile
+			results = availability;
+			hasBestand = !!availability.bestand;
+			hasNeuzulassungen = !!availability.neuzulassungen;
+			bestandRegion = availability.bestand && { id: availability.bestand.regionId, name: availability.bestand.regionName };
+			neuzulassungenRegion =
+				availability.neuzulassungen && { id: availability.neuzulassungen.regionId, name: availability.neuzulassungen.regionName };
 			availabilityChecked = true;
 
 			// If no data is available at all, report hasData: false
@@ -226,7 +224,7 @@
 				data = [];
 				categories = [];
 				seriesConfigs = [];
-				const emptyChartData = buildChartData([], [], new Date().toISOString(), region, 'neuzulassungen', false);
+				const emptyChartData = buildChartData([], [], new Date().toISOString(), activeRegion, 'neuzulassungen', false);
 				onChartData?.(emptyChartData);
 				loading = false;
 				return;
@@ -246,6 +244,7 @@
 
 			// Note: loadData() will be triggered by the reactive statement when availabilityChecked becomes true
 		} catch (e) {
+			if (token !== request) return;
 			console.error('[VehicleRegistrations] Error checking availability:', e);
 			error = e instanceof Error ? e.message : 'Fehler beim Laden';
 			loading = false;
@@ -265,14 +264,14 @@
 		error = null;
 
 		try {
-			const result = await fetchDataWithFallback(regionCandidates, params);
+			const result = results?.[activeMode] ?? null;
 
 			if (!result) {
 				data = [];
 				categories = [];
 				seriesConfigs = [];
 				currentDataRegion = null;
-				const emptyChartData = buildChartData([], [], new Date().toISOString(), region, activeMode, false);
+				const emptyChartData = buildChartData([], [], new Date().toISOString(), activeRegion, activeMode, false);
 				onChartData?.(emptyChartData);
 				loading = false;
 				return;
@@ -292,13 +291,13 @@
 			} as Region;
 
 			// Build fallback info if showing data from a different region (compare IDs, not names)
-			const fallbackInfo = region?.layer && result.regionId !== region.id
+			const fallbackInfo = activeRegion?.layer && result.regionId !== activeRegion.id
 				? {
-						originalRegionName: region.name,
+						originalRegionName: activeRegion.name,
 						dataRegionName: result.regionName,
-						originalLayerLabel: region.layer_label || '',
+						originalLayerLabel: activeRegion.layer_label || '',
 						dataLayerLabel: result.regionLayerLabel || '',
-						originalLayer: region.layer,
+						originalLayer: activeRegion.layer,
 						dataLayer: regionCandidates.find((c) => c.id === result.regionId)?.layer || ''
 					}
 				: undefined;
@@ -331,18 +330,32 @@
 </script>
 
 <div bind:this={containerEl} bind:clientWidth={containerWidth} class="vehicle-registrations">
-	<!-- Mode Switch (only show if both modes are available) -->
-	{#if showSwitch}
-		<div class="mb-4">
-			<Switch
-				type="small"
-				views={modeViews}
-				activeView={activeMode}
-				on:itemClick={(event) => {
-					activeMode = event.detail;
-				}}
-			/>
-		</div>
+	<!-- Settings: mode switch (only when both modes have data) and region drilldown; outside
+	     the loading state so focus stays on the dropdown while data reloads -->
+	{#if showSwitch || showDrilldown}
+		<ChartSettings>
+			{#if showSwitch}
+				<Switch
+					type="small"
+					views={modeViews}
+					activeView={activeMode}
+					on:itemClick={(event) => {
+						activeMode = event.detail;
+					}}
+				/>
+			{/if}
+			{#if showDrilldown}
+				<div class="order-last flex w-full flex-wrap items-center gap-x-4 gap-y-2">
+					<RegionDrilldown
+						{region}
+						activeId={activeRegion?.id ?? null}
+						onSelect={picked.select}
+						depth={drilldownDepth}
+						levelsAbove
+					/>
+				</div>
+			{/if}
+		</ChartSettings>
 	{/if}
 
 	{#if loading || regionLoading}
@@ -350,7 +363,7 @@
 	{:else if error}
 		<div class="h-[300px] flex items-center justify-center text-red-500">{error}</div>
 	{:else if data.length === 0}
-		<div class="h-[300px] flex items-center justify-center text-gray-500">
+		<div class="h-[300px] flex items-center justify-center">
 			Keine Daten verfügbar
 		</div>
 	{:else}
@@ -405,17 +418,24 @@
 						}))
 						.filter((d) => d.value != null)}
 					{@const isHighlighted = series.key === activeHighlight}
+					<!-- All lines at full strength (3:1 against the card); only hovering another series dims them -->
+					{@const isDimmed = hoveredSeries !== null && series.key !== hoveredSeries}
 
-					<g class="transition-opacity duration-200" opacity={isHighlighted ? 1 : 0.6}>
+					<g
+						class="transition-opacity duration-200 text-[var(--c)] dark:text-[var(--cd)]"
+						style="--c: {series.color}; --cd: {series.colorDark || series.color}"
+						opacity={isDimmed ? 0.25 : 1}
+					>
 						<Line
 							data={seriesData}
 							x="timestamp"
 							y="value"
 							{xScale}
 							{yScale}
-							stroke={series.color}
+							stroke="currentColor"
 							strokeWidth={isHighlighted ? 2.5 : 2}
 							curve="monotone"
+							dotRadius={1.5}
 							{hover}
 						/>
 					</g>
@@ -427,18 +447,25 @@
 					{@const labelX = xScale(label.x)}
 					{@const originalY = yScale(label.y)}
 					{@const isHighlighted = label.key === activeHighlight}
+					{@const isDimmed = hoveredSeries !== null && label.key !== hoveredSeries}
+					{@const isMain = label.key === defaultHighlight}
 					{#if labelX != null}
-						<!-- Connector line if label was moved -->
+					<!-- Dot, connector and text in the colour of the line, all at full strength;
+					     only Elektro in bold -->
+					<g
+						class="text-[var(--c)] dark:text-[var(--cd)] transition-opacity duration-200"
+						style="--c: {label.color}; --cd: {label.colorDark || label.color}"
+						opacity={isDimmed ? 0.3 : 1}
+					>
+						<!-- Connector from the line end to the label, if the label was moved -->
 						{#if Math.abs(label.adjustedY - originalY) > 2}
 							<line
 								x1={labelX}
 								y1={originalY}
 								x2={labelX + 6}
 								y2={label.adjustedY}
-								stroke={label.color}
+								stroke="currentColor"
 								stroke-width="1"
-								opacity={isHighlighted ? 0.5 : 0.2}
-								class="transition-opacity duration-200"
 							/>
 						{/if}
 						<!-- Dot at data point -->
@@ -446,20 +473,20 @@
 							cx={labelX}
 							cy={originalY}
 							r={isHighlighted ? 4 : 3}
-							fill={label.color}
-							opacity={isHighlighted ? 1 : 0.35}
+							fill="currentColor"
 							class="transition-all duration-200"
 						/>
-						<!-- Label text (interactive) -->
+						<!-- Label text (interactive): the line colour, lightened in dark mode and darkened in
+						     light mode only as far as needed for 4.5:1 text contrast -->
+						<!-- Elektro stands out: semibold and 1px larger than the other labels -->
 						<text
 							x={labelX + 8}
 							y={label.adjustedY}
-							fill={label.color}
-							font-size={isMobile ? '11' : '13'}
-							font-weight={isHighlighted ? '600' : '500'}
+							font-size={(isMobile ? 11 : 13) + (isMain ? 1 : 0)}
+							font-weight={isMain ? '600' : '400'}
 							dominant-baseline="middle"
-							opacity={isHighlighted ? 1 : 0.35}
-							class="transition-all duration-200 cursor-pointer select-none"
+							fill="currentColor"
+							class="cursor-pointer select-none [fill:oklch(from_var(--c)_min(l,0.5)_c_h)] dark:[fill:oklch(from_var(--cd)_max(l,0.74)_c_h)]"
 							on:mouseenter={() => (hoveredSeries = label.key)}
 							on:mouseleave={() => (hoveredSeries = null)}
 							role="button"
@@ -469,6 +496,7 @@
 						>
 							{label.label} ({label.displayValue})
 						</text>
+					</g>
 					{/if}
 				{/each}
 			</svelte:fragment>
@@ -485,7 +513,7 @@
 									return typeof value === 'number'
 										? {
 												label: s.label,
-												value: `${(value * 100).toFixed(1)}%`,
+												value: `${formatNumber(value * 100, 1)} %`,
 												color: s.color
 											}
 										: null;

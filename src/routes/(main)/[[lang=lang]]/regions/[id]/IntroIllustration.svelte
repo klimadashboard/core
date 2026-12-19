@@ -3,6 +3,8 @@
 
 	export let data;
 	export let howWouldItBeBetterLabel = "Wie wär's besser?";
+	/** Label of the switch while the better picture is shown */
+	export let todayLabel = 'Wie es heute ist';
 
 	// Get the translation for current language, fallback to first translation
 	$: currentLang = $page.data?.language?.code || 'de';
@@ -24,8 +26,13 @@
 	}
 </script>
 
-<div class="reg-card flex flex-col relative bg-black" role="button" tabindex="0" on:click={() => toggleImage(data.id)} on:keydown={(e) => e.key === 'Enter' && toggleImage(data.id)}>
-	<div class="relative flex-1 w-full h-full">
+<!--
+	No role on the card itself: it holds two buttons (picture switch, text), and controls must not
+	nest. A click on the picture switches it too, as a mouse shortcut for the switch button.
+-->
+<div class="reg-card flex flex-col relative bg-black">
+	<!-- svelte-ignore a11y-click-events-have-key-events a11y-no-static-element-interactions -->
+	<div class="relative flex-1 w-full h-full cursor-pointer" on:click={() => toggleImage(data.id)}>
 		<img
 			src="https://base.klimadashboard.org/assets/{data.files[0].directus_files_id}?key=medium"
 			alt=""
@@ -40,70 +47,63 @@
 		/>
 	</div>
 
-	<h3 class="font-bold absolute left-4 top-4 right-16 text-white text-shadow">
-		{translation.title || ''}
-	</h3>
-
-	<button
-		class="cursor-pointer absolute top-2 right-2 w-16 h-16 shadow-2xl rounded-full bg-amber-200 rotate-3 hover:-rotate-2 transition flex items-center justify-center"
-		aria-label={howWouldItBeBetterLabel}
-	>
-		<svg viewBox="0 0 120 120" class="absolute w-8/10 h-8/10 overflow-visible -rotate-[130deg]">
-			<defs>
-				<path
-					id="circlePath"
-					d="M60,10
-				   a50,50 0 1,1 -0.01,0"
-					fill="none"
-				/>
-			</defs>
-			<text fill="black" font-size="28" class="font-bold font-sans tracking-tighter">
-				<textPath href="#circlePath" startOffset="0">
-					{howWouldItBeBetterLabel}
-				</textPath>
-			</text>
-		</svg>
-
-		<!-- Center icon: a basic pointer icon (you can replace with any SVG or emoji) -->
-		<svg
-			xmlns="http://www.w3.org/2000/svg"
-			width="24"
-			height="24"
-			viewBox="0 0 24 24"
-			fill="none"
-			stroke="currentColor"
-			stroke-width="2"
-			stroke-linecap="round"
-			stroke-linejoin="round"
-			class="w-8 h-8"
-			><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path
-				d="M8 13v-8.5a1.5 1.5 0 0 1 3 0v7.5"
-			/><path d="M11 11.5v-2a1.5 1.5 0 0 1 3 0v2.5" /><path
-				d="M14 10.5a1.5 1.5 0 0 1 3 0v1.5"
-			/><path
-				d="M17 11.5a1.5 1.5 0 0 1 3 0v4.5a6 6 0 0 1 -6 6h-2h.208a6 6 0 0 1 -5.012 -2.7l-.196 -.3c-.312 -.479 -1.407 -2.388 -3.286 -5.728a1.5 1.5 0 0 1 .536 -2.022a1.867 1.867 0 0 1 2.28 .28l1.47 1.47"
-			/><path d="M5 3l-1 -1" /><path d="M4 7h-1" /><path d="M14 3l1 -1" /><path d="M15 6h1" /></svg
-		>
-	</button>
-
+	<!-- Scrim so the white title stays readable on light pictures -->
 	<div
-		class="absolute bottom-0 left-0 right-0 text-white cursor-pointer"
-		role="button"
-		tabindex="0"
+		class="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/55 to-transparent pointer-events-none"
+		aria-hidden="true"
+	></div>
+
+	<!-- Title, and below it the switch between today and the better picture -->
+	<div class="absolute left-4 top-4 right-4 flex flex-col items-start gap-2">
+		<!-- h2: the illustrations sit directly under the page's h1 -->
+		<h2 class="m-0 t-label text-white text-shadow">
+			{translation.title || ''}
+		</h2>
+		<button
+			type="button"
+			class="inline-flex items-center gap-1.5 pl-2.5 pr-3 py-1.5 rounded-full bg-white text-gray-900 t-small font-semibold leading-none shadow-sm hover:bg-amber-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black transition-colors"
+			aria-pressed={!!currentImage[data.id]}
+			on:click|stopPropagation={() => toggleImage(data.id)}
+		>
+			<!-- Tabler "arrows-exchange" -->
+			<svg
+				xmlns="http://www.w3.org/2000/svg"
+				width="16"
+				height="16"
+				viewBox="0 0 24 24"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="2"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+				aria-hidden="true"
+				class="shrink-0"><path d="M7 10h14l-4 -4" /><path d="M17 14h-14l4 4" /></svg
+			>
+			{currentImage[data.id] ? todayLabel : howWouldItBeBetterLabel || "Wie wär's besser?"}
+		</button>
+	</div>
+
+	<!-- The text expands (and shows the better picture) on click; a real button for keyboards -->
+	<button
+		type="button"
+		class="absolute bottom-0 left-0 right-0 block w-full text-left text-white cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white"
+		aria-expanded={!!expanded[data.id]}
 		on:click={() => toggleText(data.id)}
-		on:keydown={(e) => e.key === 'Enter' && toggleText(data.id)}
 	>
-		<div class="bg-gradient-to-b from-transparent to-black/70 h-16"></div>
-		<div
-			class="bg-black/70 px-4 py-4 transition-all duration-300 max-h-32 overflow-hidden"
+		<span class="block bg-gradient-to-b from-transparent to-black/70 h-12"></span>
+		<!-- pb-10 keeps the text above the page dots of the slider (bottom right) -->
+		<span
+			class="block bg-black/70 px-4 pt-3 pb-10 transition-all duration-300 max-h-40 overflow-hidden"
 			class:max-h-96={expanded[data.id]}
 		>
-			<p
-				class="whitespace-pre-line overflow-hidden w-5/6 leading-snug text-ellipsis text-lg"
+			<!-- span, not p: the text from Directus brings its own <p> elements -->
+			<span
+				class="m-0 whitespace-pre-line overflow-hidden t-small text-ellipsis [&_p]:m-0"
 				class:line-clamp-2={!expanded[data.id]}
+				class:block={expanded[data.id]}
 			>
 				{@html translation.text || ''}
-			</p>
-		</div>
-	</div>
+			</span>
+		</span>
+	</button>
 </div>

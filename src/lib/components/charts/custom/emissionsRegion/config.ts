@@ -4,9 +4,18 @@ import type { Region } from '$lib/utils/getRegion';
 import type { TableColumn, ChartData, ChartFetchParams } from '$lib/components/charts/types';
 import { readItems } from '@directus/sdk';
 import getDirectusInstance from '$lib/utils/directus';
-import { getFallbackParentIds, aggregatesLast, isShownOnPage } from '$lib/utils/regionAggregation';
+import {
+	getFallbackParentIds,
+	aggregatesLast,
+	isShownOnPage,
+	regionSwitcherLabel
+} from '$lib/utils/regionAggregation';
 import { t } from '$lib/utils/t';
 import { formatPeriodDate } from '$lib/utils/formatters';
+import { sectorLabel } from './sectorLabels';
+import { computeTrend } from './trend';
+import { getPopulationSeries, populationByYear as populationByYearLookup, withPopulation } from '$lib/utils/population';
+import { nameHasLabel } from '$lib/utils/layerLabel';
 
 export type Translations = Record<string, string>;
 
@@ -19,6 +28,8 @@ export interface EmissionsRawData {
 	source: string;
 	region?: string;
 	update?: string;
+	label?: string | null; // climate targets: own caption in the chart (optional field)
+	country?: string;
 	type?: string; // 'none' for nowcast data, 'net-zero' for non-zero targets that still represent climate neutrality (e.g. without LULUCF)
 }
 
@@ -82,15 +93,6 @@ export function transformToDisplayUnit(
 	return data.map((d) => ({ ...d, value: toMegatons(d.value) }));
 }
 
-// Custom sector order for stacking (bottom to top) - keys for matching
-export const customSectorOrderKeys = [
-	'energie',
-	'industrie',
-	'gebäude',
-	'mobilität',
-	'landwirtschaft',
-	'abfallwirtschaft und sonstiges'
-];
 
 // Legacy export for backwards compatibility
 export const customSectorOrder = [
@@ -146,11 +148,14 @@ export async function fetchEmissionsData(
 	);
 
 	// Fetch region metadata
-	const regions = await directus.request(
-		readItems('regions', {
-			filter: { id: { _in: regionCandidates } },
-			fields: ['id', 'name', 'layer', 'layer_label', 'population', 'visible']
-		})
+	const regions: any[] = await withPopulation(
+		(await directus.request(
+			readItems('regions', {
+				filter: { id: { _in: regionCandidates } },
+				fields: ['id', 'name', 'layer', 'layer_label', 'visible']
+			})
+		)) as { id: string }[],
+		fetchFn
 	);
 
 	// Fetch category metadata
@@ -161,25 +166,12 @@ export async function fetchEmissionsData(
 		})
 	);
 
-	// Fetch population data
-	const populationData = await directus.request(
-		readItems('population', {
-			filter: { region: { _in: regionCandidates } },
-			limit: -1,
-			sort: ['region', 'period']
-		})
-	);
-
-	// Build population lookup
+	// Population per region and year (population table)
+	const populationSeries = await getPopulationSeries(regionCandidates, fetchFn);
 	const populationByYear: Record<string, Record<number, number>> = {};
-	(populationData as any[]).forEach((pop) => {
-		const regionId = pop.region;
-		const year = new Date(pop.period).getFullYear();
-		if (!populationByYear[regionId]) {
-			populationByYear[regionId] = {};
-		}
-		populationByYear[regionId][year] = pop.value;
-	});
+	for (const [regionId, series] of populationSeries) {
+		populationByYear[regionId] = populationByYearLookup(series);
+	}
 
 	// Build category map and order
 	const categoryMap = new Map((categories ?? []).map((c: any) => [c.code, c]));
@@ -191,7 +183,7 @@ export async function fetchEmissionsData(
 		const cat = categoryMap.get(e.category);
 		return {
 			...e,
-			category_label: cat?.label ?? e.category,
+			category_label: sectorLabel(e.category, cat?.label),
 			category_color: cat?.color ?? '#ccc'
 		};
 	});
@@ -205,12 +197,12 @@ export async function fetchEmissionsData(
 			if (regionData.length > 0) {
 				return {
 					key: region.layer,
-					label: `${region.layer_label} ${region.name}`,
+					label: regionSwitcherLabel(region),
 					layer_label: region.layer_label,
 					name: region.name,
 					data: regionData,
 					categoryOrder,
-					population: region.population,
+					population: region.population ?? undefined,
 					id: region.id
 				};
 			}
@@ -575,6 +567,70 @@ export function computeInfoTextPlaceholders(
 	};
 }
 
+/** Climate-neutrality year by law: Klimaschutzgesetz (DE) 2045, Regierungsprogramm (AT) 2040 */
+/** Year of the national climate-neutrality target (DE: KSG 2021, AT: government programme) */
+export const NEUTRALITY_YEAR: Record<string, number> = { DE: 2045, AT: 2040 };
+
+/**
+ * Headline placeholders from the shown region's own data (raw tons, so per capita and Mt do not
+ * change them). The Directus heading switches on `headlineV2`; main does not set it and keeps
+ * its old heading. Several years: change since the first year plus, where the 5-year trend
+ * does not reach zero by the national neutrality year, `trendSentence`. One year: the largest sector.
+ */
+export function headlinePlaceholders(data: EmissionsRawData[]): Record<string, string | boolean> {
+	const sectors = data.filter((d) => d.source !== 'climate-target' && d.category !== 'total');
+	const totals = new Map<number, number>();
+	for (const d of sectors) totals.set(d.year, (totals.get(d.year) ?? 0) + d.value);
+	const years = [...totals.keys()].sort((a, b) => a - b);
+	if (!years.length) return { headlineV2: true, hasClimateTarget: false };
+
+	const first = years[0];
+	const last = years[years.length - 1];
+	const pct = (v: number) =>
+		v.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+	if (years.length === 1) {
+		const largest = [...sectors].sort((a, b) => b.value - a.value)[0];
+		const total = totals.get(last) ?? 0;
+		return {
+			headlineV2: true,
+			// the old heading's neutrality sentence is not part of the new one
+			hasClimateTarget: false,
+			singleDataYear: true,
+			dataYear: String(last),
+			largestSector: largest?.category_label ?? largest?.category ?? '',
+			largestSectorShare: total > 0 ? `${pct((largest.value / total) * 100)} %` : ''
+		};
+	}
+
+	const firstTotal = totals.get(first) ?? 0;
+	const lastTotal = totals.get(last) ?? 0;
+	const change = firstTotal > 0 ? ((lastTotal - firstTotal) / firstTotal) * 100 : 0;
+
+	const country = (data.find((d) => (d as any).country) as any)?.country as string | undefined;
+	const neutralityYear = NEUTRALITY_YEAR[country ?? 'DE'];
+	const trend = computeTrend(
+		years.map((year) => ({ year, total: totals.get(year) ?? 0 })),
+		last,
+		2100,
+		'5'
+	);
+	const trendLate = !!trend && neutralityYear && (trend.zeroYear === null || trend.zeroYear > neutralityYear);
+
+	return {
+		headlineV2: true,
+		hasClimateTarget: false,
+		multiYear: true,
+		sinceYear: String(first),
+		dataYear: String(last),
+		changeSince: pct(Math.abs(change)),
+		changeDirection: change > 0 ? 'über' : 'unter',
+		trendSentence: trendLate
+			? `Setzt sich der Trend der letzten fünf Jahre fort, würde Klimaneutralität allerdings erst nach ${neutralityYear} erreicht.`
+			: ''
+	};
+}
+
 /** Build ChartData for Card integration */
 export function buildChartData(
 	data: EmissionsRawData[],
@@ -650,10 +706,14 @@ export function buildChartData(
 	// Calculate change statistics
 	const changeStats = calculateChangeStats(tableData, translations);
 
-	// Build regionName with layer_label suffix for disambiguation (e.g., "Salzburg (Bundesland)")
-	const regionName = region.layer_label && region.key !== 'country'
-		? `${region.name} (${region.layer_label})`
-		: region.name;
+	// Build regionName with layer_label suffix for disambiguation (e.g., "Salzburg (Bundesland)"),
+	// but not when the name already says it ("Metropolregion Nürnberg", not "… (Metropolregion)")
+	const regionName =
+		region.layer_label &&
+		region.key !== 'country' &&
+		!nameHasLabel(region.name, region.layer_label)
+			? `${region.name} (${region.layer_label})`
+			: region.name;
 
 	return {
 		raw: data,
@@ -679,7 +739,8 @@ export function buildChartData(
 			singleYear: singleYear?.toString() ?? '',
 			source: dataSource,
 			lastUpdateDate: formatPeriodDate(updateDate),
-			...infoTextPlaceholders
+			...infoTextPlaceholders,
+			...headlinePlaceholders(region.data)
 		},
 		meta: {
 			updateDate,

@@ -1,4 +1,5 @@
 <script>
+	import { mapLocale } from '$lib/utils/mapLocale';
 	import { onMount, createEventDispatcher } from 'svelte';
 	import * as maplibregl from '$lib/utils/maplibre';
 	import { scaleLinear } from 'd3-scale';
@@ -51,6 +52,7 @@
 	onMount(() => {
 		map = new maplibregl.Map({
 			container: mapContainer,
+			locale: mapLocale(document.documentElement.lang),
 			// Keep the WebGL drawing buffer readable so the PNG/JPEG card export
 			// (snapdom -> canvas.toDataURL in Card.svelte) captures the map, not a blank image.
 			canvasContextAttributes: { preserveDrawingBuffer: true },

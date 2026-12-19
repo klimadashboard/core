@@ -1,0 +1,33 @@
+{
+  "note": "Interim texts for charts_translations that only use placeholders known to main. Replace with 2026-12-04-cars-area-density-texts.json when feat/regions goes live.",
+  "charts_translations": {
+    "411": {
+      "chart": "PKW-Flächenverbrauch (de)",
+      "title": "PKW-Flächenverbrauch",
+      "heading": "{{title}}",
+      "text": "<p>Autos brauchen Platz, auch wenn sie nicht fahren. In {{regionName}} sind {{totalCars}} Pkw zugelassen. Allein für je einen Stellplatz benötigen sie {{totalArea}} m² – das entspricht rund {{footballPitches}} Fußballfeldern.</p><p>Der tatsächliche Platzbedarf ist noch größer: Für viele Autos gibt es mehrere Stellplätze – am Wohnort, am Arbeitsplatz, vor dem Supermarkt –, und Fahrgassen und Zufahrten sind nicht eingerechnet. Dabei stehen Autos im Schnitt 23 Stunden am Tag still (Umweltbundesamt, 2024). Auf einem einzigen Pkw-Stellplatz ließen sich zehn Fahrräder abstellen (Agora Verkehrswende, 2022). Weniger Autos würden also nicht nur Emissionen senken, sondern auch Platz schaffen – für Grün, breitere Gehwege oder Radwege.</p>",
+      "methods": "<p>Die Pkw-Zahlen stammen von {{source}}. Für die Fläche wird ein Stellplatz von 11,5 m² angesetzt (5,0 × 2,3 Meter, nach der Garagenverordnung Baden-Württemberg). Fahrgassen und Zufahrten sind nicht enthalten; der Wert ist daher eine Untergrenze. Als Vergleich dient ein Fußballfeld von 105 × 68 Metern ({{pitchAreaSqm}} m²).</p>"
+    },
+    "412": {
+      "chart": "PKW-Flächenverbrauch (en)",
+      "title": "Car parking space",
+      "heading": "The {{totalCars}} cars in {{regionName}} take up as much space as {{footballPitches}} football pitches.",
+      "text": "<p>Cars take up space, even when they are not moving. {{totalCars}} cars are registered in {{regionName}}. Just one parking space each adds up to {{totalArea}} m² – around {{footballPitches}} football pitches.</p><p>The real figure is even higher: many cars have several parking spaces – at home, at work, outside the supermarket – and aisles and driveways are not included. Yet cars stand still for 23 hours a day on average (German Environment Agency, 2024). A single car parking space could hold ten bicycles (Agora Verkehrswende, 2022). Fewer cars would therefore not only cut emissions but also free up space for greenery, wider pavements or cycle lanes.</p>",
+      "methods": "<p>Car numbers come from {{source}}. Each parking space is counted as 11.5 m² (5.0 × 2.3 metres, following the Baden-Württemberg garage regulation). Aisles and driveways are not included, so the figure is a lower bound. The comparison uses a football pitch of 105 × 68 metres ({{pitchAreaSqm}} m²).</p>"
+    },
+    "360": {
+      "chart": "PKW-Dichte (de)",
+      "title": "PKW-Dichte",
+      "heading": "{{title}}",
+      "text": "<p>Pkw sind ein zentraler Bestandteil der Mobilität – auch, weil Alternativen gerade in ländlichen Regionen oft fehlen. In {{regionName}} sind {{totalCars}} Pkw zugelassen, bei {{totalPopulation}} Einwohner:innen. Das entspricht {{carsPer1000}} Pkw pro 1.000 Einwohner:innen.</p>{{#if privateShare}}<p>{{privateShareFormatted}} % der Pkw sind auf Privatpersonen zugelassen, {{companyShareFormatted}} % auf Firmen.</p>{{/if}}<p>Der Linienverlauf zeigt die Entwicklung im Vergleich zum Durchschnitt in {{countryName}}.</p>",
+      "methods": "<p>Die Pkw-Dichte gibt an, wie viele Pkw auf 1.000 Einwohner:innen kommen. Grundlage ist der Bestand an zugelassenen Pkw zum jeweiligen Stichtag. Die Daten stammen von {{source}}.</p><p>Die Einwohner:innenzahl stammt aus der amtlichen Bevölkerungsstatistik. Für Regionen aus mehreren Kreisen summieren wir Pkw-Bestand und Bevölkerung der zugehörigen Kreise.</p>"
+    },
+    "361": {
+      "chart": "PKW-Dichte (en)",
+      "title": "Car Density",
+      "heading": "In {{regionName}}, there are {{carsPerTen}} cars for every 10 inhabitants.",
+      "text": "<p>Cars are a central part of mobility – not least because alternatives are often lacking, especially in rural areas. {{totalCars}} cars are registered in {{regionName}}, with a population of {{totalPopulation}}. That corresponds to {{carsPer1000}} cars per 1,000 inhabitants.</p>{{#if privateShare}}<p>{{privateShareFormatted}} % of cars are registered to private owners, {{companyShareFormatted}} % to companies.</p>{{/if}}<p>The line chart shows the trend compared with the national average.</p>",
+      "methods": "<p>Car density indicates how many passenger cars there are per 1,000 inhabitants. It is based on the number of registered passenger cars on each reference date. The data comes from {{source}}.</p><p>Population figures are taken from the official population statistics. For regions made up of several districts, we add up the car stock and population of the districts involved.</p>"
+    }
+  }
+}

@@ -418,7 +418,7 @@
 							key: 'mobility',
 							label: 'Verkehr',
 							total: d.energeEndverbrauch_verkehr_summe || 0,
-							color: '#F5AF4A',
+							color: '#EE9A30',
 							children: [
 								{
 									key: 'eisenbahn',
@@ -439,7 +439,7 @@
 									key: 'energeEndverbrauch_verkehr_sonstigerLandverkehr',
 									label: 'Sonstiger Landverkehr (u.a. PKW, LKW)',
 									total: d.energeEndverbrauch_verkehr_sonstigerLandverkehr || 0,
-									color: '#F5AF4A',
+									color: '#EE9A30',
 									children: dataUsageDetailedCategoriesDataset?.map((e) => {
 										return {
 											label:
@@ -454,7 +454,7 @@
 									key: 'energeEndverbrauch_verkehr_transportInRohrfernleitungen',
 									label: 'Transport in Rohrfernleitungen',
 									total: d.energeEndverbrauch_verkehr_transportInRohrfernleitungen || 0,
-									color: '#F5AF4A',
+									color: '#EE9A30',
 									children: dataUsageDetailedCategoriesDataset?.map((e) => {
 										return {
 											label:
@@ -469,7 +469,7 @@
 									key: 'energeEndverbrauch_verkehr_binnenschiffahrt',
 									label: 'Binnenschifffahrt',
 									total: d.energeEndverbrauch_verkehr_binnenschiffahrt || 0,
-									color: '#F5AF4A',
+									color: '#EE9A30',
 									children: dataUsageDetailedCategoriesDataset?.map((e) => {
 										return {
 											label:
@@ -484,7 +484,7 @@
 									key: 'energeEndverbrauch_verkehr_flugverkehr',
 									label: 'Luftverkehr',
 									total: d.energeEndverbrauch_verkehr_flugverkehr || 0,
-									color: '#F5AF4A',
+									color: '#EE9A30',
 									children: dataUsageDetailedCategoriesDataset?.map((e) => {
 										return {
 											label:

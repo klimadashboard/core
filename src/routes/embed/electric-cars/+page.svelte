@@ -35,9 +35,13 @@
 		if (category === 'Insgesamt') shareByRegion[region].gesamt += value;
 	}
 
+	// Elektro rows seen per region: regions without any (e.g. the national total 'de', or a Kreis
+	// whose fuel types are filed elsewhere) get no share instead of a false 0 %
+	const hasElektro = new Set(data.cars.filter((e) => e.category === 'Elektro').map((e) => e.region));
+
 	for (const region in shareByRegion) {
 		const { elektro, gesamt } = shareByRegion[region];
-		if (gesamt > 0) {
+		if (gesamt > 0 && hasElektro.has(region)) {
 			const percent = (elektro / gesamt) * 100;
 			shareByRegion[region].percent = percent;
 			shareValues.push(percent);
@@ -176,9 +180,9 @@
 
 					// Tooltip
 					const content = `
-			<span class='text-base font-bold'>${name}</span><br />
-			<span class='text-base'>${info.percent.toFixed(1)}% Elektroautos</span><br />
-			<span class="text-sm opacity-70">${info.elektro.toLocaleString('de-DE')} Elektroautos<br />${info.gesamt.toLocaleString('de-DE')} PKWs<br />1.1.2025
+			<span class='t-label'>${name}</span><br />
+			<span class='t-small'>${info.percent.toFixed(1)}% Elektroautos</span><br />
+			<span class="t-meta">${info.elektro.toLocaleString('de-DE')} Elektroautos<br />${info.gesamt.toLocaleString('de-DE')} PKWs<br />1.1.2025
 		`;
 
 					tooltipEl.innerHTML = content;
@@ -204,7 +208,7 @@
 
 	<!-- Legend -->
 	<div
-		class="absolute left-2 bottom-2 z-50 flex items-center space-x-2 bg-white border border-gray-300 px-3 py-1 rounded text-sm shadow"
+		class="absolute left-2 bottom-2 z-50 flex items-center space-x-2 bg-white border border-gray-300 px-3 py-1 rounded t-small shadow"
 	>
 		<span>{min.toFixed(1)}%</span>
 		<div
@@ -212,7 +216,7 @@
 			style="background: linear-gradient(to right, #D1FAE5      , #065F46);"
 		></div>
 		<span>{max.toFixed(1)}%</span>
-		<span class="opacity-70"
+		<span class="t-meta"
 			>Daten: <a
 				href="https://www-genesis.destatis.de/datenbank/online/url/802b92c5"
 				target="_blank">Kraftfahrtbundesamt (2025)</a
@@ -221,12 +225,12 @@
 	</div>
 
 	<a
-		class="group absolute top-2 left-2 bg-white border border-gray-300 p-1 shadow rounded overflow-hidden flex items-center gap-1 text-sm"
+		class="group absolute top-2 left-2 bg-white border border-gray-300 p-1 shadow rounded overflow-hidden flex items-center gap-1 t-small"
 		href="https://klimadashboard.de"
 		target="_blank"
 	>
 		<img src="/logo.svg" alt="" class="w-5 h-5 rounded" />
-		<span class=" opacity-70 group-hover:opacity-100">Klimadashboard.de</span>
+		<span>Klimadashboard.de</span>
 	</a>
 </div>
 

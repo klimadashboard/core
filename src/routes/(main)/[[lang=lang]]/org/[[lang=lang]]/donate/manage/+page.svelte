@@ -8,8 +8,8 @@
 </script>
 
 <div class="max-w-md mx-auto p-4">
-	<h1 class="text-3xl mt-8 mb-4">Deine Spende verwalten</h1>
-	<p class="text-lg">
+	<h1 class="t-title mt-8 mb-4">Deine Spende verwalten</h1>
+	<p class="t-lead">
 		Gib die E-Mail-Adresse an, mit der du spendest. Wir schicken dir einen Link, mit dem du den
 		Betrag deiner monatlichen Spende ändern oder sie beenden kannst.
 	</p>
@@ -47,12 +47,12 @@
 				/>
 			</div>
 			{#if form?.error}
-				<p class="text-red-600 text-sm">{form.error}</p>
+				<p class="text-red-600 t-small">{form.error}</p>
 			{/if}
 			<button
 				type="submit"
 				disabled={isSubmitting || !email}
-				class="py-3 rounded-full bg-green-700 text-white font-bold disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+				class="py-3 rounded-full bg-green-700 text-white font-semibold disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
 			>
 				{isSubmitting ? 'Wird gesendet …' : 'Link zusenden'}
 			</button>

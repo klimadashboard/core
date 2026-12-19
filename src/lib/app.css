@@ -20,11 +20,18 @@
 @utility t-title {
 	@apply text-4xl md:text-5xl font-semibold leading-[1.05] tracking-tight text-balance;
 }
+/* Compact title for a title that sits inside a tile or card (regional dashboard intro, map overlay). */
+@utility t-title-sm {
+	@apply text-3xl 2xl:text-4xl font-semibold leading-none tracking-tight text-balance;
+}
 @utility t-section {
 	@apply text-2xl md:text-3xl font-semibold leading-tight;
 }
 @utility t-headline {
 	@apply text-xl md:text-2xl font-normal leading-snug text-balance;
+}
+@utility t-eyebrow {
+	@apply text-base font-semibold leading-tight;
 }
 @utility t-label {
 	@apply text-sm font-semibold leading-tight;
@@ -112,6 +119,20 @@ body {
 
 .font-condensed {
 	font-family: 'Barlow Condensed', 'Barlow', sans-serif;
+}
+
+/* Embed skins (src/lib/skins) — variables are set inline on the .kd-skin wrapper */
+.kd-skin {
+	font-family: var(--kd-font-body, 'Barlow', sans-serif);
+}
+.kd-skin .kd-card-title,
+.kd-skin .kd-card-heading {
+	font-family: var(--kd-font-heading, var(--kd-font-body, 'Barlow', sans-serif));
+}
+.kd-skin .kd-card-title {
+	text-transform: var(--kd-heading-transform, none);
+	letter-spacing: var(--kd-heading-tracking, normal);
+	font-weight: var(--kd-title-weight, 700);
 }
 
 html,
@@ -641,4 +662,9 @@ sub {
 
 .splide__arrow:hover {
 	@apply text-black;
+}
+
+/* Hover tooltips can be dismissed with Escape (WCAG 1.4.13), see $lib/utils/tooltipDismiss */
+.kd-tooltips-hidden .kd-tooltip {
+	display: none !important;
 }

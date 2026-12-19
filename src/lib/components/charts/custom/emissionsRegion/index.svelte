@@ -1,5 +1,6 @@
 <!-- $lib/components/charts/custom/emissionsBySector/index.svelte -->
 <script lang="ts">
+	import { graphicFillVars } from '$lib/utils/themedColor';
 	import { page } from '$app/state';
 	import { fade } from 'svelte/transition';
 	import { scaleLinear } from 'd3-scale';
@@ -10,6 +11,7 @@
 	import type { ChartData } from '$lib/components/charts/types';
 	import Tooltip from '$lib/components/charts/primitives/Tooltip.svelte';
 	import Switch from '$lib/components/Switch.svelte';
+	import ChartSettings from '$lib/components/charts/ChartSettings.svelte';
 	import { t } from '$lib/utils/t';
 	import {
 		fetchEmissionsData,
@@ -28,7 +30,16 @@
 		type PageRegionContext
 	} from './config';
 	import TargetLabels from './TargetLabels.svelte';
-	import { getTargetLabels, getTargetNote, formatReduction } from './targetLabels';
+	import {
+		getTargetLabels,
+		getTargetNote,
+		formatReduction,
+		hasReduction,
+		firstNetZeroYear
+	} from './targetLabels';
+	import { computeTrend } from './trend';
+	import { getSectorIcon } from './sectorIcons';
+	import { IconMapPin } from '@tabler/icons-svelte-runes';
 
 	// Props from Card slot
 	export let region: any = null;
@@ -45,6 +56,16 @@
 
 	// State
 	let containerEl: HTMLElement;
+	// Space above the bars for target labels that don't fit into the top margin (narrow screens)
+	let labelOverflow = 0;
+	let sectorLabelOverflow = 0;
+	let targetSummary: { year: number; text: string }[] = [];
+	let sectorTargetSummary: { year: number; text: string }[] = [];
+	// Annotations that would reach far above the plot (narrow screens) become a list below the
+	// chart instead of being cut off (WCAG 1.4.10); a little overflow is absorbed by padding
+	const MAX_LABEL_PAD = 40;
+	$: listTargets = Math.max(labelOverflow, sectorLabelOverflow) > MAX_LABEL_PAD;
+	$: labelPad = isHorizontal || listTargets ? 0 : Math.max(labelOverflow, sectorLabelOverflow);
 	let width = 0;
 
 	let views: { key: string; label: string }[] = [];
@@ -209,6 +230,9 @@
 		return views;
 	})();
 
+	// Map pin on the selected region, as in the region picker of the energy charts
+	$: regionSwitchViews = filteredViews.map((v) => ({ ...v, activeIcon: IconMapPin }));
+
 	// Auto-select appropriate view
 	$: if (
 		filteredViews.length > 0 &&
@@ -220,14 +244,6 @@
 	// Reset to sectors overview when switching layers (regions)
 	$: if (activeLayer) {
 		activeCategory = 'all';
-	}
-
-	// Auto-enable per-capita for Bavaria
-	$: if (results.length > 0 && activeLayer) {
-		const selectedRegion = results.find((r) => r.key === activeLayer);
-		if (selectedRegion?.layer_label === 'Bundesland' && selectedRegion.name.includes('Bayern')) {
-			showPerCapita = true;
-		}
 	}
 
 	// Helper to get population for a specific region
@@ -275,6 +291,7 @@
 		: [];
 	// Reduction labels for targets ("−65 % ggü. 1990"), only for target rows that declare a reference year
 	$: targetLabels = selectedRegion ? getTargetLabels(selectedRegion.data) : [];
+	$: if (!targetLabels.length) labelOverflow = 0;
 	$: targetNote = getTargetNote(targetLabels);
 	$: displayedCategories = selectedRegion
 		? getDisplayedCategories(selectedRegion.data, sortedCategoryOrder)
@@ -352,6 +369,60 @@
 	$: latestData = latestYear ? grouped.find((g) => g.year === latestYear) : null;
 	$: latestTotal = latestData?.total ?? 0;
 	$: lastTarget = climateTargets.length > 0 ? climateTargets[climateTargets.length - 1] : null;
+	// Target path: up to the region's own climate-neutrality target, not on to a national one
+	$: pathEndYear = firstNetZeroYear(climateTargets);
+	$: pathTargets =
+		pathEndYear === null ? climateTargets : climateTargets.filter((t) => t.year <= pathEndYear);
+
+	// 5-Jahres-Trend: latest total (or the selected sector's value) continued at the average
+	// yearly change of the last 5 years, up to the last climate target
+	$: trendSeries =
+		activeCategory === 'all'
+			? grouped
+			: grouped.map((g) => ({
+					year: g.year,
+					total: g.sectors.find((s) => s.sector === activeCategory)?.value ?? 0
+				}));
+	$: trend =
+		!isHorizontal && lastTarget && latestYear !== null
+			? computeTrend(trendSeries, latestYear, lastTarget.year, '5')
+			: null;
+	// In a single-sector view, the climate-neutrality target is marked at zero
+	// ("Klimaneutralität", no percentage — the region's targets are not split by sector)
+	$: sectorNeutralLabels =
+		activeCategory !== 'all' && !isHorizontal
+			? targetLabels
+					.filter((l) => l.netZero)
+					.map((l) => ({ ...l, reductionPercent: null, baseYear: null }))
+			: [];
+	$: sectorNeutralTargets = sectorNeutralLabels.map((l) => ({ year: l.year, value: 0 }));
+	$: if (!sectorNeutralLabels.length) sectorLabelOverflow = 0;
+	$: trendEnd = trend && trend.points.length >= 2 ? trend.points[trend.points.length - 1] : null;
+	$: trendReachesZero = !!trend && trend.zeroYear !== null && trend.zeroYear <= trend.targetYear;
+	// Trend label at the line's end, right-aligned left of the end point; it may cross the line.
+	// y = baseline of its first line, width = rough text width (12px semibold)
+	$: trendLabel = trendEnd
+		? {
+				x: xScale(trendEnd.year) - 8,
+				y: yScale(trendEnd.value) - (trendReachesZero ? 24 : 6),
+				width: 96
+			}
+		: null;
+	// Pixel y the target annotations must stay above at plot x: the trend line and its label
+	$: trendAvoid = trend
+		? (x: number) => {
+				let top: number | null = null;
+				const year = xScale.invert(x);
+				if (trendEnd && year >= trend.endYear && year <= trendEnd.year) {
+					top = yScale(trend.valueAt(year));
+				}
+				if (trendLabel && x >= trendLabel.x - trendLabel.width && x <= trendLabel.x + 8) {
+					top = Math.min(top ?? Infinity, trendLabel.y - 12);
+				}
+				return top;
+			}
+		: null;
+	$: unitShort = showPerCapita ? 't' : useMegatons ? 'Mt' : 't';
 
 	// Check if we have any nowcast data
 	$: hasNowcast = grouped.some((g) => g.nowcast != null && g.nowcast > 0);
@@ -384,7 +455,11 @@
 		'<svg width="8" height="8" viewBox="0 0 8 8"><circle cx="4" cy="4" r="4" fill="currentColor"/></svg>';
 	$: switchOptions = [
 		{ key: 'all', label: t(page.data.translations, 'domain.sector.sectors') },
-		...displayedCategories.map((c) => ({ ...c, icon: circleIcon }))
+		...displayedCategories.map((c) => ({
+			...c,
+			iconComponent: getSectorIcon(c.key),
+			icon: circleIcon // fallback for categories without a Tabler icon
+		}))
 	];
 
 	// Tooltip data
@@ -439,7 +514,7 @@
 				return {
 					title: `${hoveredYear} (${t(page.data.translations, 'domain.emissions.target') || 'Ziel'})`,
 					items: [
-						...(targetLabel
+						...(targetLabel && hasReduction(targetLabel)
 							? [
 									{
 										label: targetLabel.netZero ? 'Klimaneutralität' : 'Reduktionsziel',
@@ -454,7 +529,16 @@
 								? t(page.data.translations, 'domain.emissions.climateNeutral') || 'Klimaneutral'
 								: `${formatNumber(targetData.value)} ${unit}`,
 							color: '#6b7280'
-						}
+						},
+						...(trend
+							? [
+									{
+										label: '5-Jahres-Trend',
+										value: `${formatNumber(trend.valueAt(hoveredYear))} ${unit}`,
+										color: '#CB181D'
+									}
+								]
+							: [])
 					]
 				};
 			}
@@ -570,16 +654,16 @@
 </script>
 
 {#if loading || regionLoading}
-	<p class="text-sm text-gray-500">{t(page.data.translations, 'status.loadingEmissions')}</p>
+	<p class="t-small">{t(page.data.translations, 'status.loadingEmissions')}</p>
 {:else if results.length === 0 || (selectedRegion && hasOnlyClimateTargets)}
 	<!-- No data: render nothing, Card/page will hide this chart based on hasData: false -->
 {:else if selectedRegion}
-	<div class="flex items-center gap-4 flex-wrap">
+	<ChartSettings>
 		<!-- Layer switch -->
 		{#if filteredViews.length > 1}
 			<div class="">
 				<Switch
-					views={filteredViews}
+					views={regionSwitchViews}
 					activeView={activeLayer}
 					on:itemClick={(e) => (activeLayer = e.detail)}
 				/>
@@ -589,9 +673,7 @@
 		<!-- Per-capita toggle -->
 		{#if allowPerCapita && canShowPerCapita}
 			<label
-				class="flex gap-2 text-sm items-center cursor-pointer {showPerCapita
-					? 'text-gray-700 dark:text-gray-300'
-					: 'text-gray-400'}"
+				class="flex gap-2 t-small items-center cursor-pointer"
 				transition:fade
 			>
 				<svg
@@ -609,16 +691,20 @@
 					/><path d="M21 21v-2a4 4 0 0 0 -3 -3.85" />
 				</svg>
 				<span>{t(page.data.translations, 'ui.emissions.perCapita')}</span>
-				<input type="checkbox" bind:checked={showPerCapita} class="ml-1" />
+				<input
+					type="checkbox"
+					bind:checked={showPerCapita}
+					class="ml-1"
+				/>
 			</label>
 		{/if}
-	</div>
+	</ChartSettings>
 
 	<!-- Chart container -->
 	<div
 		bind:this={containerEl}
 		class="relative select-none w-full"
-		style="height: {isHorizontal ? horizontalHeight : height}px;"
+		style="height: {(isHorizontal ? horizontalHeight : height) + labelPad}px; padding-top: {labelPad}px;"
 	>
 		{#if width > 0}
 			{#if isHorizontal}
@@ -631,9 +717,10 @@
 							width={Math.max(0, horizontalXScale(d.value))}
 							height={horizontalHeight}
 							fill={d.category_color}
+							style={graphicFillVars(d.category_color)}
 							transform="translate(0,{margin.top})"
 							opacity={hoveredSector === null || hoveredSector === d.category ? 1 : 0.4}
-							class="transition-opacity cursor-pointer"
+							class="transition-opacity cursor-pointer fill-[color:var(--graphic-fill)] dark:fill-[color:var(--graphic-fill-dark)]"
 							role="presentation"
 								on:mouseenter={(e) => handleHorizontalMouseMove(e, d.category)}
 							on:mousemove={(e) => {
@@ -646,13 +733,19 @@
 				</svg>
 			{:else}
 				<!-- Vertical stacked bars -->
-				<svg {width} {height}>
+				<svg {width} {height} class="overflow-visible">
 					<!-- X axis -->
 					<g transform="translate({margin.left},{margin.top + innerHeight})">
 						{#each xScale.ticks(width > 600 ? 10 : 5) as tick}
-							<g transform="translate({xScale(tick)}, 0)" class="text-xs">
+							<g transform="translate({xScale(tick)}, 0)" class="t-meta">
 								<line y2={5} class="stroke-current opacity-10" />
-								<text y={18} text-anchor="middle" fill="currentColor" class="opacity-70"
+								<text
+									y={18}
+									text-anchor="middle"
+									fill="currentColor"
+									stroke-width="3"
+									stroke-linejoin="round"
+									class="stroke-white [paint-order:stroke] dark:stroke-black"
 									>{tick}</text
 								>
 							</g>
@@ -663,7 +756,7 @@
 					<g transform="translate(0,{margin.top})">
 						{#each yScale.ticks() as tick, i}
 							{@const isLast = i === yScale.ticks().length - 1}
-							<g transform="translate(0, {yScale(tick)})" class="text-xs">
+							<g transform="translate(0, {yScale(tick)})" class="t-meta">
 								<!-- Top gridline starts after the unit label to avoid intersection -->
 								<line x1={isLast ? margin.left + 70 : margin.left} x2={width} class="stroke-current opacity-10" />
 								<text
@@ -671,7 +764,9 @@
 									dominant-baseline="middle"
 									text-anchor="end"
 									fill="currentColor"
-									class="opacity-70"
+									stroke-width="3"
+									stroke-linejoin="round"
+									class="stroke-white [paint-order:stroke] dark:stroke-black"
 								>
 									{tick}
 								</text>
@@ -680,7 +775,9 @@
 										x={margin.left + 2}
 										dominant-baseline="middle"
 										fill="currentColor"
-										class="opacity-70"
+										stroke-width="3"
+										stroke-linejoin="round"
+										class="stroke-white [paint-order:stroke] dark:stroke-black"
 									>
 										{unit}
 									</text>
@@ -702,8 +799,9 @@
 												width={barWidth}
 												height={Math.max(0, yScale(s.start) - yScale(s.end))}
 												fill={s.color}
+												style={graphicFillVars(s.color)}
 												opacity={hoveredYear === null || hoveredYear === yearData.year ? 1 : 0.4}
-												class="transition-opacity cursor-pointer"
+												class="transition-opacity cursor-pointer fill-[color:var(--graphic-fill)] dark:fill-[color:var(--graphic-fill-dark)]"
 												role="presentation"
 								on:mouseenter={(e) => handleMouseMove(e, yearData.year)}
 												on:mousemove={(e) => handleMouseMove(e, yearData.year)}
@@ -720,8 +818,9 @@
 												width={barWidth}
 												height={Math.max(0, innerHeight - yScale(s.value))}
 												fill={s.color}
+												style={graphicFillVars(s.color)}
 												opacity={hoveredYear === null || hoveredYear === yearData.year ? 1 : 0.4}
-												class="transition-opacity cursor-pointer"
+												class="transition-opacity cursor-pointer fill-[color:var(--graphic-fill)] dark:fill-[color:var(--graphic-fill-dark)]"
 												role="presentation"
 								on:mouseenter={(e) => handleMouseMove(e, yearData.year)}
 												on:mousemove={(e) => handleMouseMove(e, yearData.year)}
@@ -764,6 +863,27 @@
 						</g>
 					{/if}
 
+					<!-- Trend projection: latest total continued at the recent average change -->
+					{#if trend && trend.points.length >= 2}
+						{@const trendD = trend.points
+							.map((p, i) => `${i === 0 ? 'M' : 'L'} ${xScale(p.year)},${yScale(p.value)}`)
+							.join(' ')}
+						<g
+							transform="translate({margin.left},{margin.top})"
+							class="pointer-events-none t-meta"
+							transition:fade={{ duration: 200 }}
+						>
+							<path d={trendD} fill="none" stroke-width="5" stroke-linecap="round" class="stroke-white dark:stroke-black" opacity="0.8" />
+							<path
+								d={trendD}
+								fill="none"
+								stroke-width="2.5"
+								stroke-linecap="round"
+								stroke-dasharray="0.5 5"
+								class="stroke-red-700 dark:stroke-red-400"
+							/>
+						</g>
+					{/if}
 					<!-- Climate targets -->
 					{#if climateTargets.length > 0 && activeCategory === 'all'}
 						<g transform="translate({margin.left},{margin.top})">
@@ -792,8 +912,8 @@
 									class="transition-opacity pointer-events-none"
 								/>
 							{/each}
-							{#if climateTargets.length >= 2}
-								{@const pathD = climateTargets.map((t, i) => `${i === 0 ? 'M' : 'L'} ${xScale(t.year)},${yScale(t.value)}`).join(' ')}
+							{#if pathTargets.length >= 2}
+								{@const pathD = pathTargets.map((t, i) => `${i === 0 ? 'M' : 'L'} ${xScale(t.year)},${yScale(t.value)}`).join(' ')}
 								<!-- Dashed projection line (hoverable on stroke only) -->
 								<path
 									d={pathD}
@@ -827,10 +947,66 @@
 									{hoveredYear}
 									{latestYear}
 									{latestTotal}
+									marginRight={margin.right}
+									marginTop={margin.top}
+									bind:overflowTop={labelOverflow}
+									bind:summary={targetSummary}
+									listOnly={listTargets}
+									avoid={trendAvoid}
 								/>
 							{/if}
 						</g>
 					{/if}
+					{#if sectorNeutralLabels.length > 0}
+						<g transform="translate({margin.left},{margin.top})">
+							<TargetLabels
+								labels={sectorNeutralLabels}
+								targets={sectorNeutralTargets}
+								{xScale}
+								{yScale}
+								{innerWidth}
+								{hoveredYear}
+								latestYear={null}
+								marginRight={margin.right}
+								marginTop={margin.top}
+								bind:overflowTop={sectorLabelOverflow}
+								bind:summary={sectorTargetSummary}
+								listOnly={listTargets}
+								avoid={trendAvoid}
+							/>
+						</g>
+					{/if}
+
+					<!-- Trend end point and label, on top of the annotations' leader lines -->
+					{#if trend && trendEnd && trendLabel}
+						<g transform="translate({margin.left},{margin.top})" class="pointer-events-none t-meta">
+							<circle
+								cx={xScale(trendEnd.year)}
+								cy={yScale(trendEnd.value)}
+								r="3.5"
+								stroke-width="1.5"
+								class="fill-red-700 stroke-white dark:fill-red-400 dark:stroke-black"
+							/>
+							<text
+								x={trendLabel.x}
+								y={trendLabel.y}
+								text-anchor="end"
+								stroke-width="4"
+								stroke-linejoin="round"
+								class="fill-red-800 stroke-white [paint-order:stroke] dark:fill-red-300 dark:stroke-black"
+							>
+								<tspan x={trendLabel.x} font-weight="600">5-Jahres-Trend</tspan>
+								<tspan x={trendLabel.x} dy="14">
+									{#if trendReachesZero}
+										≈ 0 ab {Math.ceil(trend.zeroYear ?? 0)}
+									{:else}
+										{trend.targetYear}: {formatNumber(trendEnd.value)} {unitShort}
+									{/if}
+								</tspan>
+							</text>
+						</g>
+					{/if}
+
 				</svg>
 			{/if}
 
@@ -849,19 +1025,69 @@
 		{/if}
 	</div>
 
+	<!-- Targets as text when the annotations don't fit above the bars (narrow screens) -->
+	{#if listTargets && !isHorizontal}
+		{@const items = sectorTargetSummary.length ? sectorTargetSummary : targetSummary}
+		{#if items.length}
+			<ul class="mt-2 space-y-0.5 t-small" aria-label="Ziele">
+				{#each items as item (item.year)}
+					<li><span class="font-semibold tabular-nums">{item.year}:</span> {item.text}</li>
+				{/each}
+			</ul>
+		{/if}
+	{/if}
+
 	<!-- Category switch (only for vertical chart) -->
 	{#if !isHorizontal}
 		<div class="mt-4">
 			<Switch
 				views={switchOptions}
+				compact
 				activeView={activeCategory}
 				on:itemClick={(e) => (activeCategory = e.detail)}
 			/>
+			<!-- Below lg the switch shows only icons: spell out which colour is which sector
+			     (screen readers get the names from the switch itself) -->
+			<ul
+				class="lg:hidden flex flex-wrap gap-x-3 gap-y-1 mt-2 t-meta text-current"
+				aria-hidden="true"
+			>
+				{#each displayedCategories as c (c.key)}
+					<li class="flex items-center gap-1.5">
+						<span
+							class="w-2.5 h-2.5 rounded-sm shrink-0 bg-[color:var(--graphic-fill)] dark:bg-[color:var(--graphic-fill-dark)]"
+							style={graphicFillVars(c.color)}
+						></span>
+						{c.label}
+					</li>
+				{/each}
+			</ul>
 		</div>
+
+		<!-- 5-Jahres-Trend legend -->
+		{#if trend}
+			<div class="flex items-start gap-2 mt-3 t-small">
+				<svg width="20" height="12" class="mt-1 shrink-0" aria-hidden="true">
+					<line x1="2" y1="6" x2="18" y2="6" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="0.5 5" class="stroke-red-700 dark:stroke-red-400" />
+				</svg>
+				<span>
+					5-Jahres-Trend: {trend.slope <= 0 ? 'Ø-Rückgang' : 'Ø-Anstieg'}
+					{trend.startYear}–{trend.endYear}
+					({formatNumber(Math.abs(trend.slope), undefined, showPerCapita ? 2 : 1)} {unitShort}/Jahr) fortgeschrieben.
+					{#if trend.zeroYear !== null && trend.zeroYear <= trend.targetYear}
+						In diesem Tempo wären die Emissionen um {Math.ceil(trend.zeroYear)} bei null.
+					{:else if trend.zeroYear !== null}
+						In diesem Tempo wären die Emissionen erst um {Math.ceil(trend.zeroYear)} bei null.
+					{:else}
+						In diesem Tempo sinken die Emissionen nicht.
+					{/if}
+				</span>
+			</div>
+		{/if}
 
 		<!-- Nowcast legend (when nowcast data is present and viewing all sectors) -->
 		{#if hasNowcast && activeCategory === 'all'}
-			<div class="flex items-center gap-2 mt-3 text-sm text-gray-600 dark:text-gray-400">
+			<div class="flex items-center gap-2 mt-3 t-small">
 				<span
 					class="w-4 h-3 border border-dashed border-current rounded-sm"
 					style="border-width: 1.5px;"
@@ -877,7 +1103,7 @@
 		<div class="flex flex-wrap gap-3 mt-4">
 			{#each horizontalStackedData.sort((a, b) => b.value - a.value) as sector}
 				<div
-					class="flex items-center gap-1.5 text-sm cursor-pointer transition-opacity {hoveredSector !==
+					class="flex items-center gap-1.5 t-small cursor-pointer transition-opacity {hoveredSector !==
 						null && hoveredSector !== sector.category
 						? 'opacity-40'
 						: ''}"
@@ -885,13 +1111,13 @@
 								on:mouseenter={(e) => handleHorizontalMouseMove(e, sector.category)}
 					on:mouseleave={handleMouseLeave}
 				>
-					<span class="w-3 h-3 rounded-sm" style="background-color: {sector.category_color}"></span>
+					<span class="w-3 h-3 rounded-sm bg-[color:var(--graphic-fill)] dark:bg-[color:var(--graphic-fill-dark)]" style={graphicFillVars(sector.category_color)}></span>
 					<span>{sector.category_label}</span>
-					<span class="text-gray-500">({formatNumber(sector.value)} {unit})</span>
+					<span>({formatNumber(sector.value)} {unit})</span>
 				</div>
 			{/each}
 			<!-- Total -->
-			<div class="flex items-center gap-1.5 text-sm font-medium">
+			<div class="flex items-center gap-1.5 t-small font-semibold">
 				<span>{t(page.data.translations, 'table.total')}:</span>
 				<span>{formatNumber(horizontalTotal)} {unit}</span>
 			</div>
@@ -899,7 +1125,7 @@
 	{/if}
 
 	<!-- Source note -->
-	<div class="text-sm leading-tight mt-4 opacity-70">
+	<div class="t-meta mt-4">
 		{#if showPerCapita && Object.keys(getPopulationForRegion(selectedRegion.id)).length > 0}
 			<p class="mt-1">{t(page.data.translations, 'ui.emissions.perCapitaNote')}</p>
 		{:else if showPerCapita && selectedRegion.population}
@@ -911,11 +1137,11 @@
 	</div>
 
 	{#if targetNote && !isHorizontal}
-		<p class="text-sm mt-3 text-gray-600 dark:text-gray-400">{targetNote}</p>
+		<p class="t-small mt-3">{targetNote}</p>
 	{/if}
 
 	{@const noteText = selectedRegion ? v?.[`note.${selectedRegion.id}`] : undefined}
 	{#if noteText}
-		<p class="text-sm mt-3 text-gray-600 dark:text-gray-400">{@html noteText}</p>
+		<p class="t-small mt-3">{@html noteText}</p>
 	{/if}
 {/if}

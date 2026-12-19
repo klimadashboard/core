@@ -17,6 +17,10 @@
 	export let hideLabel: boolean = false;
 	export let disabled: boolean = false;
 	export let format: (v: number) => string = String;
+	/** Small tick marks under the track, one per step */
+	export let ticks: boolean = false;
+	/** Smaller, plainer label and value, as in Select's `small` */
+	export let small: boolean = false;
 	export let id: string = `slider-${Math.random().toString(36).slice(2, 8)}`;
 
 	const dispatch = createEventDispatcher();
@@ -26,14 +30,18 @@
 	<div class="flex items-center justify-between">
 		<label
 			for={id}
-			class="text-sm font-medium text-gray-700 dark:text-gray-300"
+			class={small
+				? 't-meta'
+				: 't-small'}
 			class:sr-only={hideLabel}
 		>
 			{label}
 		</label>
 		<output
 			for={id}
-			class="text-sm font-medium tabular-nums text-gray-900 dark:text-gray-100"
+			class={small
+				? 't-meta text-current tabular-nums'
+				: 't-small tabular-nums'}
 		>
 			{format(value)}
 		</output>
@@ -59,7 +67,16 @@
 			focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-gray-900"
 	/>
 
-	<div class="flex justify-between text-xs text-gray-500 dark:text-gray-400">
+	{#if ticks && step > 0 && (max - min) / step <= 60}
+		<!-- Inset by half the thumb so the marks line up with its centre, and just below it -->
+		<div class="mt-0.5 flex justify-between px-[7px]" aria-hidden="true">
+			{#each Array(Math.round((max - min) / step) + 1) as _}
+				<span class="h-1.5 w-px bg-gray-300 dark:bg-gray-600"></span>
+			{/each}
+		</div>
+	{/if}
+
+	<div class="flex justify-between t-meta">
 		<span>{format(min)}</span>
 		<span>{format(max)}</span>
 	</div>

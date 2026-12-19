@@ -1,6 +1,7 @@
 <!-- $lib/components/charts/Card.svelte -->
 <script lang="ts">
 	import { onMount, createEventDispatcher } from 'svelte';
+	import SkinLogos from '$lib/components/SkinLogos.svelte';
 	import { fade } from 'svelte/transition';
 	import { page } from '$app/state';
 	import { PUBLIC_VERSION } from '$env/static/public';
@@ -11,8 +12,17 @@
 	import { exportCSV, exportJSON, exportXLSX } from '$lib/components/charts/utils/export';
 	import RegionProvider from '$lib/components/charts/context/RegionProvider.svelte';
 	import EmbedModal from '$lib/components/charts/EmbedModal.svelte';
+	import RegionMapView from '$lib/components/charts/regionMap/RegionMapView.svelte';
+	import ChargingMap from '$lib/components/charts/custom/chargingInfrastructure/ChargingMap.svelte';
+	import CardTabs from '$lib/components/charts/CardTabs.svelte';
+	import ChartSettings from '$lib/components/charts/ChartSettings.svelte';
+	import ChartMap from '$lib/components/charts/ChartMap.svelte';
+	import { provideChartSettings } from '$lib/components/charts/context/chartSettings';
+	import { provideChartMap } from '$lib/components/charts/context/chartMap';
 	import type { ChartData } from '$lib/components/charts/types';
 	import { t } from '$lib/utils/t';
+	import { chartSvgAlt } from '$lib/utils/chartSvgAlt';
+	import { getSkin } from '$lib/skins';
 	import {
 		resolveRegionPrepositions,
 		withRegionPhrases,
@@ -25,26 +35,30 @@
 	export let regionId: string | null = null;
 	export let expandContent: boolean = false;
 	export let snapshot: any = null;
+	/** Level of the card title (2 = h2); under a section h2 (region page) pass 3 (WCAG 1.3.1) */
+	export let headingLevel = 2;
 
 	const dispatch = createEventDispatcher();
 
 	let cardEl: HTMLElement;
 	let contentEl: HTMLElement;
-	let headerEl: HTMLElement;
+	let panelsEl: HTMLElement;
 	let isVisible = false;
 	let isLoading = true;
-	let activeTab: 'chart' | 'table' | 'text' = 'chart';
+	let activeTab: 'chart' | 'map' | 'table' | 'text' = 'chart';
 	let chartData: ChartData | null = null;
+	// The chart could not load its data (onChartData(null, true)): not the same as having none
+	let chartFailed = false;
 	let showDownloadMenu = false;
 	let showEmbedModal = false;
-	let textPanelMaxHeight = 280;
+	// Fixed height for the info text, same as the table: deriving it from the card's current
+	// height made it tiny when coming from a low chart (and larger when coming from the table)
+	const textPanelMaxHeight = 400;
 
-	// Calculate available height for text panel when switching to text tab
-	$: if (activeTab === 'text' && contentEl && headerEl) {
-		const contentHeight = contentEl.clientHeight;
-		const headerHeight = headerEl.clientHeight;
-		textPanelMaxHeight = Math.max(200, contentHeight - headerHeight - 12);
-	}
+	// Controls a chart wraps in <ChartSettings> show up in the settings area
+	const chartSettings = provideChartSettings();
+	// A map a chart wraps in <ChartMap> shows up in the "Karte" tab
+	const chartMap = provideChartMap();
 
 	// Charts that support the 'view' option (simple view)
 	const chartsWithViewOption = ['heatingRegions'];
@@ -55,11 +69,16 @@
 	$: isEmbedRoute = page.url.pathname.startsWith('/embed/');
 	$: urlRegionId = page.url.searchParams.get('region');
 	$: embedHideTitle = isEmbedRoute && page.url.searchParams.get('notitle') === 'true';
+	$: skin = isEmbedRoute ? getSkin(page.url.searchParams.get('skin')) : null;
+	$: compactAttribution = !!skin?.logos?.length && skin.attribution !== 'full';
+	$: regionSlug = isEmbedRoute ? (page.data.regionSlug ?? null) : null;
+	// Skins can credit a fixed Klimadashboard site (e.g. .de for a German partner on any server)
+	$: siteVersion = skin?.site ?? PUBLIC_VERSION;
 
 	$: logoHref =
 		isEmbedRoute && urlRegionId
-			? `https://klimadashboard.${PUBLIC_VERSION}/regions/${urlRegionId}`
-			: `https://klimadashboard.${PUBLIC_VERSION}`;
+			? `https://klimadashboard.${siteVersion}/regions/${regionSlug || urlRegionId}`
+			: `https://klimadashboard.${siteVersion}`;
 
 	function handleClickOutside(e: MouseEvent) {
 		if (showDownloadMenu && !(e.target as HTMLElement).closest('.download-menu')) {
@@ -109,39 +128,83 @@
 		},
 		page.data.language?.code
 	);
-	$: heading = resolveText(chart.content?.heading, resolvedPlaceholders);
-	$: text = resolveText(chart.content?.text, resolvedPlaceholders);
-	$: methods = resolveText(chart.content?.methods, resolvedPlaceholders);
-	$: title = resolveText(chart.content?.title, resolvedPlaceholders);
+	// Set once the chart has reported its data (or that it has none). Its placeholders that are
+	// still open then stay open: a headline about data that is not there is left out, rather than
+	// shown with {{gaps}} or hidden behind a skeleton that never ends.
+	let chartReported = false;
+	const UNRESOLVED = /\{\{[\w-]+\}\}/g;
+
+	$: rawHeading = chartData?.heading ?? resolveText(chart.content?.heading, resolvedPlaceholders);
+	$: heading = chartReported && hasUnresolvedPlaceholders(rawHeading) ? '' : rawHeading;
+	$: text = chartData?.text ?? settle(resolveText(chart.content?.text, resolvedPlaceholders), chartReported);
+	$: methods = settle(resolveText(chart.content?.methods, resolvedPlaceholders), chartReported);
+	$: title = settle(resolveText(chart.content?.title, resolvedPlaceholders), chartReported);
 
 	// Check if text still contains unresolved placeholders like {{key}}
 	function hasUnresolvedPlaceholders(text: string | undefined): boolean {
 		if (!text) return false;
-		return /\{\{\w+\}\}/.test(text);
+		return /\{\{[\w-]+\}\}/.test(text);
+	}
+
+	/** Once the chart has reported, open placeholders are dropped from the text */
+	function settle(text: string, reported: boolean): string {
+		if (!reported || !hasUnresolvedPlaceholders(text)) return text;
+		return text.replace(UNRESOLVED, '').replace(/ +([.,;:])/g, '$1');
 	}
 
 	// Show skeleton until timer elapsed AND no unresolved placeholders remain
 	$: showSkeleton =
-		isLoading || hasUnresolvedPlaceholders(heading) || hasUnresolvedPlaceholders(title);
+		isLoading ||
+		(!chartReported && (hasUnresolvedPlaceholders(heading) || hasUnresolvedPlaceholders(title)));
 
 	$: showTable = chartData?.table && chartData.table.rows.length > 0;
 	$: showText = !!text || !!methods;
 	$: allowDataDownload = chartData?.allowDataDownload !== false;
 	$: hasData = chartData?.hasData ?? (chartData?.raw && chartData.raw.length > 0);
 
+	// A chart that reported no data at all (null) has none for this region either: the region
+	// page leaves its card out instead of showing an empty shell
+	// A load error keeps the card: the reader sees the chart's error message instead of a gap.
 	$: if (chartData !== null) {
 		dispatch('dataAvailable', { hasData });
+	} else if (chartFailed) {
+		dispatch('dataAvailable', { hasData: true });
+	} else if (chartReported) {
+		dispatch('dataAvailable', { hasData: false });
 	}
-	$: source =
-		resolveText(
-			(chart.content?.source || chartData?.meta?.source || '').replace(
-				/^<p>([\s\S]*?)<\/p>\s*$/m,
-				'$1'
-			),
-			resolvedPlaceholders
-		) || undefined;
+	// without data its placeholders stay empty ("Quelle: ,"): no source line for a failed load
+	$: source = chartFailed
+		? undefined
+		: settle(
+				resolveText(
+					(chart.content?.source || chartData?.meta?.source || '').replace(
+						/^<p>([\s\S]*?)<\/p>\s*$/m,
+						'$1'
+					),
+					resolvedPlaceholders
+				),
+				chartReported
+			) || undefined;
 
 	$: note = chartData?.meta?.note;
+
+	// "Karte" tab: charts opt in via chartData.map. Remember it, so the tab doesn't vanish
+	// while a chart-internal view (e.g. the wind turbine map) reports data without it.
+	let mapConfig: { energy: string } | null = null;
+	$: if (chartData?.map) mapConfig = chartData.map;
+	$: hasMap = !!mapConfig || !!$chartMap;
+	// <ChartMap default>: open the map tab first, unless the reader already picked a tab
+	let tabPicked = false;
+	let mapDefaultApplied = false;
+	$: if ($chartMap?.isDefault && !tabPicked && !mapDefaultApplied) {
+		mapDefaultApplied = true;
+		activeTab = 'map';
+	}
+	// The chart's map can go away (e.g. while it reloads for another region)
+	$: if (activeTab === 'map' && !hasMap) activeTab = 'chart';
+	// Mount the map on first open only, then keep it (and its state) around
+	let mapOpened = false;
+	$: if (activeTab === 'map') mapOpened = true;
 
 	// Download menu sections (data-driven)
 	$: downloadSections = [
@@ -196,9 +259,52 @@
 	];
 
 	// Tab configuration
-	type TabId = 'chart' | 'table' | 'text';
+	type TabId = 'chart' | 'map' | 'table' | 'text';
+	const svgIcon = (d: string) =>
+		`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${d}</svg>`;
+	const tabIcons: Record<TabId, string> = {
+		chart: svgIcon(
+			'<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>'
+		),
+		map: svgIcon(
+			'<polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/>'
+		),
+		table: svgIcon(
+			'<rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/>'
+		),
+		text: svgIcon(
+			'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>'
+		)
+	};
+	// Name for chart SVGs without one of their own (see chartSvgAlt): title, headline, where the values are
+	$: svgAltLabel = [
+		title || chart.content?.title,
+		String(heading || '')
+			.replace(/<[^>]*>/g, '')
+			.replace(/\s+/g, ' ')
+			.trim(),
+		showTable && !expandContent
+			? (page.data.translations?.['ui.card.valuesInTable'] ??
+				(String(page.data.language?.code ?? 'de').startsWith('de')
+					? 'Alle Werte im Tab „Tabelle“'
+					: 'All values in the “Table” tab'))
+			: ''
+	]
+		.filter(Boolean)
+		.join('. ')
+		.replace(/\.\./g, '.')
+		.replace(/\{\{[^}]*\}\}/g, '');
+
 	$: tabs = [
 		{ id: 'chart' as TabId, label: t(page.data.translations, 'ui.card.tabChart'), show: true },
+		{
+			id: 'map' as TabId,
+			label:
+				page.data.translations?.['ui.card.tabMap'] ??
+				page.data.translations?.['ui.card.map'] ??
+				'Karte',
+			show: hasMap
+		},
 		{
 			id: 'table' as TabId,
 			label: t(page.data.translations, 'ui.card.tabTable'),
@@ -209,9 +315,16 @@
 			label: t(page.data.translations, 'ui.card.tabInfo'),
 			show: showText && !expandContent
 		}
-	].filter((tab) => tab.show);
+	]
+		.filter((tab) => tab.show)
+		.map((tab) => ({ ...tab, key: tab.id, icon: tabIcons[tab.id] }));
+
+	// Chart settings apply to the chart and its table, not to the map or the info text
+	$: showChartSettings =
+		$chartSettings.some((s) => activeTab === 'chart' || (activeTab === 'table' && !s.chartOnly));
 
 	let liveTabLabel = '';
+	$: settingsLabel = page.data.translations?.['ui.card.settings'] ?? 'Einstellungen';
 
 	onMount(() => {
 		const obs = new IntersectionObserver(
@@ -240,24 +353,10 @@
 	}
 
 	function setTab(tab: TabId) {
+		tabPicked = true;
 		activeTab = tab;
 		liveTabLabel = tabs.find((t) => t.id === tab)?.label || '';
 		if (tab !== 'chart') window.rybbit?.event('Chart Tab', { tab, chart: chart.id });
-	}
-
-	function handleTabKeydown(e: KeyboardEvent, tab: TabId) {
-		if (e.key === 'Enter' || e.key === ' ') {
-			e.preventDefault();
-			setTab(tab);
-		} else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-			e.preventDefault();
-			const currentIndex = tabs.findIndex((t) => t.id === activeTab);
-			const direction = e.key === 'ArrowRight' ? 1 : -1;
-			const nextIndex = (currentIndex + direction + tabs.length) % tabs.length;
-			setTab(tabs[nextIndex].id);
-			const tabEl = cardEl.querySelector(`[data-tab="${tabs[nextIndex].id}"]`) as HTMLElement;
-			tabEl?.focus();
-		}
 	}
 
 	function handleExportCSV(e: MouseEvent) {
@@ -562,19 +661,19 @@
 	bind:this={cardEl}
 	id="chart-{chart.id}"
 	data-chart-id={chart.id}
-	class="chart-card scroll-mt-24 group relative bg-white h-full dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 overflow-hidden transition-all flex flex-col justify-between"
+	class="chart-card @container scroll-mt-24 group relative bg-white h-full dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 overflow-hidden transition-all flex flex-col justify-between"
 	style="--span: {span};"
 >
 	{#if isVisible}
 		<div
 			bind:this={contentEl}
-			class="p-5 pb-3 min-h-[280px] relative overflow-y-auto"
+			class="p-4 sm:p-5 min-h-[280px] relative overflow-y-auto"
 			in:fade={{ duration: 200 }}
 		>
 			<!-- Skeleton -->
 			{#if showSkeleton}
 				<div
-					class="absolute inset-0 p-5 bg-white dark:bg-gray-900 z-10"
+					class="absolute inset-0 p-4 sm:p-5 bg-white dark:bg-gray-900 z-10"
 					transition:fade={{ duration: 150 }}
 				>
 					<div class="h-5 w-2/3 bg-gray-200 dark:bg-gray-800 rounded mb-4 animate-pulse"></div>
@@ -582,33 +681,56 @@
 				</div>
 			{/if}
 
+			<!-- 1. Eyebrow (chart title) + logo, then the headline (key statement) -->
 			<div
-				bind:this={headerEl}
-				class="flex justify-between items-start mb-3"
+				class="flex mb-3 {skin?.logos?.length
+					? 'flex-col-reverse gap-2 sm:flex-row sm:justify-between sm:items-center sm:gap-x-4'
+					: 'justify-between items-center gap-x-4'}"
 				class:opacity-0={showSkeleton}
 			>
 				{#if !embedHideTitle}
-					<h2
-						class="md:text-lg font-bold text-gray-900 dark:text-white flex-1 pr-4 leading-tight text-balance"
+					<svelte:element
+						this={`h${headingLevel}`}
+						class="kd-card-title t-eyebrow flex-1 text-balance"
 					>
 						{title || chart.content?.title}
-					</h2>
+					</svelte:element>
+				{/if}
+				<div class="flex-shrink-0 flex flex-wrap items-center justify-end gap-x-3 gap-y-2 self-end sm:self-auto">
+				{#if skin?.logos?.length}
+					<div class="flex items-center gap-3 bg-white rounded-md px-2 py-1 shadow-sm">
+						{#each skin.logos as logo}
+							{#if logo.href}
+								<a href={logo.href} target="_blank" rel="noopener" on:click={(e) => e.stopPropagation()}>
+									<img src={logo.src} alt={logo.alt} class="h-6 sm:h-8 w-auto" />
+								</a>
+							{:else}
+								<img src={logo.src} alt={logo.alt} class="h-6 sm:h-8 w-auto" />
+							{/if}
+						{/each}
+					</div>
 				{/if}
 				<a
 					href={logoHref}
 					target="_blank"
-					aria-label="Klimadashboard.{PUBLIC_VERSION}"
-					class="flex-shrink-0 opacity-80 hover:opacity-100 transition flex items-center gap-2"
+					aria-label="Klimadashboard.{siteVersion}"
+					title={compactAttribution ? `Klimadashboard.${siteVersion}` : undefined}
+					class="group/credit flex-shrink-0 flex items-center gap-2 rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-gray-900"
 					on:click={(e) => e.stopPropagation()}
 				>
-					<span class="text-sm font-bold text-[#28A889]">Klimadashboard.{PUBLIC_VERSION}</span>
+					{#if !compactAttribution}
+						<!-- Darker / lighter shade of the brand green: ≥ 4.5:1 on white and on gray-900 (1.4.3) -->
+						<span class="t-label text-[#1d7a64] dark:text-[#5cc9a7] text-right group-hover/credit:underline underline-offset-2"
+							>Klimadashboard.{siteVersion}</span
+						>
+					{/if}
 					<svg
 						width="256"
 						height="256"
 						viewBox="0 0 256 256"
 						fill="none"
 						xmlns="http://www.w3.org/2000/svg"
-						class="h-8 w-8 rounded-sm"
+						class="rounded-sm {compactAttribution ? 'h-6 w-6' : 'h-7 w-7'}"
 					>
 						<rect width="256" height="256" fill="url(#kd-gradient-{chart.id})" />
 						<path
@@ -640,31 +762,202 @@
 						</defs>
 					</svg>
 				</a>
+				</div>
 			</div>
 
-			<!-- Content -->
-			<div class:opacity-0={showSkeleton} class="transition-opacity">
+			{#if heading && !embedHideTitle}
+				<!-- While loading it is invisible but keeps its space; hide it from screen readers too,
+				     or they read unresolved {{placeholders}} -->
+				<svelte:element
+					this={`h${headingLevel + 1}`}
+					class="kd-card-heading t-headline mb-4"
+					class:opacity-0={showSkeleton}
+					aria-hidden={showSkeleton ? 'true' : undefined}
+				>
+					{@html heading}
+				</svelte:element>
+			{/if}
+
+			<!-- 2. Tab bar (views + actions), then the chart's own controls in a tinted strip -->
+			<div
+				role="group"
+				aria-label={settingsLabel}
+				class="no-card-click -mx-4 mb-4 sm:-mx-5"
+				class:opacity-0={showSkeleton}
+			>
+				<div
+					class="flex min-h-11 items-end gap-2 border-b border-gray-200 px-1 sm:px-2 dark:border-gray-700/70"
+				>
+					{#if tabs.length > 1}
+						<div class="min-w-0 flex-1">
+							<CardTabs
+								{tabs}
+								active={activeTab}
+								label={t(page.data.translations, 'ui.card.views') === 'ui.card.views'
+									? 'Ansicht'
+									: t(page.data.translations, 'ui.card.views')}
+								panelPrefix={chart.id}
+								onSelect={(id) => setTab(id as TabId)}
+							/>
+						</div>
+					{:else if showChartSettings}
+						<!-- Single view: the chart's own controls share the row with the actions -->
+						<div class="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 self-center px-3 py-2">
+							<ChartSettings outlet tab={activeTab} />
+						</div>
+					{/if}
+					<div class="ml-auto flex shrink-0 items-center gap-0.5 self-center py-1.5 pr-1 sm:pr-1.5">
+						{#if hasData}
+							<div class="relative download-menu">
+								<button
+									on:click={toggleDownloadMenu}
+									class="cursor-pointer p-1.5 text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white rounded hover:bg-gray-200 dark:hover:bg-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 flex items-center gap-0.5"
+									aria-label={t(page.data.translations, 'action.downloadData')}
+									aria-expanded={showDownloadMenu}
+									aria-haspopup="true"
+									title={t(page.data.translations, 'action.downloadData')}
+								>
+									<svg
+										xmlns="http://www.w3.org/2000/svg"
+										width="16"
+										height="16"
+										viewBox="0 0 24 24"
+										fill="none"
+										stroke="currentColor"
+										stroke-width="2"
+									>
+										<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline
+											points="7 10 12 15 17 10"
+										/><line x1="12" y1="15" x2="12" y2="3" />
+									</svg>
+									<svg
+										xmlns="http://www.w3.org/2000/svg"
+										width="10"
+										height="10"
+										viewBox="0 0 24 24"
+										fill="none"
+										stroke="currentColor"
+										stroke-width="2"
+										class="transition-transform {showDownloadMenu ? 'rotate-180' : ''}"
+									>
+										<polyline points="6 9 12 15 18 9" />
+									</svg>
+								</button>
+
+								{#if showDownloadMenu}
+									<div
+										class="absolute top-full right-0 mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg overflow-hidden z-20 min-w-[140px]"
+										transition:fade={{ duration: 100 }}
+									>
+										{#each downloadSections as section, i}
+											<div
+												class:border-b={i < downloadSections.length - 1}
+												class="border-gray-200 dark:border-gray-700"
+											>
+												<span
+													class="block px-3 py-1.5 t-label"
+													>{section.heading}</span
+												>
+												{#each section.items as item}
+													<button
+														on:click={item.handler}
+														class="w-full cursor-pointer px-3 py-2 t-small text-left hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-2"
+													>
+														<span
+															class="t-meta text-current font-mono bg-gray-100 dark:bg-gray-600 px-1.5 py-0.5 rounded"
+															>{item.format}</span
+														>
+														<span>{item.label}</span>
+													</button>
+												{/each}
+											</div>
+										{/each}
+									</div>
+								{/if}
+							</div>
+						{/if}
+
+						<a
+							href="/charts/{chart.id}{currentRegionId ? `?region=${currentRegionId}` : ''}"
+							class="cursor-pointer p-1.5 text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white rounded hover:bg-gray-200 dark:hover:bg-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+							on:click={(e) => e.stopPropagation()}
+							aria-label={t(page.data.translations, 'ui.card.permalink')}
+							title={t(page.data.translations, 'ui.card.permalink')}
+						>
+							<svg
+								xmlns="http://www.w3.org/2000/svg"
+								width="16"
+								height="16"
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="2"
+							>
+								<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path
+									d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"
+								/>
+							</svg>
+						</a>
+
+						<button
+							on:click={openEmbedModal}
+							class="cursor-pointer p-1.5 text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white rounded hover:bg-gray-200 dark:hover:bg-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+							aria-label={t(page.data.translations, 'ui.embed.code')}
+							title={t(page.data.translations, 'action.embed')}
+						>
+							<svg
+								xmlns="http://www.w3.org/2000/svg"
+								width="16"
+								height="16"
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="2"
+							>
+								<polyline points="7 8 3 12 7 16" /><polyline points="17 8 21 12 17 16" /><line
+									x1="14"
+									y1="4"
+									x2="10"
+									y2="20"
+								/>
+							</svg>
+						</button>
+					</div>
+				</div>
+				{#if showChartSettings && tabs.length > 1}
+					<div
+						class="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-gray-200 bg-gray-50 px-4 py-2.5 sm:px-5 dark:border-gray-700/70 dark:bg-gray-800/40"
+					>
+						<ChartSettings outlet tab={activeTab} />
+					</div>
+				{/if}
+			</div>
+
+			<!-- 3. Content -->
+			<div bind:this={panelsEl} class:opacity-0={showSkeleton} class="transition-opacity">
 				<!-- Chart Tab -->
 				<div
 					id="tabpanel-{chart.id}-chart"
 					role="tabpanel"
+					tabindex="0"
 					aria-labelledby="tab-{chart.id}-chart"
 					hidden={activeTab !== 'chart'}
+					use:chartSvgAlt={{ label: svgAltLabel }}
+					class="rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-4 dark:focus-visible:ring-offset-gray-900"
 				>
-					{#if heading && !embedHideTitle}
-						<h3 class="text-xl md:text-2xl mb-3 text-balance">{@html heading}</h3>
-					{/if}
-
-					<div class="my-3 relative">
+					<div class="relative">
 						<RegionProvider {regionId} let:region let:loading>
-							{@const onChartData = (data: ChartData | null) => {
+							{@const onChartData = (data: ChartData | null, failed = false) => {
 								chartData = data;
+								chartFailed = !data && failed;
+								chartReported = true;
 							}}
 							<slot {region} regionLoading={loading} {onChartData} snapshotData={snapshot} />
 						</RegionProvider>
 					</div>
 
-					<div class="text-xs text-gray-500 mt-4 flex">
+					<!-- 4. Source -->
+					<div class="t-meta mt-4 flex">
 						{#if source || note}
 							<div>
 								{#if source}
@@ -709,12 +1002,46 @@
 					</div>
 				</div>
 
+				<!-- Map Tab -->
+				{#if hasMap}
+					<div
+						id="tabpanel-{chart.id}-map"
+						role="tabpanel"
+						tabindex="0"
+						class="rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-4 dark:focus-visible:ring-offset-gray-900"
+						aria-labelledby="tab-{chart.id}-map"
+						hidden={activeTab !== 'map'}
+					>
+						{#if mapOpened && $chartMap}
+							<!-- the chart's own map (<ChartMap>) -->
+							<ChartMap outlet />
+						{:else if mapOpened && mapConfig}
+							<!-- keyed: the maps set outline, centre and zoom once, so a region picked in the chart rebuilds them -->
+							{#key chartData?.meta?.region?.id}
+								{#if mapConfig.energy === 'charging'}
+									<ChargingMap region={chartData?.meta?.region ?? null} />
+								{:else}
+									<RegionMapView region={chartData?.meta?.region ?? null} energy={mapConfig.energy} />
+								{/if}
+							{/key}
+						{/if}
+						{#if source}
+							<p class="t-meta mt-4">
+								{page.data.translations?.source}:
+								{@html source}
+							</p>
+						{/if}
+					</div>
+				{/if}
+
 				<!-- Table Tab -->
 				<div
 					id="tabpanel-{chart.id}-table"
 					role="tabpanel"
+					tabindex="0"
 					aria-labelledby="tab-{chart.id}-table"
 					hidden={activeTab !== 'table'}
+					class="rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-4 dark:focus-visible:ring-offset-gray-900"
 				>
 					{#if chartData?.table}
 						<Table
@@ -730,24 +1057,39 @@
 				<div
 					id="tabpanel-{chart.id}-text"
 					role="tabpanel"
+					tabindex="0"
 					aria-labelledby="tab-{chart.id}-text"
 					hidden={activeTab !== 'text'}
-					class="overflow-y-auto"
+					class="overflow-y-auto rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-4 dark:focus-visible:ring-offset-gray-900"
 					style="max-height: {textPanelMaxHeight}px;"
 				>
 					{#if text}
-						<div class="text-base max-w-xl">
+						<div class="t-body max-w-xl">
 							{@html text}
 						</div>
 					{/if}
 					{#if methods}
-						<div class="mt-4 text-base max-w-xl">
-							<h3 class="font-bold">{t(page.data.translations, 'method')}</h3>
+						<div class="mt-4 t-body max-w-xl">
+							<svelte:element this={`h${headingLevel + 1}`} class="t-label"
+								>{t(page.data.translations, 'method')}</svelte:element
+							>
 							{@html methods}
 						</div>
 					{/if}
 				</div>
 			</div>
+
+			<!-- Skin footer (embeds only): funding notices -->
+			{#if skin?.footer}
+				<div
+					class="mt-4 pt-3 border-t border-gray-200 dark:border-gray-800 flex flex-wrap items-end justify-between gap-3 t-meta"
+					class:opacity-0={showSkeleton}
+				>
+					{#if skin.footer.logos?.length}
+						<SkinLogos logos={skin.footer.logos} />
+					{/if}
+				</div>
+			{/if}
 
 			<!-- Map button -->
 			{#if mapLayerId}
@@ -768,208 +1110,10 @@
 					>
 				</button>
 			{/if}
-		</div>
 
-		<!-- Live region for tab change announcements -->
-		<div class="sr-only" aria-live="polite" aria-atomic="true">
-			{liveTabLabel}
-		</div>
-
-		<!-- Bottom bar -->
-		<div
-			class="no-card-click bg-gray-100 dark:bg-gray-800 flex items-stretch justify-between flex-shrink-0 relative z-10"
-		>
-			<!-- Tabs -->
-			<div class="flex items-stretch" role="tablist" aria-label="Chart views">
-				{#each tabs as tab}
-					<button
-						id="tab-{chart.id}-{tab.id}"
-						data-tab={tab.id}
-						role="tab"
-						aria-selected={activeTab === tab.id}
-						aria-controls="tabpanel-{chart.id}-{tab.id}"
-						tabindex={activeTab === tab.id ? 0 : -1}
-						class="relative px-4 py-2.5 transition-colors flex items-center gap-1.5
-							{activeTab === tab.id
-							? 'bg-white dark:bg-gray-900 text-gray-900 dark:text-white -mb-px border-t-2 border-t-[#28A889]'
-							: 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'}"
-						on:click={() => setTab(tab.id)}
-						on:keydown={(e) => handleTabKeydown(e, tab.id)}
-					>
-						{#if tab.id === 'chart'}
-							<svg
-								xmlns="http://www.w3.org/2000/svg"
-								width="16"
-								height="16"
-								viewBox="0 0 24 24"
-								fill="none"
-								stroke="currentColor"
-								stroke-width="2"
-								class="flex-shrink-0"
-							>
-								<line x1="18" y1="20" x2="18" y2="10" /><line x1="12" y1="20" x2="12" y2="4" /><line
-									x1="6"
-									y1="20"
-									x2="6"
-									y2="14"
-								/>
-							</svg>
-						{:else if tab.id === 'table'}
-							<svg
-								xmlns="http://www.w3.org/2000/svg"
-								width="16"
-								height="16"
-								viewBox="0 0 24 24"
-								fill="none"
-								stroke="currentColor"
-								stroke-width="2"
-								class="flex-shrink-0"
-							>
-								<rect x="3" y="3" width="18" height="18" rx="2" /><line
-									x1="3"
-									y1="9"
-									x2="21"
-									y2="9"
-								/><line x1="3" y1="15" x2="21" y2="15" /><line x1="9" y1="3" x2="9" y2="21" />
-							</svg>
-						{:else if tab.id === 'text'}
-							<svg
-								xmlns="http://www.w3.org/2000/svg"
-								width="16"
-								height="16"
-								viewBox="0 0 24 24"
-								fill="none"
-								stroke="currentColor"
-								stroke-width="2"
-								class="flex-shrink-0"
-							>
-								<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline
-									points="14 2 14 8 20 8"
-								/><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" />
-							</svg>
-						{/if}
-						<span class="text-sm font-medium">{tab.label}</span>
-					</button>
-				{/each}
-			</div>
-
-			<!-- Action buttons -->
-			<div class="flex items-center gap-1 px-2">
-				{#if hasData}
-					<div class="relative download-menu">
-						<button
-							on:click={toggleDownloadMenu}
-							class="p-1.5 text-gray-500 hover:text-gray-900 dark:hover:text-white rounded hover:bg-gray-200 dark:hover:bg-gray-700 flex items-center gap-0.5"
-							aria-label={t(page.data.translations, 'action.downloadData')}
-							aria-expanded={showDownloadMenu}
-							aria-haspopup="true"
-							title={t(page.data.translations, 'action.downloadData')}
-						>
-							<svg
-								xmlns="http://www.w3.org/2000/svg"
-								width="16"
-								height="16"
-								viewBox="0 0 24 24"
-								fill="none"
-								stroke="currentColor"
-								stroke-width="2"
-							>
-								<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline
-									points="7 10 12 15 17 10"
-								/><line x1="12" y1="15" x2="12" y2="3" />
-							</svg>
-							<svg
-								xmlns="http://www.w3.org/2000/svg"
-								width="10"
-								height="10"
-								viewBox="0 0 24 24"
-								fill="none"
-								stroke="currentColor"
-								stroke-width="2"
-								class="transition-transform {showDownloadMenu ? 'rotate-180' : ''}"
-							>
-								<polyline points="6 9 12 15 18 9" />
-							</svg>
-						</button>
-
-						{#if showDownloadMenu}
-							<div
-								class="absolute bottom-full right-0 mb-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg overflow-hidden z-20 min-w-[140px]"
-								transition:fade={{ duration: 100 }}
-							>
-								{#each downloadSections as section, i}
-									<div
-										class:border-b={i < downloadSections.length - 1}
-										class="border-gray-200 dark:border-gray-700"
-									>
-										<span
-											class="block px-3 py-1.5 text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide"
-											>{section.heading}</span
-										>
-										{#each section.items as item}
-											<button
-												on:click={item.handler}
-												class="w-full px-3 py-2 text-sm text-left hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-2"
-											>
-												<span
-													class="text-xs font-mono bg-gray-100 dark:bg-gray-600 px-1.5 py-0.5 rounded"
-													>{item.format}</span
-												>
-												<span>{item.label}</span>
-											</button>
-										{/each}
-									</div>
-								{/each}
-							</div>
-						{/if}
-					</div>
-				{/if}
-
-				<a
-					href="/charts/{chart.id}{currentRegionId ? `?region=${currentRegionId}` : ''}"
-					class="p-1.5 text-gray-500 hover:text-gray-900 dark:hover:text-white rounded hover:bg-gray-200 dark:hover:bg-gray-700"
-					on:click={(e) => e.stopPropagation()}
-					aria-label={t(page.data.translations, 'ui.card.permalink')}
-					title={t(page.data.translations, 'ui.card.permalink')}
-				>
-					<svg
-						xmlns="http://www.w3.org/2000/svg"
-						width="16"
-						height="16"
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="2"
-					>
-						<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path
-							d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"
-						/>
-					</svg>
-				</a>
-
-				<button
-					on:click={openEmbedModal}
-					class="p-1.5 text-gray-500 hover:text-gray-900 dark:hover:text-white rounded hover:bg-gray-200 dark:hover:bg-gray-700"
-					aria-label={t(page.data.translations, 'ui.embed.code')}
-					title={t(page.data.translations, 'action.embed')}
-				>
-					<svg
-						xmlns="http://www.w3.org/2000/svg"
-						width="16"
-						height="16"
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="2"
-					>
-						<polyline points="7 8 3 12 7 16" /><polyline points="17 8 21 12 17 16" /><line
-							x1="14"
-							y1="4"
-							x2="10"
-							y2="20"
-						/>
-					</svg>
-				</button>
+			<!-- Live region for tab change announcements -->
+			<div class="sr-only" aria-live="polite" aria-atomic="true">
+				{liveTabLabel}
 			</div>
 		</div>
 
@@ -988,12 +1132,12 @@
 			{#if text || methods}
 				<div class="px-5 py-4 border-t border-gray-200 dark:border-gray-700">
 					{#if text}
-						<div class="text-base max-w-xl">
+						<div class="t-body max-w-xl">
 							{@html text}
 						</div>
 					{/if}
 					{#if methods}
-						<div class="mt-4 text-base max-w-xl">
+						<div class="mt-4 t-body max-w-xl">
 							{@html methods}
 						</div>
 					{/if}
@@ -1015,6 +1159,7 @@
 {#if showEmbedModal}
 	<EmbedModal
 		chartId={chart.id}
+		chartTitle={title || chart.content?.title || ''}
 		{currentRegionId}
 		availableOptions={{ view: hasViewOption, region: !!currentRegionId }}
 		customEmbedOptions={chartData?.embedOptions || []}

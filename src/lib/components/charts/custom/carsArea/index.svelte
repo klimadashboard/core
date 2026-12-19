@@ -1,5 +1,11 @@
 <!-- $lib/components/charts/custom/carsArea/index.svelte -->
+<!--
+	Parking area vs. living space in three stages, from one stall to the whole region:
+	1 stall ≈ children's room · 8 stalls ≈ 1 apartment · all cars ≈ a square over a real town.
+	Drawings: ./scene.ts. Wide card: three columns; narrow: stages stacked.
+-->
 <script lang="ts">
+	import { createRegionSwitch } from '$lib/utils/regionSwitch';
 	import { formatNumber } from '$lib/utils/formatters';
 	import type { ChartData } from '$lib/components/charts/types';
 	import type { Region } from '$lib/utils/getRegion';
@@ -8,15 +14,20 @@
 	import { t } from '$lib/utils/t';
 	import {
 		fetchData,
+		fetchReferenceCity,
+		cityShare,
 		buildChartData,
 		getColor,
-		PITCH_AREA_SQM,
-		PITCH_W,
-		PITCH_H,
 		SQM_PER_CAR,
-		type CarDensityData
+		SQM_PER_APARTMENT,
+		STALLS_PER_APARTMENT,
+		type CarDensityData,
+		type ReferenceCity
 	} from './config';
+	import { buildStages, buildCityMap, KIDS_AREA } from './scene';
 	import { getLatestData } from '$lib/components/charts/custom/carsDensity/config';
+	import ChartSettings from '$lib/components/charts/ChartSettings.svelte';
+	import RegionDrilldown from '$lib/components/charts/RegionDrilldown.svelte';
 
 	// Props from Card slot
 	export let region: Region | null = null;
@@ -27,355 +38,400 @@
 	let loading = true;
 	let error: string | null = null;
 	let data: CarDensityData | null = null;
+	let city: ReferenceCity | null = null;
+	let cityLoading = false;
 
 	// Theme-aware colors
 	$: isDark = $theme === 'dark';
 	$: carsColor = getColor('cars', isDark);
 
-	// Load data when region changes
+	// Region shown in the chart: the card's region, a Kreis inside it or a larger region
+	// around it (Bundesland, Deutschland), picked in the RegionDrilldown (as in modalSplit)
+	const picked = createRegionSwitch();
+	$: picked.follow(region);
+	$: activeRegion = $picked ?? region;
+
+	// Load data when the shown region changes
 	$: if (!regionLoading) {
-		loadData();
+		loadData(activeRegion);
 	}
 
-	async function loadData() {
+	let loadToken = 0;
+	async function loadData(target: Region | null) {
+		const token = ++loadToken;
 		loading = true;
+		shown = false; // replay the entrance for the new region (without a flash of the old state)
+		landed = false;
 		error = null;
 
 		try {
-			data = await fetchData(fetch, region);
+			const result = await fetchData(fetch, target);
+			if (token !== loadToken) return; // a newer region was picked meanwhile
+			data = result;
 
 			if (onChartData && data) {
 				const privacyNote = t(page.data.translations, 'ui.card.privacyNote');
-				onChartData(buildChartData(data, region, privacyNote));
+				onChartData(buildChartData(data, target, privacyNote));
 			}
+			loadCity(target, token);
 		} catch (e) {
+			if (token !== loadToken) return;
 			console.error('[CarsArea] Error loading data:', e);
 			error = e instanceof Error ? e.message : t(page.data.translations, 'status.error');
 			data = null;
 			onChartData?.(null);
 		} finally {
-			loading = false;
+			if (token === loadToken) loading = false;
+		}
+	}
+
+	// Town for stage 3, loaded after the numbers so the first two stages don't wait for it
+	async function loadCity(target: Region | null, token: number) {
+		city = null;
+		cityLoading = true;
+		const cars = data ? (getLatestData(data.region, data.periods).cars ?? 0) : 0;
+		try {
+			const result = await fetchReferenceCity(fetch, target, (cars * SQM_PER_CAR) / 1_000_000);
+			if (token !== loadToken) return;
+			city = result;
+			// again with the town, for the {{cityName}} / {{cityShare}} placeholders of the heading
+			if (onChartData && data && result) {
+				const privacyNote = t(page.data.translations, 'ui.card.privacyNote');
+				onChartData(buildChartData(data, target, privacyNote, result));
+			}
+		} catch (e) {
+			console.error('[CarsArea] Error loading reference town:', e);
+		} finally {
+			if (token === loadToken) cityLoading = false;
 		}
 	}
 
 	// Derived data
 	$: latestData = data ? getLatestData(data.region, data.periods) : null;
-
-	// Area calculations
 	$: totalCars = latestData?.cars ?? 0;
 	$: parkingAreaSqm = totalCars * SQM_PER_CAR;
-	$: footballPitches = parkingAreaSqm / PITCH_AREA_SQM;
+	$: parkingKm2 = parkingAreaSqm / 1_000_000;
+	$: apartments = parkingAreaSqm / SQM_PER_APARTMENT;
 
-	// SVG dimensions: bind width from container, fixed 200px height
-	const svgH = 200;
-	const pad = 8;
+	// ---------------------------------------------------------------------------
+	// Three stages: 1 stall ≈ children's room · 8 stalls ≈ 1 apartment · all cars as a lot on a
+	// town. Desktop/tablet window: stages 1 and 2 stacked in the left half (parking and living side
+	// by side), stage 3 in the right half; compact gutters and type when the card itself is narrow.
+	// Phone: all stages stacked, the map across the full width.
+	// ---------------------------------------------------------------------------
+	let innerWidth = 1024;
 	let containerWidth = 600;
+	// measured width; 0 while the chart is hidden (switch, folded row): keep the last layout then,
+	// so the drawings are not rebuilt (and the entrance not delayed) when it is shown again
+	let measuredWidth = 0;
+	$: if (measuredWidth > 0) containerWidth = measuredWidth;
+	$: wide = innerWidth >= 768;
+	$: compact = wide && containerWidth < 720;
+	$: gutter = compact ? 12 : 24;
+	// width of each half on wide cards (left: gutter on the right; right: gutter on both sides)
+	$: halfW = Math.floor(containerWidth / 2);
+	// two drawings per stage with a "≈" (about 24 px) between them
+	$: boxW = Math.floor(((wide ? halfW - gutter : containerWidth) - 32) / 2);
+	$: boxH = Math.round(boxW * 0.74);
+	$: mapW = wide ? halfW - 2 * gutter : containerWidth;
+	// wide: about the height of stages 1 and 2 together (two titles, drawings and labels)
+	$: mapH = wide ? 2 * boxH + 60 : Math.round(containerWidth * 0.62);
+
+	$: drawings = buildStages(boxW, boxH, isDark, carsColor);
+	$: cityMap = city ? buildCityMap(mapW, mapH, isDark, carsColor, city, parkingKm2) : null;
+
+	$: apts = formatNumber(Math.round(apartments));
+	$: area = `${formatNumber(parkingKm2, parkingKm2 >= 1 ? 1 : parkingKm2 >= 0.1 ? 2 : 3)} km²`;
+	$: side = !cityMap
+		? ''
+		: cityMap.label.km >= 1
+			? `${formatNumber(cityMap.label.km, 1)} km`
+			: `${formatNumber(Math.round(cityMap.label.km * 100) * 10)} m`;
+	// The area goes onto the lot when it fits, otherwise above it (or to its right when there
+	// is no room above). Font size from the lot's width: "26,1 km²" is about 4.4 em wide and
+	// only the middle half of the rhombus is usable.
+	$: boxFont = cityMap ? Math.min(18, (cityMap.label.width * 0.75) / 4.4) : 0;
+	$: areaInBox = boxFont >= 10;
+	$: labelAbove = !!cityMap && cityMap.label.top >= 18;
+	$: share = city ? cityShare(parkingKm2, city) : null;
+
+	// Entrance: stage 1, then 2, then 3 fade in one after the other (STEP apart); after that the
+	// lot grows on the town and its area appears. It plays when the chart first scrolls into view,
+	// and again after a new region was picked (the content is rebuilt while loading) or when the
+	// chart is shown again after being hidden (the switch between PKW-Dichte and
+	// PKW-Flächenverbrauch keeps the inactive chart mounted with display: none). Scrolling out
+	// and back in does not replay it.
+	// Deliberately also with prefers-reduced-motion: short one-off fades and a scale-up, no loop
+	// or parallax. Without IntersectionObserver everything is simply there.
+	const STEP = 600;
+	const LOT_DELAY = 2 * STEP + 200; // the lot starts growing once stage 3 is in
+	let shown = false;
+	let landed = false;
+	/**
+	 * Calls `set(true)` when the node is in view, `set(false)` to reset. A new `key` (another
+	 * region or town) replays it even when the node itself stays (data from the cache arrives
+	 * before the loading state is ever rendered).
+	 */
+	function onView(node: Element, params: { set: (v: boolean) => void; key: string }) {
+		let { set, key } = params;
+		if (typeof IntersectionObserver === 'undefined') {
+			set(true);
+			return { update: (p: typeof params) => p.set(true) };
+		}
+		let frame = 0;
+		let visible = false;
+		// two frames later, so the start state is painted before the transition
+		// (with one frame, something already in view skips straight to the end)
+		const play = () => {
+			cancelAnimationFrame(frame);
+			frame = requestAnimationFrame(() => (frame = requestAnimationFrame(() => set(true))));
+		};
+		const reset = () => {
+			cancelAnimationFrame(frame);
+			set(false);
+		};
+		reset(); // new content: start from the beginning
+		const io = new IntersectionObserver(
+			(entries) => {
+				const e = entries[entries.length - 1];
+				visible = e.isIntersecting;
+				if (visible) play();
+				else if (e.boundingClientRect.width === 0 && e.boundingClientRect.height === 0) {
+					// hidden (display: none), e.g. the other chart of the switch is active: reset, so it
+					// plays again when shown; a chart merely scrolled out of view keeps its end state
+					reset();
+				}
+			},
+			{ threshold: 0.3 }
+		);
+		io.observe(node);
+		return {
+			update(p: typeof params) {
+				set = p.set;
+				if (p.key === key) return;
+				key = p.key;
+				reset();
+				if (visible) play();
+			},
+			destroy() {
+				cancelAnimationFrame(frame);
+				io.disconnect();
+			}
+		};
+	}
+	/** Fade-in style for stage k (0, 1, 2) */
+	$: reveal = (k: number) =>
+		`opacity: ${shown ? 1 : 0}; transform: translateY(${shown ? 0 : 12}px); transition: opacity 600ms ease-out ${
+			k * STEP
+		}ms, transform 600ms ease-out ${k * STEP}ms`;
+
+	// Stages 1 and 2 have no title: each drawing is named below ("Stellplatz (11,5 m²)"), a "≈"
+	// between them. Stage 3, the punchline, gets a title and a meta line with the numbers.
+	// No colour in the text: red means parking in the drawings already.
+	$: punchClass = 't-label';
+	$: numbersClass = 'mb-2 tabular-nums t-meta';
+
+	$: stages = [
+		{
+			top: { n: 1, name: 'Stellplatz', value: `${formatNumber(SQM_PER_CAR, 1)} m²`, aria: 'Ein Pkw-Stellplatz mit Auto' },
+			bottom: { n: 1, name: 'Kinderzimmer', value: `${formatNumber(KIDS_AREA)} m²`, aria: 'Ein möbliertes Kinderzimmer' }
+		},
+		{
+			top: {
+				n: STALLS_PER_APARTMENT,
+				name: 'Stellplatz',
+				value: `${formatNumber(STALLS_PER_APARTMENT * SQM_PER_CAR)} m²`,
+				aria: `${STALLS_PER_APARTMENT} Pkw-Stellplätze mit Autos`
+			},
+			bottom: {
+				n: 1,
+				name: 'Durchschnittswohnung',
+				value: `${formatNumber(SQM_PER_APARTMENT, 1)} m²`,
+				aria: 'Eine möblierte Durchschnittswohnung'
+			}
+		}
+	];
 </script>
+
+<!-- Region: Kreise of the card's region plus Bundesland / Deutschland; outside the loading
+     state so focus stays on the dropdown while data reloads -->
+{#if !regionLoading && region && region.layer !== 'country'}
+	<ChartSettings>
+		<div class="order-last flex w-full flex-wrap items-center gap-x-4 gap-y-2">
+			<RegionDrilldown
+				{region}
+				activeId={activeRegion?.id ?? null}
+				onSelect={picked.select}
+				depth="districts"
+				levelsAbove
+			/>
+		</div>
+	</ChartSettings>
+{/if}
+
+<svelte:window bind:innerWidth />
 
 {#if loading || regionLoading}
 	<div class="h-48 bg-gray-100 dark:bg-gray-800 rounded animate-pulse"></div>
 {:else if error}
 	<div class="h-48 flex items-center justify-center text-red-500">{error}</div>
 {:else if !data || !latestData?.cars}
-	<p class="text-lg leading-snug">
+	<p class="t-lead">
 		{t(page.data.translations, 'domain.transport.selectRegionArea')}
 	</p>
 {:else}
-	<div class="flex flex-col gap-2" bind:clientWidth={containerWidth}>
-		{#if footballPitches >= 1}
-			{@const svgW = containerWidth}
-			{@const areaW = svgW - pad * 2}
-			{@const areaH = svgH - pad * 2}
-			{@const totalArea = areaW * areaH}
-			{@const fieldAreaScaled = totalArea / footballPitches}
-			{@const pitchRatio = PITCH_H / PITCH_W}
-			{@const fieldW = Math.max(Math.sqrt(fieldAreaScaled / pitchRatio), 3)}
-			{@const fieldH = Math.max(fieldW * pitchRatio, 2)}
-			{@const fieldX = pad + areaW - fieldW}
-			{@const fieldY = pad + areaH - fieldH}
-			{@const arrowTipX = fieldX - 2}
-			{@const arrowTipY = fieldY + fieldH / 2}
-			{@const arrowStartX = Math.min(arrowTipX - 40, svgW * 0.6)}
-			{@const arrowStartY = Math.min(arrowTipY - 30, svgH * 0.3)}
-			{@const arrowAngle = Math.atan2(arrowTipY - arrowStartY, arrowTipX - arrowStartX)}
-			{@const arrowSize = 6}
-			{@const arrowP1X = arrowTipX - arrowSize * Math.cos(arrowAngle - Math.PI / 6)}
-			{@const arrowP1Y = arrowTipY - arrowSize * Math.sin(arrowAngle - Math.PI / 6)}
-			{@const arrowP2X = arrowTipX - arrowSize * Math.cos(arrowAngle + Math.PI / 6)}
-			{@const arrowP2Y = arrowTipY - arrowSize * Math.sin(arrowAngle + Math.PI / 6)}
+	<div class="flex flex-col gap-4" bind:clientWidth={measuredWidth} use:onView={{ set: (v) => (shown = v), key: data?.region?.code ?? '' }}>
+		<div class={wide ? 'grid grid-cols-2' : 'flex flex-col gap-4'}>
+			<!-- stages 1 and 2: stacked, parking and living side by side -->
+			<div class="flex flex-col gap-4" style={wide ? `padding-right: ${gutter}px` : undefined}>
+			{#each stages as stage, i}
+				<section
+					class="flex flex-col border-gray-200 dark:border-gray-700 {i > 0 ? 'pt-4 border-t' : ''}"
+					style={reveal(i)}
+				>
+					<!-- parking ≈ living, each drawing named below with its size in brackets -->
+					<div class="grid grid-cols-[1fr_auto_1fr] items-center gap-x-1">
+						{#each [{ side: stage.top, faces: drawings[i].top }, { side: stage.bottom, faces: drawings[i].bottom }] as item, k}
+							{#if k > 0}
+								<span class="t-headline" aria-hidden="true">≈</span>
+							{/if}
+							<figure class="flex flex-col">
+								<svg
+									viewBox="0 0 {boxW} {boxH}"
+									width={boxW}
+									height={boxH}
+									class="w-full"
+									style="height: {boxH}px"
+									role="img"
+									aria-label={item.side.aria}
+								>
+									{#each item.faces as f}
+										<polygon
+											points={f.p}
+											fill={f.fill}
+											fill-opacity={f.opacity}
+											stroke={f.stroke}
+											stroke-width={f.sw}
+											stroke-linejoin="round"
+										/>
+									{/each}
+								</svg>
+								<figcaption class="text-center {compact ? 't-meta text-current' : 't-small'}">
+									<span
+										>{item.side.n > 1 ? `${item.side.n}× ` : ''}{item.side.name}</span
+									>
+									<span class="tabular-nums">({item.side.value})</span>
+								</figcaption>
+							</figure>
+						{/each}
+					</div>
+				</section>
+			{/each}
+			</div>
 
-			<svg
-				viewBox="0 0 {svgW} {svgH}"
-				width={svgW}
-				height={svgH}
-				class="w-full"
+			<!-- Stage 3, the punchline: all parking stalls of the region as one lot on a real town,
+			     the right half of wide cards -->
+			<section
+				class="relative flex flex-col border-gray-200 dark:border-gray-700 {wide
+					? 'border-l'
+					: 'pt-4 border-t'}"
+				style="{wide ? `padding-left: ${gutter}px; padding-right: ${gutter}px; ` : ''}{reveal(2)}"
 			>
-				<!-- Total parking area -->
-				<rect
-					x={pad}
-					y={pad}
-					width={areaW}
-					height={areaH}
-					fill={carsColor}
-					opacity="0.15"
-					rx="3"
-				/>
-				<rect
-					x={pad}
-					y={pad}
-					width={areaW}
-					height={areaH}
-					fill="none"
-					stroke={carsColor}
-					stroke-width="1.5"
-					rx="3"
-				/>
+				<h3 class={punchClass}>Alle Stellplätze{share ? ` ≈ ${share.short}` : ''}</h3>
+				<p class={numbersClass}>
+					{cityMap ? '' : `${area} | `}{formatNumber(totalCars)} Stellplätze ≈ {apts} Wohnungen
+				</p>
+				{#if cityMap && city}
+					<div class="flex flex-1 items-center">
+					<svg
+						use:onView={{ set: (v) => (landed = v), key: `${data?.region?.code ?? ''}|${city.name}` }}
+						viewBox="0 0 {mapW} {cityMap.height}"
+						width={mapW}
+						height={cityMap.height}
+						class="w-full h-auto"
+						role="img"
+						aria-label="{city.name} mit einem Parkplatz von {side} Seitenlänge: so viel Fläche nehmen alle Stellplätze der Region ein"
+					>
+						{#each cityMap.faces as f}
+							<polygon
+								points={f.p}
+								fill={f.fill}
+								fill-opacity={f.opacity}
+								stroke={f.stroke}
+								stroke-width={f.sw}
+								stroke-linejoin="round"
+							/>
+						{/each}
+						<!-- once the map scrolls into view, the lot (with its shadow) grows from its centre
+						     to full size, then the area fades in -->
+						<g
+							style="transform-box: view-box; transform-origin: {cityMap.label.cx}px {cityMap.label
+								.cy}px; transform: scale({landed ? 1 : 0.04}); opacity: {landed
+								? 1
+								: 0}; transition: transform 1260ms cubic-bezier(0.16, 1, 0.3, 1) {LOT_DELAY}ms, opacity 210ms ease-out {LOT_DELAY}ms"
+						>
+							{#each cityMap.shadow as f}
+								<polygon points={f.p} fill={f.fill} fill-opacity={f.opacity} />
+							{/each}
+							{#each cityMap.lot as f}
+								<polygon
+									points={f.p}
+									fill={f.fill}
+									fill-opacity={f.opacity}
+									stroke={f.stroke}
+									stroke-width={f.sw}
+									stroke-linejoin="round"
+									stroke-linecap="round"
+								/>
+							{/each}
+						</g>
+						<g style="opacity: {landed ? 1 : 0}; transition: opacity 525ms ease-out {landed ? `${LOT_DELAY + 1050}ms` : '0ms'}">
+						{#if areaInBox}
+							<!-- light: white on dark red; dark: near-black on the light pink -->
+							<text
+								x={cityMap.label.cx}
+								y={cityMap.label.cy}
+								text-anchor="middle"
+								dominant-baseline="central"
+								font-size={boxFont.toFixed(1)}
+								class="fill-white dark:fill-gray-950 font-semibold">{area}</text
+							>
+						{:else}
+							<text
+								x={labelAbove
+									? Math.min(Math.max(cityMap.label.cx, 30), mapW - 30)
+									: cityMap.label.cx + cityMap.label.width / 2 + 5}
+								y={labelAbove ? cityMap.label.top - 6 : cityMap.label.cy}
+								text-anchor={labelAbove ? 'middle' : 'start'}
+								dominant-baseline={labelAbove ? 'auto' : 'central'}
+								font-size="12"
+								class="fill-gray-700 dark:fill-gray-200 font-semibold">{area}</text
+							>
+						{/if}
+						</g>
+						<text
+							x={Math.min(Math.max(cityMap.name.x, 40), mapW - 40)}
+							y={cityMap.name.y}
+							text-anchor="middle"
+							dominant-baseline="central"
+							font-size="11"
+							class="fill-gray-600 dark:fill-gray-300 font-semibold"
+							>{city.name}</text
+						>
+					</svg>
+					</div>
+				{:else if cityLoading}
+					<div
+						class="w-full bg-gray-100 dark:bg-gray-800 rounded animate-pulse"
+						style="aspect-ratio: {mapW} / {Math.round(mapH * 0.6)}"
+					></div>
+				{/if}
+			</section>
+		</div>
 
-				<!-- Label top-left corner inside the area -->
-				<text
-					x={pad + 8}
-					y={pad + 20}
-					text-anchor="start"
-					fill={carsColor}
-					font-size="14"
-					font-weight="600"
-				>
-					{formatNumber(totalCars)} {t(page.data.translations, 'domain.transport.cars')} = {formatNumber(parkingAreaSqm)} m²
-				</text>
-				<text
-					x={pad + 8}
-					y={pad + 36}
-					text-anchor="start"
-					fill={carsColor}
-					font-size="12"
-					opacity="0.7"
-				>
-					= {formatNumber(Math.round(footballPitches))} {t(page.data.translations, 'domain.transport.footballPitches')}
-				</text>
-
-				<!-- Single football pitch reference -->
-				<g opacity="0.6">
-					<!-- Pitch outline -->
-					<rect
-						x={fieldX}
-						y={fieldY}
-						width={fieldW}
-						height={fieldH}
-						fill="none"
-						stroke="currentColor"
-						stroke-width="1.5"
-					/>
-					<!-- Center line -->
-					<line
-						x1={fieldX + fieldW / 2}
-						y1={fieldY}
-						x2={fieldX + fieldW / 2}
-						y2={fieldY + fieldH}
-						stroke="currentColor"
-						stroke-width="0.5"
-					/>
-					<!-- Center circle (r = 9.15m scaled to pitch) -->
-					<circle
-						cx={fieldX + fieldW / 2}
-						cy={fieldY + fieldH / 2}
-						r={fieldW * (9.15 / PITCH_W)}
-						fill="none"
-						stroke="currentColor"
-						stroke-width="0.5"
-					/>
-					<!-- Left penalty area (16.5m deep x 40.3m wide) -->
-					<rect
-						x={fieldX}
-						y={fieldY + fieldH / 2 - fieldH * (40.3 / PITCH_H / 2)}
-						width={fieldW * (16.5 / PITCH_W)}
-						height={fieldH * (40.3 / PITCH_H)}
-						fill="none"
-						stroke="currentColor"
-						stroke-width="0.5"
-					/>
-					<!-- Right penalty area -->
-					<rect
-						x={fieldX + fieldW - fieldW * (16.5 / PITCH_W)}
-						y={fieldY + fieldH / 2 - fieldH * (40.3 / PITCH_H / 2)}
-						width={fieldW * (16.5 / PITCH_W)}
-						height={fieldH * (40.3 / PITCH_H)}
-						fill="none"
-						stroke="currentColor"
-						stroke-width="0.5"
-					/>
-					<!-- Left goal area (5.5m deep x 18.32m wide) -->
-					<rect
-						x={fieldX}
-						y={fieldY + fieldH / 2 - fieldH * (18.32 / PITCH_H / 2)}
-						width={fieldW * (5.5 / PITCH_W)}
-						height={fieldH * (18.32 / PITCH_H)}
-						fill="none"
-						stroke="currentColor"
-						stroke-width="0.5"
-					/>
-					<!-- Right goal area -->
-					<rect
-						x={fieldX + fieldW - fieldW * (5.5 / PITCH_W)}
-						y={fieldY + fieldH / 2 - fieldH * (18.32 / PITCH_H / 2)}
-						width={fieldW * (5.5 / PITCH_W)}
-						height={fieldH * (18.32 / PITCH_H)}
-						fill="none"
-						stroke="currentColor"
-						stroke-width="0.5"
-					/>
-				</g>
-
-				<!-- Arrow pointing to pitch -->
-				<line
-					x1={arrowStartX}
-					y1={arrowStartY}
-					x2={arrowTipX}
-					y2={arrowTipY}
-					stroke="currentColor"
-					stroke-width="1"
-					opacity="0.5"
-				/>
-				<polygon
-					points="{arrowTipX},{arrowTipY} {arrowP1X},{arrowP1Y} {arrowP2X},{arrowP2Y}"
-					fill="currentColor"
-					opacity="0.5"
-				/>
-				<text
-					x={arrowStartX - 4}
-					y={arrowStartY - 5}
-					text-anchor="end"
-					fill="currentColor"
-					font-size="13"
-					opacity="0.6"
-				>
-					1 {t(page.data.translations, 'domain.transport.pitch')}
-				</text>
-			</svg>
-		{:else}
-			<!-- Less than 1 football pitch: show pitch outline with small colored area -->
-			{@const svgW = containerWidth}
-			{@const pitchRatio = PITCH_H / PITCH_W}
-			{@const pitchW = svgW - pad * 2}
-			{@const pitchH = Math.min(pitchW * pitchRatio, svgH - pad * 2)}
-			{@const smallScale = Math.sqrt(Math.max(footballPitches, 0.01))}
-			{@const smallW = Math.max(pitchW * smallScale, 4)}
-			{@const smallH = Math.max(smallW * pitchRatio, 3)}
-
-			<svg
-				viewBox="0 0 {svgW} {svgH}"
-				width={svgW}
-				height={svgH}
-				class="w-full"
-			>
-				<!-- Pitch with markings -->
-				<g opacity="0.3">
-					<!-- Pitch outline -->
-					<rect
-						x={pad}
-						y={pad}
-						width={pitchW}
-						height={pitchH}
-						fill="none"
-						stroke="currentColor"
-						stroke-width="1.5"
-						stroke-dasharray="6,4"
-						rx="3"
-					/>
-					<!-- Center line -->
-					<line
-						x1={pad + pitchW / 2}
-						y1={pad}
-						x2={pad + pitchW / 2}
-						y2={pad + pitchH}
-						stroke="currentColor"
-						stroke-width="0.75"
-					/>
-					<!-- Center circle -->
-					<circle
-						cx={pad + pitchW / 2}
-						cy={pad + pitchH / 2}
-						r={pitchW * (9.15 / PITCH_W)}
-						fill="none"
-						stroke="currentColor"
-						stroke-width="0.75"
-					/>
-					<!-- Left penalty area -->
-					<rect
-						x={pad}
-						y={pad + pitchH / 2 - pitchH * (40.3 / PITCH_H / 2)}
-						width={pitchW * (16.5 / PITCH_W)}
-						height={pitchH * (40.3 / PITCH_H)}
-						fill="none"
-						stroke="currentColor"
-						stroke-width="0.75"
-					/>
-					<!-- Right penalty area -->
-					<rect
-						x={pad + pitchW - pitchW * (16.5 / PITCH_W)}
-						y={pad + pitchH / 2 - pitchH * (40.3 / PITCH_H / 2)}
-						width={pitchW * (16.5 / PITCH_W)}
-						height={pitchH * (40.3 / PITCH_H)}
-						fill="none"
-						stroke="currentColor"
-						stroke-width="0.75"
-					/>
-					<!-- Left goal area -->
-					<rect
-						x={pad}
-						y={pad + pitchH / 2 - pitchH * (18.32 / PITCH_H / 2)}
-						width={pitchW * (5.5 / PITCH_W)}
-						height={pitchH * (18.32 / PITCH_H)}
-						fill="none"
-						stroke="currentColor"
-						stroke-width="0.75"
-					/>
-					<!-- Right goal area -->
-					<rect
-						x={pad + pitchW - pitchW * (5.5 / PITCH_W)}
-						y={pad + pitchH / 2 - pitchH * (18.32 / PITCH_H / 2)}
-						width={pitchW * (5.5 / PITCH_W)}
-						height={pitchH * (18.32 / PITCH_H)}
-						fill="none"
-						stroke="currentColor"
-						stroke-width="0.75"
-					/>
-				</g>
-				<text
-					x={pad + pitchW / 2}
-					y={pad + pitchH / 2 + 5}
-					text-anchor="middle"
-					fill="currentColor"
-					font-size="14"
-					opacity="0.4"
-				>
-					1 {t(page.data.translations, 'domain.transport.footballPitch')}
-				</text>
-
-				<!-- Small colored parking area -->
-				<rect
-					x={pad + pitchW - smallW}
-					y={pad + pitchH - smallH}
-					width={smallW}
-					height={smallH}
-					fill={carsColor}
-					opacity="0.3"
-					rx="1"
-				/>
-				<rect
-					x={pad + pitchW - smallW}
-					y={pad + pitchH - smallH}
-					width={smallW}
-					height={smallH}
-					fill="none"
-					stroke={carsColor}
-					stroke-width="1.5"
-					rx="1"
-				/>
-			</svg>
-		{/if}
-
-		<p class="text-xs opacity-60">
-			{formatNumber(totalCars)} {t(page.data.translations, 'domain.transport.cars')} &times; {SQM_PER_CAR} m&sup2; = {formatNumber(parkingAreaSqm)} m&sup2;
+		<p class="t-meta">
+			Alle Vergleiche maßstabsgetreu{city ? `; der Parkplatz liegt mittig über ${city.name}` : ''}.
+			Reiner Flächenvergleich, keine Aussage über Bebaubarkeit; Stellplätze ohne Fahrgassen gerechnet.
 		</p>
 	</div>
 {/if}

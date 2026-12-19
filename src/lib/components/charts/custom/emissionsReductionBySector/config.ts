@@ -4,8 +4,15 @@ import type { Region } from '$lib/utils/getRegion';
 import type { TableColumn, ChartData, ChartFetchParams } from '$lib/components/charts/types';
 import { readItems } from '@directus/sdk';
 import getDirectusInstance from '$lib/utils/directus';
-import { getFallbackParentIds, aggregatesLast, isShownOnPage } from '$lib/utils/regionAggregation';
+import {
+	getFallbackParentIds,
+	aggregatesLast,
+	isShownOnPage,
+	regionSwitcherLabel
+} from '$lib/utils/regionAggregation';
 import { formatPeriodDate } from '$lib/utils/formatters';
+import { sectorLabel } from '../emissionsRegion/sectorLabels';
+import { withPopulation } from '$lib/utils/population';
 
 // ============================================================================
 // TYPES
@@ -162,11 +169,14 @@ export async function fetchEmissionsData(
 	);
 
 	// Fetch region metadata
-	const regions = await directus.request(
-		readItems('regions', {
-			filter: { id: { _in: regionCandidates } },
-			fields: ['id', 'name', 'layer', 'layer_label', 'population', 'visible']
-		})
+	const regions: any[] = await withPopulation(
+		(await directus.request(
+			readItems('regions', {
+				filter: { id: { _in: regionCandidates } },
+				fields: ['id', 'name', 'layer', 'layer_label', 'visible']
+			})
+		)) as { id: string }[],
+		fetchFn
 	);
 
 	// Fetch category metadata
@@ -187,7 +197,7 @@ export async function fetchEmissionsData(
 		const cat = categoryMap.get(e.category);
 		return {
 			...e,
-			category_label: cat?.label ?? e.category,
+			category_label: sectorLabel(e.category, cat?.label),
 			category_color: cat?.color ?? '#ccc'
 		};
 	});
@@ -201,12 +211,12 @@ export async function fetchEmissionsData(
 			if (regionData.length > 0) {
 				return {
 					key: region.layer,
-					label: `${region.layer_label} ${region.name}`,
+					label: regionSwitcherLabel(region),
 					layer_label: region.layer_label,
 					name: region.name,
 					data: regionData,
 					categoryOrder,
-					population: region.population,
+					population: region.population ?? undefined,
 					id: region.id
 				};
 			}
@@ -284,11 +294,6 @@ export function getClimateTargets(data: EmissionsRawData[]): {
 	};
 }
 
-/** Get climate target from data (legacy - returns latest target) */
-export function getClimateTarget(data: EmissionsRawData[]): EmissionsRawData | null {
-	const targets = data.filter((d) => d.source === 'climate-target').sort((a, b) => b.year - a.year);
-	return targets[0] || null;
-}
 
 // Target reduction percentage: always 100% (climate neutrality)
 
@@ -623,8 +628,34 @@ export function getPlaceholders(
 		worstSectorContribution:
 			worstSector?.contributionPercent.toLocaleString('de-DE', { maximumFractionDigits: 1 }) ?? '0',
 		negativeSectorCount: negativeSectors.length,
-		negativeSectorNames: negativeSectors.map((s) => s.label).join(', ') || '–'
+		negativeSectorNames: negativeSectors.map((s) => s.label).join(', ') || '–',
+		...sectorHeadline(sectors, totalChange)
 	};
+}
+
+/**
+ * Heading parts: the sector with the largest absolute reduction (only while total emissions
+ * fell), then the sector that fell least in percent, or the ones that rose. Main does not set
+ * these, so its heading falls back to the overall change.
+ */
+function sectorHeadline(sectors: SectorProgress[], totalChange: number): Record<string, string> {
+	const byAbsolute = [...sectors].sort((a, b) => b.reduction - a.reduction);
+	const largest = totalChange < 0 && byAbsolute[0]?.reduction > 0 ? byAbsolute[0] : null;
+	const rising = sectors.filter((s) => s.reductionPercent < 0);
+	const fmt = (v: number) => v.toLocaleString('de-DE', { maximumFractionDigits: 1 });
+	let least = '';
+	if (rising.length) {
+		const names = rising.map((s) => s.label);
+		least =
+			names.length === 1
+				? `Gestiegen sind die Emissionen im Sektor ${names[0]}.`
+				: `Gestiegen sind die Emissionen in den Sektoren ${names.slice(0, -1).join(', ')} und ${names.at(-1)}.`;
+	} else if (sectors.length > 1) {
+		const weakest = [...sectors].sort((a, b) => a.reductionPercent - b.reductionPercent)[0];
+		if (weakest && weakest !== largest)
+			least = `Am wenigsten gesunken sind die Emissionen im Sektor ${weakest.label} (−${fmt(weakest.reductionPercent)} %).`;
+	}
+	return { largestReductionSector: largest?.label ?? '', leastReductionSentence: least };
 }
 
 /** Build ChartData for Card integration */

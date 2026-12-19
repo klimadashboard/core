@@ -1,4 +1,5 @@
 <script>
+	import ChartSettings from '$lib/components/charts/ChartSettings.svelte';
 	import { onMount } from 'svelte';
 	import getDirectusInstance from '$lib/utils/directus';
 	import { readItems } from '@directus/sdk';
@@ -381,37 +382,34 @@
 {:else}
 	<div class="space-y-4">
 		<!-- Controls bar -->
-		<div class="flex flex-wrap items-center gap-3">
+		<ChartSettings>
 			<DateRangeSlider {startDate} {endDate} on:change={handleDateChange} />
+			<Select
+				label="Linie"
+				hideLabel
+				bind:value={selectedLine}
+				options={lineSelectOptions}
+				on:change={handleLineSelect}
+				small
+			/>
+			<Select
+				label="Bezirk"
+				hideLabel
+				bind:value={districtSelectValue}
+				options={districtSelectOptions}
+				on:change={handleDistrictSelect}
+				small
+			/>
+		</ChartSettings>
 
-			<div class="flex items-center gap-3">
-				<Checkbox label="Bim" bind:checked={showBim} disabled={!!selectedLine} />
-				<Checkbox label="Bus" bind:checked={showBus} disabled={!!selectedLine} />
-				<Checkbox label="Nachtbus" bind:checked={showNachtbus} disabled={!!selectedLine} />
-			</div>
-
-			<div class="ml-auto flex flex-wrap items-center gap-3">
-				<Select
-					label="Linie"
-					hideLabel
-					bind:value={selectedLine}
-					options={lineSelectOptions}
-					on:change={handleLineSelect}
-					small
-				/>
-				<Select
-					label="Bezirk"
-					hideLabel
-					bind:value={districtSelectValue}
-					options={districtSelectOptions}
-					on:change={handleDistrictSelect}
-					small
-				/>
-			</div>
-		</div>
+		<ChartSettings secondary>
+			<Checkbox label="Bim" bind:checked={showBim} disabled={!!selectedLine} />
+			<Checkbox label="Bus" bind:checked={showBus} disabled={!!selectedLine} />
+			<Checkbox label="Nachtbus" bind:checked={showNachtbus} disabled={!!selectedLine} />
+		</ChartSettings>
 
 		{#if selectedLine && selectedRoute}
-			<div class="flex justify-end text-sm text-gray-700 dark:text-gray-300">
+			<div class="flex justify-end t-small">
 				<Checkbox label="Andere Linien auf derselben Strecke" bind:checked={includeSharedRoute} />
 			</div>
 		{/if}
@@ -450,7 +448,7 @@
 						{#if selectedDistrict != null}
 							<button
 								type="button"
-								class="text-xs px-2 py-1 rounded-full border border-current/15 hover:bg-current/5 cursor-pointer"
+								class="t-small px-2 py-1 rounded-full border border-current/15 hover:bg-current/5 cursor-pointer"
 								on:click={() => handleSelectDistrict({ detail: null })}
 							>
 								← Alle Bezirke
@@ -477,7 +475,7 @@
 				{:else}
 					<button
 						type="button"
-						class="absolute top-2 left-14 z-50 flex items-center gap-1 text-xs font-medium bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 shadow-lg rounded-lg px-2 py-1.5 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer"
+						class="absolute top-2 left-14 z-50 flex items-center gap-1 t-small bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 shadow-lg rounded-lg px-2 py-1.5 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer"
 						title="Optionen einblenden"
 						on:click={() => (fullscreenControls = true)}
 					>

@@ -19,6 +19,8 @@ export type Translations = Record<string, string>;
 export interface ModalSplitParams {
 	regionId?: string;
 	regionCandidates?: string[];
+	/** Measurement basis to show (default: trips, or the first type the region has) */
+	type?: string;
 }
 
 export interface ModalSplitRawData {
@@ -26,6 +28,72 @@ export interface ModalSplitRawData {
 	category: string;
 	value: number;
 	region?: string;
+	type?: string;
+	source?: string;
+	update?: string;
+}
+
+/**
+ * What the shares are shares of (`mobility_modal_split.type`).
+ * Order = preference: passenger_km is shown whenever a region has it; trips only
+ * as a fallback for regions without km data. Rows without a type are trips.
+ */
+export const typeOrder = ['passenger_km', 'trips'];
+export const DEFAULT_TYPE = 'trips';
+
+/** Translated label of a measurement basis ("Anteil der Wege", ...) */
+export function getTypeLabel(type: string, translations: Translations): string {
+	const keys: Record<string, string> = {
+		trips: 'domain.transport.shareOfTrips',
+		passenger_km: 'domain.transport.shareOfPassengerKm'
+	};
+	return keys[type] ? t(translations, keys[type]) : type;
+}
+
+/** Types present in `data`, in preference order */
+export function getAvailableTypes(data: ModalSplitRawData[]): string[] {
+	const present = new Set(data.map((d) => d.type || DEFAULT_TYPE));
+	return [...present].sort((a, b) => {
+		const ia = typeOrder.indexOf(a);
+		const ib = typeOrder.indexOf(b);
+		return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib) || a.localeCompare(b);
+	});
+}
+
+/** The requested type if the data has it, else the preferred one */
+export function resolveType(data: ModalSplitRawData[], requested?: string | null): string {
+	const types = getAvailableTypes(data);
+	if (requested && types.includes(requested)) return requested;
+	return types[0] ?? DEFAULT_TYPE;
+}
+
+/**
+ * Source(s) and latest update date of the rows shown. Editions of one study are named once with
+ * their years: "Mobilität in Deutschland (MiD) 2017, Kreisdaten" and "… 2023, Kreisdaten" become
+ * "Mobilität in Deutschland (2017 & 2023)"; other sources are kept as they are.
+ */
+export function getSourceInfo(data: ModalSplitRawData[]): { source: string; updateDate: string } {
+	const sources = [...new Set(data.map((d) => d.source).filter(Boolean))] as string[];
+	const studies = new Map<string, number[]>();
+	const other: string[] = [];
+	for (const source of sources) {
+		const m = source.match(/^(.*?)\s*(?:\([^)]*\))?\s*((?:19|20)\d{2})\b(?:\s*,.*)?$/);
+		if (!m) {
+			other.push(source);
+			continue;
+		}
+		studies.set(m[1], [...(studies.get(m[1]) ?? []), Number(m[2])]);
+	}
+	const named = [...studies].map(
+		([name, years]) => `${name} (${[...new Set(years)].sort().join(' & ')})`
+	);
+	const updates = data.map((d) => d.update).filter(Boolean).sort();
+	return { source: [...named, ...other].join('; '), updateDate: updates.at(-1) ?? '' };
+}
+
+/** Rows of one measurement basis */
+export function filterByType(data: ModalSplitRawData[], type: string): ModalSplitRawData[] {
+	return data.filter((d) => (d.type || DEFAULT_TYPE) === type);
 }
 
 // Category definitions - order determines left-to-right position in the "street"
@@ -43,7 +111,6 @@ export const categoryOrder = [
 ];
 
 export const sustainableCategories = ['on_foot', 'bicycle', 'e_bike', 'public_transport'];
-export const motorizedCategories = ['motorbike', 'car_driver', 'car_passenger', 'car', 'other'];
 
 /** Get category metadata with translated labels */
 export function getCategoryMeta(
@@ -98,20 +165,20 @@ export function getCategoryMeta(
 	};
 }
 
-// WCAG AA compliant color palette with sufficient contrast against white text (4.5:1 minimum)
+// Segment colours. Labels on a segment use black or white, whichever reads better (textOnFill).
 // Colors chosen for maximum distinguishability - spread across color wheel
 // Sustainable modes: blue-cyan-teal-yellow spectrum
 // Motorized: orange, rose/pink, violet - distinctly different hues
 export const categoryColors: Record<string, { main: string; light: string; dark: string }> = {
 	on_foot: { main: '#0369a1', light: '#e0f2fe', dark: '#075985' }, // Sky-700 - contrast 5.14:1
-	bicycle: { main: '#0891b2', light: '#cffafe', dark: '#0e7490' }, // Cyan-600 - contrast 4.51:1
-	e_bike: { main: '#0891b2', light: '#cffafe', dark: '#0e7490' }, // Cyan-600 - same as bicycle
-	public_transport: { main: '#ca8a04', light: '#fef3c7', dark: '#a16207' }, // Yellow-600 - contrast 5.37:1
+	bicycle: { main: '#0e7490', light: '#cffafe', dark: '#155e75' }, // Cyan-700 - contrast 5.36:1
+	e_bike: { main: '#0e7490', light: '#cffafe', dark: '#155e75' }, // Cyan-700 - same as bicycle
+	public_transport: { main: '#EBAA00', light: '#fef3c7', dark: '#854d0e' }, // golden yellow (editorial exception, ~2:1 on white): labels on it are dark
 	motorbike: { main: '#92400e', light: '#fef3c7', dark: '#78350f' }, // Amber-800 - contrast 7.8:1
 	car_driver: { main: '#be185d', light: '#fce7f3', dark: '#9d174d' }, // Pink-700 - contrast 5.64:1
-	car_passenger: { main: '#7c3aed', light: '#f3e8ff', dark: '#6d28d9' }, // Violet-600 - contrast 4.75:1
+	car_passenger: { main: '#7c3aed', light: '#f3e8ff', dark: '#6d28d9' }, // Violet-600 - contrast 5.70:1
 	car: { main: '#be185d', light: '#fce7f3', dark: '#9d174d' }, // Pink-700 - same as car_driver
-	other: { main: '#6b7280', light: '#f3f4f6', dark: '#4b5563' } // Gray-500 - contrast 4.64:1
+	other: { main: '#6b7280', light: '#f3f4f6', dark: '#4b5563' } // Gray-500 - contrast 4.83:1
 };
 
 // ============================================================================
@@ -270,7 +337,10 @@ function getLayerPriority(layer: string): number {
 }
 
 export interface ModalSplitFetchResult {
+	/** Rows of the selected type only */
 	data: ModalSplitRawData[];
+	/** The type `data` is filtered to */
+	type: string;
 	updateDate: string;
 	source: string;
 	/** The region ID that had data (may differ from requested region if fallback was used) */
@@ -305,6 +375,7 @@ export async function fetchData(
 	if (regionCandidates.length === 0) {
 		return {
 			data: [],
+			type: DEFAULT_TYPE,
 			updateDate: '',
 			source: '',
 			matchedRegionId: null,
@@ -320,7 +391,7 @@ export async function fetchData(
 		readItems('mobility_modal_split', {
 			filter: { region: { _in: regionCandidates } },
 			sort: ['year', 'category'],
-			fields: ['year', 'category', 'region', 'value', 'update', 'source'],
+			fields: ['year', 'category', 'type', 'region', 'value', 'update', 'source'],
 			limit: -1
 		})
 	);
@@ -335,34 +406,41 @@ export async function fetchData(
 		dataByRegion.get(regionId)!.push(record);
 	}
 
-	// If we have data for the primary region (first candidate), use it
-	const primaryRegionId = regionCandidates[0];
-	if (dataByRegion.has(primaryRegionId) && dataByRegion.get(primaryRegionId)!.length > 0) {
-		const regionRecords = dataByRegion.get(primaryRegionId)!;
-		return buildFetchResult(regionRecords, primaryRegionId, region?.name || null, region?.layer || null, (region as any)?.layer_label || null, false);
-	}
-
-	// Aggregate regions (Metropolregion): population-weighted mean of the member districts' shares
+	// Aggregate regions (Metropolregion): own rows where published, else the population-weighted
+	// mean of the member districts' shares — decided per basis (e.g. own trips, km from the Kreise)
 	const members = await getAggregateMembers(region);
 	if (region && members) {
+		const own = [...(dataByRegion.get(region.id) ?? [])];
+		const ownTypes = new Set(own.map((r) => r.type || DEFAULT_TYPE));
 		const population = new Map(members.map((m) => [m.id, m.population]));
 		const memberRecords = (await directus.request(
 			readItems('mobility_modal_split', {
 				filter: { region: { _in: [...population.keys()] } },
-				fields: ['year', 'category', 'region', 'value', 'update', 'source'],
+				fields: ['year', 'category', 'type', 'region', 'value', 'update', 'source'],
 				limit: -1
 			})
 		)) as any[];
 		if (memberRecords.length > 0) {
+			// Only average shares of the same basis (trips with trips, km with km)
 			const records = weightedMeanRows(
-				memberRecords,
-				['year', 'category'],
+				memberRecords.map((r) => ({ ...r, type: r.type || DEFAULT_TYPE })),
+				['year', 'category', 'type'],
 				['value'],
 				(r) => population.get(r.region),
 				{ region: region.id }
-			).filter((r) => r.value !== null);
-			return buildFetchResult(records, region.id, region.name, region.layer, region.layer_label || null, false);
+			).filter((r) => r.value !== null && !ownTypes.has(r.type));
+			own.push(...records);
 		}
+		if (own.length > 0) {
+			return buildFetchResult(own, region.id, region.name, region.layer, region.layer_label || null, false, params.type);
+		}
+	}
+
+	// If we have data for the primary region (first candidate), use it
+	const primaryRegionId = regionCandidates[0];
+	if (dataByRegion.has(primaryRegionId) && dataByRegion.get(primaryRegionId)!.length > 0) {
+		const regionRecords = dataByRegion.get(primaryRegionId)!;
+		return buildFetchResult(regionRecords, primaryRegionId, region?.name || null, region?.layer || null, (region as any)?.layer_label || null, false, params.type);
 	}
 
 	// Otherwise, need to find the best fallback from parents
@@ -374,6 +452,7 @@ export async function fetchData(
 	if (candidatesWithData.length === 0) {
 		return {
 			data: [],
+			type: DEFAULT_TYPE,
 			updateDate: '',
 			source: '',
 			matchedRegionId: null,
@@ -425,7 +504,8 @@ export async function fetchData(
 		bestCandidate.name,
 		bestCandidate.layer,
 		bestCandidate.layer_label,
-		true // Used fallback since primary region had no data
+		true, // Used fallback since primary region had no data
+		params.type
 	);
 }
 
@@ -436,30 +516,30 @@ function buildFetchResult(
 	regionName: string | null,
 	regionLayer: string | null,
 	regionLayerLabel: string | null,
-	usedFallback: boolean
+	usedFallback: boolean,
+	requestedType?: string
 ): ModalSplitFetchResult {
-	const data = rawRecords
+	const allData = rawRecords
 		.map((r) => ({
 			year: typeof r.year === 'string' ? Number(r.year) : r.year,
 			category: r.category,
 			value: typeof r.value === 'string' ? Number(r.value) : r.value,
-			region: r.region
+			region: r.region,
+			type: r.type || DEFAULT_TYPE,
+			source: r.source || undefined,
+			update: r.update || undefined
 		}))
 		.filter((r) => !isNaN(r.year) && !isNaN(r.value));
+	const type = resolveType(allData, requestedType);
+	// Only one basis is offered (no switch, no extra table rows)
+	const data = filterByType(allData, type);
 
 	// Get the most recent update date from the data
-	const updateDates = rawRecords
-		.map((r) => r.update)
-		.filter(Boolean)
-		.sort()
-		.reverse();
-	const updateDate = updateDates[0] || '';
-
-	// Get source from the first record
-	const source = rawRecords.find((r) => r.source)?.source || '';
+	const { source, updateDate } = getSourceInfo(data);
 
 	return {
 		data,
+		type,
 		updateDate,
 		source,
 		matchedRegionId: regionId,
@@ -581,7 +661,7 @@ export function calculateProjection(
 	return result;
 }
 
-/** Get table columns - wide format with categories as columns */
+/** Get table columns - wide format with categories as columns, one row per year and basis */
 export function getTableColumns(
 	data: ModalSplitRawData[],
 	translations: Translations
@@ -593,6 +673,12 @@ export function getTableColumns(
 
 	return [
 		{ key: 'year', label: t(translations, 'table.year'), align: 'left' },
+		{
+			key: 'type',
+			label: t(translations, 'domain.transport.modalSplitBasis'),
+			align: 'left',
+			format: (v: string) => getTypeLabel(v, translations)
+		},
 		...categories.map((cat) => ({
 			key: cat,
 			label: categoryMeta[cat]?.label || cat,
@@ -602,30 +688,29 @@ export function getTableColumns(
 	];
 }
 
-/** Transform data to wide format for table */
+/** Transform data to wide format for table: one row per year and basis */
 export function getTableRows(data: ModalSplitRawData[]): any[] {
-	const years = Array.from(new Set(data.map((d) => d.year))).sort((a, b) => a - b);
+	return getAvailableTypes(data).flatMap((type) => {
+		const typeData = filterByType(data, type);
+		const years = Array.from(new Set(typeData.map((d) => d.year))).sort((a, b) => a - b);
 
-	return years.map((year) => {
-		const yearData = data.filter((d) => d.year === year);
-		const row: any = { year };
+		return years.map((year) => {
+			const yearData = typeData.filter((d) => d.year === year);
+			const row: any = { year, type };
 
-		for (const cat of categoryOrder) {
-			const entry = yearData.find((d) => d.category === cat);
-			row[cat] = entry?.value || 0;
-		}
+			for (const cat of categoryOrder) {
+				const entry = yearData.find((d) => d.category === cat);
+				row[cat] = entry?.value || 0;
+			}
 
-		return row;
+			return row;
+		});
 	});
 }
 
-/** Format a percentage: strip unnecessary decimals, use comma as decimal separator */
+/** Format a share for the texts: whole percent (survey data, decimals suggest false precision) */
 function formatPercent(value: number): string {
-	const rounded = Math.round(value * 100) / 100; // max 2 decimal places
-	if (Number.isInteger(rounded)) {
-		return String(rounded);
-	}
-	return String(rounded).replace('.', ',');
+	return String(Math.round(value));
 }
 
 /** Generate placeholders */
@@ -635,7 +720,9 @@ export function getPlaceholders(
 	goalConfig: ResolvedGoalConfig | null,
 	matchedRegionName?: string | null,
 	matchedRegionLayerLabel?: string | null,
-	updateDate?: string
+	updateDate?: string,
+	type: string = DEFAULT_TYPE,
+	translations: Translations = {}
 ): Record<string, string | number | boolean> {
 	const years = Array.from(new Set(data.map((d) => d.year))).sort((a, b) => a - b);
 	const firstYear = years[0];
@@ -657,8 +744,8 @@ export function getPlaceholders(
 		.reduce((sum, d) => sum + d.value, 0);
 	const lastYearEcoShareRaw = lastYearTotal ? (lastYearSustainable / lastYearTotal) * 100 : 0;
 
-	// Calculate change in eco share (rounded to 2 decimals for consistency)
-	const ecoShareChangeRaw = Math.round((lastYearEcoShareRaw - firstYearEcoShareRaw) * 100) / 100;
+	// Change in eco share between the whole-percent values the texts show, so the numbers add up
+	const ecoShareChangeRaw = Math.round(lastYearEcoShareRaw) - Math.round(firstYearEcoShareRaw);
 	const ecoShareChangeDirection = ecoShareChangeRaw >= 0 ? 'Zuwachs' : 'Rückgang';
 	const ecoShareChangeAbs = Math.abs(ecoShareChangeRaw);
 	const yearSpan = lastYear - firstYear;
@@ -667,7 +754,7 @@ export function getPlaceholders(
 	const hasGoal = !!goalConfig;
 	const goalYear = goalConfig?.endYear || 0;
 	const goalEcoShareRaw = goalConfig?.targetSustainablePercent || 0;
-	const goalChangeAbs = hasGoal ? Math.round(Math.abs(goalEcoShareRaw - lastYearEcoShareRaw) * 100) / 100 : 0;
+	const goalChangeAbs = hasGoal ? Math.abs(Math.round(goalEcoShareRaw) - Math.round(lastYearEcoShareRaw)) : 0;
 	const goalYearSpan = hasGoal ? goalYear - lastYear : 0;
 
 	// Check if we have historical data (more than one year)
@@ -686,7 +773,7 @@ export function getPlaceholders(
 		layerLabel,
 		latestYear: lastYear,
 		sustainablePercent: formatPercent(lastYearEcoShareRaw),
-		motorizedPercent: formatPercent(Math.round((100 - lastYearEcoShareRaw) * 100) / 100),
+		motorizedPercent: formatPercent(100 - Math.round(lastYearEcoShareRaw)),
 		targetYear: goalConfig?.endYear || '',
 		targetPercent: goalConfig?.targetSustainablePercent ? formatPercent(goalConfig.targetSustainablePercent) : '',
 		dataYearStart: firstYear || '',
@@ -706,7 +793,11 @@ export function getPlaceholders(
 		goalEcoShare: formatPercent(goalEcoShareRaw),
 		goalChangeAbs: formatPercent(goalChangeAbs),
 		goalYearSpan,
-		lastUpdateDate: updateDate ? formatPeriodDate(updateDate) : ''
+		lastUpdateDate: updateDate ? formatPeriodDate(updateDate) : '',
+		type,
+		shareBasis: getTypeLabel(type, translations),
+		// for chart texts: {{#if isPassengerKm}}Personenkilometer{{/if}}{{#if not isPassengerKm}}Wege{{/if}}
+		isPassengerKm: type === 'passenger_km'
 	};
 }
 
@@ -722,6 +813,7 @@ export function buildChartData(
 	matchedRegionName?: string | null,
 	matchedRegionLayerLabel?: string | null
 ): ChartData {
+	const type = resolveType(data);
 	return {
 		raw: data,
 		table: {
@@ -729,7 +821,10 @@ export function buildChartData(
 			rows: getTableRows(data),
 			filename: 'modal_split'
 		},
-		placeholders: { ...getPlaceholders(data, region, goalConfig, matchedRegionName, matchedRegionLayerLabel, updateDate), source },
+		placeholders: {
+			...getPlaceholders(data, region, goalConfig, matchedRegionName, matchedRegionLayerLabel, updateDate, type, translations),
+			source
+		},
 		meta: {
 			updateDate,
 			source,
@@ -796,7 +891,8 @@ export async function fetchChartData({
 	const fetchResult = await fetchData(region, { regionId, regionCandidates });
 	if (!fetchResult.data || fetchResult.data.length === 0) return null;
 
-	const goal = await fetchGoal(region);
+	// Goals are set as shares of trips; don't compare them with other bases
+	const goal = fetchResult.type === DEFAULT_TYPE ? await fetchGoal(region) : null;
 	const goalConfig = resolveGoalConfig(goal, fetchResult.data);
 
 	return buildChartData(
