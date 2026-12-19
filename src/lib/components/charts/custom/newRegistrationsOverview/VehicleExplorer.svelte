@@ -372,7 +372,8 @@
 		{/if}
 
 
-		<div class="flex flex-wrap items-end gap-4">
+		<!-- the two short switches first, so they share one line on phones -->
+		<div class="flex flex-wrap items-end gap-2 sm:gap-4">
 			<Switch
 				label="Diagrammart"
 				views={[
@@ -383,15 +384,6 @@
 				on:itemClick={(e) => (chartType = e.detail)}
 			/>
 			<Switch
-				label="Zeitraum"
-				views={[
-					{ key: 'month', label: 'Monatswerte' },
-					{ key: 'year', label: 'Jahreswerte' }
-				]}
-				activeView={period}
-				on:itemClick={(e) => (period = e.detail)}
-			/>
-			<Switch
 				label="Darstellung"
 				views={[
 					{ key: 'share', label: 'Anteil' },
@@ -399,6 +391,15 @@
 				]}
 				activeView={measure}
 				on:itemClick={(e) => (measure = e.detail)}
+			/>
+			<Switch
+				label="Zeitraum"
+				views={[
+					{ key: 'month', label: 'Monatswerte' },
+					{ key: 'year', label: 'Jahreswerte' }
+				]}
+				activeView={period}
+				on:itemClick={(e) => (period = e.detail)}
 			/>
 			{#if lineEndLabels}
 				<StatePicker
