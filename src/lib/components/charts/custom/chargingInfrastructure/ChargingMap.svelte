@@ -5,6 +5,8 @@
 	The current region is outlined (aggregate regions: their member districts).
 	"Ladepunkte in meiner Nähe" locates the viewer (in the browser only) and shows the locations within
 	1 km plus the distance to the closest one.
+	Only the region's locations are loaded up front (a Gemeinde: its Kreis); all of Germany (~0.9 MB)
+	only for "in meiner Nähe" and for a Gemeinde without a station, which zooms out to the closest ones.
 -->
 <script lang="ts">
 	import { createChartMap, onThemeChange, pageIsDark } from '$lib/utils/chartMap';
@@ -115,16 +117,46 @@
 		city: string;
 	}
 
-	// One request per map; repeat requests come from the browser cache (the endpoint sends max-age)
-	let locationsRequest: Promise<Locations> | null = null;
-	function loadLocations(): Promise<Locations> {
-		locationsRequest ??= fetch(LOCATIONS_ENDPOINT).then((r) => {
-			if (!r.ok) throw new Error(`Standorte konnten nicht geladen werden (${r.status})`);
-			return r.json();
-		});
-		locationsRequest.catch(() => (locationsRequest = null));
-		return locationsRequest;
+	// One request per selection; repeat requests come from the browser cache (the endpoint sends max-age)
+	const locationRequests = new Map<string, Promise<Locations>>();
+	function loadLocations(query = ''): Promise<Locations> {
+		let request = locationRequests.get(query);
+		if (!request) {
+			request = fetch(`${LOCATIONS_ENDPOINT}${query ? `?${query}` : ''}`).then((r) => {
+				if (!r.ok) throw new Error(`Standorte konnten nicht geladen werden (${r.status})`);
+				return r.json();
+			});
+			locationRequests.set(query, request);
+			request.catch(() => locationRequests.delete(query));
+		}
+		return request;
 	}
+
+	/**
+	 * The endpoint's selection for the region: an aggregate region its member Kreise, a state its
+	 * AGS prefix, a Kreis or Gemeinde its Kreis (a Gemeinde's neighbours stay visible). Germany: all.
+	 */
+	function scopeQuery(members: string | null): string {
+		if (!region || region.layer === 'country') return '';
+		if (members) {
+			const districts = [...new Set(members.split(',').map((c) => c.trim().slice(0, 5)))].filter((c) => /^\d{5}$/.test(c));
+			if (districts.length) return `districts=${districts.join(',')}`;
+		}
+		const c = String(region.code || '');
+		if (region.layer === 'state' && /^\d{2}/.test(c)) return `state=${c.slice(0, 2)}`;
+		if (/^\d{5}/.test(c)) return `districts=${c.slice(0, 5)}`;
+		return '';
+	}
+
+	/** All of Germany, for "in meiner Nähe" and the surroundings of a Gemeinde without a station */
+	let allData: Locations | null = null;
+	async function loadAll(): Promise<Locations> {
+		if (!allData) allData = data && !scope ? data : await loadLocations();
+		return allData;
+	}
+	/** Member codes of an aggregate region (its Kreise), for the selection and the outline */
+	let members: string | null = null;
+	let scope = '';
 
 	let width = 0;
 	let loading = true;
@@ -146,7 +178,15 @@
 	onMount(() => {
 		// A Gemeinde's own count comes with the chart's series: the locations only carry their Kreis.
 		// Loaded before the map, which needs it to decide whether to show the surroundings.
-		Promise.all([loadLocations(), loadMunicipalityStations()])
+		const membersRequest: Promise<string | null> = isAggregateRegion(region)
+			? getAggregateCodes(region).catch(() => null)
+			: Promise.resolve(null);
+		membersRequest
+			.then((m) => {
+				members = m;
+				scope = scopeQuery(m);
+				return Promise.all([loadLocations(scope), loadMunicipalityStations()]);
+			})
 			.then(([d, n]) => {
 				municipalityStations = n;
 				data = d;
@@ -276,9 +316,9 @@
 	 * Shows the radius around a position with its locations (also outside the region) and a line to
 	 * the closest location
 	 */
-	function showNearby(lon: number, lat: number) {
-		if (!map || !data || !mapReady) return;
-		const p = data.points;
+	function showNearby(all: Locations, lon: number, lat: number) {
+		if (!map || !mapReady) return;
+		const p = all.points;
 		const { dLat, dLon } = degrees(NEARBY_RADIUS_M, lat);
 		const inside: any[] = [];
 		const ids = new Set<number>();
@@ -288,7 +328,7 @@
 		const kx = Math.cos(rad(lat));
 		let nearestI = -1;
 		let nearestD2 = Infinity;
-		for (let i = 0; i < p.length; i += data.stride) {
+		for (let i = 0; i < p.length; i += all.stride) {
 			const x = p[i + 1];
 			const y = p[i + 2];
 			const d2 = ((x - lon) * kx) ** 2 + (y - lat) ** 2;
@@ -362,13 +402,13 @@
 	 * A Gemeinde without a station: widen the view from its centre to its closest locations,
 	 * so the map shows where the next charging points are instead of an empty outline
 	 */
-	function showSurroundings() {
-		if (!map || !data) return;
+	function showSurroundings(all: Locations) {
+		if (!map) return;
 		const [lon, lat] = center();
-		const p = data.points;
+		const p = all.points;
 		const kx = Math.cos(rad(lat));
 		const closest: Array<{ d2: number; lon: number; lat: number }> = [];
-		for (let i = 0; i < p.length; i += data.stride) {
+		for (let i = 0; i < p.length; i += all.stride) {
 			const d2 = ((p[i + 1] - lon) * kx) ** 2 + (p[i + 2] - lat) ** 2;
 			if (closest.length < SURROUNDING_LOCATIONS || d2 < closest[closest.length - 1].d2) {
 				closest.push({ d2, lon: p[i + 1], lat: p[i + 2] });
@@ -417,20 +457,25 @@
 			return;
 		}
 		locating = true;
-		navigator.geolocation.getCurrentPosition(
-			(pos) => {
-				locating = false;
-				showNearby(pos.coords.longitude, pos.coords.latitude);
-			},
-			(err) => {
-				locating = false;
-				locateError =
-					err.code === err.PERMISSION_DENIED
-						? 'Standortzugriff wurde nicht erlaubt.'
-						: 'Standort konnte nicht ermittelt werden.';
-			},
-			{ enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+		// The position and all of Germany's locations (nearby ones may lie outside the region) in parallel
+		const position = new Promise<GeolocationPosition>((resolve, reject) =>
+			navigator.geolocation.getCurrentPosition(resolve, reject, {
+				enableHighAccuracy: true,
+				timeout: 10000,
+				maximumAge: 60000
+			})
 		);
+		Promise.all([position, loadAll()])
+			.then(([pos, all]) => showNearby(all, pos.coords.longitude, pos.coords.latitude))
+			.catch((err) => {
+				locateError =
+					err?.code === 1
+						? 'Standortzugriff wurde nicht erlaubt.'
+						: err?.code
+							? 'Standort konnte nicht ermittelt werden.'
+							: 'Ladepunkte konnten nicht geladen werden.';
+			})
+			.finally(() => (locating = false));
 	}
 
 	function center(): [number, number] {
@@ -440,14 +485,8 @@
 		return Number.isFinite(lon) && Number.isFinite(lat) ? [lon, lat] : [10.45, 51.16];
 	}
 
-	let initializing = false;
-	async function initMap() {
-		if (map || initializing || !mapContainer || !data) return;
-		// Before creating the map: awaiting after it would miss its 'load' event
-		initializing = true;
-		const members = isAggregateRegion(region) ? await getAggregateCodes(region).catch(() => null) : null;
-		initializing = false;
-		if (map || !mapContainer) return;
+	function initMap() {
+		if (map || !mapContainer || !data) return;
 		const zoom =
 			(!region || region.layer === 'country' ? 5 : isAggregateRegion(region) ? 7 : (ZOOM[region.layer] ?? 8)) -
 			(width < 500 ? 0.7 : 0);
@@ -757,7 +796,10 @@
 				});
 
 			mapReady = true;
-			if (isMunicipality && municipalityStations === 0) showSurroundings();
+			if (isMunicipality && municipalityStations === 0)
+				loadAll()
+					.then(showSurroundings)
+					.catch((e) => console.error('[ChargingMap] surroundings', e));
 		});
 
 		stopThemeWatch = onThemeChange((dark) => {
