@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Button } from '$lib/components/ui';
 	import { enhance } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
 	import type { ActionData, PageData } from './$types';
@@ -99,12 +100,7 @@
 									class="input input-filled w-32"
 								/>
 							</label>
-							<button
-								type="submit"
-								disabled={busy}
-								class="px-4 py-2 rounded-full bg-green-700 text-white font-semibold disabled:opacity-50"
-								>Betrag ändern</button
-							>
+							<Button type="submit" disabled={busy} class="!py-2 !bg-green-700 hover:!bg-green-800 !text-white">Betrag ändern</Button>
 						</form>
 
 						<div class="mt-4 border-t border-gray-200 dark:border-gray-700 pt-4">
@@ -113,12 +109,7 @@
 									<input type="hidden" name="customerId" value={sub.customerId} />
 									<input type="hidden" name="subscriptionId" value={sub.id} />
 									<span class="t-small">Wirklich beenden?</span>
-									<button
-										type="submit"
-										disabled={busy}
-										class="px-4 py-2 rounded-full bg-red-700 text-white font-semibold disabled:opacity-50"
-										>Ja, Spende beenden</button
-									>
+									<Button type="submit" disabled={busy} class="!py-2 !bg-red-700 hover:!bg-red-800 !text-white">Ja, Spende beenden</Button>
 									<button type="button" class="t-small underline" on:click={() => (confirmCancel = null)}
 										>Abbrechen</button
 									>

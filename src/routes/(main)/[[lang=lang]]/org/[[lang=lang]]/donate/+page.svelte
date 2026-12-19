@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Switch from '$lib/components/Switch.svelte';
+	import { Button, Checkbox } from '$lib/components/ui';
 	import { browser } from '$app/environment';
 	import Projects from './Projects.svelte';
 	import PaymentMethods from '$lib/components/PaymentMethods.svelte';
@@ -359,10 +361,11 @@
 
 	const inputClass =
 		'input input-filled w-full';
+	// Fields keep the .input border; only an error colours it
 	const borderFor = (field: string, errs: Record<string, string>, show: boolean) =>
-		show && errs[field]
-			? 'border-red-500 dark:border-red-400'
-			: 'border-gray-200 dark:border-gray-700';
+		show && errs[field] ? 'border-red-500 dark:border-red-400' : '';
+	// green-700: white text on it reaches 5:1 (Switch accent, submit button)
+	const ACCENT = '#15803d';
 </script>
 
 <div class="max-w-3xl mx-auto p-4">
@@ -413,37 +416,25 @@
 		{/if}
 
 		<!-- ───────────────── Einmalig / Monatlich -->
-		<fieldset class="mb-5">
-			<legend class="sr-only">Wie oft möchtest du spenden?</legend>
-			<div class="flex p-1 gap-1 rounded-full bg-gray-100 dark:bg-gray-800 max-w-xs mx-auto">
-				{#each [{ value: 'onetime', label: 'Einmalig' }, { value: 'recurring', label: '♥ Monatlich' }] as opt}
-					<label class="flex-1 relative">
-						<input
-							type="radio"
-							name="frequency"
-							value={opt.value}
-							checked={frequency === opt.value}
-							on:change={() => selectFrequency(opt.value as Frequency)}
-							class="sr-only peer"
-						/>
-						<span
-							class="block text-center t-small py-2 rounded-full cursor-pointer transition-colors
-								peer-focus-visible:ring-2 peer-focus-visible:ring-green-600 peer-focus-visible:ring-offset-1
-								{frequency === opt.value
-								? 'bg-green-600 text-white shadow-sm'
-								: 'hover:bg-white/70 dark:hover:bg-gray-700'}"
-						>
-							{opt.label}
-						</span>
-					</label>
-				{/each}
+		<div class="mb-5">
+			<div class="flex justify-center">
+				<Switch
+					label="Wie oft möchtest du spenden?"
+					accent={ACCENT}
+					views={[
+						{ key: 'onetime', label: 'Einmalig' },
+						{ key: 'recurring', label: '♥ Monatlich' }
+					]}
+					activeView={frequency}
+					on:itemClick={(e) => selectFrequency(e.detail as Frequency)}
+				/>
 			</div>
 			{#if frequency === 'recurring'}
 				<p class="text-center t-small mt-2">
 					Monatliche Spenden geben uns Planungssicherheit — jederzeit online änderbar oder kündbar.
 				</p>
 			{/if}
-		</fieldset>
+		</div>
 
 		<!-- ───────────────── Amount -->
 		<fieldset>
@@ -452,55 +443,35 @@
 			>
 				{frequency === 'recurring' ? 'Deine monatliche Spende' : 'Deine Spende'}
 			</legend>
-			<div class="grid grid-cols-4 gap-2">
-				{#each suggestedAmounts as amt}
-					<label class="relative">
-						<input
-							type="radio"
-							name="amount"
-							value={amt}
-							checked={amount === amt && !customAmount}
-							on:change={() => selectSuggestedAmount(amt)}
-							class="sr-only peer"
-						/>
-						<span
-							class="block text-center py-2.5 rounded-xl border cursor-pointer transition-colors
-								peer-focus-visible:ring-2 peer-focus-visible:ring-green-600 peer-focus-visible:ring-offset-1
-								{amount === amt && !customAmount
-								? 'bg-green-600 text-white border-transparent'
-								: 'border-gray-200 dark:border-gray-700 hover:border-green-600'}"
-						>
-							€{amt}
-						</span>
-					</label>
-				{/each}
+			<div class="flex justify-center">
+				<Switch
+					label="Betrag"
+					accent={ACCENT}
+					views={suggestedAmounts.map((amt) => ({ key: amt, label: `€${amt}` }))}
+					activeView={customAmount ? null : amount}
+					on:itemClick={(e) => selectSuggestedAmount(e.detail)}
+				/>
 			</div>
 
-			<label
-				class="mt-2 flex items-center gap-2 rounded-full border bg-white px-4 py-2 focus-within:ring-2 focus-within:ring-blue-600/30 dark:bg-gray-900 {borderFor(
-					'amount',
-					errors,
-					submitted
-				)}"
-			>
-				<span aria-hidden="true">€</span>
+			<label class="relative mt-3 block max-w-xs mx-auto">
 				<span class="sr-only">Anderer Betrag in Euro</span>
+				<span class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2" aria-hidden="true">€</span>
 				<input
 					type="text"
 					inputmode="decimal"
 					placeholder="Anderer Betrag"
-					class="w-full bg-transparent outline-none"
+					class="input input-filled w-full pl-9 {frequency === 'recurring' ? 'pr-20' : ''} {borderFor('amount', errors, submitted)}"
 					value={customAmount}
 					on:input={handleCustomAmount}
 					aria-invalid={submitted && !!errors.amount}
 					aria-describedby={submitted && errors.amount ? 'err-amount' : undefined}
 				/>
 				{#if frequency === 'recurring'}
-					<span class="t-meta whitespace-nowrap">/ Monat</span>
+					<span class="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 t-meta whitespace-nowrap">/ Monat</span>
 				{/if}
 			</label>
 			{#if submitted && errors.amount}
-				<p id="err-amount" class="t-small mt-2 text-red-600 dark:text-red-400">
+				<p id="err-amount" class="t-small mt-2 text-center text-red-600 dark:text-red-400">
 					{errors.amount}
 					{#if method === 'online'}
 						<button
@@ -539,7 +510,7 @@
 							>
 								<opt.icon size={20} stroke={1.5} class="shrink-0 mt-0.5" aria-hidden="true" />
 								<span>
-									<span class="block font-medium">{opt.label}</span>
+									<span class="block t-label">{opt.label}</span>
 									<span class="block t-meta">{opt.sub}</span>
 								</span>
 							</span>
@@ -591,7 +562,7 @@
 				<select
 					id="country"
 					autocomplete="country"
-					class="{inputClass} border-gray-200 dark:border-gray-700"
+					class={inputClass}
 					bind:value={country}
 				>
 					{#if !countries.length}
@@ -699,7 +670,7 @@
 				</div>
 				<div class="flex flex-col gap-1">
 					<label for="details2">Adresszusatz (optional)</label>
-					<input id="details2" type="text" bind:value={details2} class="{inputClass} border-gray-200 dark:border-gray-700" />
+					<input id="details2" type="text" bind:value={details2} class={inputClass} />
 				</div>
 				{#if submitted && errors.address}
 					<p class="t-small text-red-600 dark:text-red-400 sm:col-span-2">{errors.address}</p>
@@ -715,23 +686,22 @@
 		{#if method === 'online'}
 			<div class="mt-4 grid gap-2">
 				{#if euro >= MIN_DONATION_EUR}
-					<label class="flex items-start gap-2 t-small cursor-pointer">
-						<input type="checkbox" bind:checked={coverFee} class="mt-0.5" />
-						<span>
-							Ich übernehme die {frequency === 'recurring' ? 'monatliche ' : ''}Transaktionsgebühr von
-							<b>€{fmt(fee.fee)}</b>, damit meine Spende vollständig ankommt.
-						</span>
-					</label>
+					<Checkbox
+						multiline
+						label="Ich übernehme die Transaktionsgebühr von €{fmt(fee.fee)}, damit meine Spende vollständig ankommt."
+						bind:checked={coverFee}
+					>
+						Ich übernehme die {frequency === 'recurring' ? 'monatliche ' : ''}Transaktionsgebühr von
+						<b>€{fmt(fee.fee)}</b>, damit meine Spende vollständig ankommt.
+					</Checkbox>
 				{/if}
 				<!-- Optional and unticked: marketing email is the one thing here that
 				     genuinely needs consent, so it stays separate from the donation. -->
-				<label class="flex items-start gap-2 t-small cursor-pointer">
-					<input type="checkbox" bind:checked={newsletter} class="mt-0.5" />
-					<span>
-						Ja, ich möchte den Klimadashboard-Newsletter mit neuen Datenvisualisierungen erhalten.
-						Abmeldung jederzeit möglich.
-					</span>
-				</label>
+				<Checkbox
+					multiline
+					label="Ja, ich möchte den Klimadashboard-Newsletter mit neuen Datenvisualisierungen erhalten. Abmeldung jederzeit möglich."
+					bind:checked={newsletter}
+				/>
 			</div>
 
 			<!-- Invisible proof-of-work, solved before each payment is created. -->
@@ -756,10 +726,11 @@
 			{/if}
 
 			<div class="mt-6">
-				<button
+				<Button
 					type="submit"
+					size="xl"
 					disabled={starting}
-					class="w-full py-3.5 rounded-full bg-green-700 hover:bg-green-800 text-white text-lg font-semibold disabled:opacity-60 cursor-pointer disabled:cursor-wait flex items-center justify-center gap-2 focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-2"
+					class="w-full justify-center !py-3.5 t-lead !bg-green-700 hover:!bg-green-800 !text-white"
 				>
 					{#if starting}
 						<span
@@ -770,7 +741,7 @@
 					{:else}
 						{euro > 0 ? `€${fmt(chargedEUR)}${frequency === 'recurring' ? ' monatlich' : ''} spenden` : 'Jetzt spenden'}
 					{/if}
-				</button>
+				</Button>
 
 				<!-- Trust strip + Art. 13 DSGVO notice (an information duty, not a consent
 				     one: the donation is processed on the basis of contract and legal
@@ -814,14 +785,15 @@
 									{f.id === 'amount' ? `€ ${f.value}` : f.value}
 								</dd>
 							</div>
-							<button
-								type="button"
+							<Button
+								variant="secondary"
+								size="sm"
+								class="shrink-0"
 								on:click={() => copy(f.id, f.value)}
-								class="shrink-0 t-small rounded-full border border-gray-300 dark:border-gray-600 px-3 py-1 hover:border-green-600 focus-visible:ring-2 focus-visible:ring-green-600"
 								aria-label="{f.label} kopieren"
 							>
 								{copied === f.id ? 'Kopiert ✓' : 'Kopieren'}
-							</button>
+							</Button>
 						</div>
 					{/each}
 				</dl>
