@@ -3,6 +3,7 @@
 	import { PUBLIC_VERSION } from '$env/static/public';
 	import { Chart, AxisY, Line, Area, RuleY, Tooltip, Legend } from '$lib/components/charts/primitives';
 	import Switch from '$lib/components/Switch.svelte';
+	import ChartSettings from '$lib/components/charts/ChartSettings.svelte';
 	import type { ChartData } from '$lib/components/charts/types';
 	import type { Region } from '$lib/utils/getRegion';
 	import {
@@ -74,7 +75,8 @@
 </script>
 
 <div bind:clientWidth={containerWidth} class="flex flex-col gap-3">
-	<div class="flex flex-wrap items-center gap-3">
+	<!-- Unit only changes the chart: the table lists % and TWh -->
+	<ChartSettings chartOnly>
 		<Switch
 			label="Einheit"
 			views={[
@@ -84,7 +86,7 @@
 			activeView={unit}
 			on:itemClick={(e) => (unit = e.detail)}
 		/>
-	</div>
+	</ChartSettings>
 
 	{#if loading}
 		<div class="h-[340px] bg-gray-100 dark:bg-gray-800 rounded animate-pulse"></div>
