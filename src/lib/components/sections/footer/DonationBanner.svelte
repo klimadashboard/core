@@ -92,6 +92,7 @@
 				{#each suggestedAmounts as amt}
 					<button
 						type="button"
+						aria-pressed={amount === amt}
 						class="px-3 py-1.5 rounded-full border t-small cursor-pointer {amount === amt
 							? 'bg-black font-semibold text-white border-transparent'
 							: 'border-current/20 hover:bg-gray-50 dark:hover:bg-gray-900'}"

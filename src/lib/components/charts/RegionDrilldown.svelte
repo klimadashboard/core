@@ -534,7 +534,7 @@
 										? 'Kreis suchen…'
 										: 'Kreis oder Gemeinde suchen…'
 								: 'Region suchen…'}
-							class="w-full rounded-lg border border-gray-300 bg-white py-1.5 pr-3 pl-8 t-small text-gray-900 placeholder:text-gray-500 focus:border-blue-500 focus:ring-2 focus:ring-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 dark:placeholder:text-gray-400"
+							class="input input-sm input-filled w-full pl-8"
 						/>
 					</label>
 					{#if onToggleCompare && hasTree}
