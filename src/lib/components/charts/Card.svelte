@@ -46,6 +46,10 @@
 		textPanelMaxHeight = Math.max(200, contentHeight - headerHeight - 12);
 	}
 
+	// Charts whose main view is a map: their first tab reads »Karte« instead of »Grafik«
+	const mapCharts = ['lngMap', 'coalMap', 'mobilityMap', 'renewablesWindMap'];
+	$: isMapChart = mapCharts.includes(chart.custom_sveltestring);
+
 	// Charts that support the 'view' option (simple view)
 	const chartsWithViewOption = ['heatingRegions'];
 	$: hasViewOption =
@@ -198,7 +202,11 @@
 	// Tab configuration
 	type TabId = 'chart' | 'table' | 'text';
 	$: tabs = [
-		{ id: 'chart' as TabId, label: t(page.data.translations, 'ui.card.tabChart'), show: true },
+		{
+			id: 'chart' as TabId,
+			label: t(page.data.translations, isMapChart ? 'ui.card.map' : 'ui.card.tabChart'),
+			show: true
+		},
 		{
 			id: 'table' as TabId,
 			label: t(page.data.translations, 'ui.card.tabTable'),
@@ -796,7 +804,25 @@
 						on:click={() => setTab(tab.id)}
 						on:keydown={(e) => handleTabKeydown(e, tab.id)}
 					>
-						{#if tab.id === 'chart'}
+						{#if tab.id === 'chart' && isMapChart}
+							<svg
+								xmlns="http://www.w3.org/2000/svg"
+								width="16"
+								height="16"
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="2"
+								class="flex-shrink-0"
+							>
+								<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z" /><line x1="9" y1="3" x2="9" y2="18" /><line
+									x1="15"
+									y1="6"
+									x2="15"
+									y2="21"
+								/>
+							</svg>
+						{:else if tab.id === 'chart'}
 							<svg
 								xmlns="http://www.w3.org/2000/svg"
 								width="16"

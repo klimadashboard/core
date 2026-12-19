@@ -131,70 +131,63 @@
 		});
 	};
 
+	const STATUS = {
+		in_operation: ['In Betrieb', 0],
+		under_construction: ['Im Bau', 1],
+		planned: ['Geplant', 2]
+	};
+	const statusOf = (item) =>
+		STATUS[item.properties.status] ?? (item.properties.already_in_use === 'TRUE' ? STATUS.in_operation : STATUS.planned);
+	const statusLabel = (item) => statusOf(item)[0];
+	const statusRank = (item) => statusOf(item)[1];
+
 	function selectItem(item) {
 		selectedElement = selectedElement === item ? null : item;
 	}
 </script>
 
-<div class="grid md:grid-cols-3 map-wrapper mb-16">
-	<div id="map-lng" bind:this={mapElement} class="col-span-2 h-full rounded-l-lg"></div>
+<div class="grid md:grid-cols-3 md:h-[70vh] mb-16 rounded-lg overflow-hidden">
+	<div id="map-lng" bind:this={mapElement} class="md:col-span-2 h-[50vh] md:h-full"></div>
 
-	<div class="overflow-y-auto h-full bg-gray-50 dark:bg-gray-900 rounded-r-lg">
+	<div class="overflow-y-auto max-h-96 md:max-h-none md:h-full bg-gray-50 dark:bg-gray-900">
 		<ul class="divide-y divide-gray-200 dark:divide-gray-700">
-			{#each data.features.sort((a, b) => {
-				return a.properties.already_in_use < b.properties.already_in_use ? 1 : -1;
-			}) as item (item.properties.id)}
+			{#each [...data.features].sort((a, b) => statusRank(a) - statusRank(b) || a.properties.place.localeCompare(b.properties.place)) as item (item.properties.id)}
 				{@const isSelected = selectedElement === item}
 				{@const isInUse = item.properties.already_in_use === 'TRUE'}
-				<li
-					id="lng-item-{item.properties.id}"
-					class="transition-all duration-200 {isSelected
-						? 'bg-teal-100 dark:bg-teal-900/40 ring-2 ring-inset ring-teal-500'
-						: 'hover:bg-gray-100 dark:hover:bg-gray-800'} {!isSelected && selectedElement
-						? 'opacity-50'
-						: 'opacity-100'}"
-				>
+				<li id="lng-item-{item.properties.id}">
 					<button
-						class="w-full text-left p-4 cursor-pointer"
+						class="w-full text-left px-4 py-3 flex items-start gap-3 transition-colors {isSelected
+							? 'bg-white dark:bg-gray-800 shadow-[inset_3px_0_0_#347C86]'
+							: 'hover:bg-gray-100 dark:hover:bg-gray-800'}"
+						aria-pressed={isSelected}
 						on:click={() => selectItem(item)}
 					>
-						<div class="flex items-start gap-3">
-							<span
-								class="mt-1 flex-shrink-0 w-4 h-4 rounded-full ring-2 ring-white shadow-sm {isInUse
-									? 'bg-[#347C86]'
-									: 'bg-[#9CB5B8]'} {isSelected ? 'scale-125' : ''} transition-transform"
-							></span>
-							<div class="flex-1 min-w-0">
-								<h3 class="t-label">
-									{item.properties.place}
-								</h3>
-								<p class="t-small">
-									{item.properties.operator}
-								</p>
-								<div class="mt-2 flex flex-wrap gap-2">
-									<span
-										class="inline-flex items-center px-2 py-0.5 rounded t-meta {isInUse
-											? 'bg-teal-100 text-teal-800 dark:bg-teal-900 dark:text-teal-200'
-											: 'bg-gray-200 dark:bg-gray-700'}"
-									>
-										{isInUse ? 'In Betrieb' : 'Geplant'}
-									</span>
-									<span
-										class="inline-flex items-center px-2 py-0.5 rounded t-meta bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200"
-									>
-										{item.properties.type === 'floating' ? 'Schwimmterminal' : 'Landterminal'}
-									</span>
-								</div>
-								<p class="mt-2 t-small">
+						<span
+							class="mt-1 flex-shrink-0 w-3 h-3 rounded-full {isInUse ? 'bg-[#347C86]' : 'bg-[#9CB5B8]'}"
+						></span>
+						<span class="flex-1 min-w-0">
+							<span class="flex items-baseline justify-between gap-3">
+								<span class="t-label">{item.properties.place}</span>
+								<span class="t-small tabular-nums whitespace-nowrap">
 									{#if item.properties.min_capacity !== item.properties.max_capacity}
 										{item.properties.min_capacity}–{item.properties.max_capacity}
 									{:else}
 										{item.properties.max_capacity}
 									{/if}
 									Mrd. m³/Jahr
-								</p>
-							</div>
-						</div>
+								</span>
+							</span>
+							{#if item.properties.name}
+								<span class="block t-small">{item.properties.name}</span>
+							{/if}
+							<span class="block t-meta text-gray-600 dark:text-gray-400">
+								{statusLabel(item)} · {item.properties.type === 'floating' ? 'Schwimmterminal' : 'Landterminal'} ·
+								{item.properties.operator}
+							</span>
+							{#if isSelected && item.properties.note}
+								<span class="block mt-1 t-meta text-gray-600 dark:text-gray-400">{item.properties.note}</span>
+							{/if}
+						</span>
 					</button>
 				</li>
 			{/each}
@@ -204,10 +197,6 @@
 
 <style>
 	@reference "tailwindcss/theme";
-	.map-wrapper {
-		height: 70vh;
-	}
-
 	:global(.maplibregl-ctrl-attrib) {
 		@apply text-sm text-gray-700;
 	}

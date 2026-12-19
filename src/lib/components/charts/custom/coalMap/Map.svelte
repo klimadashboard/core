@@ -151,126 +151,79 @@
 	}
 </script>
 
-<div class="grid md:grid-cols-3 map-wrapper mb-16">
-	<div id="map-coal" bind:this={coalMapElement} class="col-span-2 h-full rounded-l-lg"></div>
+<div class="grid md:grid-cols-3 md:h-[70vh] mb-16 rounded-lg overflow-hidden">
+	<div id="map-coal" bind:this={coalMapElement} class="md:col-span-2 h-[50vh] md:h-full"></div>
 
-	<div class="overflow-y-auto h-full bg-gray-50 dark:bg-gray-900 rounded-r-lg">
-		<ul class="divide-y divide-gray-200 dark:divide-gray-700">
-			{#each data.features.sort( (a, b) => b.geometry.type.localeCompare(a.geometry.type) ) as item (item.properties.id)}
-				{@const isSelected = selectedElement === item}
-				{@const isMine = item.geometry.type === 'Polygon'}
-				<li
-					id="coal-item-{item.properties.id}"
-					class="transition-all duration-200 {isSelected
-						? isMine
-							? 'bg-amber-100 dark:bg-amber-900/40 ring-2 ring-inset ring-amber-600'
-							: 'bg-orange-100 dark:bg-orange-900/40 ring-2 ring-inset ring-orange-500'
-						: 'hover:bg-gray-100 dark:hover:bg-gray-800'} {!isSelected && selectedElement
-						? 'opacity-50'
-						: 'opacity-100'}"
-				>
-					<button class="w-full text-left p-4 cursor-pointer" on:click={() => selectItem(item)}>
-						{#if isMine}
-							<div class="flex items-start gap-3">
-								<span
-									class="mt-1 flex-shrink-0 w-4 h-4 rounded bg-[#71665B] ring-2 ring-white shadow-sm {isSelected
-										? 'scale-125'
-										: ''} transition-transform"
-								></span>
-								<div class="flex-1 min-w-0">
-									<h3 class="t-label">
-										{item.properties.label}
-									</h3>
-									<p class="t-small">
-										{item.properties.region}
-									</p>
-									<div class="mt-2 flex flex-wrap gap-2">
-										<span
-											class="inline-flex items-center px-2 py-0.5 rounded t-small bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200"
-										>
-											Tagebau
-										</span>
-										<span
-											class="inline-flex items-center px-2 py-0.5 rounded t-small bg-gray-200 dark:bg-gray-700"
-										>
-											{item.properties.size}
-										</span>
-									</div>
-									<p>
-										{item.properties.output} Fördermenge
-									</p>
-									{#if item.properties.plannedClosing}
-										<p>
-											Stilllegung geplant: {item.properties.plannedClosing}
-										</p>
+	<div class="overflow-y-auto max-h-96 md:max-h-none md:h-full bg-gray-50 dark:bg-gray-900">
+		{#each [{ title: 'Kraftwerke', mine: false }, { title: 'Tagebaue', mine: true }] as group (group.title)}
+			{@const items = data.features.filter((f) => (f.geometry.type === 'Polygon') === group.mine)}
+			<h3
+				class="sticky top-0 z-10 px-4 py-2 t-meta font-semibold uppercase tracking-wide bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300"
+			>
+				{group.title} ({items.length})
+			</h3>
+			<ul class="divide-y divide-gray-200 dark:divide-gray-700">
+				{#each items as item (item.properties.id)}
+					{@const isSelected = selectedElement === item}
+					{@const p = item.properties}
+					<li id="coal-item-{p.id}">
+						<button
+							class="w-full text-left px-4 py-3 flex items-start gap-3 transition-colors {isSelected
+								? 'bg-white dark:bg-gray-800 shadow-[inset_3px_0_0_#B7722E]'
+								: 'hover:bg-gray-100 dark:hover:bg-gray-800'}"
+							aria-pressed={isSelected}
+							on:click={() => selectItem(item)}
+						>
+							<span
+								class="mt-1 flex-shrink-0 w-3 h-3 {group.mine ? 'rounded-sm bg-[#71665B]' : 'rounded-full bg-[#B7722E]'}"
+							></span>
+							<span class="flex-1 min-w-0">
+								<span class="flex items-baseline justify-between gap-3">
+									<span class="t-label">{group.mine ? p.label : p.Blockname}</span>
+									<span class="t-small tabular-nums whitespace-nowrap">
+										{#if group.mine}{p.size}{:else if p['Nettonennleistung [MWel]']}{p['Nettonennleistung [MWel]']} MW{/if}
+									</span>
+								</span>
+								<span class="block t-meta text-gray-600 dark:text-gray-400">
+									{#if group.mine}
+										{[p.region, p.output?.trim() ? `${p.output} Fördermenge` : ''].filter(Boolean).join(' · ')}
+									{:else}
+										{[p.Brennstoff, p.Betreiber].filter(Boolean).join(' · ')}
 									{/if}
-									{#if item.properties.villagesAffected || item.properties.peopleAffected}
-										<div>
-											{#if item.properties.villagesAffected}
-												<p>{item.properties.villagesAffected} Ortschaften abgebaggert</p>
-											{/if}
-											{#if item.properties.peopleAffected}
-												<p>{item.properties.peopleAffected} Menschen umgesiedelt</p>
-											{/if}
-										</div>
-									{/if}
-								</div>
-							</div>
-						{:else}
-							<div class="flex items-start gap-3">
-								<span
-									class="mt-1 flex-shrink-0 w-4 h-4 rounded-full bg-[#B7722E] ring-2 ring-white shadow-sm {isSelected
-										? 'scale-125'
-										: ''} transition-transform"
-								></span>
-								<div class="flex-1 min-w-0">
-									<h3 class="t-label">
-										{item.properties.Blockname}
-									</h3>
-									<p class="t-small">
-										{item.properties.Betreiber}
-									</p>
-									<div class="mt-2 flex flex-wrap gap-2">
-										<span
-											class="inline-flex items-center px-2 py-0.5 rounded t-small bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200"
-										>
-											Kraftwerk
+								</span>
+								{#if group.mine ? p.plannedClosing : p.Stilllegung}
+									<span class="block t-meta text-gray-600 dark:text-gray-400">
+										Stilllegung: {group.mine ? p.plannedClosing : p.Stilllegung}
+									</span>
+								{/if}
+								{#if isSelected}
+									{#if !group.mine && p['CO2 [t] im Jahr 2016']}
+										<span class="block mt-1 t-meta text-gray-600 dark:text-gray-400">
+											{formatNumber(p['CO2 [t] im Jahr 2016'])} t CO<sub>2</sub> (2016)
 										</span>
-										<span
-											class="inline-flex items-center px-2 py-0.5 rounded t-small bg-gray-200 dark:bg-gray-700"
-										>
-											{item.properties.Brennstoff}
+									{/if}
+									{#if group.mine && (p.villagesAffected || p.peopleAffected)}
+										<span class="block mt-1 t-meta text-gray-600 dark:text-gray-400">
+											{[
+												p.villagesAffected ? `${p.villagesAffected} Ortschaften abgebaggert` : '',
+												p.peopleAffected ? `${formatNumber(p.peopleAffected)} Menschen umgesiedelt` : ''
+											]
+												.filter(Boolean)
+												.join(' · ')}
 										</span>
-									</div>
-									<p class="mt-2 t-small">
-										{item.properties['Nettonennleistung [MWel]']} MWel
-									</p>
-									{#if item.properties['CO2 [t] im Jahr 2016']}
-										<p class="mt-1 t-small">
-											{formatNumber(item.properties['CO2 [t] im Jahr 2016'])} t CO<sub>2</sub> (2016)
-										</p>
 									{/if}
-									{#if item.properties.Stilllegung}
-										<p class="mt-1 t-small text-green-600 dark:text-green-400">
-											Stilllegung: {item.properties.Stilllegung}
-										</p>
-									{/if}
-								</div>
-							</div>
-						{/if}
-					</button>
-				</li>
-			{/each}
-		</ul>
+								{/if}
+							</span>
+						</button>
+					</li>
+				{/each}
+			</ul>
+		{/each}
 	</div>
 </div>
 
 <style>
 	@reference "tailwindcss/theme";
-
-	.map-wrapper {
-		height: 70vh;
-	}
 
 	:global(.maplibregl-ctrl-attrib) {
 		@apply text-sm text-gray-700;
