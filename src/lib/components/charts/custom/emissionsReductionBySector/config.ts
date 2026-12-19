@@ -294,11 +294,6 @@ export function getClimateTargets(data: EmissionsRawData[]): {
 	};
 }
 
-/** Get climate target from data (legacy - returns latest target) */
-export function getClimateTarget(data: EmissionsRawData[]): EmissionsRawData | null {
-	const targets = data.filter((d) => d.source === 'climate-target').sort((a, b) => b.year - a.year);
-	return targets[0] || null;
-}
 
 // Target reduction percentage: always 100% (climate neutrality)
 

@@ -111,7 +111,6 @@ export const categoryOrder = [
 ];
 
 export const sustainableCategories = ['on_foot', 'bicycle', 'e_bike', 'public_transport'];
-export const motorizedCategories = ['motorbike', 'car_driver', 'car_passenger', 'car', 'other'];
 
 /** Get category metadata with translated labels */
 export function getCategoryMeta(

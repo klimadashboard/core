@@ -66,12 +66,16 @@ export function correctionNotes(ids: string[], regionId: string, periods?: strin
 	).map((c) => c.note);
 }
 
+/** Let other requests run during the long parse (the files have hundreds of thousands of rows) */
+const breathe = () => new Promise<void>((resolve) => setImmediate(resolve));
+
 /** Adds a long-format CSV (columns found by header: region, period, category, value) to the index. */
-function parseCsv(text: string, data: Index) {
+async function parseCsv(text: string, data: Index) {
 	const lines = text.split('\n');
 	const header = lines[0].trim().split(',');
 	const [r, p, c, v] = ['region', 'period', 'category', 'value'].map((k) => header.indexOf(k));
 	for (let i = 1; i < lines.length; i++) {
+		if (i % 20000 === 0) await breathe();
 		const cols = lines[i].trim().split(',');
 		const category = cols[c] as Category;
 		if (!cols[r] || !cols[v] || !CATEGORIES.includes(category)) continue;
@@ -93,7 +97,7 @@ export async function getIndex(
 	const hit = cache[which];
 	if (hit && Date.now() < hit.expires) return hit.data;
 	// Concurrent requests share one download
-	loading[which] ??= (async () => {
+	const pending = (loading[which] ??= (async () => {
 		try {
 			const texts = await Promise.all(
 				SOURCES[which].map(async (url) => {
@@ -103,7 +107,7 @@ export async function getIndex(
 				})
 			);
 			const data: Index = new Map();
-			for (const text of texts) parseCsv(text, data);
+			for (const text of texts) await parseCsv(text, data);
 			for (const c of CORRECTIONS) {
 				for (const id of [c.region, ...c.parents]) {
 					for (const period of c.periods) {
@@ -114,11 +118,21 @@ export async function getIndex(
 			}
 			cache[which] = { data, expires: Date.now() + CACHE_TTL };
 			return data;
+		} catch (e) {
+			// Keep the old index for a while instead of downloading again on every request
+			const old = cache[which];
+			if (old) old.expires = Date.now() + 5 * 60 * 1000;
+			throw e;
 		} finally {
 			delete loading[which];
 		}
-	})();
-	return loading[which]!;
+	})());
+	// Expired: answer from the old index while the new one loads
+	if (hit) {
+		pending.catch((e) => console.warn('[landUse] reload failed:', (e as Error)?.message || e));
+		return hit.data;
+	}
+	return pending;
 }
 
 export interface LandUseRegion {

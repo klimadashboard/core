@@ -26,17 +26,4 @@ export function loadComparisonData(r: ContextRegion, energy: EnergyType): Promis
 	return cache.get(key)!;
 }
 
-/** Regions sorted by installed power per km² (latest year), best first */
-export async function rankByArea(list: ContextRegion[], energy: EnergyType): Promise<ContextRegion[]> {
-	const withArea = list.filter((r) => r.area);
-	const latest = await Promise.all(
-		withArea.map(async (r) => {
-			const d = await loadComparisonData(r, energy).catch(() => []);
-			return (d.at(-1)?.cumulative_power_kw ?? 0) / r.area!;
-		})
-	);
-	return withArea
-		.map((r, i) => ({ r, v: latest[i] }))
-		.sort((a, b) => b.v - a.v)
-		.map((x) => x.r);
-}
+

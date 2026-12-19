@@ -6,18 +6,12 @@
 
 	// Single global message listener for all embeds
 	window.addEventListener('message', function (event) {
-		console.log('[Klimadashboard] Received message:', event.data);
-		if (event.data && event.data.type === 'klimadashboard-resize' && event.data.chartId) {
-			console.log('[Klimadashboard] Looking for iframe with chartId:', event.data.chartId);
-			console.log('[Klimadashboard] iframeMap keys:', Object.keys(iframeMap));
-			var iframe = iframeMap[event.data.chartId];
-			if (iframe && event.data.height > 0) {
-				console.log('[Klimadashboard] Resizing iframe to:', event.data.height);
-				iframe.style.height = event.data.height + 'px';
-			} else {
-				console.log('[Klimadashboard] Iframe not found or invalid height');
-			}
-		}
+		if (!event.data || event.data.type !== 'klimadashboard-resize' || !event.data.chartId) return;
+		var iframe = iframeMap[event.data.chartId];
+		// Only the embed's own frame may resize it, not any other frame on the page
+		if (!iframe || event.source !== iframe.contentWindow) return;
+		var height = Number(event.data.height);
+		if (height > 0 && height < 20000) iframe.style.height = height + 'px';
 	});
 
 	function init() {

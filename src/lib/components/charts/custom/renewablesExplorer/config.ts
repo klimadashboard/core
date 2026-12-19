@@ -288,56 +288,6 @@ export async function fetchGoal(
 	}
 }
 
-/** Calculate required yearly additions to reach goal.
- * If goal has a goal_path, uses the difference between consecutive path points.
- * Otherwise, distributes remaining capacity evenly across years.
- */
-export function calculateRequiredYearlyAdditions(
-	currentCumulativeKw: number,
-	goal: RenewableGoal,
-	startYear: number
-): Array<{ year: number; required_kw: number }> {
-	// If goal_path is provided, calculate yearly additions from path differences
-	if (goal.goal_path && goal.goal_path.length > 0) {
-		const result: Array<{ year: number; required_kw: number }> = [];
-		const path = goal.goal_path;
-
-		// For each consecutive pair in the path, calculate the yearly addition needed
-		for (let i = 0; i < path.length; i++) {
-			const current = path[i];
-			const previous = i > 0 ? path[i - 1] : null;
-
-			// Skip years before startYear
-			if (current.year < startYear) continue;
-
-			// Calculate addition for this year
-			const previousCumulative = previous?.cumulative_power_kw ?? currentCumulativeKw;
-			const required = current.cumulative_power_kw - previousCumulative;
-
-			if (required > 0) {
-				result.push({ year: current.year, required_kw: required });
-			}
-		}
-
-		return result;
-	}
-
-	// Fallback: distribute evenly (original behavior)
-	const remainingKw = goal.target_power_kw - currentCumulativeKw;
-	if (remainingKw <= 0) return [];
-
-	const yearsRemaining = goal.target_year - startYear + 1;
-	if (yearsRemaining <= 0) return [];
-
-	const yearlyRequired = remainingKw / yearsRemaining;
-
-	const result: Array<{ year: number; required_kw: number }> = [];
-	for (let year = startYear; year <= goal.target_year; year++) {
-		result.push({ year, required_kw: yearlyRequired });
-	}
-
-	return result;
-}
 
 /** Fetch yearly/cumulative data from API */
 export async function fetchData(
@@ -531,37 +481,6 @@ export async function fetchTurbineDetails(
 	}
 }
 
-/** @deprecated - Use fetchAllTurbines instead */
-export async function fetchTurbines(
-	center: [string, string],
-	energy: EnergyType,
-	radius: number = 100
-): Promise<TurbineData[]> {
-	const lon = parseFloat(center[0]);
-	const lat = parseFloat(center[1]);
-
-	if (isNaN(lat) || isNaN(lon)) {
-		console.error('Invalid coordinates:', { lat, lon });
-		return [];
-	}
-
-	const url = `https://base.klimadashboard.org/get-nearby-${energy}-units?lat=${lat}&lon=${lon}&radius_km=${radius}&status=31,35`;
-
-	try {
-		const response = await fetch(url);
-		const data = await response.json();
-
-		return data
-			.filter((d: any) => d.lat && d.lon && d.net_power_kw)
-			.map((d: any) => ({
-				...d,
-				coordinates: [parseFloat(d.lon), parseFloat(d.lat)] as [number, number]
-			}));
-	} catch (error) {
-		console.error('Failed to load renewable units:', error);
-		return [];
-	}
-}
 
 // ============================================================================
 // TABLE & CHART DATA BUILDERS
@@ -913,13 +832,6 @@ export function getDistance(
 	return R * c;
 }
 
-/** Format power for display */
-export function formatPowerValue(value: number): string {
-	if (value >= 1000) {
-		return `${(value / 1000).toFixed(2)} MW`;
-	}
-	return `${value.toFixed(0)} kW`;
-}
 
 /** Re-export formatters for convenience */
 export { formatPower, formatNumber, getPowerUnit, convertPowerUnit };

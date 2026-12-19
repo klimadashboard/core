@@ -13,11 +13,50 @@ import type { StationSeries } from '$lib/weather/types';
 import type { RequestHandler } from './$types';
 
 const TTL = 6 * 60 * 60 * 1000;
-const MAX_ENTRIES = 40;
+/** The region pages' weather tiles touch hundreds of stations: keep many, bounded by size */
+const MAX_ENTRIES = 400;
+const MAX_BYTES = 150 * 1024 * 1024;
 const DAY = 86400000;
 
 const cache = new Map<string, { body: string; expires: number }>();
 const inflight = new Map<string, Promise<string>>();
+let cachedBytes = 0;
+
+function remember(id: string, entry: { body: string; expires: number }) {
+	const old = cache.get(id);
+	if (old) {
+		cachedBytes -= old.body.length;
+		cache.delete(id);
+	}
+	cache.set(id, entry);
+	cachedBytes += entry.body.length;
+	// Evict the least recently used entries
+	while (cache.size > MAX_ENTRIES || (cachedBytes > MAX_BYTES && cache.size > 1)) {
+		const oldest = cache.keys().next().value!;
+		cachedBytes -= cache.get(oldest)!.body.length;
+		cache.delete(oldest);
+	}
+}
+
+/** Ids of the site's stations (from the cached station list), so unknown ids cost no query */
+async function knownStations(fetch: typeof globalThis.fetch): Promise<Set<string> | null> {
+	try {
+		const res = await fetch('/api/weather/stations');
+		if (!res.ok) return null;
+		return new Set(((await res.json()) as Array<{ id: string }>).map((s) => String(s.id)));
+	} catch {
+		return null;
+	}
+}
+
+function refresh(id: string, fetch: typeof globalThis.fetch): Promise<string> {
+	let pending = inflight.get(id);
+	if (!pending) {
+		pending = load(id, fetch).finally(() => inflight.delete(id));
+		inflight.set(id, pending);
+	}
+	return pending;
+}
 
 const num = (v: unknown): number | null => (v == null || v === '' || isNaN(Number(v)) ? null : Number(v));
 
@@ -53,22 +92,23 @@ export const GET: RequestHandler = async ({ params, fetch }) => {
 	if (!/^\d{1,6}$/.test(id)) error(400, 'Ungültige Stations-ID');
 
 	let entry = cache.get(id);
-	if (!entry || entry.expires < Date.now()) {
-		let pending = inflight.get(id);
-		if (!pending) {
-			pending = load(id, fetch).finally(() => inflight.delete(id));
-			inflight.set(id, pending);
-		}
+	if (!entry) {
+		// Only stations of this site's network get a (full history) query
+		const known = await knownStations(fetch);
+		if (known && !known.has(id)) error(404, 'Unbekannte Station');
 		try {
-			entry = { body: await pending, expires: Date.now() + TTL };
-		} catch (e) {
-			if (!entry) error(502, 'Wetterdaten konnten nicht geladen werden');
+			entry = { body: await refresh(id, fetch), expires: Date.now() + TTL };
+		} catch {
+			error(502, 'Wetterdaten konnten nicht geladen werden');
 		}
+	} else if (entry.expires < Date.now()) {
+		// Stale: answer at once and refresh in the background
+		refresh(id, fetch)
+			.then((body) => remember(id, { body, expires: Date.now() + TTL }))
+			.catch(() => {});
 	}
-	// Refresh LRU position, evict the oldest entry
-	cache.delete(id);
-	cache.set(id, entry!);
-	if (cache.size > MAX_ENTRIES) cache.delete(cache.keys().next().value!);
+	// Refresh the LRU position
+	remember(id, entry!);
 
 	return new Response(entry!.body, {
 		headers: {

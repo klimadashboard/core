@@ -51,9 +51,6 @@ export function setRegionNameOverrides(value: RegionNameOverrides | null | undef
 	if (value && typeof value === 'object') overrides = value;
 }
 
-export function getRegionNameOverrides(): RegionNameOverrides {
-	return overrides;
-}
 
 /** "Fürth (Landkreis)" → { name: "Fürth", label: "Landkreis" } */
 export function splitDisplayName(displayName: string): { name: string; label: string | null } {

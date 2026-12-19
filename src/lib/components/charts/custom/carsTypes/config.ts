@@ -257,18 +257,6 @@ export function buildWaffleData(data: VehicleRawData, categories: string[]): Veh
 	return result;
 }
 
-/** Build array of 100 cells for the waffle grid */
-export function buildWaffleGrid(waffleData: VehicleShareData[]): string[] {
-	const grid: string[] = [];
-
-	for (const category of waffleData) {
-		for (let i = 0; i < category.cells; i++) {
-			grid.push(category.key);
-		}
-	}
-
-	return grid;
-}
 
 /** Format percentage with German locale (comma as decimal separator) */
 function formatPercent(value: number): string {

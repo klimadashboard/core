@@ -61,23 +61,7 @@ export function formatCapacity(valueKwh: number): string {
 	return `${formatNumber(x, decimals)}\u202F${unit}`;
 }
 
-/**
- * Get capacity unit string based on max value
- */
-export function getCapacityUnit(maxKwh: number): string {
-	if (maxKwh >= 1_000_000) return 'GWh';
-	if (maxKwh >= 1_000) return 'MWh';
-	return 'kWh';
-}
 
-/**
- * Convert kWh to display unit
- */
-export function convertCapacityUnit(valueKwh: number, maxKwh: number): number {
-	if (maxKwh >= 1_000_000) return valueKwh / 1_000_000;
-	if (maxKwh >= 1_000) return valueKwh / 1_000;
-	return valueKwh;
-}
 
 /**
  * Format percentage

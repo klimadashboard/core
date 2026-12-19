@@ -96,38 +96,41 @@ export async function load({ fetch, params, url, parent }) {
 
 		const regionId = page.id;
 
-		// Population from the population table (regions.population is deprecated)
-		const population = await getRegionPopulation(regionId, fetch);
+		// Population (from the population table; regions.population is deprecated), the parents'
+		// names and the region config are independent: load them side by side.
+		// parents is a JSON field storing only {id, layer}, so their details are fetched.
+		const parentIds = (page.parents || []).map((p) => p.id).filter(Boolean);
+		const [population, parentDetails, regionConfig] = await Promise.all([
+			getRegionPopulation(regionId, fetch),
+			parentIds.length > 0
+				? directus
+						.request(
+							readItems('regions', {
+								filter: { id: { _in: parentIds } },
+								fields: ['id', 'name', 'layer', 'layer_label']
+							})
+						)
+						.catch((e) => {
+							// Non-critical: continue with the original parents
+							console.error('Failed to enrich parent regions:', e);
+							return null;
+						})
+				: null,
+			// Region-specific config (walks up the hierarchy to find one)
+			getRegionConfigWithFallback(regionId, lang, fetch)
+		]);
 		page.population = population?.value ?? null;
 		page.populationYear = population?.year ?? null;
-
-		// Enrich parent regions with name and layer_label
-		// (parents is a JSON field storing only {id, layer}, so we fetch full details)
-		const parentIds = (page.parents || []).map((p) => p.id).filter(Boolean);
-		if (parentIds.length > 0) {
-			try {
-				const parentDetails = await directus.request(
-					readItems('regions', {
-						filter: { id: { _in: parentIds } },
-						fields: ['id', 'name', 'layer', 'layer_label']
-					})
-				);
-				page.parents = page.parents.map((p) => {
-					const details = parentDetails.find((d) => d.id === p.id);
-					return {
-						...p,
-						name: details?.name || p.name,
-						layer_label: details?.layer_label || p.layer_label
-					};
-				});
-			} catch (e) {
-				// Non-critical: continue with original parents if enrichment fails
-				console.error('Failed to enrich parent regions:', e);
-			}
+		if (parentDetails) {
+			page.parents = page.parents.map((p) => {
+				const details = parentDetails.find((d) => d.id === p.id);
+				return {
+					...p,
+					name: details?.name || p.name,
+					layer_label: details?.layer_label || p.layer_label
+				};
+			});
 		}
-
-		// Load region-specific config (walks up hierarchy to find config)
-		const regionConfig = await getRegionConfigWithFallback(regionId, lang, fetch);
 
 		// Get cached chart snapshots (resolved titles, descriptions, text)
 		const chartIds = (regionConfig.sections || [])

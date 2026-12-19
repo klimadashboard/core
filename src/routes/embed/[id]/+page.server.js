@@ -4,6 +4,9 @@ import { readItem, readItems } from '@directus/sdk';
 import { getChartSnapshots } from '$lib/utils/chartDataService';
 import { match as isUuid } from '../../../params/uuid.js';
 
+// Region from ?region=: an id, code or slug, nothing that could end up as URL syntax
+const SAFE_REGION = /^[A-Za-z0-9_-]{1,64}$/;
+
 // Region slug (for the "Klimadashboard.de/<slug>" credit in the card header) and name (for the title)
 async function getRegionInfo(directus, regionId) {
 	if (!regionId) return { slug: null, name: null };
@@ -45,8 +48,9 @@ export async function load({ fetch, params, url }) {
 		);
 
 		// SSR chart snapshot (region from query param if present)
-		const regionId = url.searchParams.get('region') || null;
-		const lang = url.searchParams.get('lang') || 'de';
+		const regionParam = url.searchParams.get('region');
+		const regionId = regionParam && SAFE_REGION.test(regionParam) ? regionParam : null;
+		const lang = url.searchParams.get('lang') === 'en' ? 'en' : 'de';
 		const [snapshots, region] = await Promise.all([
 			getChartSnapshots([params.id], regionId, [], lang, fetch),
 			getRegionInfo(directus, regionId)

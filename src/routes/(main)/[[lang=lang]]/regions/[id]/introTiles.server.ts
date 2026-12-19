@@ -543,7 +543,54 @@ function summerTile(weather: Weather | null, chart: string, tr: Translations) {
 	};
 }
 
-export async function loadIntroTiles({
+// ---------------------------------------------------------------------------
+// Result cache: the tiles of a region only change with new data, so the chart fetches and the
+// weather statistics behind them run once per region and language and hour, not per request.
+// Stale results are served while they are rebuilt in the background (as the chart snapshots).
+// ---------------------------------------------------------------------------
+type IntroTileParams = Parameters<typeof buildIntroTiles>[0];
+type TileList = Awaited<ReturnType<typeof buildIntroTiles>>;
+const TILE_TTL = 60 * 60 * 1000;
+const TILE_STALE = 24 * 60 * 60 * 1000;
+const TILE_CACHE_MAX = 3000;
+const tileCache = new Map<string, { tiles: TileList; expires: number; staleUntil: number }>();
+const tileInflight = new Map<string, Promise<TileList>>();
+
+function rebuild(key: string, params: IntroTileParams): Promise<TileList> {
+	let pending = tileInflight.get(key);
+	if (!pending) {
+		pending = buildIntroTiles(params)
+			.then((tiles) => {
+				tileCache.delete(key);
+				tileCache.set(key, {
+					tiles,
+					expires: Date.now() + TILE_TTL,
+					staleUntil: Date.now() + TILE_STALE
+				});
+				if (tileCache.size > TILE_CACHE_MAX) tileCache.delete(tileCache.keys().next().value!);
+				return tiles;
+			})
+			.finally(() => tileInflight.delete(key));
+		tileInflight.set(key, pending);
+	}
+	return pending;
+}
+
+export async function loadIntroTiles(params: IntroTileParams): Promise<TileList> {
+	if (!params.tiles.length) return [];
+	// The tile config is part of the key, so a changed region config shows at once
+	const key = `${params.regionId}-${params.lang}-${JSON.stringify(params.tiles)}`;
+	const cached = tileCache.get(key);
+	const now = Date.now();
+	if (cached && now < cached.expires) return cached.tiles;
+	if (cached && now < cached.staleUntil) {
+		rebuild(key, params).catch((e) => console.warn('[introTiles]', (e as Error)?.message || e));
+		return cached.tiles;
+	}
+	return rebuild(key, params);
+}
+
+async function buildIntroTiles({
 	tiles,
 	regionId,
 	parentIds,

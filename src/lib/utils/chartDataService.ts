@@ -82,6 +82,8 @@ class LRUCache {
 
 const cache = new LRUCache(10_000);
 const DEFAULT_TTL = 60 * 60 * 1000; // 60 minutes
+/** A chart that answered without data (none for this region, or its request failed) */
+const NO_DATA_TTL = 15 * 60 * 1000;
 const STALE_TTL = 24 * 60 * 60 * 1000; // 24 hours — stale snapshots still served to avoid Directus load
 
 // ---------------------------------------------------------------------------
@@ -301,6 +303,9 @@ for (const [path, loader] of Object.entries(dataModules)) {
 	moduleByType.set(chartTypeFromPath(path), loader);
 }
 
+/** Region ids are UUIDs; country codes ("DE") and slugs also pass, nothing with URL syntax */
+const SAFE_REGION_ID = /^[A-Za-z0-9_-]{1,64}$/;
+
 // ---------------------------------------------------------------------------
 // Public API
 // ---------------------------------------------------------------------------
@@ -319,6 +324,9 @@ export async function getChartSnapshots(
 	options?: { textOnly?: boolean; regionName?: string }
 ): Promise<Record<string, ChartSnapshot>> {
 	if (chartIds.length === 0) return {};
+	// The region often comes straight from a URL (?region= on embeds) and chart configs put it
+	// into Directus URLs: only ids and codes get through, anything else is the national view
+	if (regionId && !SAFE_REGION_ID.test(regionId)) regionId = null;
 
 	// Wrap fetch with HTTP response cache — all Directus calls share this cache.
 	// Chart configs receive this transparently via ChartFetchParams.fetch.
@@ -493,6 +501,9 @@ async function generateChartSnapshot(
 		// Step 2: Try server-side data fetch via config.ts (respects global concurrency cap)
 		const chartType = chart.custom_sveltestring || chart.type;
 		let chartData: ChartData | null = null;
+		// No data because of a timeout, an error or the concurrency cap (worth retrying soon),
+		// as opposed to a chart that answered "no data for this region"
+		let transient = !textOnly;
 
 		if (!textOnly) {
 			// Global concurrency gate — only fetch data if under the system-wide limit.
@@ -501,7 +512,7 @@ async function generateChartSnapshot(
 			if (globalActiveFetches < MAX_GLOBAL_FETCHES) {
 				globalActiveFetches++;
 				try {
-					chartData = await fetchChartDataWithTimeout(chartType, {
+					const result = await fetchChartDataWithTimeout(chartType, {
 						regionId,
 						parentIds,
 						lang,
@@ -509,6 +520,8 @@ async function generateChartSnapshot(
 						translations,
 						chartConfig: chart.config ?? null
 					});
+					chartData = result.data;
+					transient = result.transient;
 				} finally {
 					globalActiveFetches--;
 				}
@@ -548,15 +561,17 @@ async function generateChartSnapshot(
 		}
 
 		// Step 6: Cache with appropriate TTL
-		const ttl = chartData ? await getChartTTL(chartType) : DEFAULT_TTL;
+		// A chart without data for this region is asked again after a short while only (configs
+		// also return null when their request failed), not on every request
+		const ttl = chartData ? await getChartTTL(chartType) : NO_DATA_TTL;
 		const cacheKey = `${chart.id}-${regionId || 'national'}-${lang}`;
 		cache.set(cacheKey, {
 			snapshot,
 			expires: Date.now() + ttl,
 			staleUntil: Date.now() + STALE_TTL,
-			// A chart whose data fetch failed or timed out is cached as text-only too,
+			// A chart whose data fetch failed, timed out or was skipped is cached as text-only,
 			// so the next request that wants data retries instead of getting this for an hour
-			textOnly: textOnly || (!chartData && moduleByType.has(chartType))
+			textOnly: textOnly || (!chartData && transient && moduleByType.has(chartType))
 		});
 
 		return [chart.id, snapshot];
@@ -577,22 +592,27 @@ async function fetchChartDataWithTimeout(
 	chartType: string,
 	params: ChartFetchParams,
 	timeoutMs = 5000
-): Promise<ChartData | null> {
+): Promise<{ data: ChartData | null; transient: boolean }> {
 	const loader = moduleByType.get(chartType);
-	if (!loader) return null;
+	if (!loader) return { data: null, transient: false };
 
 	try {
 		const mod = await loader();
-		if (typeof mod.fetchChartData !== 'function') return null;
+		if (typeof mod.fetchChartData !== 'function') return { data: null, transient: false };
 
+		const TIMEOUT = Symbol('timeout');
+		let timer: ReturnType<typeof setTimeout> | undefined;
 		const result = await Promise.race([
 			mod.fetchChartData(params),
-			new Promise<null>((resolve) => setTimeout(() => resolve(null), timeoutMs))
-		]);
+			new Promise<typeof TIMEOUT>((resolve) => {
+				timer = setTimeout(() => resolve(TIMEOUT), timeoutMs);
+			})
+		]).finally(() => clearTimeout(timer));
 
-		return result;
+		if (result === TIMEOUT) return { data: null, transient: true };
+		return { data: (result as ChartData | null) ?? null, transient: false };
 	} catch {
-		return null;
+		return { data: null, transient: true };
 	}
 }
 

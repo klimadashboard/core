@@ -93,15 +93,6 @@ export function transformToDisplayUnit(
 	return data.map((d) => ({ ...d, value: toMegatons(d.value) }));
 }
 
-// Custom sector order for stacking (bottom to top) - keys for matching
-export const customSectorOrderKeys = [
-	'energie',
-	'industrie',
-	'gebäude',
-	'mobilität',
-	'landwirtschaft',
-	'abfallwirtschaft und sonstiges'
-];
 
 // Legacy export for backwards compatibility
 export const customSectorOrder = [

@@ -140,10 +140,18 @@ interface Index {
 	/** Charging points commissioned per district (AGS number) and year, by class */
 	zubau: Map<number, Map<number, Classes>>;
 	expires: number;
+	/** The base response, serialised once (it is the same for every request) */
+	baseBody: string;
 }
 
 let index: Index | null = null;
 let loading: Promise<Index> | null = null;
+/** After a failed load, wait this long before the next try (the file is ~58 MB) */
+const RETRY_AFTER = 5 * 60 * 1000;
+let failedAt = 0;
+
+/** Let other requests run during the long parse (the register has ~100k rows) */
+const breathe = () => new Promise<void>((resolve) => setImmediate(resolve));
 
 async function latestAssetId(): Promise<string> {
 	try {
@@ -199,7 +207,10 @@ const coord = (s: string | undefined) => {
 	return Number.isFinite(n) ? n : NaN;
 };
 
-function parse(text: string, districts: District[]): Omit<Index, 'expires'> {
+async function parse(
+	text: string,
+	districts: District[]
+): Promise<Omit<Index, 'expires' | 'baseBody'>> {
 	const updateDate = text.match(/Letzte Aktualisierung vom:\s*(\d{2})\.(\d{2})\.(\d{4})/);
 	const it = rows(text);
 	// Skip the notes above the header. Not with for…of + break: that would close the generator.
@@ -237,7 +248,9 @@ function parse(text: string, districts: District[]): Omit<Index, 'expires'> {
 	// Stations sharing a coordinate (e.g. 37 units in one car park) become one location: drawn
 	// separately they would stack into a single dot showing only one unit's charging points.
 	const byCoord = new Map<string, Station[]>();
+	let rowCount = 0;
 	for (const r of it) {
+		if (++rowCount % 5000 === 0) await breathe();
 		if (r.length <= c.lon || r[c.status] !== 'In Betrieb') continue;
 		const id = parseInt(r[c.id], 10);
 		const lat = coord(r[c.lat]);
@@ -279,7 +292,9 @@ function parse(text: string, districts: District[]): Omit<Index, 'expires'> {
 	const locations = new Map<number, Location>();
 	const zubau = new Map<number, Map<number, Classes>>();
 	let stations = 0;
+	let groupCount = 0;
 	for (const group of byCoord.values()) {
+		if (++groupCount % 2000 === 0) await breathe();
 		const first = group[0];
 		const classes: Classes = [0, 0, 0];
 		for (const s of group) for (let k = 0; k < 3; k++) classes[k] += s.classes[k];
@@ -350,21 +365,48 @@ function zubauFor(data: Index, districts: number[] | null, state: number | null)
 		.map(([year, [nlp, slp, hpc]]) => ({ year, nlp, slp, hpc }));
 }
 
-async function load(): Promise<Index> {
-	if (index && Date.now() < index.expires) return index;
-	if (!loading) {
-		loading = (async () => {
-			const [res, districts] = await Promise.all([
-				latestAssetId().then((id) => fetch(`${BASE}/assets/${id}`)),
-				loadDistricts()
-			]);
-			if (!res.ok) throw new Error(`Ladesäulenregister: ${res.status}`);
-			const text = new TextDecoder('latin1').decode(await res.arrayBuffer());
-			index = { ...parse(text, districts), expires: Date.now() + CACHE_TTL };
-			return index;
-		})().finally(() => (loading = null));
-	}
+function reload(): Promise<Index> {
+	loading ??= (async () => {
+		const [res, districts] = await Promise.all([
+			latestAssetId().then((id) => fetch(`${BASE}/assets/${id}`)),
+			loadDistricts()
+		]);
+		if (!res.ok) throw new Error(`Ladesäulenregister: ${res.status}`);
+		const text = new TextDecoder('latin1').decode(await res.arrayBuffer());
+		const parsed = await parse(text, districts);
+		index = {
+			...parsed,
+			expires: Date.now() + CACHE_TTL,
+			baseBody: JSON.stringify({
+				updateDate: parsed.updateDate,
+				source: SOURCE,
+				count: parsed.stations,
+				locations: parsed.locations.size,
+				stride: STRIDE,
+				points: parsed.points
+			})
+		};
+		failedAt = 0;
+		return index;
+	})()
+		.catch((e) => {
+			failedAt = Date.now();
+			throw e;
+		})
+		.finally(() => (loading = null));
 	return loading;
+}
+
+async function load(): Promise<Index> {
+	if (index) {
+		// Expired: keep answering from the old index while the new one loads
+		if (Date.now() >= index.expires && Date.now() - failedAt > RETRY_AFTER) {
+			reload().catch((e) => console.error('[charging-locations] reload', e));
+		}
+		return index;
+	}
+	if (Date.now() - failedAt < RETRY_AFTER) throw new Error('Ladesäulenregister: last load failed');
+	return reload();
 }
 
 export const GET: RequestHandler = async ({ url, setHeaders }) => {
@@ -397,12 +439,5 @@ export const GET: RequestHandler = async ({ url, setHeaders }) => {
 		if (!location) throw error(404, 'Standort nicht gefunden');
 		return json(location);
 	}
-	return json({
-		updateDate: data.updateDate,
-		source: SOURCE,
-		count: data.stations,
-		locations: data.locations.size,
-		stride: STRIDE,
-		points: data.points
-	});
+	return new Response(data.baseBody, { headers: { 'content-type': 'application/json' } });
 };

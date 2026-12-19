@@ -187,9 +187,15 @@
 		const owner = sections.find((s) => s.items?.some((item) => item.anchor === hash));
 		if (owner) goToItem(owner.id, owner.items.find((item) => item.anchor === hash));
 		else if (hash && hash !== INTRO_ID) jumpTo(hash);
+		// At most once per frame: update() measures every section and row
+		let frame = 0;
 		const onScroll = () => {
-			update();
-			report(pinnedAnchor ?? activeId);
+			if (frame) return;
+			frame = requestAnimationFrame(() => {
+				frame = 0;
+				update();
+				report(pinnedAnchor ?? activeId);
+			});
 		};
 		// The intro grid grows when its tiles arrive (streamed) and charts load: measure again then
 		const resize = new ResizeObserver(() => onScroll());
@@ -198,6 +204,7 @@
 		window.addEventListener('resize', update);
 		for (const type of USER_SCROLL) window.addEventListener(type, unpin, { passive: true });
 		return () => {
+			cancelAnimationFrame(frame);
 			resize.disconnect();
 			window.removeEventListener('scroll', onScroll);
 			window.removeEventListener('resize', update);

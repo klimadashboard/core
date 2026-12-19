@@ -4,6 +4,9 @@ import { readItem, readItems } from '@directus/sdk';
 import { getChartSnapshots } from '$lib/utils/chartDataService';
 import { match as isUuid } from '../../../params/uuid.js';
 
+// Region from ?region=: an id, code or slug, nothing that could end up as URL syntax
+const SAFE_REGION = /^[A-Za-z0-9_-]{1,64}$/;
+
 /**
  * Several charts in one embed, with the switch the region pages use for a row of charts:
  *   /embed/switch?charts=<id>,<id>[,…]&active=<id>&region=&lang=&skin=&notitle=&showtext=&auto=
@@ -53,7 +56,8 @@ export async function load({ fetch, url }) {
 	if (requested.length === 0) throw error(404, 'No charts given');
 
 	const directus = getDirectusInstance(fetch);
-	const regionId = url.searchParams.get('region') || null;
+	const regionParam = url.searchParams.get('region');
+	const regionId = regionParam && SAFE_REGION.test(regionParam) ? regionParam : null;
 	const lang = url.searchParams.get('lang') === 'en' ? 'en' : 'de';
 
 	let charts;

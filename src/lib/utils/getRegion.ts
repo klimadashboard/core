@@ -1,5 +1,3 @@
-import { page } from '$app/state';
-import { browser } from '$app/environment';
 import { getRegionPopulation } from '$lib/utils/population';
 import { nameHasLabel } from '$lib/utils/layerLabel';
 
@@ -22,7 +20,7 @@ export interface Region {
 // ---------------------------------------------------------------------------
 // Region cache + in-flight deduplication.
 //
-// A region page renders many chart components and each one calls getRegion()
+// A region page renders many chart components and each one calls fetchRegion()
 // for the same region, so without this every render fanned out one Directus
 // request per component. Regions change very rarely, so a short TTL is plenty.
 // ---------------------------------------------------------------------------
@@ -30,71 +28,6 @@ const REGION_TTL = 10 * 60 * 1000; // 10 minutes
 const regionCache = new Map<string, { data: Region | null; expires: number }>();
 const regionInflight = new Map<string, Promise<Region | null>>();
 
-/**
- * Get region ID from URL query parameter
- * Works both on server and client by using page store
- */
-export function getRegionIdFromUrl(): string | null {
-	// Use page store which works on both server and client
-	const urlRegionId = page?.url?.searchParams?.get('region');
-	if (urlRegionId) return urlRegionId;
-
-	// Fallback for client-side only
-	if (browser) {
-		const urlParams = new URLSearchParams(window.location.search);
-		const regionParam = urlParams.get('region');
-		if (regionParam) return regionParam;
-	}
-
-	return null;
-}
-
-/**
- * Get region ID from multiple sources in order of priority:
- * 1. Explicitly passed regionId prop
- * 2. URL query parameter (?region=ID)
- * 3. Page data (page.data.page)
- */
-export function getRegionId(propsRegionId?: string | null): string | null {
-	// 1. Use explicitly passed prop if available
-	if (propsRegionId) return propsRegionId;
-
-	// 2. Check URL query parameter (works on server and client via page store)
-	const urlRegionId = getRegionIdFromUrl();
-	if (urlRegionId) return urlRegionId;
-
-	// 3. Fall back to page data
-	const pageRegion = page?.data?.page;
-	if (pageRegion?.id) return pageRegion.id;
-
-	return null;
-}
-
-/**
- * Get region data from page context if available
- */
-export function getRegionFromPage(): Region | null {
-	const pageRegion = page?.data?.page;
-
-	if (pageRegion && pageRegion.code) {
-		return {
-			id: pageRegion.id,
-			code: pageRegion.code,
-			codeShort: pageRegion.codeShort,
-			name: pageRegion.name,
-			layer: pageRegion.layer,
-			layer_label: pageRegion.layer_label,
-			country: pageRegion.country,
-			center: pageRegion.center,
-			area_km2: pageRegion.area_km2,
-			population: pageRegion.population,
-			populationYear: pageRegion.populationYear,
-			parents: pageRegion.parents
-		};
-	}
-
-	return null;
-}
 
 /**
  * Fetch region data from Directus by ID.
@@ -197,21 +130,6 @@ async function fetchRegionUncached(regionId: string): Promise<Region | null> {
 	}
 }
 
-/**
- * Get region data - tries page data first, then fetches from API if needed
- */
-export async function getRegion(regionId?: string | null): Promise<Region | null> {
-	const effectiveRegionId = getRegionId(regionId);
-
-	if (!effectiveRegionId) return null;
-
-	// Check if region is already in page data and matches
-	const pageRegion = getRegionFromPage();
-	if (pageRegion && pageRegion.id === effectiveRegionId) return pageRegion;
-
-	// Fetch from API
-	return fetchRegion(effectiveRegionId);
-}
 
 /**
  * "Salzburg (Bundesland)" for disambiguation, but not "Metropolregion X (Metropolregion)":

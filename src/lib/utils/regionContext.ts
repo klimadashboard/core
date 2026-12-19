@@ -1,6 +1,6 @@
 /**
  * The regions "around" a region, for quick comparisons and level switches
- * (RegionSwitcher). Two kinds:
+ * (RegionDrilldown). Two kinds:
  *
  * - levels: the larger regions it lies in, small → large
  *   (Kreis → Metropolregion → Bundesland → Land). For an aggregate region

@@ -6,6 +6,7 @@ import { getAggregateMembers } from '$lib/utils/regionAggregation';
 
 const BASE = 'https://base.klimadashboard.org';
 const country = () => PUBLIC_VERSION.toUpperCase();
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const countryName = () =>
 	country() === 'DE' ? 'Deutschland' : country() === 'AT' ? 'Österreich' : country();
 
@@ -99,7 +100,8 @@ export interface CarStock {
 }
 
 async function regionCode(id: string, fetchFn: typeof fetch): Promise<string | null> {
-	const res = await fetchFn(`${BASE}/items/regions/${id}?fields=code`);
+	if (!UUID.test(id)) return null;
+	const res = await fetchFn(`${BASE}/items/regions/${encodeURIComponent(id)}?fields=code`);
 	if (!res.ok) return null;
 	const code = (await res.json())?.data?.code;
 	return code ? String(code) : null;
@@ -201,9 +203,10 @@ export async function fetchCarRegistrations(
 	regionId: string | undefined,
 	fetchFn: typeof fetch
 ): Promise<CarRegistration[] | null> {
-	if (!regionId || regionId === country()) return null;
+	// `region` is a UUID field: anything else would only end up as extra query parameters
+	if (!regionId || !UUID.test(regionId)) return null;
 	const res = await fetchFn(
-		`${BASE}/items/mobility_cars_registrations?filter[region][_eq]=${regionId}&filter[country][_eq]=${country()}&sort=period&limit=-1`
+		`${BASE}/items/mobility_cars_registrations?filter[region][_eq]=${encodeURIComponent(regionId)}&filter[country][_eq]=${country()}&sort=period&limit=-1`
 	);
 	if (!res.ok) return null;
 	return ((await res.json()).data || []) as CarRegistration[];

@@ -590,25 +590,26 @@ export async function fetchChartData({
 
 	const directus = getDirectusInstance(fetchFn);
 
-	const allRegions = (await withPopulation(
-		(await directus.request(
+	const fields = ['id', 'code', 'name', 'layer', 'layer_label', 'country', 'center', 'parents'];
+	// The shared list is the same request for every region (so the response cache serves it);
+	// the requested region is added on its own if it is not in it (e.g. a Metropolregion not yet
+	// public). States always: the AT data is per state, and some states (Wien, Salzburg) are not
+	// launched yet but carry the data of their municipalities
+	const shared = (await directus.request(
 		readItems('regions', {
-			fields: ['id', 'code', 'name', 'layer', 'layer_label', 'country', 'center', 'parents'],
-			// Include the requested region even if hidden (e.g. a Metropolregion not yet public)
-			// States always: the AT data is per state, and some states (Wien, Salzburg) are not
-			// launched yet but carry the data of their municipalities
-			filter: {
-				_or: [
-					{ visible: { _eq: true } },
-					{ id: { _eq: regionId } },
-					{ layer: { _in: ['state', 'country'] } }
-				]
-			},
+			fields,
+			filter: { _or: [{ visible: { _eq: true } }, { layer: { _in: ['state', 'country'] } }] },
 			limit: -1
 		})
-		)) as { id: string }[],
-		fetchFn
-	)) as unknown as (RegionWithDistance & { layer_label?: string })[];
+	)) as { id: string }[];
+	const own = shared.some((r) => r.id === regionId)
+		? []
+		: ((await directus
+				.request(readItems('regions', { fields, filter: { id: { _eq: regionId } }, limit: 1 }))
+				.catch(() => [])) as { id: string }[]);
+	const allRegions = (await withPopulation([...shared, ...own], fetchFn)) as unknown as (RegionWithDistance & {
+		layer_label?: string;
+	})[];
 
 	const region = allRegions.find((r) => r.id === regionId) as RegionWithDistance | undefined;
 	if (!region) return null;

@@ -136,7 +136,9 @@ export async function fetchMatrix(
 	const col = Object.fromEntries(splitCsvLine(header).map((name, i) => [name.trim(), i]));
 	if (['region', 'year', 'sector', 'carrier', 'value'].some((c) => col[c] === undefined))
 		return null;
+	// Only the lines that mention the region are split (the file holds every region)
 	const rows = lines
+		.filter((line) => line.includes(regionId))
 		.map(splitCsvLine)
 		.filter(
 			(p) =>
