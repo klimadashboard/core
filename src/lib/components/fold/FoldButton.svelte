@@ -38,7 +38,7 @@
 	{onclick}
 >
 	<span
-		class="kd-card-title t-label text-balance"
+		class="kd-card-title t-eyebrow text-balance"
 		>{@render children?.()}</span
 	>
 	<span
