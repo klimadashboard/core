@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Button } from '$lib/components/ui';
 	import { onMount } from 'svelte';
 	import type { PageData } from './$types';
 
@@ -69,14 +70,8 @@
 		{/if}
 
 		<div class="mt-8 flex flex-wrap gap-3 justify-center">
-			<a href="/" class="px-5 py-3 rounded-full bg-green-700 text-white font-semibold"
-				>Zurück zum Klimadashboard</a
-			>
-			<a
-				href="/finance"
-				class="px-5 py-3 rounded-full border border-gray-200 dark:border-gray-700"
-				>Wohin dein Geld fließt</a
-			>
+			<Button href="/" size="lg" class="!py-3 !bg-green-700 hover:!bg-green-800 !text-white">Zurück zum Klimadashboard</Button>
+			<Button href="/finance" variant="secondary" size="lg" class="!py-3">Wohin dein Geld fließt</Button>
 		</div>
 	{:else if status === 'processing'}
 		<p class="text-6xl mb-4">⏳</p>
@@ -86,12 +81,7 @@
 			Danke, dass du das Klimadashboard unterstützt!
 		</p>
 		<div class="mt-6">
-			<button
-				type="button"
-				on:click={() => location.reload()}
-				class="px-5 py-3 rounded-full border border-gray-200 dark:border-gray-700"
-				>Status aktualisieren</button
-			>
+			<Button variant="secondary" size="lg" class="!py-3" on:click={() => location.reload()}>Status aktualisieren</Button>
 		</div>
 	{:else if status === 'canceled'}
 		<h1 class="t-title mb-3">Zahlung nicht abgeschlossen</h1>
@@ -100,16 +90,8 @@
 			ganz ohne Gebühren per Überweisung spenden.
 		</p>
 		<div class="mt-6 flex flex-wrap gap-3 justify-center">
-			<a
-				href={data.resumeUrl ?? '/donate'}
-				class="px-5 py-3 rounded-full bg-green-700 text-white font-semibold"
-				>{data.resumeUrl ? 'Zur Zahlung zurück' : 'Nochmal versuchen'}</a
-			>
-			<a
-				href="/donate#ueberweisung"
-				class="px-5 py-3 rounded-full border border-gray-200 dark:border-gray-700"
-				>Per Überweisung spenden</a
-			>
+			<Button href={data.resumeUrl ?? '/donate'} size="lg" class="!py-3 !bg-green-700 hover:!bg-green-800 !text-white">{data.resumeUrl ? 'Zur Zahlung zurück' : 'Nochmal versuchen'}</Button>
+			<Button href="/donate#ueberweisung" variant="secondary" size="lg" class="!py-3">Per Überweisung spenden</Button>
 		</div>
 	{:else if status === 'unknown'}
 		<!-- No cookie: typically a banking app (eps) sent the donor back in another
@@ -121,9 +103,7 @@
 			ist die Zahlung nicht durchgegangen — dann versuch es gern noch einmal.
 		</p>
 		<div class="mt-6 flex flex-wrap gap-3 justify-center">
-			<a href="/donate" class="px-5 py-3 rounded-full border border-gray-200 dark:border-gray-700"
-				>Zurück zur Spendenseite</a
-			>
+			<Button href="/donate" variant="secondary" size="lg" class="!py-3">Zurück zur Spendenseite</Button>
 		</div>
 	{:else}
 		<h1 class="t-title mb-3">Zahlung nicht abgeschlossen</h1>
@@ -131,14 +111,8 @@
 			Die Zahlung ist leider nicht durchgegangen — es wurde nichts abgebucht.
 		</p>
 		<div class="mt-6 flex flex-wrap gap-3 justify-center">
-			<a href="/donate" class="px-5 py-3 rounded-full bg-green-700 text-white font-semibold"
-				>Nochmal versuchen</a
-			>
-			<a
-				href="/donate#ueberweisung"
-				class="px-5 py-3 rounded-full border border-gray-200 dark:border-gray-700"
-				>Per Überweisung spenden</a
-			>
+			<Button href="/donate" size="lg" class="!py-3 !bg-green-700 hover:!bg-green-800 !text-white">Nochmal versuchen</Button>
+			<Button href="/donate#ueberweisung" variant="secondary" size="lg" class="!py-3">Per Überweisung spenden</Button>
 		</div>
 	{/if}
 </div>

@@ -1,4 +1,5 @@
 <script>
+	import Switch from '$lib/components/Switch.svelte';
 	import Papa from 'papaparse';
 	import Gap from './Gap.svelte';
 	import Loader from '$lib/components/Loader.svelte';
@@ -110,18 +111,13 @@
 
 <!-- <div class="flex flex-wrap gap-2 justify-center items-center"> -->
 <div class="flex flex-wrap gap-2 items-center">
-	Wähle das Ausbauziel:
-	{#each Object.keys(goalScenarios) as goalScenario}
-		<button
-			class="button {selectedScenario === goalScenario ? '' : 'opacity-50'}"
-			on:click={() => {
-				selectedScenario = goalScenario;
-			}}
-			on:keydown={() => {
-				selectedScenario = goalScenario;
-			}}>{goalScenarios[goalScenario]}</button
-		>
-	{/each}
+	<span class="t-small">Wähle das Ausbauziel:</span>
+	<Switch
+		label="Ausbauziel"
+		views={Object.keys(goalScenarios).map((goalScenario) => ({ key: goalScenario, label: goalScenarios[goalScenario] }))}
+		activeView={selectedScenario}
+		on:itemClick={(e) => (selectedScenario = e.detail)}
+	/>
 </div>
 {#if dataset && dataGoals}
 	<div class="grid md:grid-cols-2 gap-1 my-4">

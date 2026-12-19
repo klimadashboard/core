@@ -1,4 +1,5 @@
 <script>
+	import Switch from '$lib/components/Switch.svelte';
 	import { createEventDispatcher } from 'svelte';
 
 	export let startDate = '2026-01-01';
@@ -77,17 +78,10 @@
 		/>
 	</div>
 	{/if}
-	<div class="flex flex-wrap gap-1">
-		{#each presets as preset}
-			<button
-				class="t-small px-2 py-1 rounded-full border transition-colors cursor-pointer
-					{activePreset === preset
-					? 'bg-blue-600 text-white border-blue-600'
-					: 'border-current/15 hover:bg-current/5'}"
-				on:click={() => applyPreset(preset)}
-			>
-				{preset.label}
-			</button>
-		{/each}
-	</div>
+	<Switch
+		label="Zeitraum"
+		views={presets.map((p) => ({ key: p.label, label: p.label }))}
+		activeView={activePreset?.label}
+		on:itemClick={(e) => applyPreset(presets.find((p) => p.label === e.detail))}
+	/>
 </div>

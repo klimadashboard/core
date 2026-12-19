@@ -9,6 +9,7 @@
 	import DateRangeSlider from './DateRangeSlider.svelte';
 	import Select from '$lib/components/ui/Select.svelte';
 	import Checkbox from '$lib/components/ui/Checkbox.svelte';
+	import Button from '$lib/components/ui/Button.svelte';
 	import { detectHotspots } from './hotspots';
 
 	export let onChartData = undefined;
@@ -446,13 +447,9 @@
 					>
 						<DateRangeSlider compact {startDate} {endDate} on:change={handleDateChange} />
 						{#if selectedDistrict != null}
-							<button
-								type="button"
-								class="t-small px-2 py-1 rounded-full border border-current/15 hover:bg-current/5 cursor-pointer"
-								on:click={() => handleSelectDistrict({ detail: null })}
-							>
+							<Button variant="secondary" size="sm" on:click={() => handleSelectDistrict({ detail: null })}>
 								← Alle Bezirke
-							</button>
+							</Button>
 						{/if}
 						<Select
 							label="Linie"
@@ -488,8 +485,9 @@
 				class="absolute top-2 right-12 z-50 bg-white dark:bg-gray-800 shadow-lg rounded-lg p-1.5 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors cursor-pointer"
 				on:click={() => mapComponent?.exportSVG()}
 				title="Als SVG exportieren"
+				aria-label="Als SVG exportieren"
 			>
-				<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+				<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 					<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
 					<polyline points="7 10 12 15 17 10"/>
 					<line x1="12" y1="15" x2="12" y2="3"/>
@@ -499,8 +497,9 @@
 				class="absolute top-2 right-2 z-50 bg-white dark:bg-gray-800 shadow-lg rounded-lg p-1.5 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors cursor-pointer"
 				on:click={toggleFullscreen}
 				title={fullscreen ? 'Vollbild beenden' : 'Vollbild'}
+				aria-label={fullscreen ? 'Vollbild beenden' : 'Vollbild'}
 			>
-				<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+				<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 					{#if fullscreen}
 						<path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3" />
 					{:else}

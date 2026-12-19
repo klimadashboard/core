@@ -1,4 +1,5 @@
 <script>
+	import { RangeSlider } from '$lib/components/ui';
 	import { Chart, AxisX, AxisY, BarStack, Tooltip } from '$lib/components/charts/primitives';
 	import { formatNumber } from '$lib/utils/formatters';
 	import Loader from '$lib/components/Loader.svelte';
@@ -105,9 +106,8 @@
 
 		<div class="mt-6 flex justify-between items-end flex-wrap t-small">
 			<div class="flex items-center gap-4 flex-wrap">
-				<div class="flex gap-2 items-center">
-					<input type="range" min="2005" max="2023" bind:value={selectedYear} aria-label="Jahr auswählen" />
-					<span>{selectedYear}</span>
+				<div class="w-48">
+					<RangeSlider label="Jahr" bind:value={selectedYear} min={2005} max={2023} small />
 				</div>
 
 				<div class="relative max-w-full">

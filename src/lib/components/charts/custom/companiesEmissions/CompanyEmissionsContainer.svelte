@@ -132,6 +132,7 @@
 						? 'text-black bg-gray-300 '
 						: 'text-gray-900 bg-gray-100 dark:bg-gray-500 '}"
 					aria-label={sector.name}
+					aria-pressed={selectedSector === sector.name}
 					title={sector.name}
 					on:click={() => {
 						if (selectedSector === sector.name) {

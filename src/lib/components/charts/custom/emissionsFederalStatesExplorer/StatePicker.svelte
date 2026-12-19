@@ -4,6 +4,7 @@
 	Binds the same `hidden` set as the interactive Legend.
 -->
 <script lang="ts">
+	import { Checkbox } from '$lib/components/ui';
 	import { clickOutside } from '$lib/utils/clickOutside';
 	type Item = { key: string; label: string; color: string; dash: string | null };
 
@@ -64,20 +65,13 @@
 					</button>
 				</div>
 				{#each items as item (item.key)}
-					<label
-						class="flex cursor-pointer items-center gap-2 rounded px-1 py-1 t-small hover:bg-gray-100 dark:hover:bg-gray-800"
-					>
-						<input
-							type="checkbox"
-							checked={!hidden.has(item.key)}
-							on:change={() => toggle(item.key)}
-							class="h-4 w-4 rounded border-gray-300 dark:border-gray-600"
-						/>
-						<svg width="18" height="8" aria-hidden="true">
-							<line x1="1" y1="4" x2="17" y2="4" stroke={item.color} stroke-width="2.5" stroke-dasharray={item.dash} stroke-linecap="round" />
-						</svg>
-						{item.label}
-					</label>
+					<div class="flex rounded px-1 py-1 hover:bg-gray-100 dark:hover:bg-gray-800">
+						<Checkbox label={item.label} checked={!hidden.has(item.key)} on:change={() => toggle(item.key)}>
+							<svg slot="icon" width="18" height="8" aria-hidden="true">
+								<line x1="1" y1="4" x2="17" y2="4" stroke={item.color} stroke-width="2.5" stroke-dasharray={item.dash} stroke-linecap="round" />
+							</svg>
+						</Checkbox>
+					</div>
 				{/each}
 			</fieldset>
 		</div>

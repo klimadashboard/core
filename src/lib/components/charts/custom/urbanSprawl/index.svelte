@@ -1,4 +1,5 @@
 <script>
+	import { RangeSlider } from '$lib/components/ui';
 	import getDirectusInstance from '$lib/utils/directus';
 	import { readItems } from '@directus/sdk';
 	import { PUBLIC_VERSION } from '$env/static/public';
@@ -61,7 +62,7 @@
 				{selectedVariable}
 				bind:selectedRegion
 			/>
-			<div class="absolute top-2 left-2 p-1 rounded-full bg-white dark:bg-gray-950">
+			<div class="absolute top-2 left-2 p-2 rounded-2xl bg-white dark:bg-gray-950 flex flex-wrap items-end gap-2">
 				<select bind:value={selectedView} class="input input-sm">
 					<option value="change">change</option>
 					<option value="absolute">absolute</option>
@@ -74,8 +75,9 @@
 						<option value="pop1">pop1</option>
 					</select>
 
-					<input type="range" bind:value={selectedPeriod} min="1975" max="2020" step="5" />
-					{selectedPeriod}
+					<div class="w-48">
+						<RangeSlider label="Zeitraum" bind:value={selectedPeriod} min={1975} max={2020} step={5} ticks small />
+					</div>
 				{/if}
 			</div>
 		</div>

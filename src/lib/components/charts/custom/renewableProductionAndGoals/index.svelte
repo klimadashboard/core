@@ -1,4 +1,5 @@
 <script>
+	import { Checkbox } from '$lib/components/ui';
 	import Chart from './Chart.svelte';
 	import { PUBLIC_VERSION } from '$env/static/public';
 
@@ -51,10 +52,7 @@
 </script>
 
 <section>
-	<label class="flex gap-1 t-small items-center">
-		<input type="checkbox" bind:checked={unifiedScaling} />
-		<span>Einheitliche Skalierung?</span>
-	</label>
+	<Checkbox label="Einheitliche Skalierung?" bind:checked={unifiedScaling} />
 	<div class="grid md:grid-cols-2 gap-4 my-4">
 		{#each energyTypes.filter((d) => d.regions.indexOf(PUBLIC_VERSION) > -1) as type}
 			<Chart

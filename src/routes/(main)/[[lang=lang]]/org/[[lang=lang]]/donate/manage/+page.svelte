@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Button } from '$lib/components/ui';
 	import { enhance } from '$app/forms';
 	import type { ActionData } from './$types';
 
@@ -49,13 +50,9 @@
 			{#if form?.error}
 				<p class="text-red-600 t-small">{form.error}</p>
 			{/if}
-			<button
-				type="submit"
-				disabled={isSubmitting || !email}
-				class="py-3 rounded-full bg-green-700 text-white font-semibold disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
-			>
+			<Button type="submit" size="lg" disabled={isSubmitting || !email} class="justify-center !py-3 !bg-green-700 hover:!bg-green-800 !text-white">
 				{isSubmitting ? 'Wird gesendet …' : 'Link zusenden'}
-			</button>
+			</Button>
 		</form>
 	{/if}
 </div>

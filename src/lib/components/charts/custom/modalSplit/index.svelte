@@ -1,5 +1,6 @@
 <!-- $lib/components/charts/custom/modalSplit/index.svelte -->
 <script lang="ts">
+	import { Checkbox } from '$lib/components/ui';
 	import { createRegionSwitch } from '$lib/utils/regionSwitch';
 	import { graphicLineVars, textOnFill as inkOn } from '$lib/utils/themedColor';
 	import type { ChartData } from '$lib/components/charts/types';
@@ -549,16 +550,7 @@
 		<!-- Historic toggle checkbox (only when historical data exists) -->
 		{#if olderYears.length > 0}
 			<div class="flex flex-wrap items-center gap-x-6 gap-y-2 mb-4">
-				<label
-					class="flex items-center gap-2 cursor-pointer t-small"
-				>
-					<input
-						type="checkbox"
-						bind:checked={showHistoric}
-						class="w-4 h-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500"
-					/>
-					<span>{t(page.data.translations, 'ui.renewable.showHistoric')}</span>
-				</label>
+				<Checkbox label={t(page.data.translations, 'ui.renewable.showHistoric')} bind:checked={showHistoric} />
 			</div>
 		{/if}
 

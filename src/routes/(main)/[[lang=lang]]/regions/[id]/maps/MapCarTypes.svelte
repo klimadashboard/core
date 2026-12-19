@@ -1,4 +1,5 @@
 <script>
+	import Switch from '$lib/components/Switch.svelte';
 	import { onMount, onDestroy } from 'svelte';
 	import { scaleThreshold } from 'd3-scale';
 	import { interpolateRgb } from 'd3-interpolate';
@@ -464,32 +465,31 @@
 <!-- Controls positioned absolutely over map - top left -->
 <div class="absolute top-4 left-4 z-10 flex flex-col gap-2 pointer-events-auto max-w-[calc(100%-120px)]">
 	<!-- Layer Selector -->
-	<div class="bg-white dark:bg-gray-800 rounded-full shadow-lg py-1.5 px-3 border border-gray-200 dark:border-gray-700">
-		<select bind:value={selectedLayer} class="appearance-none t-small bg-transparent cursor-pointer">
+	<select
+		bind:value={selectedLayer}
+		aria-label="Kartenebene"
+		class="input input-sm self-start bg-white dark:bg-gray-800 shadow-lg"
+	>
 			{#each layers as layer}
 				<option value={layer.key}>{getLayerLabel(layer.key)}</option>
 			{/each}
-		</select>
-	</div>
+	</select>
 
 	<!-- Drive Type Switcher -->
 	<div class="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-2 border border-gray-200 dark:border-gray-700">
 		<div class="t-label mb-2">
 			{t(translations, 'ui.map.driveType') !== 'ui.map.driveType' ? t(translations, 'ui.map.driveType') : 'Antriebsart'}
 		</div>
-		<div class="flex gap-1 flex-wrap">
-			{#each driveTypes as driveType}
-				<button
-					class="px-2 py-1 t-small rounded transition-colors flex items-center gap-1 {selectedDriveType === driveType.key
-						? 'bg-gray-900 dark:bg-white text-white dark:text-gray-900'
-						: 'bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600'}"
-					on:click={() => (selectedDriveType = driveType.key)}
-				>
-					<span class="w-2 h-2 rounded-full" style="background-color: {driveType.color}"></span>
-					{getDriveTypeLabel(driveType)}
-				</button>
-			{/each}
-		</div>
+		<Switch
+			label="Antriebsart"
+			views={driveTypes.map((driveType) => ({
+				key: driveType.key,
+				label: getDriveTypeLabel(driveType),
+				icon: `<span class="block w-2 h-2 rounded-full" style="background-color: ${driveType.color}"></span>`
+			}))}
+			activeView={selectedDriveType}
+			on:itemClick={(e) => (selectedDriveType = e.detail)}
+		/>
 	</div>
 
 	<!-- Legend -->

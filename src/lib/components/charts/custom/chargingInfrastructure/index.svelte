@@ -18,6 +18,7 @@
 	import { IconTargetArrow } from '@tabler/icons-svelte-runes';
 	import { formatNumber, formatDate } from '$lib/utils/formatters';
 	import ChartSettings from '$lib/components/charts/ChartSettings.svelte';
+	import { Checkbox } from '$lib/components/ui';
 	import RegionDrilldown from '$lib/components/charts/RegionDrilldown.svelte';
 	import { hasDrilldown } from '$lib/utils/regionTree';
 	import {
@@ -290,17 +291,9 @@
 					<RegionDrilldown {region} activeId={activeRegion?.id ?? null} onSelect={picked.select} depth="districts" />
 				{/if}
 				{#if goal}
-					<label
-						class="inline-flex items-center gap-1.5 cursor-pointer select-none t-small"
-					>
-						<IconTargetArrow size={18} stroke={2} aria-hidden="true" class="shrink-0" />
-						<span>{goal.targetYear}-Ziel</span>
-						<input
-							type="checkbox"
-							bind:checked={showGoal}
-							class="ml-1 h-4 w-4 rounded border-gray-300 dark:border-gray-600 text-blue-600 dark:text-blue-400 bg-white dark:bg-gray-800 focus:ring-2 focus:ring-blue-500 focus:ring-offset-0"
-						/>
-					</label>
+					<Checkbox label="{goal.targetYear}-Ziel" bind:checked={showGoal}>
+						<span slot="icon" class="flex shrink-0" aria-hidden="true"><IconTargetArrow size={18} stroke={2} /></span>
+					</Checkbox>
 				{/if}
 			</div>
 		</ChartSettings>

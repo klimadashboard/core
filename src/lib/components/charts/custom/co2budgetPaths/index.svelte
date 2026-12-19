@@ -1,4 +1,5 @@
 <script>
+	import { Checkbox } from '$lib/components/ui';
 	import Switch from '$lib/components/Switch.svelte';
 	import Papa from 'papaparse';
 	import Chart from './Chart.svelte';
@@ -165,10 +166,7 @@
 		</div>
 		<div>
 			<div class="flex gap-2 items-center bg-gray-100 rounded-full py-1 px-3">
-				<label class="flex items-center gap-1">
-					<input type="checkbox" bind:checked={showKSGGoal} />
-					<span>Reduktionspfad der Bundesregierung anzeigen</span>
-				</label>
+				<Checkbox label="Reduktionspfad der Bundesregierung anzeigen" bind:checked={showKSGGoal} />
 			</div>
 		</div>
 	</div>
