@@ -1,14 +1,13 @@
 // $lib/components/charts/custom/ptSupply/config.ts
 //
-// Public transport supply (e.g. seat-km) per mode and year from a long-format CSV in the
-// Directus file library (columns year, value, type, mode, region, operator, source, update;
-// `mode` is a `transport_modes` key, `region` a region id). Another file can be set per chart
-// with `chartConfig.csv` (asset id). Modes, labels, colours and vehicle shapes come from the
-// `transport_modes` lookup. Rows are stored at the region the source covers (e.g. a transport
+// Public transport supply (e.g. seat-km) per mode and year from the Directus table
+// `transport_pt_supply` (year, value, type, mode, region, operator, source, update; `mode` is a
+// `transport_modes` key; import: klimadashboard-flow/manual/import-pt-supply-csv.py). The type
+// can be set per chart with `chartConfig.type`. Modes, labels, colours and vehicle shapes come
+// from the `transport_modes` lookup. Rows are stored at the region the source covers (e.g. a transport
 // association's area at a Metropolregion); member regions fall back to it through `parents`.
 
 import type { ChartData, ChartFetchParams, TableColumn } from '$lib/components/charts/types';
-import { loadDirectusCsv } from '$lib/utils/directusCsv';
 import { readItems } from '@directus/sdk';
 import getDirectusInstance from '$lib/utils/directus';
 import { isShownOnPage } from '$lib/utils/regionAggregation';
@@ -37,10 +36,7 @@ export interface PtSupplyData {
 	updateDate: string | null;
 }
 
-/** Platzkilometer_VGN_2019-2025.csv */
-const DEFAULT_CSV = 'daa93383-c0d1-4fcb-a37f-703fac3d6450';
-
-interface CsvRow {
+interface SupplyRow {
 	year: number;
 	value: number | null;
 	type: string;
@@ -51,7 +47,7 @@ interface CsvRow {
 	update: string | null;
 }
 
-/** Translation key of the unit per CSV `type` */
+/** Translation key of the unit per `type` */
 const UNIT_KEYS: Record<string, string> = {
 	seat_km: 'unit.seatKm',
 	vehicle_km: 'unit.vehicleKm',
@@ -95,14 +91,19 @@ export async function fetchPtSupply({
 	const type: string = chartConfig?.type ?? 'seat_km';
 	const candidates = [regionId, ...parentIds];
 
-	const fileId: string = chartConfig?.csv ?? DEFAULT_CSV;
-	const parsed = await loadDirectusCsv<CsvRow>(fetch, fileId);
-	const csvRows = parsed.filter(
-		(r) => r.type === type && candidates.includes(r.region) && r.mode && r.value != null
-	);
-	if (!csvRows.length) return null;
-
 	const directus = getDirectusInstance(fetch);
+	const supplyRows = (
+		(await directus.request(
+			readItems('transport_pt_supply', {
+				filter: { region: { _in: candidates }, type: { _eq: type }, value: { _nnull: true } },
+				fields: ['year', 'value', 'type', 'mode', 'region', 'operator', 'source', 'update'],
+				sort: ['year'],
+				limit: -1
+			})
+		)) as SupplyRow[]
+	).map((r) => ({ ...r, value: r.value == null ? null : Number(r.value) }));
+	if (!supplyRows.length) return null;
+
 	const [modeItems, regionItems] = (await Promise.all([
 		directus.request(
 			readItems('transport_modes', {
@@ -112,7 +113,7 @@ export async function fetchPtSupply({
 		),
 		directus.request(
 			readItems('regions', {
-				filter: { id: { _in: [...new Set(csvRows.map((r) => r.region))] } },
+				filter: { id: { _in: [...new Set(supplyRows.map((r) => r.region))] } },
 				fields: ['id', 'name', 'layer', 'visible'],
 				limit: -1
 			})
@@ -125,12 +126,12 @@ export async function fetchPtSupply({
 	const dataRegionId = candidates.find(
 		(id) =>
 			regionInfo.has(id) &&
-			csvRows.some((r) => r.region === id) &&
+			supplyRows.some((r) => r.region === id) &&
 			isShownOnPage(regionInfo.get(id), regionId)
 	);
 	if (!dataRegionId) return null;
 	const dataRegion = regionInfo.get(dataRegionId);
-	const own = csvRows
+	const own = supplyRows
 		.filter((r) => r.region === dataRegionId)
 		.map((r) => ({
 			...r,
@@ -198,8 +199,7 @@ export function buildChartData(
 	const shareOfGain = (g: { gain: number }) => (totalGain > 0 ? g.gain / totalGain : 0);
 	const leaders = ranked.filter(
 		(g, i) =>
-			g.gain > 0 &&
-			(i === 0 || (i === 1 && shareOfGain(ranked[0]) < 0.75 && shareOfGain(g) >= 0.2))
+			g.gain > 0 && (i === 0 || (i === 1 && shareOfGain(ranked[0]) < 0.75 && shareOfGain(g) >= 0.2))
 	);
 	const topGainModes = totalGain > 0 ? leaders.map((g) => g.m.label).join(' und ') : '';
 

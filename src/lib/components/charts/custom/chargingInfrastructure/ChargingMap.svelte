@@ -1,5 +1,5 @@
 <!--
-	All public charging stations (Ladesäulenregister, /api/charging-locations) in the Card's "Karte" tab.
+	All public charging stations (Ladesäulenregister, Directus endpoint get-charging-locations) in the Card's "Karte" tab.
 	Nearby stations are combined into bubbles labelled with their number of charging points; clicking
 	or zooming in splits them up until the single stations show at their exact location.
 	The current region is outlined (aggregate regions: their member districts).
@@ -20,7 +20,7 @@
 	} from '$lib/utils/basemap';
 	import { formatNumber, formatDate } from '$lib/utils/formatters';
 	import { getAggregateCodes, isAggregateRegion } from '$lib/utils/regionAggregation';
-	import { CHARGING_CLASSES } from './config';
+	import { CHARGING_CLASSES, LOCATIONS_ENDPOINT } from './config';
 	import { IconCurrentLocation, IconLoader2, IconShieldCheckFilled, IconX } from '@tabler/icons-svelte-runes';
 
 	/** "In meiner Nähe": radius around the viewer's position */
@@ -99,7 +99,7 @@
 		stride: number;
 		points: number[];
 	}
-	/** All stations (Ladeeinrichtungen) at one coordinate, see /api/charging-locations */
+	/** All stations (Ladeeinrichtungen) at one coordinate, see get-charging-locations */
 	interface Station {
 		id: number;
 		stations: number;
@@ -118,8 +118,7 @@
 	// One request per map; repeat requests come from the browser cache (the endpoint sends max-age)
 	let locationsRequest: Promise<Locations> | null = null;
 	function loadLocations(): Promise<Locations> {
-		// ?v= changes with the response format, so browsers don't reuse a cached older one (max-age 1 h)
-		locationsRequest ??= fetch('/api/charging-locations?v=3').then((r) => {
+		locationsRequest ??= fetch(LOCATIONS_ENDPOINT).then((r) => {
 			if (!r.ok) throw new Error(`Standorte konnten nicht geladen werden (${r.status})`);
 			return r.json();
 		});
@@ -143,7 +142,7 @@
 	$: layer = !region || region.layer === 'country' ? null : isAggregateRegion(region) ? 'district' : region.layer;
 	$: tileLayer = layer ? TILE_LAYER[layer] : null;
 
-	// Browser only: never load the ~4 MB of locations during SSR
+	// Browser only: never load the ~3 MB of locations during SSR
 	onMount(() => {
 		// A Gemeinde's own count comes with the chart's series: the locations only carry their Kreis.
 		// Loaded before the map, which needs it to decide whether to show the surroundings.
@@ -733,7 +732,7 @@
 					return;
 				}
 				tip = { x: e.point.x, y: e.point.y, kind: 'station', id, station: null };
-				fetch(`/api/charging-locations?id=${id}`)
+				fetch(`${LOCATIONS_ENDPOINT}?id=${id}`)
 					.then((r) => (r.ok ? r.json() : null))
 					.then((s) => {
 						if (tip?.kind === 'station' && tip.id === id) tip = { ...tip, station: s };

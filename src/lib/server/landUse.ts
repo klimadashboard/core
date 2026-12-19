@@ -1,22 +1,10 @@
-// Flächenerhebung (Destatis / Regionalstatistik) per region and year, in ha, shared by the
-// /api/land-use/uses route. The source CSVs in Directus are large (all German regions, 10–33 MB),
-// so they are loaded and indexed here once per server instance and cached for 12 hours.
+// Flächenerhebung (Destatis / Regionalstatistik) per region and year, in ha, for the
+// /api/land-use/uses route. Data: Directus table `land_use_data` (region M2O, year, category,
+// value; known errors of the source already corrected there, with the explanation in `note`;
+// import: klimadashboard-flow/manual/import-land-use.py).
 import getDirectusInstance from '$lib/utils/directus';
 import { readItems } from '@directus/sdk';
 import { getAggregateMembers, isAggregateRegion } from '$lib/utils/regionAggregation';
-
-const asset = (id: string) => `https://base.klimadashboard.org/assets/${id}`;
-
-/** Each index loads its own files, so routes only pay for what they need */
-const SOURCES = {
-	// settlement, transport, total (Destatis) + mining = Bergbaubetrieb + Tagebau, Grube, Steinbruch
-	core: [
-		asset('a313aa9b-a7ab-4ed6-8f2f-e81658f1b077'),
-		asset('9c9f61f1-af16-4f57-af54-16142dc01e80')
-	],
-	// settlement split into residential / industry / other_settlement (Regionalstatistik 33111-02-01-5, -02-02-5)
-	uses: [asset('0c42af8e-b192-4282-8ee7-55794ba20c3d')]
-} as const;
 
 export const CATEGORIES = [
 	'settlement',
@@ -29,110 +17,85 @@ export const CATEGORIES = [
 ] as const;
 export type Category = (typeof CATEGORIES)[number];
 export type Values = Partial<Record<Category, number>>;
-export type Index = Map<string, Map<string, Values>>;
+/** region id → year → values */
+export type Index = Map<string, Map<number, Values>>;
 
 export const COUNTRY_DE = '3d5acf1a-8120-44d1-966b-62c21fa5d331';
 export const SOURCE =
 	'Statistisches Bundesamt (Destatis), Flächenerhebung nach Art der tatsächlichen Nutzung';
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CACHE_TTL = 12 * 60 * 60 * 1000;
+/** Up to this many parts are requested by id; more (Gemeinden of a Kreis) by code prefix */
+const MAX_IDS = 60;
+
+/** Years with land use data for a region (the year list is the same for all regions of a layer) */
+export async function getYears(
+	regionId: string,
+	fetch: typeof globalThis.fetch
+): Promise<number[]> {
+	const rows = (await getDirectusInstance(fetch).request(
+		readItems('land_use_data', {
+			filter: { region: { _eq: regionId }, category: { _eq: 'residential' } },
+			fields: ['year'],
+			sort: ['year'],
+			limit: -1
+		})
+	)) as Array<{ year: number }>;
+	return rows.map((r) => r.year);
+}
 
 /**
- * Corrections for known errors in the source data, applied to the region and to the listed
- * parent regions (whose rows include it); aggregates (Metropolregion) inherit them via their
- * members. Regions affected get the note in the response.
+ * Values of the parts of `region` in the given years, and the notes of corrected values among
+ * them. Many parts (the Gemeinden of a Kreis) are selected by layer and code prefix, which keeps
+ * the URL short; the result is limited to `parts` either way.
  */
-export const CORRECTIONS = [
-	{
-		// Grafenwöhr: the Bayerisches Landesamt für Statistik revised 2014–2021 (corrected reports
-		// A5111C 2018–2021, "korrigierte Fassung vom 12.12.2023"); Destatis still has the old values.
-		// The offset is −1,853 ha in 2017–2021, all in "Fläche besonderer funktionaler Prägung"
-		// (other_settlement); 2016 was not republished and is assumed equal.
-		region: '4131197d-2724-433a-96d2-4e386a4519ad', // Lkr. Neustadt a.d. Waldnaab
-		parents: ['faacc2ea-6e8a-47c8-a3c4-71bc58d26b09', COUNTRY_DE], // Bayern, Deutschland
-		categories: ['settlement', 'other_settlement'] as Category[],
-		periods: ['2016', '2017', '2018', '2019', '2020', '2021'],
-		delta: -1853,
-		note: 'Werte bis 2021 bereinigt: Teile des Truppenübungsplatzes Grafenwöhr (Lkr. Neustadt a.d. Waldnaab) waren fälschlich als Siedlungsfläche erfasst. Korrektur nach dem Bayerischen Landesamt für Statistik, für 2016 geschätzt.'
-	}
-];
-
-/** Notes of the corrections that touch these regions (and, if given, one of these years) */
-export function correctionNotes(ids: string[], regionId: string, periods?: string[]): string[] {
-	return CORRECTIONS.filter(
-		(c) =>
-			(ids.includes(c.region) || c.parents.includes(regionId)) &&
-			(!periods || periods.some((p) => c.periods.includes(p)))
-	).map((c) => c.note);
-}
-
-/** Let other requests run during the long parse (the files have hundreds of thousands of rows) */
-const breathe = () => new Promise<void>((resolve) => setImmediate(resolve));
-
-/** Adds a long-format CSV (columns found by header: region, period, category, value) to the index. */
-async function parseCsv(text: string, data: Index) {
-	const lines = text.split('\n');
-	const header = lines[0].trim().split(',');
-	const [r, p, c, v] = ['region', 'period', 'category', 'value'].map((k) => header.indexOf(k));
-	for (let i = 1; i < lines.length; i++) {
-		if (i % 20000 === 0) await breathe();
-		const cols = lines[i].trim().split(',');
-		const category = cols[c] as Category;
-		if (!cols[r] || !cols[v] || !CATEGORIES.includes(category)) continue;
-		let byPeriod = data.get(cols[r]);
-		if (!byPeriod) data.set(cols[r], (byPeriod = new Map()));
-		let values = byPeriod.get(cols[p]);
-		if (!values) byPeriod.set(cols[p], (values = {}));
-		values[category] = Number(cols[v]);
-	}
-}
-
-const cache: Partial<Record<keyof typeof SOURCES, { data: Index; expires: number }>> = {};
-const loading: Partial<Record<keyof typeof SOURCES, Promise<Index>>> = {};
-
-export async function getIndex(
-	fetch: typeof globalThis.fetch,
-	which: keyof typeof SOURCES = 'core'
-): Promise<Index> {
-	const hit = cache[which];
-	if (hit && Date.now() < hit.expires) return hit.data;
-	// Concurrent requests share one download
-	const pending = (loading[which] ??= (async () => {
-		try {
-			const texts = await Promise.all(
-				SOURCES[which].map(async (url) => {
-					const res = await fetch(url);
-					if (!res.ok) throw new Error(`CSV ${res.status}`);
-					return res.text();
-				})
-			);
-			const data: Index = new Map();
-			for (const text of texts) await parseCsv(text, data);
-			for (const c of CORRECTIONS) {
-				for (const id of [c.region, ...c.parents]) {
-					for (const period of c.periods) {
-						const v = data.get(id)?.get(period);
-						for (const cat of c.categories) if (v?.[cat] != null) v[cat]! += c.delta;
-					}
-				}
+export async function getPartValues(
+	region: LandUseRegion,
+	parts: LandUseRegion[],
+	years: number[],
+	categories: readonly Category[],
+	fetch: typeof globalThis.fetch
+): Promise<{ data: Index; notes: string[] }> {
+	const ids = new Set(parts.map((p) => p.id));
+	const byPrefix =
+		parts.length > MAX_IDS && region.code && parts.every((p) => p.layer === parts[0].layer);
+	const regionFilter = byPrefix
+		? {
+				layer: { _eq: parts[0].layer },
+				country: { _eq: region.country },
+				code: { _starts_with: region.code }
 			}
-			cache[which] = { data, expires: Date.now() + CACHE_TTL };
-			return data;
-		} catch (e) {
-			// Keep the old index for a while instead of downloading again on every request
-			const old = cache[which];
-			if (old) old.expires = Date.now() + 5 * 60 * 1000;
-			throw e;
-		} finally {
-			delete loading[which];
-		}
-	})());
-	// Expired: answer from the old index while the new one loads
-	if (hit) {
-		pending.catch((e) => console.warn('[landUse] reload failed:', (e as Error)?.message || e));
-		return hit.data;
+		: { _in: [...ids] };
+	const rows = (await getDirectusInstance(fetch).request(
+		readItems('land_use_data', {
+			filter: {
+				region: regionFilter,
+				year: { _in: years },
+				category: { _in: [...categories] }
+			},
+			fields: ['region', 'year', 'category', 'value', 'note'],
+			limit: -1
+		})
+	)) as Array<{
+		region: string;
+		year: number;
+		category: Category;
+		value: number | string;
+		note: string | null;
+	}>;
+
+	const data: Index = new Map();
+	const notes = new Set<string>();
+	for (const r of rows) {
+		if (!ids.has(r.region)) continue;
+		let byYear = data.get(r.region);
+		if (!byYear) data.set(r.region, (byYear = new Map()));
+		let values = byYear.get(r.year);
+		if (!values) byYear.set(r.year, (values = {}));
+		values[r.category] = Number(r.value);
+		if (r.note) notes.add(r.note);
 	}
-	return pending;
+	return { data, notes: [...notes] };
 }
 
 export interface LandUseRegion {
@@ -144,15 +107,7 @@ export interface LandUseRegion {
 	country: string | null;
 	parents: Array<{ id: string; layer: string }> | null;
 }
-export const REGION_FIELDS = [
-	'id',
-	'name',
-	'code',
-	'layer',
-	'layer_label',
-	'country',
-	'parents'
-];
+export const REGION_FIELDS = ['id', 'name', 'code', 'layer', 'layer_label', 'country', 'parents'];
 
 const childCache = new Map<string, { data: LandUseRegion[]; expires: number }>();
 

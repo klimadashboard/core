@@ -18,7 +18,6 @@
 
 	export let region: Region | null = null;
 	export let onChartData: ((data: ChartData | null) => void) | undefined = undefined;
-	export let chart: { config?: Record<string, any> | null } | null = null;
 
 	let data: JobsData | null = null;
 	let loading = true;
@@ -35,7 +34,7 @@
 		loading = true;
 		error = null;
 		try {
-			const result = await loadJobs(fetch, id, chart?.config?.csv);
+			const result = await loadJobs(fetch, id);
 			if (current !== request) return;
 			data = result;
 			if (data) {

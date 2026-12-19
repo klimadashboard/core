@@ -1,7 +1,8 @@
-import Papa from 'papaparse';
 import { PUBLIC_VERSION } from '$env/static/public';
 import type { ChartData, ChartFetchParams, TableColumn } from '$lib/components/charts/types';
 import { formatNumber } from '$lib/utils/formatters';
+import getDirectusInstance from '$lib/utils/directus';
+import { readItems } from '@directus/sdk';
 
 /**
  * Heat-related deaths — one chart, two national datasets.
@@ -14,6 +15,11 @@ import { formatNumber } from '$lib/utils/formatters';
  *   states), summer period June–September only, kept in the Period column. No
  *   population columns, plain (unscaled) y-axis values, latest year highlighted.
  *   Source page: https://www.ages.at/umwelt/klima/klimawandelanpassung/hitze
+ *
+ * Both come from the Directus table `health_heat_deaths` (region M2O, year, period,
+ * value, lower, upper, population, *_per_100000; import:
+ * klimadashboard-flow/manual/import-heat-deaths.py) and are mapped to the publisher's
+ * column names below.
  *
  * Everything that differs between the two sites lives in VARIANTS below; fetching,
  * region handling and the ChartData shape are shared.
@@ -62,8 +68,8 @@ function latestOf(rows: DeathsHeatRow[]): DeathsHeatRow | undefined {
 }
 
 interface VariantConfig {
-	/** Directus asset holding the source CSV */
-	assetUrl: string;
+	/** Country code of the rows in health_heat_deaths */
+	country: 'DE' | 'AT';
 	/** National region in the data — preselected and sorted first */
 	national: string;
 	source: string;
@@ -96,7 +102,7 @@ const PERIOD_LABELS: Record<string, string> = { [PERIOD_AT]: PERIOD_LABEL_AT };
 
 const VARIANTS: Record<'de' | 'at', VariantConfig> = {
 	de: {
-		assetUrl: 'https://base.klimadashboard.org/assets/e5eb29a4-6c13-445e-8f01-bbf5f01c52ca',
+		country: 'DE',
 		national: 'Deutschland',
 		source: 'Robert Koch-Institut',
 		filename: 'hitzetote',
@@ -170,7 +176,7 @@ const VARIANTS: Record<'de' | 'at', VariantConfig> = {
 	},
 
 	at: {
-		assetUrl: 'https://base.klimadashboard.org/assets/2c72c169-3538-48b1-80c2-2d22e9faaddf',
+		country: 'AT',
 		national: 'Österreich',
 		source: 'AGES',
 		filename: 'hitzetote-oesterreich',
@@ -241,23 +247,61 @@ const VARIANTS: Record<'de' | 'at', VariantConfig> = {
 /** The dataset and presentation rules of the site this build serves. */
 export const variant: VariantConfig = VARIANTS[PUBLIC_VERSION === 'at' ? 'at' : 'de'];
 
+type HeatDeathsItem = {
+	year: number;
+	period: string | null;
+	region: { name: string } | null;
+	value: number | null;
+	lower: number | null;
+	upper: number | null;
+	population: number | null;
+	value_per_100000: number | null;
+	lower_per_100000: number | null;
+	upper_per_100000: number | null;
+	update: string | null;
+};
+
+const num = (v: unknown) => (v == null ? null : Number(v));
+
 export async function fetchRows(
 	fetchFn: typeof globalThis.fetch = globalThis.fetch
 ): Promise<DeathsHeatRow[]> {
-	const res = await fetchFn(variant.assetUrl);
-	if (!res.ok) throw new Error(`Failed to fetch deathsHeat data: ${res.status}`);
+	const items = (await getDirectusInstance(fetchFn).request(
+		readItems('health_heat_deaths', {
+			filter: { country: { _eq: variant.country } },
+			fields: [
+				'year',
+				'period',
+				'region.name',
+				'value',
+				'lower',
+				'upper',
+				'population',
+				'value_per_100000',
+				'lower_per_100000',
+				'upper_per_100000',
+				'update'
+			],
+			sort: ['year', 'id'],
+			limit: -1
+		})
+	)) as HeatDeathsItem[];
 
-	const csv = await res.text();
-	const { data } = Papa.parse<DeathsHeatRow>(csv, {
-		header: true,
-		delimiter: ';',
-		dynamicTyping: true,
-		skipEmptyLines: true
-	});
-
-	return data.filter(
-		(d) => d.Year != null && d.Region != null && (variant.period == null || d.Period != null)
-	);
+	return items
+		.filter((d) => d.region?.name && (variant.period == null || d.period != null))
+		.map((d) => ({
+			Year: d.year,
+			Region: d.region!.name,
+			Period: d.period ?? undefined,
+			ExpectedValue: num(d.value),
+			LowerPredictionLimit: num(d.lower),
+			UpperPredictionLimit: num(d.upper),
+			Population: num(d.population),
+			ExpectedValuePer100000: num(d.value_per_100000),
+			LowerPredictionLimitPer100000: num(d.lower_per_100000),
+			UpperPredictionLimitPer100000: num(d.upper_per_100000),
+			Update: d.update ?? undefined
+		}));
 }
 
 /** Rows of the period this variant charts (all rows where it has no period filter). */

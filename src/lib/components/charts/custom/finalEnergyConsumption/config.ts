@@ -39,6 +39,8 @@ export async function fetchData(
 			filter: {
 				region: { _eq: regionId },
 				year: { _gte: FIRST_YEAR },
+				// rows with a sector are the carrier × sector matrix (fetchMatrix)
+				sector: { _null: true },
 				category: { dimension: { _eq: 'carrier' } }
 			},
 			fields: [
@@ -91,69 +93,51 @@ export interface FinalEnergyMatrix {
 }
 
 /**
- * Carrier × sector split (BISKO balance), stored as a CSV file in Directus:
- * region, year, sector, carrier, value (MWh), source, update, note — sector/carrier are
- * energy_final_consumption_category codes.
- */
-const MATRIX_ASSET_URL =
-	'https://base.klimadashboard.org/assets/92cbe1b0-2563-41b9-ae45-9584c0c84c2a';
-
-/** Splits one CSV line, honouring double-quoted fields */
-function splitCsvLine(line: string): string[] {
-	return [...line.matchAll(/("([^"]*)"|[^,]*)(,|$)/g)]
-		.slice(0, -1)
-		.map((m) => (m[2] !== undefined ? m[2] : m[1]));
-}
-
-/**
- * Latest year of the region's carrier × sector split; null when the region has none.
- * Optional extra view: any load or parse failure yields null instead of failing the chart.
+ * Latest year of the region's carrier × sector split (BISKO balance): the rows of
+ * energy_final_consumption that have a `sector`; null when the region has none.
+ * Optional extra view: any load failure yields null instead of failing the chart.
  */
 export async function fetchMatrix(
 	regionId: string | null,
 	fetch: typeof globalThis.fetch
 ): Promise<FinalEnergyMatrix | null> {
 	if (!regionId) return null;
-	let res: Response;
+	const directus = getDirectusInstance(fetch);
+	let rows: Array<{ year: number; category: string; sector: string; value: number | string }>;
 	let sectorRows: any[];
 	try {
-		[res, sectorRows] = await Promise.all([
-			fetch(MATRIX_ASSET_URL),
-			getDirectusInstance(fetch).request(
+		[rows, sectorRows] = (await Promise.all([
+			directus.request(
+				readItems('energy_final_consumption', {
+					filter: {
+						region: { _eq: regionId },
+						year: { _gte: FIRST_YEAR },
+						sector: { _nnull: true }
+					},
+					fields: ['year', 'category', 'sector', 'value'],
+					limit: -1
+				})
+			),
+			directus.request(
 				readItems('energy_final_consumption_category', {
 					filter: { dimension: { _eq: 'sector' } },
 					fields: ['code', 'label', 'color', 'sort'],
 					sort: ['sort']
 				})
-			) as Promise<any[]>
-		]);
-		if (!res.ok) return null;
+			)
+		])) as [any[], any[]];
 	} catch {
 		return null;
 	}
-
-	const [header, ...lines] = (await res.text()).trim().split(/\r?\n/);
-	const col = Object.fromEntries(splitCsvLine(header).map((name, i) => [name.trim(), i]));
-	if (['region', 'year', 'sector', 'carrier', 'value'].some((c) => col[c] === undefined))
-		return null;
-	// Only the lines that mention the region are split (the file holds every region)
-	const rows = lines
-		.filter((line) => line.includes(regionId))
-		.map(splitCsvLine)
-		.filter(
-			(p) =>
-				p[col.region] === regionId &&
-				Number(p[col.year]) >= FIRST_YEAR &&
-				Number.isFinite(Number(p[col.value]))
-		);
+	rows = rows.filter((r) => Number.isFinite(Number(r.value)));
 	if (!rows.length) return null;
 
-	const year = Math.max(...rows.map((p) => Number(p[col.year])));
+	const year = Math.max(...rows.map((r) => r.year));
 	const values = new Map<string, number>();
-	for (const p of rows.filter((p) => Number(p[col.year]) === year))
-		values.set(`${p[col.sector]}|${p[col.carrier]}`, Number(p[col.value]));
+	for (const r of rows.filter((r) => r.year === year))
+		values.set(`${r.sector}|${r.category}`, Number(r.value));
 
-	// Column order and labels from the category collection; only sectors present in the file
+	// Column order and labels from the category collection; only sectors present in the data
 	const sectors = sectorRows
 		.filter((s) => [...values.keys()].some((k) => k.startsWith(`${s.code}|`)))
 		.map((s) => ({ key: s.code, label: s.label, color: s.color }));

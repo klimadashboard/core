@@ -25,7 +25,6 @@
 
 	export let region: Region | null = null;
 	export let onChartData: ((data: ChartData | null, failed?: boolean) => void) | undefined = undefined;
-	export let chart: { config?: Record<string, any> | null } | null = null;
 
 	let data: ValueAddedData | null = null;
 	let loading = true;
@@ -49,7 +48,7 @@
 		loading = true;
 		error = null;
 		try {
-			const next = await loadValueAdded(fetch, id, chart?.config?.csv);
+			const next = await loadValueAdded(fetch, id);
 			if (token !== request) return; // a newer region was loaded meanwhile
 			data = next;
 			onChartData?.(data ? buildChartData(data) : null);

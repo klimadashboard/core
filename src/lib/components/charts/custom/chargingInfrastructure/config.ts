@@ -7,6 +7,8 @@ import getDirectusInstance from '$lib/utils/directus';
 import { readItem } from '@directus/sdk';
 
 const ENDPOINT = 'https://base.klimadashboard.org/get-charging-growth';
+/** Locations for the map and Zubau by class, from mobility_charging_stations */
+export const LOCATIONS_ENDPOINT = 'https://base.klimadashboard.org/get-charging-locations';
 const FIRST_YEAR = 2015;
 
 export interface ChargingYear {
@@ -150,7 +152,7 @@ function zeroZubau(series: ChargingYear[]): ZubauYear[] {
 
 /**
  * Charging points commissioned per year by class (NLP / SLP / HPC) from the Ladesäulenregister,
- * for the region's districts (/api/charging-locations?zubau). Null if unavailable.
+ * for the region's districts (get-charging-locations?zubau). Null if unavailable.
  */
 async function fetchZubau(
 	region: Region | null,
@@ -166,7 +168,7 @@ async function fetchZubau(
 		else return null;
 	}
 	try {
-		const res = await fetch(`/api/charging-locations?${params}`);
+		const res = await fetch(`${LOCATIONS_ENDPOINT}?${params}`);
 		if (!res.ok) return null;
 		const body = await res.json();
 		const lastYear = Math.max(...body.years.map((y: { year: number }) => y.year));
@@ -322,7 +324,7 @@ export function buildChartData(data: ChargingRawData, region: Region | null): Ch
 			filename: `ladeinfrastruktur-${region?.name || 'deutschland'}`
 		},
 		placeholders: getPlaceholders(data, region),
-		// "Karte" tab: all charging stations (ChargingMap.svelte, data from /api/charging-locations)
+		// "Karte" tab: all charging stations (ChargingMap.svelte, data from get-charging-locations)
 		map: { energy: 'charging' },
 		meta: {
 			updateDate: data.updateDate ?? undefined,

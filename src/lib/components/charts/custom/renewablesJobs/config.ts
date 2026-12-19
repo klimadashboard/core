@@ -1,20 +1,19 @@
 // $lib/components/charts/custom/renewablesJobs/config.ts
 // Gross employment in renewable energies per German state, 2016–2025 (GWS 2026 for the Bertelsmann
-// Stiftung), from a CSV in Directus files (long table: region, country, period, category, value,
-// unit, source, update). Categories: wind, solar, hydro, ambient_heat (Wärmepumpen), biomass, total;
-// plus <tech>_per_1000 for the last year (jobs per 1,000 employees), not used here.
+// Stiftung), from the Directus table `economy_renewables` (indicator `employment`; import:
+// klimadashboard-flow/manual/import-economy-renewables.py). Categories: wind, solar, hydro,
+// ambient_heat (Wärmepumpen), biomass, total. Indicator `employment_per_1000` (jobs per 1,000
+// employees, last year) is not used here.
 // Data exist for the 16 states and Germany. Every page shows all states (ranking, map) and the
 // state of the page region (line chart): a state itself, else the state among its parents,
 // else (country, regions across states) Germany.
 import type { ChartData, ChartFetchParams, TableColumn } from '$lib/components/charts/types';
-import { loadDirectusCsv } from '$lib/utils/directusCsv';
 import { readItem, readItems } from '@directus/sdk';
 import getDirectusInstance from '$lib/utils/directus';
 import { getFallbackParentIds } from '$lib/utils/regionAggregation';
 import { formatNumber } from '$lib/utils/formatters';
 import { graphicColor } from '$lib/utils/themedColor';
 
-const DEFAULT_CSV = '270021f7-7c6d-4c9c-ba7a-d8e5a4d2f70c';
 const COUNTRY_DE = '3d5acf1a-8120-44d1-966b-62c21fa5d331';
 
 export const TECHS = ['wind', 'solar', 'hydro', 'ambient_heat', 'biomass'] as const;
@@ -66,14 +65,32 @@ export interface JobsData {
 	update: string;
 }
 
-type Row = { region: string; period: number; category: string; value: number; source: string; update: string };
+type Row = {
+	region: string;
+	year: number;
+	category: string;
+	value: number;
+	source: string;
+	update: string;
+};
 
 /** Changes are shown against 2021 (first year of the GWS comparison), else the first year */
 export const baseYear = (years: number[]) => (years.includes(2021) ? 2021 : years[0]);
 
-type RegionRef = { id: string; layer?: string; parents?: Array<{ id: string; layer: string }> | null };
+type RegionRef = {
+	id: string;
+	layer?: string;
+	parents?: Array<{ id: string; layer: string }> | null;
+};
 
-const empty = (): Values => ({ wind: 0, solar: 0, hydro: 0, ambient_heat: 0, biomass: 0, total: 0 });
+const empty = (): Values => ({
+	wind: 0,
+	solar: 0,
+	hydro: 0,
+	ambient_heat: 0,
+	biomass: 0,
+	total: 0
+});
 
 /** State id for the page region: the state itself or the state among its parents */
 function stateOf(region: RegionRef | null) {
@@ -84,12 +101,20 @@ function stateOf(region: RegionRef | null) {
 
 export async function loadJobs(
 	fetch: typeof globalThis.fetch,
-	regionId: string | null,
-	csv?: string | null
+	regionId: string | null
 ): Promise<JobsData | null> {
 	const directus = getDirectusInstance(fetch);
 	const [rows, region] = await Promise.all([
-		loadDirectusCsv<Row>(fetch, csv || DEFAULT_CSV),
+		directus
+			.request(
+				readItems('economy_renewables', {
+					filter: { indicator: { _eq: 'employment' }, country: { _eq: 'DE' } },
+					fields: ['region', 'year', 'category', 'value', 'source', 'update'],
+					limit: -1
+				})
+			)
+			.then((r) => (r as Row[]).map((x) => ({ ...x, value: Number(x.value) })))
+			.catch(() => [] as Row[]),
 		regionId
 			? directus
 					.request(readItem('regions', regionId, { fields: ['id', 'layer', 'country', 'parents'] }))
@@ -106,8 +131,8 @@ export async function loadJobs(
 		if (typeof r.value !== 'number') continue;
 		let years = byRegion.get(r.region);
 		if (!years) byRegion.set(r.region, (years = new Map()));
-		let v = years.get(r.period);
-		if (!v) years.set(r.period, (v = empty()));
+		let v = years.get(r.year);
+		if (!v) years.set(r.year, (v = empty()));
 		v[cat] = r.value;
 	}
 	if (!byRegion.has(COUNTRY_DE)) return null;
@@ -175,7 +200,12 @@ export function buildChartData(data: JobsData, focus: StateSeries = data.focus):
 	const columns: TableColumn[] = [
 		{ key: 'region', label: 'Region' },
 		{ key: 'year', label: 'Jahr', align: 'right' },
-		...TECH_CONFIG.map((t) => ({ key: t.key, label: t.label, align: 'right' as const, format: fmtJobs })),
+		...TECH_CONFIG.map((t) => ({
+			key: t.key,
+			label: t.label,
+			align: 'right' as const,
+			format: fmtJobs
+		})),
 		{ key: 'total', label: 'Gesamt', align: 'right', format: fmtJobs }
 	];
 
@@ -210,11 +240,10 @@ export function buildChartData(data: JobsData, focus: StateSeries = data.focus):
 
 export async function fetchChartData({
 	fetch,
-	regionId,
-	chartConfig
+	regionId
 }: ChartFetchParams): Promise<ChartData | null> {
 	try {
-		const data = await loadJobs(fetch, regionId, chartConfig?.csv);
+		const data = await loadJobs(fetch, regionId);
 		return data ? buildChartData(data) : null;
 	} catch (e) {
 		console.error('[renewablesJobs]', e);

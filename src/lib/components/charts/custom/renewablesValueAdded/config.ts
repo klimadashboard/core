@@ -1,7 +1,8 @@
 // $lib/components/charts/custom/renewablesValueAdded/config.ts
-// Regional value added by wind and solar power per Kreis (BI, IÖW & IW Consult 2026), from a CSV in
-// Directus files (long table: region, country, period, category, value, unit, source, update).
-// Categories: <wind|pv_rooftop|pv_groundmounted|total>_<minimum|potential>, periods 2023 and 2033.
+// Regional value added by wind and solar power per Kreis (BI, IÖW & IW Consult 2026), from the
+// Directus table `economy_renewables` (indicator `value_added`; import:
+// klimadashboard-flow/manual/import-economy-renewables.py). Categories wind, pv_rooftop,
+// pv_groundmounted, total; scenario minimum or potential; years 2023 and 2033.
 // Data exist for districts only; every other region is shown through its districts:
 // - country, state, aggregate (Metropolregion, …): ranking of its districts (country: all of them)
 // - district: ranking of the districts of its state, the district highlighted
@@ -9,13 +10,10 @@
 // - state, and a city state's district or municipality: ranking of the states, the state highlighted
 // Values are absolute (Mio. Euro), so regions are the sums of their districts.
 import type { ChartData, ChartFetchParams, TableColumn } from '$lib/components/charts/types';
-import { loadDirectusCsv } from '$lib/utils/directusCsv';
 import { readItem, readItems } from '@directus/sdk';
 import getDirectusInstance from '$lib/utils/directus';
 import { districtComparison } from '$lib/utils/regionAggregation';
 import { formatNumber } from '$lib/utils/formatters';
-
-const DEFAULT_CSV = '2bc42ed5-0d0d-4ef0-8ac3-364de105d526';
 
 export const TECHS = ['wind', 'pv_rooftop', 'pv_groundmounted'] as const;
 export type Tech = (typeof TECHS)[number];
@@ -26,7 +24,10 @@ export const TECH_LABELS: Record<Tech, string> = {
 	pv_rooftop: 'Photovoltaik Dach',
 	pv_groundmounted: 'Photovoltaik Freifläche'
 };
-export const SCENARIO_LABELS: Record<Scenario, string> = { minimum: 'Mindestwert', potential: 'Potenzial' };
+export const SCENARIO_LABELS: Record<Scenario, string> = {
+	minimum: 'Mindestwert',
+	potential: 'Potenzial'
+};
 
 type Parent = { id: string; layer: string };
 /** values per technology plus total, in Mio. Euro */
@@ -86,7 +87,8 @@ function sum(ds: District[]): Series {
 		}
 	return out;
 }
-const membersOf = (all: District[], id: string) => all.filter((d) => d.parents.some((p) => p.id === id));
+const membersOf = (all: District[], id: string) =>
+	all.filter((d) => d.parents.some((p) => p.id === id));
 
 /** values of any region picked in the drilldown: a Kreis itself, otherwise the sum of its Kreise */
 export function valuesOf(data: ValueAddedData, id: string): Series | null {
@@ -102,14 +104,17 @@ export function valuesOf(data: ValueAddedData, id: string): Series | null {
 export function ranks(all: District[], period: number, scenario: Scenario): Map<string, number> {
 	const k = key(period, scenario);
 	return new Map(
-		[...all].sort((a, b) => (b.values[k]?.total ?? 0) - (a.values[k]?.total ?? 0)).map((d, i) => [d.id, i + 1])
+		[...all]
+			.sort((a, b) => (b.values[k]?.total ?? 0) - (a.values[k]?.total ?? 0))
+			.map((d, i) => [d.id, i + 1])
 	);
 }
 
-interface CsvRow {
+interface ValueRow {
 	region: string;
-	period: number;
+	year: number;
 	category: string;
+	scenario: Scenario;
 	value: number;
 	unit: string;
 	source: string;
@@ -117,31 +122,38 @@ interface CsvRow {
 
 export async function loadValueAdded(
 	fetch: typeof globalThis.fetch,
-	regionId: string | null,
-	fileId: string = DEFAULT_CSV
+	regionId: string | null
 ): Promise<ValueAddedData | null> {
 	if (!regionId) return null;
 	const directus = getDirectusInstance(fetch);
 
 	const [parsed, page] = await Promise.all([
-		loadDirectusCsv<CsvRow>(fetch, fileId),
 		directus.request(
-			readItem('regions', regionId, { fields: ['id', 'name', 'layer', 'country', 'parents', 'visible'] })
+			readItems('economy_renewables', {
+				filter: { indicator: { _eq: 'value_added' }, value: { _nnull: true } },
+				fields: ['region', 'year', 'category', 'scenario', 'value', 'unit', 'source'],
+				limit: -1
+			})
+		) as Promise<ValueRow[]>,
+		directus.request(
+			readItem('regions', regionId, {
+				fields: ['id', 'name', 'layer', 'country', 'parents', 'visible']
+			})
 		) as Promise<any>
 	]);
-	const csv = parsed.filter((r) => r.region && r.value != null);
-	if (!csv.length || !page) return null;
+	const rows = parsed.map((r) => ({ ...r, value: Number(r.value) }));
+	if (!rows.length || !page) return null;
 
 	// values per district
 	const byRegion = new Map<string, Series>();
-	for (const r of csv) {
-		const m = String(r.category).match(/^(wind|pv_rooftop|pv_groundmounted|total)_(minimum|potential)$/);
-		if (!m) continue;
+	for (const r of rows) {
+		if (!(r.category in empty()) || (r.scenario !== 'minimum' && r.scenario !== 'potential'))
+			continue;
 		const series = byRegion.get(r.region) ?? {};
 		byRegion.set(r.region, series);
-		(series[key(r.period, m[2] as Scenario)] ??= empty())[m[1] as keyof Values] = r.value;
+		(series[key(r.year, r.scenario)] ??= empty())[r.category as keyof Values] = r.value;
 	}
-	const periods = [...new Set(csv.map((r) => r.period))].sort((a, b) => a - b);
+	const periods = [...new Set(rows.map((r) => r.year))].sort((a, b) => a - b);
 
 	// all districts of the country (an `_in` filter with 400 ids makes the URL too long)
 	const regions = (await directus.request(
@@ -151,13 +163,15 @@ export async function loadValueAdded(
 			limit: -1
 		})
 	)) as any[];
-	const all: District[] = regions.filter((r) => byRegion.has(r.id)).map((r) => ({
-		id: r.id,
-		name: r.name,
-		layerLabel: r.layer_label,
-		parents: r.parents ?? [],
-		values: byRegion.get(r.id)!
-	}));
+	const all: District[] = regions
+		.filter((r) => byRegion.has(r.id))
+		.map((r) => ({
+			id: r.id,
+			name: r.name,
+			layerLabel: r.layer_label,
+			parents: r.parents ?? [],
+			values: byRegion.get(r.id)!
+		}));
 
 	const scope = await districtComparison(fetch, page, all, (ds) => ({ values: sum(ds) }));
 	if (!scope) return null;
@@ -190,8 +204,8 @@ export async function loadValueAdded(
 
 	return {
 		periods,
-		source: csv[0].source,
-		unit: csv[0].unit,
+		source: rows[0].source,
+		unit: rows[0].unit,
 		regionId: region.id,
 		regionName: region.name,
 		members,
@@ -214,7 +228,12 @@ export function buildChartData(data: ValueAddedData): ChartData {
 		{ key: 'type', label: 'Art', align: 'left' },
 		{ key: 'period', label: 'Jahr', align: 'right' },
 		{ key: 'scenario', label: 'Szenario', align: 'left' },
-		...TECHS.map((t) => ({ key: t, label: `${TECH_LABELS[t]} (${data.unit})`, align: 'right' as const, format: fmt })),
+		...TECHS.map((t) => ({
+			key: t,
+			label: `${TECH_LABELS[t]} (${data.unit})`,
+			align: 'right' as const,
+			format: fmt
+		})),
 		{ key: 'total', label: `Summe (${data.unit})`, align: 'right', format: fmt }
 	];
 	const rowsOf = (name: string, type: string, values: Series) =>
@@ -249,7 +268,8 @@ export function buildChartData(data: ValueAddedData): ChartData {
 	const futMin = own[key(future, 'minimum')] ?? empty();
 	const futPot = own[key(future, 'potential')] ?? empty();
 	const byNow = [...data.members].sort(
-		(a, b) => (b.values[key(now, 'minimum')]?.total ?? 0) - (a.values[key(now, 'minimum')]?.total ?? 0)
+		(a, b) =>
+			(b.values[key(now, 'minimum')]?.total ?? 0) - (a.values[key(now, 'minimum')]?.total ?? 0)
 	);
 	const top = byNow[0];
 	// "Ansbach" is a Landkreis and a kreisfreie Stadt: name the kind where the name is ambiguous
@@ -274,7 +294,9 @@ export function buildChartData(data: ValueAddedData): ChartData {
 			futurePot: fmt(futPot.total),
 			growth: nowMin.total ? formatNumber((futMin.total / nowMin.total - 1) * 100, 0) : '',
 			largestTech: TECH_LABELS[largestTech],
-			largestTechShare: nowMin.total ? formatNumber((nowMin[largestTech] / nowMin.total) * 100, 0) : '',
+			largestTechShare: nowMin.total
+				? formatNumber((nowMin[largestTech] / nowMin.total) * 100, 0)
+				: '',
 			rank: rank ?? '',
 			total: data.total,
 			count: data.members.length,
@@ -289,7 +311,10 @@ export function buildChartData(data: ValueAddedData): ChartData {
 	};
 }
 
-export async function fetchChartData({ fetch, regionId, chartConfig }: ChartFetchParams): Promise<ChartData | null> {
-	const data = await loadValueAdded(fetch, regionId, chartConfig?.csv ?? DEFAULT_CSV);
+export async function fetchChartData({
+	fetch,
+	regionId
+}: ChartFetchParams): Promise<ChartData | null> {
+	const data = await loadValueAdded(fetch, regionId);
 	return data ? buildChartData(data) : null;
 }
