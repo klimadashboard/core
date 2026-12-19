@@ -429,15 +429,15 @@
 			</button>
 		{/if}
 
-		<div
-			class=" border border-current/10 bg-white dark:bg-gray-200 rounded-full py-1.5 px-2 shadow"
+		<select
+			bind:value={selectedLayer}
+			aria-label="Kartenebene"
+			class="input input-sm bg-white dark:bg-gray-800 shadow"
 		>
-			<select bind:value={selectedLayer} class="appearance-none">
-				{#each layers as layer}
-					<option value={layer.key}>{page.data.translations[layer.key]}</option>
-				{/each}
-			</select>
-		</div>
+			{#each layers as layer}
+				<option value={layer.key}>{page.data.translations[layer.key]}</option>
+			{/each}
+		</select>
 
 		{#if loadingData || switchingLayer}
 			<Loader />

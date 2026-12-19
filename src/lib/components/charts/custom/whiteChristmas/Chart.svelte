@@ -15,8 +15,9 @@
 
 <div class="flex flex-col items-center gap-4">
 	<div class="t-small">
-		<label for="" class="t-small mb-1">Wähle dein Geburtsjahr</label>
+		<label for="white-christmas-birth-year" class="t-small mb-1">Wähle dein Geburtsjahr</label>
 		<input
+			id="white-christmas-birth-year"
 			type="number"
 			bind:value={startYear}
 			class="input input-sm max-w-24 font-semibold"

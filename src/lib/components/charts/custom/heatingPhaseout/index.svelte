@@ -140,11 +140,11 @@
 	<div class="flex space-x-4 items-end">
 		<div class="-mb-1">
 			{#if dailyValue !== null}
-				<p class="text-8xl font-extralight tracking-tighter">{dailyValue}</p>
+				<p class="t-display">{dailyValue}</p>
 			{:else}
-				<p class="text-8xl font-extralight tracking-tighter opacity-30">--</p>
+				<p class="t-display" aria-label="Keine Daten">–</p>
 			{/if}
-			<p class="-mt-2">{v?.label || ''}</p>
+			<p class="t-body mt-1">{v?.label || ''}</p>
 		</div>
 	</div>
 </div>

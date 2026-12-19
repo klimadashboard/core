@@ -1,5 +1,6 @@
 <!-- to add: chart federal states -->
 <script>
+	import { RangeSlider } from '$lib/components/ui';
 	import { onMount } from 'svelte';
 	import { scaleLinear, scaleBand } from 'd3-scale';
 	import { min, extent, max } from 'd3-array';
@@ -245,15 +246,10 @@
 
 <div class="container mx-auto" style="">
 	<div>
-		<div class="flex gap-2">
-			<input
-				type="range"
-				min="1990"
-				max={maxYear}
-				bind:value={selectedYear}
-				aria-label="Jahr auswählen"
-			/>
-			<p class="t-small">{selectedYear}</p>
+		<div class="flex gap-2 items-center">
+			<div class="w-56">
+				<RangeSlider label="Jahr" bind:value={selectedYear} min={1990} max={maxYear} small />
+			</div>
 			{#if !playing}
 				<button on:mousedown={() => playAnimation(false)} aria-label="Play">
 					<IconPlayerPlay size={24} />

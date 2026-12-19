@@ -1,4 +1,5 @@
 <script>
+	import Switch from '$lib/components/Switch.svelte';
 	import formatNumber from '$lib/stores/formatNumber';
 	import dayjs from 'dayjs';
 	import duration from 'dayjs/plugin/duration';
@@ -46,18 +47,13 @@
 </script>
 
 <div class="flex flex-wrap gap-2 items-center">
-	Wähle das Ausbauziel:
-	{#each Object.keys(goalScenarios) as goalScenario}
-		<button
-			class="button {selectedScenario === goalScenario ? '' : 'opacity-50'}"
-			on:click={() => {
-				selectedScenario = goalScenario;
-			}}
-			on:keydown={() => {
-				selectedScenario = goalScenario;
-			}}>{goalScenarios[goalScenario].short}</button
-		>
-	{/each}
+	<span class="t-small">Wähle das Ausbauziel:</span>
+	<Switch
+		label="Ausbauziel"
+		views={Object.keys(goalScenarios).map((goalScenario) => ({ key: goalScenario, label: goalScenarios[goalScenario].short }))}
+		activeView={selectedScenario}
+		on:itemClick={(e) => (selectedScenario = e.detail)}
+	/>
 </div>
 <div class="grid md:grid-cols-2 gap-4">
 	{#each counter as count}

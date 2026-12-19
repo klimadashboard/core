@@ -1,4 +1,5 @@
 <script>
+	import { Checkbox } from '$lib/components/ui';
 	import { page } from '$app/stores';
 	import Maps from './Maps.svelte';
 	import Table from './Table.svelte';
@@ -63,10 +64,7 @@
 		</select>
 	{/if}
 
-	<label class="flex space-x-2 items-center">
-		<input type="checkbox" bind:checked={showAllYears} />
-		<span>Alle Jahre zeigen</span>
-	</label>
+	<Checkbox label="Alle Jahre zeigen" bind:checked={showAllYears} />
 
 	<Search bind:selectedFeature />
 </div>

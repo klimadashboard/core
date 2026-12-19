@@ -84,6 +84,7 @@
 					{activePreset === preset
 					? 'bg-blue-600 text-white border-blue-600'
 					: 'border-current/15 hover:bg-current/5'}"
+				aria-pressed={activePreset === preset}
 				on:click={() => applyPreset(preset)}
 			>
 				{preset.label}

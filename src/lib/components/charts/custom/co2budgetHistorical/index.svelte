@@ -1,4 +1,5 @@
 <script>
+	import { Checkbox } from '$lib/components/ui';
 	import { fade } from 'svelte/transition';
 	import Papa from 'papaparse';
 	import formatNumber from '$lib/stores/formatNumber';
@@ -145,10 +146,9 @@
 				min={Math.max(1800, startYear)}
 				max={2021}
 			/>
-			<label class="space-x-1 ml-2 flex items-center">
-				<input type="checkbox" bind:checked={showDecades} />
-				<span>Jahrzehnte anzeigen?</span>
-			</label>
+			<div class="ml-2">
+				<Checkbox label="Jahrzehnte anzeigen?" bind:checked={showDecades} />
+			</div>
 		</div>
 
 		<div class="flex gap-2 items-center">
