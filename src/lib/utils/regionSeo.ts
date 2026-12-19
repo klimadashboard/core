@@ -10,8 +10,9 @@
  * meta description and intro paragraph at zero extra request cost.
  */
 
-import { inRegion, regionPhrases, type RegionPhraseInput } from '$lib/utils/regionPhrase';
+import { inRegion } from '$lib/utils/regionPhrase';
 import { formatPopulation, formatArea } from '$lib/utils/formatters';
+import { nameHasLabel } from '$lib/utils/layerLabel';
 
 interface RegionParent {
 	id?: string;
@@ -61,7 +62,10 @@ export function getCategories(sections: SectionLike[] | null | undefined): strin
 
 /** "Stadt in Bayern" / "city in Bavaria" — the locating phrase. */
 function locationPhrase(region: RegionLike, lang: string): string {
-	const typeLabel = (region?.layer_label ?? '').trim();
+	const label = (region?.layer_label ?? '').trim();
+	// no "(Metropolregion)" after "Metropolregion Nürnberg"
+	const typeLabel =
+		nameHasLabel(region?.name, label) ? '' : label;
 	const state = getStateName(region);
 	// "im Saarland", "in der Steiermark" (see $lib/utils/regionPhrase.ts)
 	const inState = state ? inRegion({ name: state, layer: 'state' }, lang) : '';
@@ -124,14 +128,7 @@ export function buildRegionIntro(
 		return `${name}${where ? `, ${where},` : ''}${factPart}.${dataPart}`.trim();
 	}
 
-	const facts: string[] = [];
-	if (pop) facts.push(`${formatPopulation(pop)} Einwohner:innen`);
-	if (area) facts.push(`eine Fläche von ${formatArea(area)}`);
-	const factPart = facts.length ? ` hat ${joinList(facts, lang)}` : '';
-	const dataPart = catList
-		? ` Auf dem Klimadashboard findest du aktuelle Daten zu ${catList} ${regionPhrases(region as RegionPhraseInput, lang).forRegion}.`
-		: '';
-	return `${name}${where ? `, ${where},` : ''}${factPart}.${dataPart}`.trim();
+	return 'Auf dem Klimadashboard findest du aktuelle Daten zu Emissionen, Energie, Mobilität, Heizungen, klimatischen sowie wirtschaftlichen Entwicklungen.';
 }
 
 /** Page <title>, e.g. "München – Klimadaten (Stadt in Bayern)". */

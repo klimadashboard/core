@@ -15,6 +15,7 @@
 	export let hideLabel: boolean = false;
 	export let disabled: boolean = false;
 	export let id: string = `select-${Math.random().toString(36).slice(2, 8)}`;
+	/** Kept for older callers: every dropdown now has the one size of the chart controls */
 	export let small: boolean = false;
 
 	const dispatch = createEventDispatcher();
@@ -34,7 +35,7 @@
 <div class="flex flex-col gap-1">
 	<label
 		for={id}
-		class="text-sm font-medium text-gray-700 dark:text-gray-300"
+		class="t-small"
 		class:sr-only={hideLabel}
 	>
 		{label}
@@ -46,7 +47,7 @@
 			{value}
 			{disabled}
 			on:change={handleChange}
-			class="input block w-full {small ? 'input-sm' : 'text-sm'}"
+			class="input input-sm block w-full"
 		>
 			{#if grouped}
 				{#each groups as group}
@@ -65,6 +66,5 @@
 				{/each}
 			{/if}
 		</select>
-
 	</div>
 </div>

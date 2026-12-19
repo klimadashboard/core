@@ -1,4 +1,5 @@
 <script>
+	import { Checkbox, RangeSlider } from '$lib/components/ui';
 	import Papa from 'papaparse';
 	import UsageChart from '$lib/components/charts/custom/fossilEnergy/UsageChart.svelte';
 	import HistoricalUsage from '$lib/components/charts/custom/fossilEnergy/HistoricalUsage.svelte';
@@ -418,7 +419,7 @@
 							key: 'mobility',
 							label: 'Verkehr',
 							total: d.energeEndverbrauch_verkehr_summe || 0,
-							color: '#F5AF4A',
+							color: '#EE9A30',
 							children: [
 								{
 									key: 'eisenbahn',
@@ -439,7 +440,7 @@
 									key: 'energeEndverbrauch_verkehr_sonstigerLandverkehr',
 									label: 'Sonstiger Landverkehr (u.a. PKW, LKW)',
 									total: d.energeEndverbrauch_verkehr_sonstigerLandverkehr || 0,
-									color: '#F5AF4A',
+									color: '#EE9A30',
 									children: dataUsageDetailedCategoriesDataset?.map((e) => {
 										return {
 											label:
@@ -454,7 +455,7 @@
 									key: 'energeEndverbrauch_verkehr_transportInRohrfernleitungen',
 									label: 'Transport in Rohrfernleitungen',
 									total: d.energeEndverbrauch_verkehr_transportInRohrfernleitungen || 0,
-									color: '#F5AF4A',
+									color: '#EE9A30',
 									children: dataUsageDetailedCategoriesDataset?.map((e) => {
 										return {
 											label:
@@ -469,7 +470,7 @@
 									key: 'energeEndverbrauch_verkehr_binnenschiffahrt',
 									label: 'Binnenschifffahrt',
 									total: d.energeEndverbrauch_verkehr_binnenschiffahrt || 0,
-									color: '#F5AF4A',
+									color: '#EE9A30',
 									children: dataUsageDetailedCategoriesDataset?.map((e) => {
 										return {
 											label:
@@ -484,7 +485,7 @@
 									key: 'energeEndverbrauch_verkehr_flugverkehr',
 									label: 'Luftverkehr',
 									total: d.energeEndverbrauch_verkehr_flugverkehr || 0,
-									color: '#F5AF4A',
+									color: '#EE9A30',
 									children: dataUsageDetailedCategoriesDataset?.map((e) => {
 										return {
 											label:
@@ -779,7 +780,7 @@
 		<div class=" relative">
 			<div class="absolute top-10 left-0 right-0 border-t-2 border-gray-300"></div>
 			<h2
-				class="px-2 mx-auto text-center text-3xl bg-white dark:bg-gray-800 relative z-10 inline-block left-1/2 -translate-x-1/2 translate-y-5"
+				class="px-2 mx-auto text-center t-section bg-white dark:bg-gray-800 relative z-10 inline-block left-1/2 -translate-x-1/2 translate-y-5"
 			>
 				Wo wird {textSource} verbraucht?
 			</h2>
@@ -826,11 +827,11 @@
 					class="stroke-gray-300 stroke-2 fill-white dark:fill-gray-800"
 				/>
 			</svg>
-			<h3 class="uppercase tracking-wide text-sm font-semibold mb-2">
+			<h3 class="t-label mb-2">
 				{texts.find((t) => t.key == selectedSource)?.eyebrow}
 			</h3>
 
-			<h2 class="text-2xl max-w-lg">
+			<h2 class="t-headline max-w-lg">
 				{texts.find((t) => t.key == selectedSource)?.heading}
 			</h2>
 			<p class="max-w-xl mt-2">
@@ -852,12 +853,12 @@
 			</div>
 
 			<div class="md:flex flex-wrap justify-between items-end">
-				<p class="mt-2 text-sm text-gray-400 dark:tex max-w-lg">
+				<p class="mt-2 t-meta max-w-lg">
 					{@html texts.find((t) => t.key == selectedSource)?.data}
 				</p>
 
-				<div class="flex gap-4 items-center flex-wrap text-sm">
-					<div class="relative dark:text-gray-400">
+				<div class="flex gap-4 items-center flex-wrap t-small">
+					<div class="relative">
 						<select
 							name="selectedRegion"
 							bind:value={selectedRegion}
@@ -876,21 +877,11 @@
 						</select>
 					</div>
 
-					<div class="flex gap-2 items-center">
-						<input
-							type="range"
-							min={minYear}
-							max="2023"
-							bind:value={selectedYear}
-							aria-label="Jahr auswählen"
-						/>
-						<span>{selectedYear}</span>
+					<div class="w-48">
+						<RangeSlider label="Jahr" bind:value={selectedYear} min={minYear} max={2023} small />
 					</div>
 
-					<label class="flex gap-2 items-center">
-						<input type="checkbox" bind:checked={showAbsolute} />
-						<span>Absolute Werte anzeigen?</span>
-					</label>
+					<Checkbox label="Absolute Werte anzeigen?" bind:checked={showAbsolute} />
 				</div>
 			</div>
 			{#if dataForSelectedYear}

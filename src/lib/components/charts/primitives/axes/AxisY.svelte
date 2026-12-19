@@ -16,7 +16,11 @@
 	 */
 	export let mode: 'all' | 'grid' | 'labels' = 'all';
 
-	$: ticks = yScale?.ticks?.(tickCount) ?? [];
+	/** Only whole-number ticks, for counts (no "0.2 Anlagen") */
+	export let integerTicks: boolean = false;
+
+	$: allTicks = yScale?.ticks?.(tickCount) ?? [];
+	$: ticks = integerTicks ? allTicks.filter((t: number) => Number.isInteger(t)) : allTicks;
 	$: showGrid = mode === 'all' || mode === 'grid';
 	$: showLabels = mode === 'all' || mode === 'labels';
 </script>

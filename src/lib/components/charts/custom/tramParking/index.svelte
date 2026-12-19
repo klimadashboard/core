@@ -1,4 +1,5 @@
 <script>
+	import ChartSettings from '$lib/components/charts/ChartSettings.svelte';
 	import { onMount } from 'svelte';
 	import getDirectusInstance from '$lib/utils/directus';
 	import { readItems } from '@directus/sdk';
@@ -8,6 +9,7 @@
 	import DateRangeSlider from './DateRangeSlider.svelte';
 	import Select from '$lib/components/ui/Select.svelte';
 	import Checkbox from '$lib/components/ui/Checkbox.svelte';
+	import Button from '$lib/components/ui/Button.svelte';
 	import { detectHotspots } from './hotspots';
 
 	export let onChartData = undefined;
@@ -381,37 +383,34 @@
 {:else}
 	<div class="space-y-4">
 		<!-- Controls bar -->
-		<div class="flex flex-wrap items-center gap-3">
+		<ChartSettings>
 			<DateRangeSlider {startDate} {endDate} on:change={handleDateChange} />
+			<Select
+				label="Linie"
+				hideLabel
+				bind:value={selectedLine}
+				options={lineSelectOptions}
+				on:change={handleLineSelect}
+				small
+			/>
+			<Select
+				label="Bezirk"
+				hideLabel
+				bind:value={districtSelectValue}
+				options={districtSelectOptions}
+				on:change={handleDistrictSelect}
+				small
+			/>
+		</ChartSettings>
 
-			<div class="flex items-center gap-3">
-				<Checkbox label="Bim" bind:checked={showBim} disabled={!!selectedLine} />
-				<Checkbox label="Bus" bind:checked={showBus} disabled={!!selectedLine} />
-				<Checkbox label="Nachtbus" bind:checked={showNachtbus} disabled={!!selectedLine} />
-			</div>
-
-			<div class="ml-auto flex flex-wrap items-center gap-3">
-				<Select
-					label="Linie"
-					hideLabel
-					bind:value={selectedLine}
-					options={lineSelectOptions}
-					on:change={handleLineSelect}
-					small
-				/>
-				<Select
-					label="Bezirk"
-					hideLabel
-					bind:value={districtSelectValue}
-					options={districtSelectOptions}
-					on:change={handleDistrictSelect}
-					small
-				/>
-			</div>
-		</div>
+		<ChartSettings secondary>
+			<Checkbox label="Bim" bind:checked={showBim} disabled={!!selectedLine} />
+			<Checkbox label="Bus" bind:checked={showBus} disabled={!!selectedLine} />
+			<Checkbox label="Nachtbus" bind:checked={showNachtbus} disabled={!!selectedLine} />
+		</ChartSettings>
 
 		{#if selectedLine && selectedRoute}
-			<div class="flex justify-end text-sm text-gray-700 dark:text-gray-300">
+			<div class="flex justify-end t-small">
 				<Checkbox label="Andere Linien auf derselben Strecke" bind:checked={includeSharedRoute} />
 			</div>
 		{/if}
@@ -448,13 +447,9 @@
 					>
 						<DateRangeSlider compact {startDate} {endDate} on:change={handleDateChange} />
 						{#if selectedDistrict != null}
-							<button
-								type="button"
-								class="text-xs px-2 py-1 rounded-full border border-current/15 hover:bg-current/5 cursor-pointer"
-								on:click={() => handleSelectDistrict({ detail: null })}
-							>
+							<Button variant="secondary" size="sm" on:click={() => handleSelectDistrict({ detail: null })}>
 								← Alle Bezirke
-							</button>
+							</Button>
 						{/if}
 						<Select
 							label="Linie"
@@ -477,7 +472,7 @@
 				{:else}
 					<button
 						type="button"
-						class="absolute top-2 left-14 z-50 flex items-center gap-1 text-xs font-medium bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 shadow-lg rounded-lg px-2 py-1.5 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer"
+						class="absolute top-2 left-14 z-50 flex items-center gap-1 t-small bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 shadow-lg rounded-lg px-2 py-1.5 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer"
 						title="Optionen einblenden"
 						on:click={() => (fullscreenControls = true)}
 					>
@@ -490,8 +485,9 @@
 				class="absolute top-2 right-12 z-50 bg-white dark:bg-gray-800 shadow-lg rounded-lg p-1.5 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors cursor-pointer"
 				on:click={() => mapComponent?.exportSVG()}
 				title="Als SVG exportieren"
+				aria-label="Als SVG exportieren"
 			>
-				<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+				<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 					<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
 					<polyline points="7 10 12 15 17 10"/>
 					<line x1="12" y1="15" x2="12" y2="3"/>
@@ -501,8 +497,9 @@
 				class="absolute top-2 right-2 z-50 bg-white dark:bg-gray-800 shadow-lg rounded-lg p-1.5 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors cursor-pointer"
 				on:click={toggleFullscreen}
 				title={fullscreen ? 'Vollbild beenden' : 'Vollbild'}
+				aria-label={fullscreen ? 'Vollbild beenden' : 'Vollbild'}
 			>
-				<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+				<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 					{#if fullscreen}
 						<path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3" />
 					{:else}

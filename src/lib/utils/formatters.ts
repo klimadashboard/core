@@ -14,25 +14,26 @@ export function formatNumber(value: number, decimals: number = 0): string {
 /**
  * Format power values (kW input) to appropriate unit
  */
-export function formatPower(valueKw: number, energy?: 'solar' | 'wind'): string {
+export function formatPower(valueKw: number, energy?: string): string {
 	if (valueKw == null || isNaN(valueKw)) return '–';
 
 	const sign = valueKw < 0 ? '-' : '';
 	const abs = Math.abs(valueKw);
 	const suffix = energy === 'solar' ? 'p' : '';
 
+	// German decimal comma, like every other formatter here ("31,9 GWp", not "31.9 GWp")
 	if (abs >= 1_000_000)
-		return `${sign}${(abs / 1_000_000).toFixed(abs >= 10_000_000 ? 1 : 2)}\u202FGW${suffix}`;
+		return `${sign}${formatNumber(abs / 1_000_000, abs >= 10_000_000 ? 1 : 2)}\u202FGW${suffix}`;
 	if (abs >= 1_000)
-		return `${sign}${(abs / 1_000).toFixed(abs >= 10_000 ? 1 : 2)}\u202FMW${suffix}`;
-	if (abs > 0) return `${sign}${abs.toFixed(abs >= 10 ? 0 : 1)}\u202FkW${suffix}`;
+		return `${sign}${formatNumber(abs / 1_000, abs >= 10_000 ? 1 : 2)}\u202FMW${suffix}`;
+	if (abs > 0) return `${sign}${formatNumber(abs, abs >= 10 ? 0 : 1)}\u202FkW${suffix}`;
 	return `0\u202FkW${suffix}`;
 }
 
 /**
  * Get power unit string based on max value
  */
-export function getPowerUnit(maxKw: number, energy?: 'solar' | 'wind'): string {
+export function getPowerUnit(maxKw: number, energy?: string): string {
 	const suffix = energy === 'solar' ? 'p' : '';
 	if (maxKw >= 1_000_000) return `GW${suffix}`;
 	if (maxKw >= 1_000) return `MW${suffix}`;
@@ -49,39 +50,18 @@ export function convertPowerUnit(valueKw: number, maxKw: number): number {
 }
 
 /**
- * Format capacity values (kWh input) to appropriate unit (kWh/MWh/GWh)
+ * Storage capacity (kWh input) in the unit that fits its size: "850 kWh", "12,3 MWh", "1,25 GWh"
  */
 export function formatCapacity(valueKwh: number): string {
 	if (valueKwh == null || isNaN(valueKwh)) return '–';
-
-	const sign = valueKwh < 0 ? '-' : '';
 	const abs = Math.abs(valueKwh);
-
-	if (abs >= 1_000_000)
-		return `${sign}${(abs / 1_000_000).toFixed(abs >= 10_000_000 ? 1 : 2)}\u202FGWh`;
-	if (abs >= 1_000)
-		return `${sign}${(abs / 1_000).toFixed(abs >= 10_000 ? 1 : 2)}\u202FMWh`;
-	if (abs > 0) return `${sign}${abs.toFixed(abs >= 10 ? 0 : 1)}\u202FkWh`;
-	return `0\u202FkWh`;
+	const [div, unit] = abs >= 1_000_000 ? [1_000_000, 'GWh'] : abs >= 1_000 ? [1_000, 'MWh'] : [1, 'kWh'];
+	const x = valueKwh / div;
+	const decimals = div === 1 || Math.abs(x) >= 100 ? 0 : Math.abs(x) >= 10 ? 1 : 2;
+	return `${formatNumber(x, decimals)}\u202F${unit}`;
 }
 
-/**
- * Get capacity unit string based on max value
- */
-export function getCapacityUnit(maxKwh: number): string {
-	if (maxKwh >= 1_000_000) return 'GWh';
-	if (maxKwh >= 1_000) return 'MWh';
-	return 'kWh';
-}
 
-/**
- * Convert kWh to display unit
- */
-export function convertCapacityUnit(valueKwh: number, maxKwh: number): number {
-	if (maxKwh >= 1_000_000) return valueKwh / 1_000_000;
-	if (maxKwh >= 1_000) return valueKwh / 1_000;
-	return valueKwh;
-}
 
 /**
  * Format percentage

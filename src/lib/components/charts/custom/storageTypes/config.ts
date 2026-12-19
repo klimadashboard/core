@@ -60,11 +60,7 @@ export function formatNumber(value: number, locale: string = 'de-DE'): string {
 	return value.toLocaleString(locale, { maximumFractionDigits: 0 });
 }
 
-export function formatCapacity(kwh: number): string {
-	if (kwh >= 1_000_000) return `${(kwh / 1_000_000).toLocaleString('de-DE', { maximumFractionDigits: 1 })} GWh`;
-	if (kwh >= 1_000) return `${(kwh / 1_000).toLocaleString('de-DE', { maximumFractionDigits: 0 })} MWh`;
-	return `${formatNumber(kwh)} kWh`;
-}
+export { formatCapacity } from '$lib/utils/formatters';
 
 export function formatPercentage(part: number, total: number): string {
 	if (total === 0) return '0';
@@ -151,6 +147,9 @@ export function getPlaceholders(
 
 	return {
 		regionName: region?.name || 'Deutschland',
+		// layer + label: withRegionPhrases() builds "im Landkreis Fürth" in the page language
+		regionLayer: region?.layer ?? '',
+		regionLayerLabel: region?.layer_label ?? '',
 		totalUnits: formatNumber(totalUnits),
 		totalPowerKw: formatNumber(totalPower),
 		totalPowerMW: formatNumber(Math.round(totalPower / 1000)),

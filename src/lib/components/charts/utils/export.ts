@@ -78,7 +78,14 @@ export interface EmbedOptions {
 	hideTitle?: boolean;
 	/** Custom parameters from chart's embedOptions */
 	customParams?: Record<string, string>;
+	/** Accessible name of the iframe (WCAG 4.1.2), usually the chart title */
+	title?: string;
 }
+
+const attr = (value: string) =>
+	value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const frameTitle = (options: EmbedOptions) =>
+	(options.title || '').replace(/\{\{[^}]*\}\}/g, '').replace(/\s+/g, ' ').trim() || 'Klimadashboard-Grafik';
 
 export function generateEmbedCode(chartId: string, options: EmbedOptions = {}): string {
 	const base = typeof window !== 'undefined' ? window.location.origin : '';
@@ -94,7 +101,7 @@ export function generateEmbedCode(chartId: string, options: EmbedOptions = {}): 
 	}
 	const queryString = params.toString();
 	const url = queryString ? `${base}/embed/${chartId}?${queryString}` : `${base}/embed/${chartId}`;
-	return `<iframe src="${url}" width="100%" height="450" frameborder="0"></iframe>`;
+	return `<iframe src="${url}" title="${attr(frameTitle(options))}" width="100%" height="450" frameborder="0"></iframe>`;
 }
 
 export function generateScriptEmbedCode(chartId: string, options: EmbedOptions = {}): string {
@@ -111,5 +118,5 @@ export function generateScriptEmbedCode(chartId: string, options: EmbedOptions =
 		}
 	}
 	return `<div id="${uniqueId}"></div>
-<script src="${base}/embed.js" data-chart="${chartId}" data-target="${uniqueId}"${dataAttrs}></script>`;
+<script src="${base}/embed.js" data-chart="${chartId}" data-target="${uniqueId}" data-title="${attr(frameTitle(options))}"${dataAttrs}></script>`;
 }

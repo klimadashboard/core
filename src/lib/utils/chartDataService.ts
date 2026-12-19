@@ -48,6 +48,8 @@ interface CacheValue {
 	snapshot: ChartSnapshot;
 	expires: number;     // Fresh until (60 min) — within this window, entry is fully valid
 	staleUntil: number;  // Usable until (24h) — past expires but within staleUntil, served as-is
+	/** Built with `textOnly` (no data fetch): must not answer requests that want data */
+	textOnly: boolean;
 }
 
 class LRUCache {
@@ -80,6 +82,8 @@ class LRUCache {
 
 const cache = new LRUCache(10_000);
 const DEFAULT_TTL = 60 * 60 * 1000; // 60 minutes
+/** A chart that answered without data (none for this region, or its request failed) */
+const NO_DATA_TTL = 15 * 60 * 1000;
 const STALE_TTL = 24 * 60 * 60 * 1000; // 24 hours — stale snapshots still served to avoid Directus load
 
 // ---------------------------------------------------------------------------
@@ -104,7 +108,7 @@ const httpInflight = new Map<string, Promise<string>>();
  * Only caches GET requests to base.klimadashboard.org.
  * Chart configs receive this transparently via ChartFetchParams.fetch.
  */
-function createCachedFetch(baseFetch: typeof globalThis.fetch): typeof globalThis.fetch {
+export function createCachedFetch(baseFetch: typeof globalThis.fetch): typeof globalThis.fetch {
 	return (async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
 		const method = (init?.method || 'GET').toUpperCase();
 		if (method !== 'GET') return baseFetch(input, init);
@@ -299,6 +303,9 @@ for (const [path, loader] of Object.entries(dataModules)) {
 	moduleByType.set(chartTypeFromPath(path), loader);
 }
 
+/** Region ids are UUIDs; country codes ("DE") and slugs also pass, nothing with URL syntax */
+const SAFE_REGION_ID = /^[A-Za-z0-9_-]{1,64}$/;
+
 // ---------------------------------------------------------------------------
 // Public API
 // ---------------------------------------------------------------------------
@@ -314,13 +321,22 @@ export async function getChartSnapshots(
 	parentIds: string[],
 	lang: string,
 	fetch: typeof globalThis.fetch,
-	options?: { textOnly?: boolean }
+	options?: { textOnly?: boolean; regionName?: string }
 ): Promise<Record<string, ChartSnapshot>> {
 	if (chartIds.length === 0) return {};
+	// The region often comes straight from a URL (?region= on embeds) and chart configs put it
+	// into Directus URLs: only ids and codes get through, anything else is the national view
+	if (regionId && !SAFE_REGION_ID.test(regionId)) regionId = null;
 
 	// Wrap fetch with HTTP response cache — all Directus calls share this cache.
 	// Chart configs receive this transparently via ChartFetchParams.fetch.
 	const cachedFetch = createCachedFetch(fetch);
+	const textOnly = options?.textOnly ?? false;
+	// Page loads run in parallel with the root layout, so make sure the region name
+	// overrides ("im Saarland", …) are there before chart texts are built
+	await loadRegionNameOverrides(fetch);
+	// Text-only and full generations of the same snapshot run separately
+	const inflightKey = (cacheKey: string) => (textOnly ? `${cacheKey}-text` : cacheKey);
 
 	// Check which charts are already cached or in-flight
 	const result: Record<string, ChartSnapshot> = {};
@@ -330,13 +346,14 @@ export async function getChartSnapshots(
 	for (const id of chartIds) {
 		const cacheKey = `${id}-${regionId || 'national'}-${lang}`;
 		const cached = cache.get(cacheKey);
-		if (cached) {
+		// A text-only snapshot (e.g. from a region page) can't answer a request that wants data
+		if (cached && (textOnly || !cached.textOnly)) {
 			result[id] = cached.snapshot;
-		} else if (inflight.has(cacheKey)) {
+		} else if (inflight.has(inflightKey(cacheKey))) {
 			// Another request is already generating this snapshot — wait for it
 			const chartId = id;
 			inflightWaits.push(
-				inflight.get(cacheKey)!.then((entry) => {
+				inflight.get(inflightKey(cacheKey))!.then((entry) => {
 					if (entry) result[chartId] = entry[1];
 				})
 			);
@@ -366,6 +383,7 @@ export async function getChartSnapshots(
 					'id',
 					'type',
 					'custom_sveltestring',
+					'config',
 					'translations.*',
 					'translations.variables.*'
 				],
@@ -382,20 +400,24 @@ export async function getChartSnapshots(
 		return result;
 	}
 
-	// Page loads run in parallel with the root layout, so make sure the region name
-	// overrides ("im Saarland", …) are there before chart texts are built
-	await loadRegionNameOverrides(fetch);
-
 	// Generate snapshots with concurrency limit and in-flight deduplication
-	const textOnly = options?.textOnly ?? false;
 	const tasks = charts.map((chart) => {
-		const cacheKey = `${chart.id}-${regionId || 'national'}-${lang}`;
+		const key = inflightKey(`${chart.id}-${regionId || 'national'}-${lang}`);
 
 		return () => {
 			// Register in-flight promise so concurrent requests can piggy-back
-			const promise = generateChartSnapshot(chart, regionId, parentIds, lang, translations, cachedFetch, textOnly);
-			inflight.set(cacheKey, promise);
-			return promise.finally(() => inflight.delete(cacheKey));
+			const promise = generateChartSnapshot(
+				chart,
+				regionId,
+				parentIds,
+				lang,
+				translations,
+				cachedFetch,
+				textOnly,
+				options?.regionName
+			);
+			inflight.set(key, promise);
+			return promise.finally(() => inflight.delete(key));
 		};
 	});
 
@@ -460,7 +482,8 @@ async function generateChartSnapshot(
 	lang: string,
 	translations: Record<string, string>,
 	fetch: typeof globalThis.fetch,
-	textOnly: boolean = false
+	textOnly: boolean = false,
+	regionName?: string
 ): Promise<[string, ChartSnapshot] | null> {
 	const content = chart.translations?.[0];
 	if (!content) return null;
@@ -478,6 +501,9 @@ async function generateChartSnapshot(
 		// Step 2: Try server-side data fetch via config.ts (respects global concurrency cap)
 		const chartType = chart.custom_sveltestring || chart.type;
 		let chartData: ChartData | null = null;
+		// No data because of a timeout, an error or the concurrency cap (worth retrying soon),
+		// as opposed to a chart that answered "no data for this region"
+		let transient = !textOnly;
 
 		if (!textOnly) {
 			// Global concurrency gate — only fetch data if under the system-wide limit.
@@ -486,13 +512,16 @@ async function generateChartSnapshot(
 			if (globalActiveFetches < MAX_GLOBAL_FETCHES) {
 				globalActiveFetches++;
 				try {
-					chartData = await fetchChartDataWithTimeout(chartType, {
+					const result = await fetchChartDataWithTimeout(chartType, {
 						regionId,
 						parentIds,
 						lang,
 						fetch,
-						translations
+						translations,
+						chartConfig: chart.config ?? null
 					});
+					chartData = result.data;
+					transient = result.transient;
 				} finally {
 					globalActiveFetches--;
 				}
@@ -518,23 +547,31 @@ async function generateChartSnapshot(
 				table
 			};
 		} else {
-			// Fallback: text-only snapshot with unresolved placeholders stripped
+			// Fallback: text-only snapshot. The page knows the region's name even without data;
+			// the other placeholders are stripped
+			const named = (value: string) =>
+				stripUnresolved(regionName ? value.replace(/\{\{regionName\}\}/g, regionName) : value);
 			snapshot = {
-				title: stripUnresolved(resolvedText.title),
-				heading: stripUnresolved(resolvedText.heading),
-				text: stripUnresolved(resolvedText.text),
-				methods: stripUnresolved(resolvedText.methods),
-				source: stripUnresolved(resolvedText.source)
+				title: named(resolvedText.title),
+				heading: named(resolvedText.heading),
+				text: named(resolvedText.text),
+				methods: named(resolvedText.methods),
+				source: named(resolvedText.source)
 			};
 		}
 
 		// Step 6: Cache with appropriate TTL
-		const ttl = chartData ? await getChartTTL(chartType) : DEFAULT_TTL;
+		// A chart without data for this region is asked again after a short while only (configs
+		// also return null when their request failed), not on every request
+		const ttl = chartData ? await getChartTTL(chartType) : NO_DATA_TTL;
 		const cacheKey = `${chart.id}-${regionId || 'national'}-${lang}`;
 		cache.set(cacheKey, {
 			snapshot,
 			expires: Date.now() + ttl,
-			staleUntil: Date.now() + STALE_TTL
+			staleUntil: Date.now() + STALE_TTL,
+			// A chart whose data fetch failed, timed out or was skipped is cached as text-only,
+			// so the next request that wants data retries instead of getting this for an hour
+			textOnly: textOnly || (!chartData && transient && moduleByType.has(chartType))
 		});
 
 		return [chart.id, snapshot];
@@ -555,22 +592,27 @@ async function fetchChartDataWithTimeout(
 	chartType: string,
 	params: ChartFetchParams,
 	timeoutMs = 5000
-): Promise<ChartData | null> {
+): Promise<{ data: ChartData | null; transient: boolean }> {
 	const loader = moduleByType.get(chartType);
-	if (!loader) return null;
+	if (!loader) return { data: null, transient: false };
 
 	try {
 		const mod = await loader();
-		if (typeof mod.fetchChartData !== 'function') return null;
+		if (typeof mod.fetchChartData !== 'function') return { data: null, transient: false };
 
+		const TIMEOUT = Symbol('timeout');
+		let timer: ReturnType<typeof setTimeout> | undefined;
 		const result = await Promise.race([
 			mod.fetchChartData(params),
-			new Promise<null>((resolve) => setTimeout(() => resolve(null), timeoutMs))
-		]);
+			new Promise<typeof TIMEOUT>((resolve) => {
+				timer = setTimeout(() => resolve(TIMEOUT), timeoutMs);
+			})
+		]).finally(() => clearTimeout(timer));
 
-		return result;
+		if (result === TIMEOUT) return { data: null, transient: true };
+		return { data: (result as ChartData | null) ?? null, transient: false };
 	} catch {
-		return null;
+		return { data: null, transient: true };
 	}
 }
 
@@ -606,11 +648,20 @@ function resolveChartPlaceholders(
 	const result: Record<string, string> = {};
 	for (const [field, value] of Object.entries(text)) {
 		let resolved = resolveRegionPrepositions(value);
-		// Resolve conditional blocks: {{#if key}}...{{/if}} and {{#if not key}}...{{/if}}
+		// Resolve conditional blocks: {{#if key}}, {{#if not key}} and {{#if key == "value"}}
+		// (as in Card.svelte; rich text editors encode the quotes as &quot;)
 		resolved = resolved.replace(
-			/\{\{#if\s+(not\s+)?(\w+)\}\}([\s\S]*?)\{\{\/if\}\}/g,
-			(_: string, negation: string | undefined, key: string, content: string) => {
-				const val = placeholders[key];
+			/\{\{#if\s+(?:(not\s+)?(\w+)|(\w+)\s*==\s*(?:"|&quot;)(.*?)(?:"|&quot;))\}\}([\s\S]*?)\{\{\/if\}\}/g,
+			(
+				_: string,
+				negation: string | undefined,
+				key: string | undefined,
+				eqKey: string | undefined,
+				eqVal: string | undefined,
+				content: string
+			) => {
+				if (eqKey !== undefined) return String(placeholders[eqKey] ?? '') === eqVal ? content : '';
+				const val = placeholders[key!];
 				const show = negation ? !val : !!val;
 				return show ? content : '';
 			}
@@ -627,8 +678,17 @@ function resolveChartPlaceholders(
 
 /** Strip unresolved {{placeholder}} patterns from text */
 function stripUnresolved(text: string): string {
-	let result = text.replace(/\{\{#if\s+(not\s+)?\w+\}\}[\s\S]*?\{\{\/if\}\}/g, '');
-	result = result.replace(/\{\{\w+\}\}/g, '');
+	// any conditional block, also {{#if key == "value"}}
+	let result = text.replace(/\{\{#if\s[^}]*\}\}[\s\S]*?\{\{\/if\}\}/g, '');
+	// A sentence with a value that is not there is left out as a whole, rather than read as
+	// "… Gesamtkapazität in ." (in the page text and in search results). A sentence ends at . ! ?
+	// before a space, a tag or the end, so "1.000" or "2,5" inside a sentence does not split it.
+	const inSentence = String.raw`(?:[^.!?<>]|[.!?](?![\s<]|$))*`;
+	result = result.replace(
+		new RegExp(`${inSentence}\\{\\{[\\w-]+\\}\\}${inSentence}[.!?]?`, 'g'),
+		''
+	);
+	result = result.replace(/<p>\s*<\/p>/g, '');
 	return result.trim();
 }
 

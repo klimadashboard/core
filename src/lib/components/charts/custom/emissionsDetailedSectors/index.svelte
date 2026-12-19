@@ -1,4 +1,5 @@
 <script>
+	import ChartSettings from '$lib/components/charts/ChartSettings.svelte';
 	import HistoryChart from './HistoryChart.svelte';
 	import SectorsTreeChart from './SectorsTreeChart.svelte';
 	import { glossaryItem } from '$lib/stores/glossary';
@@ -49,7 +50,7 @@
 		{
 			label: 'Industrie',
 			color: 'industry',
-			colorCode: '#373949',
+			colorCode: '#616480',
 			colorCodeHighlighted: '#21222c',
 			colorCodeLight: '#e2e3e9',
 			iconComponent: IconBuildingFactory2
@@ -417,7 +418,7 @@
 </script>
 
 {#if sortedData}
-	<div class="flex flex-wrap gap-5 items-center sm:justify-center md:justify-start">
+	<ChartSettings>
 		<Select
 			label={page.data.translations?.greenhouseGas || 'Treibhausgas'}
 			hideLabel
@@ -439,7 +440,9 @@
 				max={maxYear}
 			/>
 		</div>
+	</ChartSettings>
 
+	<ChartSettings secondary>
 		{#if memoAvailable}
 			<div class="flex items-center gap-1">
 				<Toggle
@@ -455,9 +458,9 @@
 		{/if}
 
 		<Toggle label="Absolute Werte" bind:checked={useAbsoluteUnits} />
-	</div>
+	</ChartSettings>
 
-	<div class="relative overflow-hidden mt-6 py-1 border-b sm:text-lg">
+	<div class="relative overflow-hidden mt-6 py-1 border-b t-body">
 		<div class="breadcrumb-slider overflow-x-auto flex items-center pr-8">
 			<button
 				class="flex space-x-1 items-center group"
@@ -475,10 +478,10 @@
 				{/if}
 				<span>
 					<span
-						class="underline-offset-2 group-hover:underline group-disabled:no-underline font-bold"
+						class="underline-offset-2 group-hover:underline group-disabled:no-underline font-semibold"
 						>Gesamtemissionen {selectedYear}</span
 					>
-					<span class="text-sm opacity-70 pb-[2px]"
+					<span class="t-meta pb-[2px]"
 						>{totalSelectedYear.toFixed(2).replace('.', ',')} Mt CO₂eq (100%)</span
 					>
 				</span>
@@ -498,7 +501,7 @@
 					<span class="group-hover:underline group-disabled:no-underline underline-offset-2"
 						>{@html selectedKsg?.label}</span
 					>
-					<span class="text-sm max-sm:hidden opacity-70 pb-[2px]"
+					<span class="t-meta max-sm:hidden pb-[2px]"
 						>{selectedKsg?.absolute[_y].toFixed(2).replace('.', ',')} Mt CO₂eq ({(
 							((selectedKsg?.absolute[_y] ?? 0) / totalSelectedYear) *
 							100
@@ -516,7 +519,7 @@
 					<span>
 						{@html selectedCrf?.label}
 					</span>
-					<span class="text-sm max-sm:hidden opacity-70 pb-[2px] ml-1"
+					<span class="t-meta max-sm:hidden pb-[2px] ml-1"
 						>{(selectedCrf?.absolute[_y] ?? 0).toLocaleString('de-AT', {
 							minimumFractionDigits: 1,
 							maximumFractionDigits: 1

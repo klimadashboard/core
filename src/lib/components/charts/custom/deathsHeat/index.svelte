@@ -1,4 +1,5 @@
 <script>
+	import ChartSettings from '$lib/components/charts/ChartSettings.svelte';
 	import Select from '$lib/components/ui/Select.svelte';
 	import Toggle from '$lib/components/ui/Toggle.svelte';
 	import { Chart, AxisX, AxisY, Tooltip } from '$lib/components/charts/primitives';
@@ -98,28 +99,25 @@
 	loadData();
 </script>
 
-<div class="flex flex-wrap items-center gap-3 mb-4">
-	<Select
-		label="Region"
-		bind:value={selectedRegion}
-		options={regionOptions}
-		hideLabel
-		disabled={regions.length <= 1}
-	/>
+<ChartSettings>
+	{#if regions.length > 1}
+		<Select label="Region" bind:value={selectedRegion} options={regionOptions} hideLabel />
+	{/if}
 	{#if variant.perCapita}
 		<Toggle label="Pro 100.000 Einw." bind:checked={perCapita} />
 	{/if}
-	{#if variant.periodLabel}
-		<p class="text-sm text-gray-600 dark:text-gray-400">Sommer: {variant.periodLabel}</p>
-	{/if}
-</div>
+</ChartSettings>
+
+{#if variant.periodLabel}
+	<p class="mb-2 t-small">Sommer: {variant.periodLabel}</p>
+{/if}
 
 {#if loading}
 	<div class="h-80 animate-pulse rounded bg-gray-100 dark:bg-gray-800"></div>
 {:else if error}
 	<div class="h-80 flex items-center justify-center text-red-500">{error}</div>
 {:else if dataset.length === 0}
-	<div class="h-80 flex items-center justify-center text-gray-500 dark:text-gray-400">
+	<div class="h-80 flex items-center justify-center t-small">
 		Keine Daten verfügbar
 	</div>
 {:else}

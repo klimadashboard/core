@@ -8,17 +8,30 @@ import { readItems } from '@directus/sdk';
 import getDirectusInstance from '$lib/utils/directus';
 import { getRegions } from '$lib/utils/regions';
 import { PUBLIC_VERSION } from '$env/static/public';
+import { formatNumber as formatInt } from '$lib/utils/formatters';
 import { PRIVACY_THRESHOLD } from '$lib/components/charts/utils/privacyFilter';
 import { getAggregateMembers } from '$lib/utils/regionAggregation';
+import {
+	getPopulationSeries,
+	getRegionPopulationSeries,
+	populationInYear,
+	withPopulation,
+	withRegionPopulation,
+	type PopulationPoint
+} from '$lib/utils/population';
 import { regionPhrases } from '$lib/utils/regionPhrase';
+
+/**
+ * Population year that goes with a car stock period: the population figure closest to the
+ * stock's Stichtag. DE: stock on 01.01.YYYY ↔ population on 31.12.(YYYY−1), which counts for
+ * year YYYY−1 in the population table. AT keeps the same year (population Stichtag 1.1.).
+ */
+const populationYearFor = (period: string | number): number =>
+	PUBLIC_VERSION === 'de' ? Number(period) - 1 : Number(period);
 
 // =============================================================================
 // Types
 // =============================================================================
-
-export interface CarDensityParams {
-	regionId?: string;
-}
 
 export interface RawMobilityRecord {
 	period: string;
@@ -33,6 +46,7 @@ export interface RegionShape {
 	code_short?: string;
 	name: string;
 	layer: string;
+	layer_label?: string | null;
 	country: string;
 	population: number;
 	center?: [number, number];
@@ -48,6 +62,8 @@ export interface TimeSeriesPoint {
 export interface RegionWithData extends RegionShape {
 	cars: TimeSeriesPoint[];
 	carsPer1000Inhabitants: TimeSeriesPoint[];
+	/** Population used for the density of each period (shown in the table) */
+	populationSeries?: TimeSeriesPoint[];
 	carsPrivateShare: TimeSeriesPoint[];
 	carsCompanyShare: TimeSeriesPoint[];
 }
@@ -68,7 +84,7 @@ export interface CarDensityData {
 
 /** Colors with light/dark mode variants for accessibility */
 export const colors = {
-	cars: { light: '#84112E', dark: '#E85A7A' },
+	cars: { light: '#84112E', dark: '#FF8595' },
 	carsLight: { light: '#B5173F', dark: '#F08CA3' },
 	private: { light: '#B04C21', dark: '#E8844D' },
 	privateLight: { light: '#D75D28', dark: '#F5A86A' },
@@ -103,6 +119,16 @@ export async function fetchData(
 			: (inputRegion.codeShort ?? inputRegion.code)
 		: null;
 
+	// German Bundesland / Deutschland: sum the Kreise directly
+	if (
+		countryCode === 'DE' &&
+		inputRegion &&
+		(inputRegion.layer === 'state' || inputRegion.layer === 'country')
+	) {
+		const summed = await fetchGermanDistrictSum(fetchFn, inputRegion);
+		if (summed) return summed;
+	}
+
 	// Build filter for mobility data - only fetch for specific region if provided
 	const mobilityFilter: any = {
 		country: { _eq: countryCode },
@@ -115,14 +141,27 @@ export async function fetchData(
 		mobilityFilter.region = { _eq: regionCode };
 	}
 
+	const fetchRows = (filter: any) =>
+		directus.request(
+			readItems<RawMobilityRecord>('mobility_cars', {
+				filter,
+				fields: ['period', 'region', 'category', 'value', 'source'],
+				limit: -1
+			})
+		);
+
+	// Kreisfreie Stadt (AGS xxxxx000): same area as its Kreis, whose series (KBA FZ 1.2) is longer
+	// and more current than the municipal one (FZ 3), so use the Kreis rows when there are any
+	const districtCode =
+		countryCode === 'DE' && inputRegion?.layer === 'municipality' && /^\d{5}000$/.test(regionCode ?? '')
+			? regionCode!.slice(0, 5)
+			: null;
+	const districtData = districtCode
+		? await fetchRows({ ...mobilityFilter, region: { _eq: districtCode } })
+		: [];
+
 	// Fetch mobility data (filtered if region specified)
-	let rawData = await directus.request(
-		readItems<RawMobilityRecord>('mobility_cars', {
-			filter: mobilityFilter,
-			fields: ['period', 'region', 'category', 'value', 'source'],
-			limit: -1
-		})
-	);
+	let rawData = districtData.length ? districtData : await fetchRows(mobilityFilter);
 
 	// If no direct data found for region, try to aggregate from child municipalities
 	// This handles cases like Vienna (state) where data exists at Bezirk level
@@ -152,7 +191,13 @@ export async function fetchData(
 		const privacyTracker = { hasPrivacySuppression: false };
 
 		// Build region data from the filtered results
-		const regionWithData = buildRegionWithDataFromRaw(inputRegion, rawData, privacyTracker);
+		const popSeries = await getRegionPopulationSeries(inputRegion.id, fetchFn);
+		const regionWithData = buildRegionWithDataFromRaw(
+			inputRegion,
+			rawData,
+			privacyTracker,
+			popSeries
+		);
 
 		// For national comparison, we need to fetch national stats separately
 		// Use a lightweight approach - just get the country-level data if available
@@ -197,7 +242,7 @@ async function fetchChildMunicipalities(
 				layer: { _eq: 'municipality' },
 				country: { _eq: countryCode }
 			},
-			fields: ['id', 'code', 'code_short', 'name', 'layer', 'country', 'population', 'parents'],
+			fields: ['id', 'code', 'code_short', 'name', 'layer', 'country', 'parents'],
 			limit: -1
 		})
 	) as RegionShape[];
@@ -206,7 +251,7 @@ async function fetchChildMunicipalities(
 	// IMPORTANT: Exclude municipalities with the same name as the parent
 	// (to avoid including aggregate entries like Wien 90001)
 	const parentNameLower = parentRegion.name?.toLowerCase() || '';
-	return allMunicipalities.filter((m) => {
+	const children = allMunicipalities.filter((m) => {
 		const muniNameLower = m.name?.toLowerCase() || '';
 		// Exclude same-name municipalities
 		if (parentNameLower && muniNameLower === parentNameLower) {
@@ -218,6 +263,9 @@ async function fetchChildMunicipalities(
 			m.parents.some((p: any) => p.id === parentRegion.id)
 		);
 	});
+	return (await withPopulation(children as (RegionShape & { id: string })[], fetchFn)).map(
+		(m) => ({ ...m, population: m.population ?? 0 })
+	);
 }
 
 /** Fetch and aggregate data from child municipalities when no direct data exists */
@@ -259,6 +307,94 @@ async function fetchAggregatedFromChildren(
 		return null;
 	}
 
+	// Population of the children per year (historic values from the population table)
+	const childSeries = await getPopulationSeries(
+		childMunicipalities.map((m) => m.id),
+		fetchFn
+	);
+	const populationAt = (year: number) =>
+		childMunicipalities.reduce(
+			(sum, m) =>
+				sum +
+				(populationInYear(childSeries.get(m.id ?? ''), year, { nearest: true }) ??
+					m.population ??
+					0),
+			0
+		);
+	const totalPopulation = childMunicipalities.reduce((sum, m) => sum + (m.population || 0), 0);
+	return buildAggregate(fetchFn, parentRegion, rawData, totalPopulation, countryCode, populationAt);
+}
+
+/**
+ * German Bundesland / Deutschland: no own rows in mobility_cars, so sum the Kreise
+ * (5-digit AGS; a Bundesland's Kreise start with its 2-digit code). Going through
+ * the Gemeinden instead would mean a query with thousands of codes.
+ */
+/** Code of the national total rows in mobility_cars (the region code of Deutschland) */
+const NATIONAL_CODE_DE = 'de';
+
+/**
+ * Kreis rows, but for every period with an official national total (region 'de') that total
+ * instead: the Kreise miss the cars the KBA assigns to no Zulassungsbezirk ("Sonstige").
+ */
+function preferNationalTotal(
+	rows: RawMobilityRecord[],
+	kreisRows: RawMobilityRecord[]
+): RawMobilityRecord[] {
+	const national = rows.filter((r) => r.region === NATIONAL_CODE_DE && r.category === 'Insgesamt');
+	const covered = new Set(national.map((r) => r.period));
+	return [...national, ...kreisRows.filter((r) => !covered.has(r.period))];
+}
+
+async function fetchGermanDistrictSum(
+	fetchFn: typeof fetch,
+	parentRegion: Region
+): Promise<CarDensityData | null> {
+	const directus = getDirectusInstance(fetchFn);
+	const filter: any = {
+		country: { _eq: 'DE' },
+		category: { _in: ['Privat', 'Firmen', 'Insgesamt'] }
+	};
+	if (parentRegion.layer === 'state') filter.region = { _starts_with: parentRegion.code };
+
+	const rows = await directus.request(
+		readItems<RawMobilityRecord>('mobility_cars', {
+			filter,
+			fields: ['period', 'region', 'category', 'value', 'source'],
+			limit: -1
+		})
+	);
+	const kreisRows = rows.filter((r) => /^\d{5}$/.test(r.region)); // Kreise only, no Gemeinde rows
+	// Deutschland: the official national total where available (it also counts the cars the
+	// KBA assigns to no Kreis, "Sonstige"), the sum of the Kreise for the other years
+	const rawData =
+		parentRegion.layer === 'country' ? preferNationalTotal(rows, kreisRows) : kreisRows;
+
+	if (rawData.length === 0) return null;
+	const series = await getRegionPopulationSeries(parentRegion.id, fetchFn);
+	const populationAt = (year: number) =>
+		populationInYear(series, year, { nearest: true }) ?? parentRegion.population ?? 0;
+	return buildAggregate(
+		fetchFn,
+		parentRegion,
+		rawData,
+		parentRegion.population ?? 0,
+		'DE',
+		populationAt
+	);
+}
+
+/** Sum records of several child regions into one region's time series */
+async function buildAggregate(
+	fetchFn: typeof fetch,
+	parentRegion: Region,
+	rawData: RawMobilityRecord[],
+	totalPopulation: number,
+	countryCode: string,
+	/** Population of a year; defaults to totalPopulation for every year */
+	populationAt: (year: number) => number = () => totalPopulation
+): Promise<CarDensityData> {
+
 	// Extract metadata
 	const sources = Array.from(new Set(rawData.map((d) => d.source).filter(Boolean)));
 	const source = sources.join(', ');
@@ -281,8 +417,6 @@ async function fetchAggregatedFromChildren(
 		dataByCode.get(record.region)!.push(record);
 	}
 
-	// Calculate total population from child municipalities
-	const totalPopulation = childMunicipalities.reduce((sum, m) => sum + (m.population || 0), 0);
 
 	// Aggregate data across all periods
 	const cars: TimeSeriesPoint[] = periods.map((p) => {
@@ -294,11 +428,16 @@ async function fetchAggregatedFromChildren(
 		return { period: p, value: sum };
 	});
 
-	const carsPer1000Inhabitants: TimeSeriesPoint[] = periods.map((p) => {
+	const populationSeries: TimeSeriesPoint[] = periods.map((p) => {
+		const population = populationAt(populationYearFor(p));
+		return { period: p, value: population > 0 ? population : null };
+	});
+	const carsPer1000Inhabitants: TimeSeriesPoint[] = periods.map((p, i) => {
 		const total = cars.find((c) => c.period === p)?.value ?? 0;
+		const population = populationSeries[i].value;
 		return {
 			period: p,
-			value: totalPopulation > 0 ? Math.round((total / totalPopulation) * 1000) : null
+			value: population ? (total / population) * 1000 : null
 		};
 	});
 
@@ -341,11 +480,13 @@ async function fetchAggregatedFromChildren(
 		code_short: parentRegion.codeShort,
 		name: parentRegion.name,
 		layer: parentRegion.layer,
+		layer_label: (parentRegion as any).layer_label ?? null,
 		country: countryCode,
 		population: totalPopulation,
 		center: parentRegion.center as [number, number] | undefined,
 		cars,
 		carsPer1000Inhabitants,
+		populationSeries,
 		carsPrivateShare,
 		carsCompanyShare
 	};
@@ -375,7 +516,8 @@ async function fetchAggregatedFromChildren(
 function buildRegionWithDataFromRaw(
 	inputRegion: Region,
 	rawData: RawMobilityRecord[],
-	privacyTracker?: { hasPrivacySuppression: boolean }
+	privacyTracker?: { hasPrivacySuppression: boolean },
+	popSeries?: PopulationPoint[]
 ): RegionWithData {
 	const periods = Array.from(new Set(rawData.map((d) => d.period))).sort(
 		(a, b) => Number(a) - Number(b)
@@ -399,11 +541,17 @@ function buildRegionWithDataFromRaw(
 
 	const population = inputRegion.population ?? 0;
 
-	const carsPer1000Inhabitants = periods.map((p) => {
+	// Population closest to the stock Stichtag of each period, falling back to the latest figure
+	const populationSeries = periods.map((p) => {
+		const pop = populationInYear(popSeries, populationYearFor(p), { nearest: true }) ?? population;
+		return { period: p, value: pop > 0 ? pop : null };
+	});
+	const carsPer1000Inhabitants = periods.map((p, i) => {
 		const total = cars.find((c) => c.period === p)?.value ?? null;
+		const pop = populationSeries[i].value;
 		return {
 			period: p,
-			value: total != null && population > 0 ? Math.round((total / population) * 1000) : null
+			value: total != null && pop ? (total / pop) * 1000 : null
 		};
 	});
 
@@ -428,48 +576,98 @@ function buildRegionWithDataFromRaw(
 		code_short: inputRegion.codeShort,
 		name: inputRegion.name,
 		layer: inputRegion.layer,
+		layer_label: inputRegion.layer_label ?? null,
 		country: '',
 		population,
 		center: inputRegion.center as [number, number] | undefined,
 		cars,
 		carsPer1000Inhabitants,
+		populationSeries,
 		carsPrivateShare,
 		carsCompanyShare
 	};
 }
 
-/** Fetch lightweight national data for comparison */
+/**
+ * National comparison series: the 'Insgesamt' rows of all 5-digit codes (DE: Kreise,
+ * AT: Gemeinden — so no Gemeinde/Kreis double counting) summed per year, divided by the
+ * country's population from the population table. Empty when the data cannot be loaded.
+ */
 async function fetchNationalData(
 	fetchFn: typeof fetch,
 	countryCode: string,
 	periods: string[]
 ): Promise<RegionWithData> {
 	const directus = getDirectusInstance(fetchFn);
+	const name = countryCode === 'DE' ? 'Deutschland' : 'Österreich';
 
-	// Try to get pre-aggregated national data if available
-	// Or compute a simple estimate based on country population
-	const countryPopulation = countryCode === 'DE' ? 84_000_000 : 9_000_000; // Approximate
+	try {
+		const [rows, countries] = await Promise.all([
+			directus.request(
+				readItems('mobility_cars', {
+					filter: { country: { _eq: countryCode }, category: { _eq: 'Insgesamt' } },
+					fields: ['period', 'region', 'value'],
+					limit: -1
+				})
+			) as Promise<Pick<RawMobilityRecord, 'period' | 'region' | 'value'>[]>,
+			directus.request(
+				readItems('regions', {
+					filter: { layer: { _eq: 'country' }, country: { _eq: countryCode } },
+					fields: ['id'],
+					limit: 1
+				})
+			) as Promise<{ id: string }[]>
+		]);
 
-	// For now, return placeholder national data
-	// In production, this could be cached or pre-computed
-	const nationalCarsPerCapita = countryCode === 'DE' ? 580 : 570; // Approximate averages
+		const totals = new Map<string, number>();
+		const nationalCode = countryCode.toLowerCase();
+		for (const r of rows) {
+			if (!/^\d{5}$/.test(r.region) || r.value == null) continue;
+			totals.set(r.period, (totals.get(r.period) ?? 0) + r.value);
+		}
+		// The official national total (incl. "Sonstige") replaces the Kreis sum where available
+		for (const r of rows) {
+			if (r.region === nationalCode && r.value != null) totals.set(r.period, r.value);
+		}
+		const series = await getRegionPopulationSeries(countries[0]?.id, fetchFn);
 
+		if (totals.size > 0 && series.length > 0) {
+			const latestPopulation = series[series.length - 1].value;
+			return {
+				code: 'ALL',
+				name,
+				layer: 'national',
+				country: countryCode,
+				population: latestPopulation,
+				cars: periods.map((p) => ({ period: p, value: totals.get(p) ?? null })),
+				carsPer1000Inhabitants: periods.map((p) => {
+					const cars = totals.get(p);
+					const population = populationInYear(series, populationYearFor(p), { nearest: true });
+					return {
+						period: p,
+						value: cars != null && population ? (cars / population) * 1000 : null
+					};
+				}),
+				carsPrivateShare: periods.map((p) => ({ period: p, value: null })),
+				carsCompanyShare: periods.map((p) => ({ period: p, value: null }))
+			};
+		}
+	} catch (e) {
+		console.warn('[CarDensity] National series unavailable:', e);
+	}
+
+	// No national figures: leave the comparison empty rather than showing estimates
+	const none = periods.map((p) => ({ period: p, value: null }));
 	return {
 		code: 'ALL',
-		name: countryCode === 'DE' ? 'Deutschland' : 'Österreich',
+		name,
 		layer: 'national',
 		country: countryCode,
-		population: countryPopulation,
-		cars: periods.map((p) => ({
-			period: p,
-			value: Math.round((countryPopulation * nationalCarsPerCapita) / 1000)
-		})),
-		carsPer1000Inhabitants: periods.map((p) => ({
-			period: p,
-			value: nationalCarsPerCapita
-		})),
-		carsPrivateShare: periods.map((p) => ({ period: p, value: 85 })), // Approximate
-		carsCompanyShare: periods.map((p) => ({ period: p, value: 15 })) // Approximate
+		population: 0,
+		cars: none,
+		carsPer1000Inhabitants: none,
+		carsPrivateShare: none,
+		carsCompanyShare: none
 	};
 }
 
@@ -549,7 +747,7 @@ function enrichRegionWithData(shape: RegionShape, regionData: RawMobilityRecord[
 		return {
 			period: p,
 			value:
-				total != null && shape.population ? Math.round((total / shape.population) * 1000) : null
+				total != null && shape.population ? (total / shape.population) * 1000 : null
 		};
 	});
 
@@ -588,7 +786,7 @@ function aggregateRegion(
 		const total = cars.find((d) => d.period === p)?.value ?? 0;
 		return {
 			period: p,
-			value: popSum > 0 ? Math.round((total / popSum) * 1000) : null
+			value: popSum > 0 ? (total / popSum) * 1000 : null
 		};
 	});
 
@@ -680,7 +878,7 @@ function getRegionData(
 			}, 0);
 			return {
 				period: p,
-				value: country.population > 0 ? Math.round((totalCars / country.population) * 1000) : null
+				value: country.population > 0 ? (totalCars / country.population) * 1000 : null
 			};
 		}),
 
@@ -844,20 +1042,27 @@ export function getLatestData(
 // =============================================================================
 
 /** Get table columns */
-export function getTableColumns(): TableColumn[] {
-	return [
+export function getTableColumns(withShares = true): TableColumn[] {
+	const columns: TableColumn[] = [
 		{ key: 'period', label: 'Jahr', align: 'left' },
 		{
 			key: 'cars',
-			label: 'Autos gesamt',
+			label: PUBLIC_VERSION === 'de' ? 'Pkw gesamt (Stichtag 01.01.)' : 'Pkw gesamt',
+			align: 'right',
+			format: (v) => (typeof v === 'number' ? v.toLocaleString('de-DE') : '–')
+		},
+		{
+			key: 'population',
+			label: PUBLIC_VERSION === 'de' ? 'Einwohner:innen (31.12. Vorjahr)' : 'Einwohner:innen',
 			align: 'right',
 			format: (v) => (typeof v === 'number' ? v.toLocaleString('de-DE') : '–')
 		},
 		{
 			key: 'carsPer1000',
-			label: 'Autos pro 1000 EW',
+			label: 'Pkw pro 1.000 EW',
 			align: 'right',
-			format: (v) => (typeof v === 'number' ? v.toLocaleString('de-DE') : '–')
+			// unrounded in the data, whole cars as in the chart
+			format: (v) => (typeof v === 'number' ? formatInt(v) : '–')
 		},
 		{
 			key: 'privateShare',
@@ -872,6 +1077,10 @@ export function getTableColumns(): TableColumn[] {
 			format: (v) => (typeof v === 'number' ? `${v.toFixed(1)}%` : '–')
 		}
 	];
+	// Without any private/company figures (DE Kreise) the two share columns stay hidden
+	return withShares
+		? columns
+		: columns.filter((c) => c.key !== 'privateShare' && c.key !== 'companyShare');
 }
 
 /** Build table rows from region data */
@@ -881,6 +1090,7 @@ export function buildTableRows(
 ): Array<{
 	period: string;
 	cars: number | null;
+	population: number | null;
 	carsPer1000: number | null;
 	privateShare: number | null;
 	companyShare: number | null;
@@ -888,6 +1098,7 @@ export function buildTableRows(
 	return periods.map((period) => ({
 		period,
 		cars: region.cars.find((d) => d.period === period)?.value ?? null,
+		population: region.populationSeries?.find((d) => d.period === period)?.value ?? null,
 		carsPer1000: region.carsPer1000Inhabitants.find((d) => d.period === period)?.value ?? null,
 		privateShare: region.carsPrivateShare.find((d) => d.period === period)?.value ?? null,
 		companyShare: region.carsCompanyShare.find((d) => d.period === period)?.value ?? null
@@ -933,14 +1144,14 @@ export function getPlaceholders(
 	const carsPerTen = (latest.carsPer1000 ?? 0) / 100;
 
 	// Comparison to national
-	const vsNational = (latest.carsPer1000 ?? 0) - (nationalLatest.carsPer1000 ?? 0);
-	const vsNationalPercent =
-		(nationalLatest.carsPer1000 ?? 0) > 0
-			? ((latest.carsPer1000 ?? 0) / (nationalLatest.carsPer1000 ?? 1) - 1) * 100
-			: 0;
+	const per1000 = latest.carsPer1000 ?? 0;
+	const nationalPer1000 = nationalLatest.carsPer1000 ?? 0;
+	const vsNational = per1000 - nationalPer1000;
+	const vsNationalPercent = nationalPer1000 > 0 ? (per1000 / nationalPer1000 - 1) * 100 : 0;
 
 	// Format numbers for display in text templates
-	const formatNumber = (n: number) => n.toLocaleString('de-DE');
+	// Densities are unrounded in the data; texts show whole cars
+	const formatNumber = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 0 });
 	const formatPercent = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 	const baseName = region?.name ?? regionData.name;
@@ -950,7 +1161,58 @@ export function getPlaceholders(
 		? withLayerLabel(baseName, layerLabel)
 		: baseName;
 	const countryName = data.country?.name ?? (PUBLIC_VERSION === 'at' ? 'Österreich' : 'Deutschland');
-	const nationalCarsPerTen = (nationalLatest.carsPer1000 ?? 0) / 100;
+	const nationalCarsPerTen = nationalPer1000 / 100;
+
+	// ---- Texts of the density view (heading / text in Directus), German and English ----
+	// Change since the first year with a value and gap to the country average, computed from the
+	// unrounded densities and rounded to one decimal as in the chart ("+2,7 % seit 2020"); the sign
+	// of the rounded value picks the wording. The comparison is empty for the country itself, so the templates read well there.
+	const round1 = (v: number) => Math.round(v * 10) / 10;
+	const densityFirst = regionData.carsPer1000Inhabitants.find(
+		(d): d is { period: string; value: number } => d.value != null
+	);
+	const changePct = round1(
+		densityFirst && densityFirst.value > 0 ? (per1000 / densityFirst.value - 1) * 100 : 0
+	);
+	const gapPct = round1(vsNationalPercent);
+	const hasNational = region?.layer !== 'country' && nationalPer1000 > 0;
+	const isDe = PUBLIC_VERSION === 'de';
+
+	const pctDe = (v: number) => `${formatPercent(Math.abs(v))} %`;
+	const nationalAverageDe = `${countryName}-Durchschnitt`;
+	const densityTrendDescription =
+		changePct > 0
+			? `um ${pctDe(changePct)} gestiegen`
+			: changePct < 0
+				? `um ${pctDe(changePct)} gesunken`
+				: 'gleich geblieben';
+	// " – 8,0 % mehr als im Deutschland-Durchschnitt (589)", to append to a sentence
+	const vsNationalSuffix = !hasNational
+		? ''
+		: gapPct === 0
+			? ` – genauso viele wie im ${nationalAverageDe}`
+			: ` – ${pctDe(gapPct)} ${gapPct > 0 ? 'mehr' : 'weniger'} als im ${nationalAverageDe} (${formatNumber(nationalPer1000)})`;
+	const vsNationalSentence = !hasNational
+		? ''
+		: gapPct === 0
+			? `Damit entspricht die Pkw-Dichte genau dem ${nationalAverageDe}.`
+			: `Damit liegt die Pkw-Dichte ${pctDe(gapPct)} ${gapPct > 0 ? 'über' : 'unter'} dem ${nationalAverageDe} von ${formatNumber(nationalPer1000)} Pkw pro 1.000 Einwohner:innen.`;
+
+	const formatEn = (n: number, digits = 0) =>
+		n.toLocaleString('en-GB', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+	const pctEn = (v: number) => `${formatEn(Math.abs(v), 1)}%`;
+	const countryNameEn = PUBLIC_VERSION === 'at' ? 'Austria' : 'Germany';
+	const densityTrendDescriptionEn =
+		changePct > 0
+			? `risen by ${pctEn(changePct)}`
+			: changePct < 0
+				? `fallen by ${pctEn(changePct)}`
+				: 'remained unchanged';
+	const vsNationalSentenceEn = !hasNational
+		? ''
+		: gapPct === 0
+			? `This is exactly the ${countryNameEn} average.`
+			: `This is ${pctEn(gapPct)} ${gapPct > 0 ? 'above' : 'below'} the ${countryNameEn} average of ${formatEn(nationalPer1000)} cars per 1,000 inhabitants.`;
 
 	return {
 		regionName,
@@ -960,13 +1222,13 @@ export function getPlaceholders(
 		latestPeriod: latest.period,
 		totalCars: formatNumber(latest.cars ?? 0),
 		totalCarsRaw: latest.cars ?? 0,
-		carsPer1000: latest.carsPer1000 ?? 0,
+		carsPer1000: Math.round(per1000),
 		carsPerTen: Math.round(carsPerTen * 10) / 10,
 		privateShare: latest.privateShare ?? 0,
 		companyShare: latest.companyShare ?? 0,
 		privateShareFormatted: formatPercent(latest.privateShare ?? 0),
 		companyShareFormatted: formatPercent(latest.companyShare ?? 0),
-		nationalCarsPer1000: nationalLatest.carsPer1000 ?? 0,
+		nationalCarsPer1000: Math.round(nationalPer1000),
 		nationalCarsPerTen: Math.round(nationalCarsPerTen * 10) / 10,
 		nationalPrivateShare: nationalLatest.privateShare ?? 0,
 		nationalCompanyShare: nationalLatest.companyShare ?? 0,
@@ -976,26 +1238,29 @@ export function getPlaceholders(
 		vsNationalPercent,
 		carsTrend,
 		trendDescription,
-		title: `${regionPhrases(String(regionName)).InRegion} kommen ${(Math.round(carsPerTen * 10) / 10).toLocaleString('de-DE')} Autos auf 10 Einwohner:innen. Zuletzt ist die Anzahl der Autos ${trendDescription}.`,
+		// Density view, German
+		densityFirstYear: densityFirst?.period ?? '',
+		carsPer1000Formatted: formatNumber(per1000),
+		densityTrendDescription,
+		vsNationalSuffix,
+		vsNationalSentence,
+		latestStichtag: isDe ? `1. Januar ${latest.period}` : latest.period,
+		// Density view, English
+		countryNameEn,
+		carsPer1000En: formatEn(per1000),
+		totalCarsEn: formatEn(latest.cars ?? 0),
+		totalPopulationEn: formatEn(regionData.population ?? 0),
+		densityTrendDescriptionEn,
+		vsNationalSentenceEn,
+		latestStichtagEn: isDe ? `1 January ${latest.period}` : latest.period,
+		// A single year (Gemeinden): no trend, the comparison with the country instead
+		title:
+			densityFirst && densityFirst.period !== latest.period
+				? `${regionPhrases(regionName).InRegion} kommen ${formatNumber(per1000)} Pkw auf 1.000 Einwohner:innen. Seit ${densityFirst.period} ist die Pkw-Dichte ${densityTrendDescription}.`
+				: `${regionPhrases(regionName).InRegion} kommen ${formatNumber(per1000)} Pkw auf 1.000 Einwohner:innen${vsNationalSuffix}.`,
 		dataYearStart: periods[0],
 		dataYearEnd: latest.period
 	};
-}
-
-/** Generate dynamic title */
-export function generateTitle(placeholders: Record<string, string | number>): string {
-	const { regionName, totalCars, population } = placeholders;
-	const formattedCars = Number(totalCars).toLocaleString('de-DE');
-	const formattedPop = Number(population).toLocaleString('de-DE');
-	return `${regionPhrases(String(regionName)).InRegion} kommen ${formattedCars} Autos auf ${formattedPop} Einwohner:innen.`;
-}
-
-/** Generate dynamic subtitle */
-export function generateSubtitle(placeholders: Record<string, string | number>): string {
-	const { carsPer1000, nationalCarsPer1000, vsNational, regionName } = placeholders;
-	const comparison = Number(vsNational) > 0 ? 'mehr' : 'weniger';
-	const diff = Math.abs(Number(vsNational));
-	return `Mit ${carsPer1000} Autos pro 1000 Einwohner:innen liegt ${regionPhrases(String(regionName)).theRegion} ${diff.toFixed(0)} ${comparison} als der Bundesdurchschnitt (${nationalCarsPer1000}).`;
 }
 
 // =============================================================================
@@ -1015,21 +1280,26 @@ export function buildChartData(data: CarDensityData, region?: Region | null, pri
 
 	const tableRows = buildTableRows(regionData, periods);
 
-	// Use latest period as update date (format: "YYYY" -> "YYYY-12-31")
+	// Stock date of the latest period (DE: 1 January), also shown after the source
 	const latestPeriod = periods[periods.length - 1];
-	const updateDate = latestPeriod ? `${latestPeriod}-12-31` : new Date().toISOString();
+	const updateDate = latestPeriod ? `${latestPeriod}-01-01` : new Date().toISOString();
+	const stand = latestPeriod
+		? ` (Stand: ${PUBLIC_VERSION === 'de' ? `01.01.${latestPeriod}` : latestPeriod})`
+		: '';
 
 	return {
 		raw: tableRows,
 		table: {
-			columns: getTableColumns(),
+			columns: getTableColumns(
+				tableRows.some((row) => row.privateShare != null || row.companyShare != null)
+			),
 			rows: tableRows,
 			filename: 'car_density'
 		},
 		placeholders,
 		meta: {
 			updateDate,
-			source,
+			source: source ? `${source}${stand}` : source,
 			region: region ?? ({ name: regionData.name, id: regionData.code } as any),
 			note: hasPrivacySuppression ? privacyNote : undefined
 		},
@@ -1038,20 +1308,40 @@ export function buildChartData(data: CarDensityData, region?: Region | null, pri
 	};
 }
 
+/**
+ * Region for server-side rendering, shaped like fetchRegion's: with codeShort (German
+ * Gemeinden are stored under their 8-digit code) and parents; no region means the country.
+ */
+export async function loadRegionForSsr(
+	regionId: string | null | undefined,
+	fetchFn: typeof fetch
+): Promise<Region | null> {
+	const directus = getDirectusInstance(fetchFn);
+	const fields = ['id', 'code', 'code_short', 'name', 'layer', 'layer_label', 'country', 'center', 'parents'];
+	const row = (
+		regionId
+			? await directus.request(readItem('regions', regionId, { fields }))
+			: (
+					await directus.request(
+						readItems('regions', {
+							filter: { layer: { _eq: 'country' }, country: { _eq: PUBLIC_VERSION.toUpperCase() } },
+							fields,
+							limit: 1
+						})
+					)
+				)[0]
+	) as (Region & { code_short?: string }) | undefined;
+	if (!row) return null;
+	const { code_short, ...region } = row;
+	return withRegionPopulation({ ...region, codeShort: code_short ?? undefined } as Region, fetchFn);
+}
+
 export async function fetchChartData({
 	regionId,
 	fetch: fetchFn
 }: ChartFetchParams): Promise<ChartData | null> {
-	let region: Region | null = null;
-
-	if (regionId) {
-		const directus = getDirectusInstance(fetchFn);
-		region = (await directus.request(
-			readItem('regions', regionId, {
-				fields: ['id', 'code', 'name', 'layer', 'layer_label', 'center', 'population']
-			})
-		)) as Region;
-	}
+	const region = await loadRegionForSsr(regionId, fetchFn);
+	if (!region) return null;
 
 	const data = await fetchData(fetchFn, region);
 	if (!data.region || data.region.cars.length === 0) return null;

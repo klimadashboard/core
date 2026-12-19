@@ -358,13 +358,15 @@
 <!-- Controls positioned absolutely over map - top left -->
 <div class="absolute top-4 left-4 z-10 flex flex-col gap-2 pointer-events-auto max-w-[calc(100%-120px)]">
 	<!-- Layer Selector -->
-	<div class="bg-white dark:bg-gray-800 rounded-full shadow-lg py-1.5 px-3 border border-gray-200 dark:border-gray-700">
-		<select bind:value={selectedLayer} class="appearance-none t-small bg-transparent cursor-pointer">
+	<select
+		bind:value={selectedLayer}
+		aria-label="Kartenebene"
+		class="input input-sm self-start bg-white dark:bg-gray-800 shadow-lg"
+	>
 			{#each layers as layer}
 				<option value={layer.key}>{getLayerLabel(layer.key)}</option>
 			{/each}
-		</select>
-	</div>
+	</select>
 
 	<!-- Legend -->
 	{#if legendSteps.length}

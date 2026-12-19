@@ -45,10 +45,10 @@ Required props — always exactly these two:
 
 ```svelte
 export let region: Region | null = null;
-export let onChartData: ((data: ChartData | null) => void) | undefined = undefined;
+export let onChartData: ((data: ChartData | null, failed?: boolean) => void) | undefined = undefined;
 ```
 
-Call `onChartData(data)` on success, `onChartData(null)` on error.
+Call `onChartData(data)` on success, `onChartData(null)` when the region has no data, and `onChartData(null, true)` when loading failed: the card then stays on the region page and shows your error instead of disappearing.
 
 Always handle all three states: loading skeleton, error, empty data.
 
@@ -137,6 +137,18 @@ import Switch from '$lib/components/Switch.svelte';
 
 ---
 
+## Population
+
+Never read `regions.population` (deprecated, will be dropped). Use `$lib/utils/population` — it reads the Directus `population` table (one row per region and Stichtag, history since 1990/2002):
+
+- `withPopulation(regions, fetch)` / `withRegionPopulation(region, fetch)` — sets `population` + `populationYear` (latest value)
+- `getLatestPopulation(ids, fetch)` → `Map<id, {year, period, value}>`
+- `getPopulationSeries(ids, fetch)` → `Map<id, PopulationPoint[]>`; `populationInYear(series, year, { nearest })` for per-capita time series
+
+A row counts for the calendar year of its Stichtag (DE 31.12., AT 1.1.). Data is imported with `klimadashboard-flow/manual/import-population.py`.
+
+---
+
 ## Formatters
 
 Always use `$lib/utils/formatters` — never hand-roll number formatting.
@@ -163,13 +175,15 @@ Semantic sector colors (match Tailwind config):
 |---|---|
 | Energy | `#BD3737` |
 | Buildings | `#4880A8` |
-| Industry | `#373949` |
+| Industry | `#616480` |
 | Agriculture | `#65987D` |
-| Mobility/Transport | `#F5AF4A` |
+| Mobility/Transport | `#EE9A30` |
 | Waste | `#B7693D` |
-| F-gases | `#7CAFBA` |
+| F-gases | `#4D9DAE` |
 
-For multi-series without sector semantics, use the ColorBrewer-derived palettes in `tailwind.config.cjs`: green (100–1000), blue (100–1000), red (100–1000).
+Every colour that carries data (bar, line, area, legend swatch) must reach **3:1 on both the light card (white) and the dark card (gray-900 `#18181B`) with one value** — fix it at the source (Tailwind config, Directus category colour, code constant), not with a dark-mode variant. The styleguide (`/org/styleguide`, "Farben") shows the ratios. Exceptions, by editorial choice (darkened they look mustard/brown, ~2–2.3:1 on white): PV `#E0A906`, Mobility/Transport `#EE9A30`, Strom `#E5A91E`, Schnellladepunkte and ÖPNV in the modal split `#EBAA00` (labels on such fills: `textOnFill`) — listed in `KEEP_AS_IS` in `themedColor.ts`. `graphicFillVars`/`graphicLineVars` in `$lib/utils/themedColor` are a runtime safety net, not a substitute.
+
+For multi-series without sector semantics, use the ColorBrewer-derived palettes in `tailwind.config.cjs`: green (100–1000), blue (100–1000), red (100–1000). As a single data colour only steps that pass 3:1 on both cards: green-700, blue-600/700, red-600/700; lighter or darker steps only in maps/heatmaps with a legend.
 
 **A11y rules:**
 - Never differentiate series by color alone — also vary line dash, labels, or marker shape
@@ -204,6 +218,7 @@ Use the type-role utilities from `src/lib/app.css` — never hand-combine `text-
 | Class | Use |
 |---|---|
 | `t-title` | Page title (H1), once per page |
+| `t-title-sm` | Page title that sits inside a tile or card (regional dashboard intro tile, map overlay box) |
 | `t-section` | Section heading (H2) |
 | `t-headline` | Chart statement above a chart (full sentence, regular weight) |
 | `t-label` | Card titles, eyebrows, group headings in menus/panels — sentence case, may carry the sector color + icon |

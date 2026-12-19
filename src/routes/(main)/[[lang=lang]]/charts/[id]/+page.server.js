@@ -4,6 +4,48 @@ import getDirectusInstance from '$lib/utils/directus';
 import { readItem } from '@directus/sdk';
 import { getChartSnapshots } from '$lib/utils/chartDataService';
 
+/** @type {Record<string, string>} */
+const ENTITIES = {
+	nbsp: ' ',
+	amp: '&',
+	quot: '"',
+	apos: "'",
+	lt: '<',
+	gt: '>',
+	ndash: '–',
+	mdash: '—',
+	euro: '€',
+	auml: 'ä',
+	ouml: 'ö',
+	uuml: 'ü',
+	Auml: 'Ä',
+	Ouml: 'Ö',
+	Uuml: 'Ü',
+	szlig: 'ß',
+	bdquo: '„',
+	ldquo: '“',
+	rdquo: '”',
+	hellip: '…'
+};
+
+/** Rich text from Directus → one line of plain text for meta tags */
+function plainText(/** @type {string} */ html) {
+	return html
+		.replace(/<[^>]*>/g, ' ')
+		.replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
+		.replace(/&([a-zA-Z]+);/g, (m, name) => ENTITIES[name] ?? m)
+		.replace(/\s+/g, ' ')
+		.replace(/\s+([.,:;!?])/g, '$1')
+		.trim();
+}
+
+/** Drop {{#if …}}…{{/if}} blocks and {{placeholders}} */
+function stripPlaceholders(/** @type {string} */ text) {
+	return text
+		.replace(/\{\{#if\s[^}]*\}\}[\s\S]*?\{\{\/if\}\}/g, '')
+		.replace(/\{\{[\w-]+\}\}/g, '');
+}
+
 export async function load({ fetch, params, url, parent }) {
 	const directus = getDirectusInstance(fetch);
 	const lang = params.lang || 'de';
@@ -34,19 +76,31 @@ export async function load({ fetch, params, url, parent }) {
 		);
 
 		const translation = page.translations[0];
-		const descriptionRaw = translation.text || translation.heading || '';
-		const description = descriptionRaw.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
 
 		// SSR chart snapshot (region from query param if present)
 		const regionId = url.searchParams.get('region') || null;
 		const snapshots = await getChartSnapshots([params.id], regionId, [], lang, fetch);
 		const chartSnapshot = snapshots[params.id] || null;
 
+		// Meta title/description: never a raw "{{chargingPoints}}". A snapshot field counts only
+		// when its text had no placeholders or the chart's data was loaded (a text-only snapshot
+		// strips unresolved placeholders, which leaves half sentences).
+		const snapshotHasData = !!chartSnapshot?.table;
+		/** @param {'title' | 'heading' | 'text'} field */
+		const resolved = (field) => {
+			const raw = translation[field] || '';
+			const fromSnapshot = chartSnapshot?.[field] || '';
+			if (fromSnapshot && (snapshotHasData || !raw.includes('{{'))) return plainText(fromSnapshot);
+			return raw.includes('{{') ? '' : plainText(raw);
+		};
+		const title = resolved('title') || plainText(stripPlaceholders(translation.title || ''));
+		const description = resolved('text') || resolved('heading') || title;
+
 		return {
 			page: page,
 			content: {
-				title: chartSnapshot?.title || translation.title,
-				description: chartSnapshot?.text?.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim() || description,
+				title,
+				description,
 				seo: translation.seo || null
 			},
 			id: page.id,

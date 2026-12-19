@@ -135,12 +135,19 @@
 	$: minGap = Math.ceil(44 / (plotWidth / Math.max(months.length, 1)));
 	$: januaries = months.filter((m) => m.endsWith('-01') && m !== lastKey);
 	$: xTicks = lastKey ? [...januaries, lastKey] : [];
-	$: xLabelled = januaries.filter((m) => months.length - 1 - months.indexOf(m) >= minGap);
+	// label every year only if there is room (~44 px per label), otherwise every 2nd, 3rd … year
+	$: yearPx = (plotWidth * 12) / Math.max(months.length, 1);
+	$: yearStep = [1, 2, 3, 4, 5].find((s) => yearPx * s >= 44) ?? 5;
+	$: firstLineYear = Number(januaries[0]?.slice(0, 4));
+	$: xLabelled = januaries.filter(
+		(m) => (Number(m.slice(0, 4)) - firstLineYear) % yearStep === 0 && months.length - 1 - months.indexOf(m) >= minGap
+	);
 	const xFormatFor = (labelled: string[], last: string | undefined, short = false) => (v: string) => {
 		const [y, m] = v.split('-').map(Number);
 		if (v === last) return `${MONTHS_SHORT[m - 1]} ${String(y).slice(2)}`;
 		if (!labelled.includes(v)) return '';
-		return short ? `’${String(y).slice(2)}` : String(y);
+		// short labels ('20, '22 …) except the first one, which is written out (2018), so the century is clear
+		return short && v !== labelled[0] ? `’${String(y).slice(2)}` : String(y);
 	};
 	$: xFormat = xFormatFor(xLabelled, lastKey);
 

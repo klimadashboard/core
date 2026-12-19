@@ -13,7 +13,7 @@
 			key: 'industry',
 			csvKey: 'industrial_processes_and_product_use_ipc2_Mt_CO2e',
 			label: 'Industrie',
-			color: '#373949'
+			color: '#616480'
 		},
 		{
 			key: 'agriculture',

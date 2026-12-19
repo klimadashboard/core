@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ChartSettings from '$lib/components/charts/ChartSettings.svelte';
 	import Switch from '$lib/components/Switch.svelte';
 	import { onMount } from 'svelte';
 	import { scaleBand, scaleLinear } from 'd3-scale';
@@ -322,10 +323,10 @@
 {:else if error}
 	<div class="h-[350px] flex items-center justify-center text-red-500">{error}</div>
 {:else if !incidents.length}
-	<div class="h-[350px] flex items-center justify-center text-gray-500">Keine Daten verfügbar</div>
+	<div class="h-[350px] flex items-center justify-center">Keine Daten verfügbar</div>
 {:else}
 	<div class="flex flex-wrap justify-between items-center gap-2 mb-3">
-		<div class="flex flex-wrap items-center gap-3">
+		<ChartSettings>
 			<Switch
 				label="Ansicht"
 				views={VIEW_OPTIONS.map((o) => ({ key: o.value, label: o.label }))}
@@ -338,8 +339,8 @@
 				activeView={selectedYear}
 				on:itemClick={(e) => (selectedYear = e.detail)}
 			/>
-		</div>
-		<div class="flex gap-4 text-xs">
+		</ChartSettings>
+		<div class="flex gap-4 t-small">
 			<span style="color:{COUNT_COLOR}">● Vorfälle</span>
 			<span style="color:{WAIT_COLOR}">— Wartezeit</span>
 		</div>
@@ -429,12 +430,12 @@
 	</div>
 
 	{#if VIEW_NOTES[view]}
-		<p class="mt-3 text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
+		<p class="mt-3 t-meta">
 			{VIEW_NOTES[view]}
 		</p>
 	{/if}
 	{#if missingDurationCount > 0}
-		<p class="mt-2 text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
+		<p class="mt-2 t-meta">
 			Bei {missingDurationCount} Vorfällen im Jahr {selectedYear} fehlt der Zeitpunkt, zu dem die
 			Störung behoben war – sie fließen deswegen nicht in unsere Wartezeit-Auswertungen ein.
 		</p>

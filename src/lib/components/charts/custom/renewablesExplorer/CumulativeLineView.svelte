@@ -1,20 +1,19 @@
 <!-- $lib/components/charts/custom/renewablesChart/CumulativeLineView.svelte -->
 <script lang="ts">
-	import Switch from '$lib/components/Switch.svelte';
 	import type { ChartData } from '$lib/components/charts/types';
 	import type { Region } from '$lib/utils/getRegion';
-	import { getRegions } from '$lib/utils/regions';
+	import { getRegionContext, growthCode, type ContextRegion } from '$lib/utils/regionContext';
+	import { loadComparisonData } from './comparison';
 	import Chart from '$lib/components/charts/primitives/Chart.svelte';
 	import AxisX from '$lib/components/charts/primitives/axes/AxisX.svelte';
 	import AxisY from '$lib/components/charts/primitives/axes/AxisY.svelte';
 	import Line from '$lib/components/charts/primitives/marks/Line.svelte';
 	import Tooltip from '$lib/components/charts/primitives/Tooltip.svelte';
 	import Loader from '$lib/components/Loader.svelte';
+	import { grow, appear, WIPE_DURATION } from '$lib/components/charts/primitives/motion';
 	import {
-		fetchComparisonData,
 		buildChartData,
 		getColors,
-		getDistance,
 		comparisonPalette,
 		formatPower,
 		formatNumber,
@@ -22,7 +21,8 @@
 		type MetricMode,
 		type RenewablesRawData,
 		type RenewableGoal,
-		type ComparisonSeries
+		type ComparisonSeries,
+		type PlannedData
 	} from './config';
 
 	// Props
@@ -34,10 +34,17 @@
 	// Shared data props (from parent)
 	export let data: RenewablesRawData[] = [];
 	export let goal: RenewableGoal | null = null;
+	/** Units "In Planung": stacked on the latest value as a hatched segment */
+	export let planned: PlannedData | null = null;
 	export let updateDate: string = '';
 	export let gridOperatorCheckedRatio: number | null = null;
 	export let dataLoading: boolean = true;
 	export let metricMode: MetricMode = 'power';
+
+	// Chart-wide comparison (picker in index.svelte, kept across views)
+	export let comparisons: ContextRegion[] = [];
+	export let selectedUnit: 'absolute' | 'perArea' = 'absolute';
+	export let onRemoveComparison: ((id: string) => void) | undefined = undefined;
 
 	// Optional: pre-provided regions list (if empty, will fetch from API)
 	export let regions: Array<{
@@ -52,44 +59,35 @@
 		parents?: Array<{ id: string; layer: string }>;
 	}> = [];
 
+	type Series = ComparisonSeries & { id?: string; area?: number | null };
+
 	// State
 	let mainData: RenewablesRawData[] = [];
-	let comparisonSeries: ComparisonSeries[] = [];
+	let comparisonSeries: Series[] = [];
 	let initialLoading = true;
 	let comparisonLoading = false;
 	let error: string | null = null;
 	let containerEl: HTMLElement;
-	let selectedUnit: 'absolute' | 'perArea' = 'absolute';
-	let searchTerm = '';
 	let hoveredSeries: string | null = null;
+	const hatchId = `planned-hatch-cum-${Math.random().toString(36).slice(2, 8)}`;
+	// The planned segment grows out of the line's end once the line's wipe has (almost) arrived
+	const PLANNED_DELAY = WIPE_DURATION * 0.7;
+	const PLANNED_GROW = 500;
 
-	// Region search state
-	let allRegions: Array<{
-		id?: string;
-		code: string;
-		code_short?: string;
-		name: string;
-		center?: [number, number] | [string, string];
-		area?: number;
-		layer?: string;
-		layer_label?: string;
-		visible?: boolean;
-		parents?: Array<{ id: string; layer: string }>;
-	}> = [];
-	let regionsLoading = false;
-	let regionsLoaded = false;
-	let searchDropdownOpen = false;
+	// Comparison palette without red/green next to each other (a11y), solar yellow is the main line.
+	// Biomass has a green main line, so the green comparison colour is left out there.
+	const PALETTE_ORDER = [1, 3, 0, 5, 6, 7, 2, 4];
+	$: palette = PALETTE_ORDER.filter((i) => !(selectedEnergy === 'biomass' && i === 2))
+		.map((i) => comparisonPalette[i])
+		.filter(Boolean);
 
 	// Derived
 	$: params = { energy: selectedEnergy };
 	$: colors = getColors(selectedEnergy);
-	$: regionArea = region?.area_km2 || region?.area || null;
-
-	// Use provided regions or fetched regions
-	$: effectiveRegions = regions.length > 0 ? regions : allRegions;
-
-	// Get parent region IDs from current region
-	$: parentRegionIds = new Set(region?.parents?.map((p) => p.id) || []);
+	// Page regions don't always carry the area: fall back to the region record
+	let contextArea: number | null = null;
+	$: getRegionContext(region).then((c) => (contextArea = c?.self.area ?? null));
+	$: regionArea = region?.area_km2 || (region as { area?: number } | null)?.area || contextArea || null;
 
 	// Check if we should show the goal line (only when main region is the only selected region)
 	$: mainRegionCode = region?.code || region?.codeShort || 'DE';
@@ -107,7 +105,7 @@
 	);
 
 	function prepareChartData(
-		series: ComparisonSeries[],
+		series: Series[],
 		main: RenewablesRawData[],
 		unit: string,
 		area: number | null,
@@ -118,31 +116,29 @@
 		const result: Array<{
 			name: string;
 			code?: string;
+			id?: string;
 			color: string;
 			isDashed?: boolean;
 			isGoal?: boolean;
 			data: Array<{ year: number; value: number }>;
 		}> = [];
 
-		// Add comparison series
+		// Add comparison series (pro km² needs the area: series without one are left out)
 		for (const s of series) {
-			const regionInfo = effectiveRegions.find(
-				(r) =>
-					r.code?.toLowerCase() === s.code?.toLowerCase() ||
-					r.code_short?.toLowerCase() === s.code?.toLowerCase()
-			);
-			const regionArea = regionInfo?.area || null;
+			const seriesArea = s.id === region?.id ? area : (s.area ?? null);
+			if (metric !== 'units' && unit === 'perArea' && !seriesArea) continue;
 			result.push({
 				name: s.name,
 				code: s.code,
+				id: s.id,
 				color: s.color,
 				data: s.data.map((point) => ({
 					year: point.year,
 					value:
 						metric === 'units'
 							? point.cumulative_units || 0
-							: unit === 'perArea' && regionArea
-								? point.cumulative_power_kw / regionArea
+							: unit === 'perArea' && seriesArea
+								? point.cumulative_power_kw / seriesArea
 								: point.cumulative_power_kw
 				}))
 			});
@@ -207,15 +203,39 @@
 		}
 		return Array.from(yearMap.values()).sort((a, b) => a.year - b.year);
 	})();
+	// Planned units on top of the latest value: only for the region alone, in absolute numbers.
+	// From the props: mainData / comparisonSeries are set inside another reactive statement
+	$: lastPoint = data.length ? data[data.length - 1] : null;
+	$: plannedTotal = planned ? (metricMode === 'units' ? planned.total.units : planned.total.power_kw) : 0;
+	$: plannedStack =
+		lastPoint && plannedTotal > 0 && comparisons.length === 0 && (metricMode === 'units' || selectedUnit === 'absolute')
+			? {
+					year: lastPoint.year,
+					base: metricMode === 'units' ? lastPoint.cumulative_units || 0 : lastPoint.cumulative_power_kw,
+					value: plannedTotal
+				}
+			: null;
+
+	/** Hatched rect of the planned units at the latest year (slot scales are typed loosely) */
+	function plannedStackRect(stack: typeof plannedStack, div: number, xScale: any, yScale: any) {
+		const xs = xScale as ((v: number) => number) | null;
+		const ys = yScale as ((v: number) => number) | null;
+		if (!stack || !xs || !ys) return null;
+		const x = xs(stack.year);
+		const y0 = ys(stack.base / div);
+		const y1 = ys((stack.base + stack.value) / div);
+		return { x: x - 5, y: y1, height: Math.max(0, y0 - y1), labelX: x - 9, labelY: y1 + 4 };
+	}
+
 	$: allValues = chartData.flatMap((s) => s.data.map((d) => d.value));
-	$: maxValue = Math.max(...allValues, 1);
+	$: maxValue = Math.max(...allValues, plannedStack ? plannedStack.base + plannedStack.value : 0, 1);
 
 	// Unit label
 	$: unitLabel = (() => {
 		if (metricMode === 'units') {
 			if (maxValue >= 1_000_000) return 'Mio. Anlagen';
 			if (maxValue >= 1_000) return 'Tsd. Anlagen';
-			return 'Anlagen';
+			return maxValue <= 1 ? 'Anlage' : 'Anlagen'; // top tick "1" → singular
 		}
 		const suffix = selectedEnergy === 'solar' ? 'p' : '';
 		if (selectedUnit === 'perArea') return `kW${suffix}/km²`;
@@ -241,120 +261,7 @@
 						: 1;
 
 	// Y-axis formatter
-	$: yFormat = (v: number) => formatNumber(v, 0);
-
-	// Searchable regions: show parent regions first when no search term, otherwise search all
-	$: selectedCodes = new Set(comparisonSeries.map((s) => s.code));
-
-	// Parent regions (from current region's parents array)
-	$: parentRegions = effectiveRegions.filter((r) => {
-		if (!r.id) return false;
-		return parentRegionIds.has(r.id);
-	});
-
-	// Helper to check if a region is already selected
-	function isRegionSelected(r: { code: string; code_short?: string }): boolean {
-		const code = r.code_short || r.code;
-		// Check both the code and code_short against selectedCodes
-		return (
-			selectedCodes.has(code) ||
-			selectedCodes.has(r.code) ||
-			(r.code_short ? selectedCodes.has(r.code_short) : false)
-		);
-	}
-
-	$: searchableRegions = (() => {
-		// If no search term, show parent regions first
-		if (!searchTerm || searchTerm.length < 2) {
-			return parentRegions.filter((r) => !isRegionSelected(r));
-		}
-
-		// Otherwise search all regions
-		return effectiveRegions
-			.filter((r) => {
-				// Exclude countries
-				if (r.layer === 'country') return false;
-				// Exclude hidden regions
-				if (r.visible === false) return false;
-				// Exclude already selected regions
-				if (isRegionSelected(r)) return false;
-				// Filter by search term
-				if (!r.name.toLowerCase().includes(searchTerm.toLowerCase())) return false;
-				return true;
-			})
-			.sort((a, b) => {
-				// Sort parents first, then by distance
-				const aIsParent = a.id && parentRegionIds.has(a.id);
-				const bIsParent = b.id && parentRegionIds.has(b.id);
-				if (aIsParent && !bIsParent) return -1;
-				if (!aIsParent && bIsParent) return 1;
-
-				if (!region?.center) return 0;
-				const parseCenter = (
-					c: [number, number] | [string, string] | undefined
-				): [number, number] | null => {
-					if (!c) return null;
-					return [parseFloat(String(c[0])), parseFloat(String(c[1]))];
-				};
-				const centerA = parseCenter(a.center);
-				const centerB = parseCenter(b.center);
-				const regionCenter = parseCenter(region.center as [string, string]);
-				return getDistance(regionCenter, centerA) - getDistance(regionCenter, centerB);
-			})
-			.slice(0, 15);
-	})();
-
-	$: filteredSearchRegions = searchableRegions;
-
-	// Fetch available regions using getRegions helper
-	async function fetchAvailableRegions() {
-		if (regions.length > 0) {
-			console.log('[CumulativeLineView] Using provided regions:', regions.length);
-			return;
-		}
-		if (regionsLoaded) {
-			console.log('[CumulativeLineView] Regions already loaded:', allRegions.length);
-			return;
-		}
-
-		regionsLoading = true;
-		console.log('[CumulativeLineView] Fetching regions via getRegions()...');
-
-		try {
-			const result = await getRegions();
-			console.log('[CumulativeLineView] getRegions() returned:', result);
-
-			if (Array.isArray(result)) {
-				allRegions = result;
-				console.log('[CumulativeLineView] Loaded regions:', allRegions.length);
-				console.log('[CumulativeLineView] Sample region:', allRegions[0]);
-			} else if (result && typeof result === 'object' && 'data' in result) {
-				allRegions = (result as any).data || [];
-				console.log('[CumulativeLineView] Loaded regions from .data:', allRegions.length);
-			} else {
-				console.warn('[CumulativeLineView] Unexpected result format:', typeof result);
-				allRegions = [];
-			}
-
-			regionsLoaded = true;
-		} catch (e) {
-			console.error('[CumulativeLineView] Failed to fetch regions:', e);
-			allRegions = [];
-		} finally {
-			regionsLoading = false;
-		}
-	}
-
-	// Debounced search (regions are pre-loaded, so just filter)
-	let searchDebounceTimer: ReturnType<typeof setTimeout> | null = null;
-
-	function handleSearchInput() {
-		// Regions are already loaded, filtering happens reactively
-		// Just ensure regions are loaded
-		if (!regionsLoaded && !regionsLoading) {
-			fetchAvailableRegions();
-		}
-	}
+	$: yFormat = (v: number) => formatNumber(v, v % 1 !== 0 ? 1 : 0);
 
 	// Initialize from shared data when it changes
 	$: if (!dataLoading && data.length > 0) {
@@ -366,17 +273,14 @@
 		error = null;
 
 		try {
-			// Fetch regions list if not provided
-			if (regions.length === 0 && !regionsLoaded) {
-				await fetchAvailableRegions();
-			}
-
 			// Use shared data
 			mainData = data;
 
 			// Initialize comparison series with main region
 			comparisonSeries = [
 				{
+					id: region?.id,
+					area: regionArea,
 					code: region?.code || region?.codeShort || 'DE',
 					name: region?.name || 'Deutschland',
 					data: mainData,
@@ -391,7 +295,8 @@
 				params,
 				'cumulative',
 				goal,
-				gridOperatorCheckedRatio
+				gridOperatorCheckedRatio,
+				planned
 			);
 			onChartData?.(builtChartData);
 		} catch (e) {
@@ -404,70 +309,44 @@
 		}
 	}
 
-	async function toggleRegion(toggledRegion: { code: string; code_short?: string; name?: string }) {
-		const codeToUse = toggledRegion.code_short || toggledRegion.code;
-		console.log('[CumulativeLineView] toggleRegion called:', toggledRegion);
-		console.log('[CumulativeLineView] Using code:', codeToUse);
+	// Keep the comparison lines in sync with the chart-wide selection
+	let syncToken = 0;
+	$: if (!initialLoading && mainData.length) syncComparisons(comparisons, selectedEnergy);
 
-		const isSelected = comparisonSeries.some((d) => d.code === codeToUse);
-
-		if (isSelected && comparisonSeries.length > 1) {
-			console.log('[CumulativeLineView] Removing region:', codeToUse);
-			comparisonSeries = comparisonSeries.filter((d) => d.code !== codeToUse);
-		} else if (!isSelected) {
-			comparisonLoading = true;
-			try {
-				console.log('[CumulativeLineView] Fetching comparison data for:', codeToUse);
-				const data = await fetchComparisonData(codeToUse, params);
-				console.log('[CumulativeLineView] Comparison data received:', data.length, 'records');
-
-				if (data.length === 0) {
-					console.warn(`[CumulativeLineView] No data found for region ${codeToUse}`);
-					comparisonLoading = false;
-					return;
-				}
-
-				const colorIndex = comparisonSeries.length - 1;
-				comparisonSeries = [
-					...comparisonSeries,
-					{
-						code: codeToUse,
-						name: toggledRegion.name || codeToUse,
-						data,
-						color: comparisonPalette[colorIndex % comparisonPalette.length]
-					}
+	async function syncComparisons(list: ContextRegion[], energy: EnergyType) {
+		const token = ++syncToken;
+		const wanted = new Set(list.map((r) => r.id));
+		const keep = (all: Series[]) => all.filter((s) => s.id === region?.id || wanted.has(s.id ?? ''));
+		comparisonSeries = keep(comparisonSeries);
+		const missing = list.filter((r) => !comparisonSeries.some((s) => s.id === r.id));
+		if (!missing.length) return;
+		comparisonLoading = true;
+		try {
+			const results = await Promise.all(missing.map((r) => loadComparisonData(r, energy).catch(() => [])));
+			if (token !== syncToken) return; // a newer selection takes over (data is cached)
+			let next = keep(comparisonSeries);
+			missing.forEach((r, i) => {
+				if (!results[i].length || next.some((s) => s.id === r.id)) return;
+				const used = new Set(next.map((s) => s.color));
+				const color = palette.find((c) => !used.has(c)) ?? palette[next.length % palette.length];
+				next = [
+					...next,
+					{ id: r.id, code: growthCode(r) ?? 'DE', name: r.name, area: r.area ?? null, data: results[i], color }
 				];
-				console.log(
-					'[CumulativeLineView] Updated comparison series:',
-					comparisonSeries.map((s) => s.name)
-				);
-			} catch (e) {
-				console.error('[CumulativeLineView] Failed to fetch comparison data:', e);
-			} finally {
-				comparisonLoading = false;
-			}
+			});
+			// Region itself first, then in the order picked
+			const main = next.filter((s) => s.id === region?.id);
+			comparisonSeries = [...main, ...list.map((r) => next.find((s) => s.id === r.id)).filter((s): s is Series => !!s)];
+		} catch (e) {
+			console.error('[CumulativeLineView] Failed to fetch comparison data:', e);
+		} finally {
+			if (token === syncToken) comparisonLoading = false;
 		}
-
-		searchTerm = '';
-		searchDropdownOpen = false;
 	}
 
-	function handleInputFocus() {
-		searchDropdownOpen = true;
-	}
-
-	function handleInputBlur() {
-		// Delay closing to allow click on dropdown items
-		setTimeout(() => {
-			searchDropdownOpen = false;
-		}, 200);
-	}
-
-	function handleLegendClick(series: { code?: string; isGoal?: boolean }) {
-		// Don't allow removing goal line or if it's the last region
-		if (series.isGoal || !series.code) return;
-		if (comparisonSeries.length <= 1) return;
-		toggleRegion({ code: series.code });
+	function handleLegendClick(series: { id?: string; isGoal?: boolean }) {
+		if (series.isGoal || !series.id || series.id === region?.id) return;
+		onRemoveComparison?.(series.id);
 	}
 </script>
 
@@ -495,74 +374,8 @@
 	{:else if error}
 		<div class="h-96 flex items-center justify-center text-red-500">{error}</div>
 	{:else if mainData.length === 0}
-		<div class="h-96 flex items-center justify-center text-gray-500">Keine Daten verfügbar</div>
+		<div class="h-96 flex items-center justify-center">Keine Daten verfügbar</div>
 	{:else}
-		<!-- Controls: region comparison only applies to the power metric -->
-		{#if metricMode === 'power'}
-			<div class="flex items-center gap-2 flex-wrap mb-4">
-				<!-- Region Search -->
-				<div class="relative">
-					<input
-						type="text"
-						bind:value={searchTerm}
-						on:input={handleSearchInput}
-						on:focus={handleInputFocus}
-						on:blur={handleInputBlur}
-						placeholder="Region hinzufügen..."
-						class="input input-sm w-48"
-					/>
-					{#if regionsLoading}
-						<div class="absolute right-3 top-1/2 -translate-y-1/2">
-							<div class="animate-spin rounded-full h-4 w-4 border-b-2 border-gray-500"></div>
-						</div>
-					{/if}
-
-					{#if searchDropdownOpen && (filteredSearchRegions.length > 0 || searchTerm.length >= 2)}
-						<div
-							class="absolute top-full left-0 mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg z-10 max-h-64 overflow-y-auto w-64"
-						>
-							{#if filteredSearchRegions.length > 0}
-								{#if !searchTerm || searchTerm.length < 2}
-									<div
-										class="px-4 py-1 text-xs text-gray-400 border-b border-gray-100 dark:border-gray-700"
-									>
-										Übergeordnete Regionen
-									</div>
-								{/if}
-								{#each filteredSearchRegions as searchRegion}
-									<button
-										class="w-full text-left px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 text-sm flex justify-between items-center"
-										on:mousedown|preventDefault={() => toggleRegion(searchRegion)}
-									>
-										<span>{searchRegion.name}</span>
-										{#if searchRegion.layer_label}
-											<span class="text-xs text-gray-400">{searchRegion.layer_label}</span>
-										{:else if searchRegion.layer}
-											<span class="text-xs text-gray-400">{searchRegion.layer}</span>
-										{/if}
-									</button>
-								{/each}
-							{:else if searchTerm.length >= 2 && !regionsLoading}
-								<div class="px-4 py-2 text-sm text-gray-500">Keine Regionen gefunden</div>
-							{:else if searchTerm.length < 2}
-								<div class="px-4 py-2 text-sm text-gray-500">Mind. 2 Zeichen eingeben...</div>
-							{/if}
-						</div>
-					{/if}
-				</div>
-
-				<Switch
-					label="Einheit"
-					views={[
-						{ key: 'absolute', label: 'absolut' },
-						{ key: 'perArea', label: 'pro km²' }
-					]}
-					activeView={selectedUnit}
-					on:itemClick={(e) => (selectedUnit = e.detail)}
-				/>
-			</div>
-		{/if}
-
 		<!-- Chart -->
 		<div class="relative">
 			{#if comparisonLoading}
@@ -590,7 +403,23 @@
 					let:innerHeight
 					let:hover
 				>
-					<AxisY {yScale} {innerWidth} {innerHeight} format={yFormat} unit={unitLabel} />
+					<AxisY
+						{yScale}
+						{innerWidth}
+						{innerHeight}
+						format={yFormat}
+						unit={unitLabel}
+						integerTicks={metricMode === 'units' && divisor === 1}
+					/>
+					{#if plannedStack}
+						<g style="--planned: {colors.dark}; --planned-dark: {colors.light}">
+							<defs>
+								<pattern id={hatchId} patternUnits="userSpaceOnUse" width="5" height="5" patternTransform="rotate(45)">
+									<line x1="0" y1="0" x2="0" y2="5" class="stroke-(--planned) dark:stroke-(--planned-dark)" stroke-width="2" />
+								</pattern>
+							</defs>
+						</g>
+					{/if}
 					{@const lastDataYear = mainData.length > 0 ? mainData[mainData.length - 1].year : null}
 					{@const goalSeries = chartData.find((s) => s.isGoal)}
 					{@const firstGoalYear = goalSeries?.data[0]?.year}
@@ -664,6 +493,36 @@
 							{/if}
 						</g>
 					{/each}
+
+					<!-- Planned units, stacked on the latest value -->
+					{@const stackRect = plannedStackRect(plannedStack, divisor, xScale, yScale)}
+					{#if plannedStack && stackRect}
+						<g style="--planned: {colors.dark}; --planned-dark: {colors.light}">
+							<rect
+								x={stackRect.x}
+								y={stackRect.y}
+								width="10"
+								height={stackRect.height}
+								fill="url(#{hatchId})"
+								stroke-width="1.25"
+								class="stroke-(--planned) dark:stroke-(--planned-dark) [transform-box:fill-box] origin-bottom"
+								in:grow|global={{ delay: PLANNED_DELAY, duration: PLANNED_GROW }}
+							/>
+							<text
+								in:appear|global={{ delay: PLANNED_DELAY + PLANNED_GROW }}
+								x={stackRect.labelX}
+								y={stackRect.labelY}
+								text-anchor="end"
+								stroke-width="3"
+								paint-order="stroke"
+								class="t-meta font-semibold fill-gray-800 stroke-white dark:fill-gray-100 dark:stroke-gray-900"
+							>
+								+{metricMode === 'units'
+									? `${formatNumber(plannedStack.value, 0)} in Planung`
+									: `${formatPower(plannedStack.value, selectedEnergy)} in Planung`}
+							</text>
+						</g>
+					{/if}
 				</svelte:fragment>
 
 				<svelte:fragment slot="tooltip" let:hover>
@@ -688,7 +547,21 @@
 									color: s.color
 								};
 							})
-							.filter(Boolean)}
+							.filter(Boolean)
+							.concat(
+								plannedStack && year === plannedStack.year
+									? [
+											{
+												label: 'zzgl. in Planung',
+												value:
+													metricMode === 'units'
+														? formatNumber(plannedStack.value, 0)
+														: formatPower(plannedStack.value, selectedEnergy),
+												color: colors.dark
+											}
+										]
+									: []
+							)}
 						<Tooltip
 							visible={true}
 							x={hover.clientX}
@@ -703,15 +576,16 @@
 		</div>
 
 		<!-- Legend -->
-		<div class="flex flex-wrap gap-x-4 gap-y-2 mt-4 text-sm">
+		<div class="flex flex-wrap gap-x-4 gap-y-2 mt-4 t-small">
 			{#each chartData as series}
-				{@const canRemove = !series.isGoal && series.code && comparisonSeries.length > 1}
+				{@const canRemove = !series.isGoal && !!series.id && series.id !== region?.id}
 				<button
 					class="flex items-center gap-2 transition-opacity {canRemove ? 'hover:opacity-70' : ''}"
 					on:mouseenter={() => (hoveredSeries = series.name)}
 					on:mouseleave={() => (hoveredSeries = null)}
 					on:click={() => handleLegendClick(series)}
 					disabled={!canRemove}
+					aria-label={canRemove ? `${series.name} aus dem Vergleich entfernen` : undefined}
 				>
 					<div
 						class="w-5 h-0.5"
@@ -719,7 +593,7 @@
 							? `background-image: repeating-linear-gradient(to right, ${series.color} 0, ${series.color} 5px, transparent 5px, transparent 10px);`
 							: ''}"
 					></div>
-					<span class:font-bold={hoveredSeries === series.name}>{series.name}</span>
+					<span class:font-semibold={hoveredSeries === series.name}>{series.name}</span>
 					{#if canRemove}
 						<span class="text-gray-400 hover:text-red-500 transition-colors">
 							{@render removeIcon()}
@@ -727,6 +601,16 @@
 					{/if}
 				</button>
 			{/each}
+			{#if plannedStack}
+				<div class="flex items-center gap-2" style="--planned: {colors.dark}; --planned-dark: {colors.light}">
+					<svg width="12" height="12" aria-hidden="true" class="shrink-0">
+						<rect x="0.5" y="0.5" width="11" height="11" fill="url(#{hatchId})" stroke-width="1" class="stroke-(--planned) dark:stroke-(--planned-dark)" />
+					</svg>
+					<span>
+						In Planung (laut Marktstammdatenregister, noch nicht in Betrieb)
+					</span>
+				</div>
+			{/if}
 		</div>
 	{/if}
 </div>

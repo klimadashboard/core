@@ -1,25 +1,8 @@
 <script>
-	import { onMount } from 'svelte';
+	// Uses the shared theme store, which sets `.dark` on <html> and <body> together
+	import { theme } from '$lib/stores/theme';
 
-	let currentTheme = '';
-
-	const toggleTheme = () => {
-		document.querySelector('body')?.classList.remove(currentTheme);
-		const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
-		localStorage.setItem('theme', newTheme);
-		currentTheme = newTheme;
-		document.querySelector('body')?.classList.add(currentTheme);
-	};
-
-	onMount(() => {
-		// Get saved theme or use system preference
-		const savedTheme = localStorage.getItem('theme');
-		const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-		currentTheme = savedTheme || (prefersDark ? 'dark' : 'light');
-
-		// Apply the current theme class to the body
-		document.querySelector('body')?.classList.add(currentTheme);
-	});
+	const toggleTheme = () => theme.update((t) => (t === 'dark' ? 'light' : 'dark'));
 </script>
 
 <button
@@ -27,7 +10,7 @@
 	class="button"
 	aria-label="Switch dark/light mode"
 >
-	{#if currentTheme == 'dark'}
+	{#if $theme === 'dark'}
 		<svg
 			xmlns="http://www.w3.org/2000/svg"
 			width="24"

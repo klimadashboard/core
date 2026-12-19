@@ -93,6 +93,8 @@ export async function createDebtor(args: {
  * open item against the debtor's account (visible in "Offene Posten"), no printed
  * document, no formal receipt. This org's chart of accounts uses cost-center
  * "Sphären" accounting, so costCenter1 must be set on every position.
+ * Every position also needs `dimensions` (required since Dec 2026, a 400
+ * otherwise). The org has no dimensions defined, so it is always empty.
  */
 export async function createRevenueReceipt(args: {
 	fetch: typeof globalThis.fetch;
@@ -124,7 +126,9 @@ export async function createRevenueReceipt(args: {
 			dueDate: toISO(due),
 			accountName,
 			description,
-			positions: [{ account: 40400, amount: amountCents, description, costCenter1: 1 }]
+			positions: [
+				{ account: 40400, amount: amountCents, description, costCenter1: 1, dimensions: [] }
+			]
 		},
 		dbg,
 		'revenue receipt create'
@@ -240,7 +244,8 @@ export async function createDonationReceipt(args: {
 					details: birthdate ? `Geburtsdatum: ${birthdate}` : '',
 					amount: amountCents,
 					account: 40400,
-					costCenter1: 1
+					costCenter1: 1,
+					dimensions: []
 				}
 			],
 			queueReceiptDocument: false

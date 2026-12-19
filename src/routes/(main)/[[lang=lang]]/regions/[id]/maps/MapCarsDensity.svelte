@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Switch from '$lib/components/Switch.svelte';
+	import { RangeSlider } from '$lib/components/ui';
 	import { onMount, onDestroy } from 'svelte';
 	import { scaleThreshold } from 'd3-scale';
 	import { interpolateRgb } from 'd3-interpolate';
@@ -446,45 +448,40 @@
 <!-- Controls positioned absolutely over map - top left -->
 <div class="absolute top-4 left-4 z-10 flex flex-col gap-2 pointer-events-auto max-w-[calc(100%-120px)]">
 	<!-- Layer Selector -->
-	<div class="bg-white dark:bg-gray-800 rounded-full shadow-lg py-1.5 px-3 border border-gray-200 dark:border-gray-700">
-		<select bind:value={selectedLayer} class="appearance-none t-small bg-transparent cursor-pointer">
+	<select
+		bind:value={selectedLayer}
+		aria-label="Kartenebene"
+		class="input input-sm self-start bg-white dark:bg-gray-800 shadow-lg"
+	>
 			{#each layers as layer}
 				<option value={layer.key}>
 					{t(translations, layer.key) !== layer.key ? t(translations, layer.key) : (layer.key === 'municipalities' ? 'Gemeinden' : 'Kreise')}
 				</option>
 			{/each}
-		</select>
-	</div>
+	</select>
 
 	<!-- View Switcher -->
 	<div class="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-2 border border-gray-200 dark:border-gray-700">
-		<div class="flex gap-1 flex-wrap">
-			{#each views as view}
-				<button
-					class="px-3 py-1 t-small rounded transition-colors {selectedView === view.key
-						? 'bg-blue-600 text-white'
-						: 'bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600'}"
-					on:click={() => (selectedView = view.key)}
-				>
-					{getViewLabel(view)}
-				</button>
-			{/each}
-		</div>
+		<Switch
+			label="Ansicht"
+			views={views.map((view) => ({ key: view.key, label: getViewLabel(view) }))}
+			activeView={selectedView}
+			on:itemClick={(e) => (selectedView = e.detail)}
+		/>
 	</div>
 
 	<!-- Period Slider (Austria only) -->
 	{#if PUBLIC_VERSION === 'at' && availablePeriods.length > 1}
 		<div class="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-2 border border-gray-200 dark:border-gray-700">
-			<div class="flex gap-2 items-center">
-				<input
-					type="range"
-					class="w-24"
+			<div class="w-44">
+				<RangeSlider
+					label="Zeitraum"
+					bind:value={selectedPeriodIndex}
 					min={0}
 					max={availablePeriods.length - 1}
-					step={1}
-					bind:value={selectedPeriodIndex}
+					format={(i) => String(availablePeriods[i] ?? '')}
+					small
 				/>
-				<span class="t-small font-semibold">{selectedPeriod}</span>
 			</div>
 		</div>
 	{/if}
