@@ -103,7 +103,11 @@
 		if (!container) return;
 
 		const btn = container.querySelector(`[data-key="${activeView}"]`);
-		if (!btn) return;
+		// No item matches (e.g. a custom date range next to year presets): hide the indicator
+		if (!btn) {
+			indicatorStyle = 'width: 0; opacity: 0;';
+			return;
+		}
 
 		const btnRect = btn.getBoundingClientRect();
 		const parentRect = container.getBoundingClientRect();
