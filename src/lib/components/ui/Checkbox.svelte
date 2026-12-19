@@ -4,6 +4,11 @@
 
 	Usage:
 		<Checkbox label="Per capita" bind:checked={perCapita} />
+		<Checkbox label="Pro Kopf" bind:checked={perCapita}>
+			<span slot="icon" class="flex" aria-hidden="true"><IconUsers size={18} /></span>
+		</Checkbox>
+
+	Optional `icon` slot: an icon or swatch between the box and the label.
 -->
 <script lang="ts">
 	import { createEventDispatcher } from 'svelte';
@@ -36,5 +41,6 @@
 			bg-white dark:bg-gray-800
 			focus:ring-2 focus:ring-blue-500 focus:ring-offset-0"
 	/>
+	<slot name="icon" />
 	<span class="t-small">{label}</span>
 </label>
