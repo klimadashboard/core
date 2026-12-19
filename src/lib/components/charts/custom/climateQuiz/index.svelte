@@ -1,13 +1,16 @@
 <script>
+	import { Button } from '$lib/components/ui';
 	import { PUBLIC_VERSION } from '$env/static/public';
 	import { page } from '$app/state';
 	import { browser } from '$app/environment';
 
+	/** @type {any[]} */
 	let quizQuestions = [];
 	let questionIndex = 0;
 	let quizCompleted = false;
 
 	// ID of the selected answer in the current question. Null means none selected yet.
+	/** @type {any} */
 	let selectedAnswerId = null;
 
 	// Fetch and initialize questions.
@@ -132,14 +135,17 @@
 							<div class="flex flex-col gap-2">
 								{#each currentQuestion.answers as answer}
 									<button
-										class="relative overflow-hidden bg-gray-100 hover:bg-gray-200 dark:bg-gray-900 dark:hover:bg-gray-800 rounded-xl cursor-pointer p-4 t-lead transition duration-500
+										type="button"
+										class="relative overflow-hidden rounded-xl p-4 text-left t-body transition duration-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500
 										{selectedAnswerId !== null
 											? answer.is_true
-												? 'bg-green-300 hover:bg-green-300'
-												: 'bg-red-300 hover:bg-red-300'
-											: ''}"
+												? 'bg-green-300 text-gray-900'
+												: 'bg-red-300 text-gray-900'
+											: 'cursor-pointer bg-gray-100 hover:bg-gray-200 dark:bg-gray-900 dark:hover:bg-gray-800'}
+										{selectedAnswerId === answer.id ? 'ring-2 ring-gray-900 dark:ring-white' : ''}"
 										on:click={() => handleAnswerClick(answer.id)}
 										disabled={selectedAnswerId !== null}
+										aria-pressed={selectedAnswerId === null ? undefined : selectedAnswerId === answer.id}
 									>
 										<!-- Colored bar -->
 										<div
@@ -148,8 +154,16 @@
 											transition-[width]"
 											style="width: {selectedAnswerId !== null ? answer.percentage : 0}%"
 										></div>
-										<div class="relative">
-											{answer.label}
+										<div class="relative flex items-baseline justify-between gap-4">
+											<span>
+												{#if selectedAnswerId !== null}
+													<span class="t-label">{answer.is_true ? '✓ Richtig' : '✗ Falsch'}:</span>
+												{/if}
+												{answer.label}
+											</span>
+											{#if selectedAnswerId !== null}
+												<span class="t-small tabular-nums shrink-0">{Math.round(answer.percentage)} %</span>
+											{/if}
 										</div>
 									</button>
 								{/each}
@@ -157,7 +171,7 @@
 
 							<!-- Feedback / Explanation after click -->
 							{#if selectedAnswerId !== null}
-								<div class="space-y-4 mt-4 t-lead">
+								<div class="space-y-4 mt-4 t-body" aria-live="polite">
 									<p>
 										{#if currentQuestion.correct}
 											Korrekt!
@@ -177,12 +191,7 @@
 									{/if}
 
 									<div class="flex">
-										<button
-											class="mx-auto bg-gray-100 dark:bg-gray-800 rounded-sm p-4 t-body hover:bg-gray-200 dark:hover:bg-gray-900"
-											on:click={nextQuestion}
-										>
-											Weiter
-										</button>
+										<Button variant="primary" class="mx-auto" on:click={nextQuestion}>Weiter</Button>
 									</div>
 								</div>
 							{/if}
@@ -199,7 +208,7 @@
 					</div>
 				{/if}
 			{:else}
-				<p>Loading questions...</p>
+				<p class="t-small mt-2">Fragen werden geladen …</p>
 			{/if}
 		</div>
 	</section>
