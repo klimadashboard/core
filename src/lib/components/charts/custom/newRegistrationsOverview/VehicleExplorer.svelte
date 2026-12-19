@@ -342,25 +342,27 @@
 					aria-checked={active}
 					on:click={() => (vehicleClass = c.key)}
 					title={stat ? `${formatNumber(stat.share, 1)} % elektrisch ${stat.month === 12 ? stat.year : `${stat.year} (Jänner bis ${MONTHS[stat.month - 1]})`}` : undefined}
-					class="flex items-center gap-3 rounded-lg px-3 py-2 text-left transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500
+					class="flex flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-3 rounded-lg px-3 py-2 text-left transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500
 						{active
 						? 'bg-white text-gray-900 shadow-sm ring-1 ring-black/5 dark:bg-gray-950 dark:text-white dark:ring-white/10'
 						: 'hover:bg-white/60 dark:hover:bg-gray-900/60'}"
 				>
-					<!-- same box for every icon so the four vehicles look balanced -->
-					<span class="flex h-7 w-11 shrink-0 items-center justify-center">
+					<!-- same box for every icon so the four vehicles look balanced; on phones the icon sits above the text -->
+					<span class="flex h-7 w-11 shrink-0 items-center justify-start sm:justify-center">
 						{#if TILE_ICONS[c.key]}
 							<svelte:component this={TILE_ICONS[c.key]} size={24} stroke={1.75} aria-hidden="true" />
 						{:else}
 							<TruckIcon type={c.key as any} size={22} />
 						{/if}
 					</span>
-					<span class="flex min-w-0 flex-col">
+					<span class="flex w-full min-w-0 flex-col">
 						<span class="truncate t-label">{c.label}</span>
 						<span class="truncate t-meta">{c.sub}</span>
 						{#if stat}
-							<span class="mt-1 inline-flex w-fit items-center rounded-full bg-green-200 px-1.5 py-px t-meta font-semibold text-green-800 dark:bg-green-900 dark:text-green-300">
-								{stat.month === 12 ? stat.year : `${stat.year} (Jän–${MONTHS_SHORT[stat.month - 1]})`}: {formatNumber(stat.share, 1)} % elektrisch
+							<!-- period and share as two unbroken parts: one line when there is room, otherwise two -->
+							<span class="mt-1 inline-flex w-fit flex-wrap items-center gap-x-1 rounded-lg bg-green-200 px-2 py-0.5 leading-tight t-meta font-semibold text-green-800 dark:bg-green-900 dark:text-green-300">
+								<span class="whitespace-nowrap">{stat.month === 12 ? stat.year : `${stat.year} (Jän–${MONTHS_SHORT[stat.month - 1]})`}:</span>
+								<span class="whitespace-nowrap">{formatNumber(stat.share, 1)} % elektrisch</span>
 							</span>
 						{/if}
 					</span>
