@@ -10,6 +10,8 @@ const SAFE_REGION = /^[A-Za-z0-9_-]{1,64}$/;
 /**
  * Several charts in one embed, with the switch the region pages use for a row of charts:
  *   /embed/switch?charts=<id>,<id>[,…]&active=<id>&region=&lang=&skin=&notitle=&showtext=&auto=
+ * The ids may also be separated by `~`: TYPO3 strips commas from select values, so the routes
+ * the TYPO3 extension offers (Directus collection `embeds`) use `~`.
  * The charts share region, language and display parameters; the first one (or `active`) is shown first.
  */
 const MAX_CHARTS = 4;
@@ -48,7 +50,7 @@ export async function load({ fetch, url }) {
 	const requested = [
 		...new Set(
 			(url.searchParams.get('charts') || '')
-				.split(',')
+				.split(/[,~]/)
 				.map((id) => id.trim())
 				.filter((id) => isUuid(id))
 		)
