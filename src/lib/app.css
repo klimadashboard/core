@@ -30,6 +30,9 @@
 @utility t-headline {
 	@apply text-xl md:text-2xl font-normal leading-snug text-balance;
 }
+@utility t-eyebrow {
+	@apply text-base font-semibold leading-tight;
+}
 @utility t-label {
 	@apply text-sm font-semibold leading-tight;
 }

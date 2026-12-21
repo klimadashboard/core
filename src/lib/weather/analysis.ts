@@ -317,6 +317,71 @@ export function rollingMean(means: PeriodMean[], window: number): Array<{ year: 
 }
 
 // ---------------------------------------------------------------------------
+// Records
+// ---------------------------------------------------------------------------
+
+export function topDays(rows: DailyRow[], field: 'tmax' | 'tmin', order: 'desc' | 'asc', n = 10): DailyRow[] {
+	const valid = rows.filter((d) => d[field] != null);
+	valid.sort((a, b) => (order === 'desc' ? b[field]! - a[field]! : a[field]! - b[field]!));
+	return valid.slice(0, n);
+}
+
+export interface YearExtreme {
+	year: number;
+	/** The year's most extreme value of the field, null without measurements */
+	value: number | null;
+	/** Day on which it was measured */
+	date: string | null;
+	/** More than MAX_MISSING_DAYS × 3 days missing: the extreme may be missed */
+	incomplete: boolean;
+	/** The running year (measured up to the last day of data) */
+	current: boolean;
+}
+
+/** Each year's highest (order 'desc') or lowest ('asc') value of a field, every year on the axis */
+export function yearExtremes(rows: DailyRow[], field: 'tmax' | 'tmin', order: 'desc' | 'asc'): YearExtreme[] {
+	if (!rows.length) return [];
+	const byYear = new Map<number, { best: DailyRow | null; valid: number }>();
+	for (const d of rows) {
+		let e = byYear.get(d.year);
+		if (!e) byYear.set(d.year, (e = { best: null, valid: 0 }));
+		const v = d[field];
+		if (v == null) continue;
+		e.valid++;
+		if (!e.best || (order === 'desc' ? v > e.best[field]! : v < e.best[field]!)) e.best = d;
+	}
+	const last = rows[rows.length - 1];
+	const result: YearExtreme[] = [];
+	for (let year = rows[0].year; year <= last.year; year++) {
+		const e = byYear.get(year);
+		const current = year === last.year;
+		const expected = current ? dayOfYear(year, last.md) : daysInYear(year);
+		const missing = Math.max(0, expected - (e?.valid ?? 0));
+		result.push({
+			year,
+			value: e?.best?.[field] ?? null,
+			date: e?.best?.date ?? null,
+			incomplete: missing > MAX_MISSING_DAYS * 3,
+			current
+		});
+	}
+	return result;
+}
+
+/** Day of the year (ignoring the year) on which a test was first met, across all years */
+export function earliestInYear(rows: DailyRow[], test: (d: DailyRow) => boolean): DailyRow | null {
+	let best: DailyRow | null = null;
+	for (const d of rows) if (test(d) && (!best || d.md < best.md)) best = d;
+	return best;
+}
+
+export function latestInYear(rows: DailyRow[], test: (d: DailyRow) => boolean): DailyRow | null {
+	let best: DailyRow | null = null;
+	for (const d of rows) if (test(d) && (!best || d.md > best.md)) best = d;
+	return best;
+}
+
+// ---------------------------------------------------------------------------
 // Snow: winters (July–June)
 // ---------------------------------------------------------------------------
 

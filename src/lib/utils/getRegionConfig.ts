@@ -9,25 +9,6 @@ import { readItems, readItem } from '@directus/sdk';
 import getDirectusInstance from './directus';
 import { getSkin, type SkinLogo } from '$lib/skins';
 
-/** Charts whose component was removed, left out on every version (Temperaturrekorde) */
-const REMOVED_CHARTS = ['fdae7172-2cac-4aa3-aee7-21be3d921383'];
-
-/** Drop charts whose component was removed; rows and sections left empty go too */
-function withoutRemovedCharts(sections: ResolvedSection[]): ResolvedSection[] {
-	const hidden = new Set(REMOVED_CHARTS);
-	return sections
-		.map((section) => {
-			const rows = section.rows
-				.map((row) => {
-					const charts = row.charts.filter((c) => !hidden.has(c.id));
-					return { ...row, key: charts.map((c) => c.id).join('|'), charts };
-				})
-				.filter((row) => row.charts.length);
-			return { ...section, rows, charts: rows.flatMap((row) => row.charts) };
-		})
-		.filter((section) => section.charts.length);
-}
-
 export interface RegionPageConfigTranslation {
 	languages_code: string;
 	intro_text: string | null;
@@ -341,7 +322,7 @@ function resolveConfig(
 		scroll_for_more_label: translation.scroll_for_more_label || '',
 		how_would_it_be_better_label: translation.how_would_it_be_better_label || '',
 		layout: config.layout || {},
-		sections: withoutRemovedCharts(pageLayout?.sections || resolvedSections),
+		sections: pageLayout?.sections || resolvedSections,
 		intro_tiles: pageLayout?.intro_tiles || [],
 		chart_labels: pageLayout?.chart_labels || {},
 		footer_logos: getSkin(config.page_layout?.skin_logos)?.footer?.logos ?? [],

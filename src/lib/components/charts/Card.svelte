@@ -691,7 +691,7 @@
 				{#if !embedHideTitle}
 					<svelte:element
 						this={`h${headingLevel}`}
-						class="kd-card-title t-label flex-1 text-balance"
+						class="kd-card-title t-eyebrow flex-1 text-balance"
 					>
 						{title || chart.content?.title}
 					</svelte:element>
