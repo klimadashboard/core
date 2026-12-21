@@ -104,7 +104,11 @@
 	// Cumulative: running total per class (charging points commissioned so far and still in
 	// operation), stacked bottom → top like the bars
 	$: cumulativeRows = (() => {
-		const sums: Record<string, number> = Object.fromEntries(SERIES.map((s) => [s.key, 0]));
+		// Start from the stock commissioned up to 2015 (before the first bar year)
+		const base = data?.zubauBase;
+		const sums: Record<string, number> = Object.fromEntries(
+			SERIES.map((s) => [s.key, base?.[s.key] ?? 0])
+		);
 		return zubau.map((d) => {
 			for (const s of SERIES) sums[s.key] += d[s.key];
 			return { year: d.period, ...sums };
