@@ -40,6 +40,8 @@ export interface ChargingRawData {
 	source: string;
 	/** Yearly Zubau by class from the Ladesäulenregister (empty when not requested or unavailable) */
 	zubau: ZubauYear[];
+	/** Charging points commissioned up to FIRST_YEAR, by class: start of the cumulative view */
+	zubauBase: ZubauBase;
 	/** Stichtag of the register the Zubau comes from */
 	zubauUpdateDate: string | null;
 	/** No public charging point in the region: series and Zubau are zeros, so the goal can still be shown */
@@ -122,6 +124,7 @@ export async function fetchData(
 		updateDate: main.update_date ?? null,
 		source: main.source || 'Bundesnetzagentur, Ladesäulenregister (CC BY 4.0)',
 		zubau: empty ? zeroZubau(series) : zubau?.years ?? [],
+		zubauBase: (!empty && zubau?.base) || { nlp: 0, slp: 0, hpc: 0 },
 		zubauUpdateDate: empty ? main.update_date ?? null : zubau?.updateDate ?? null,
 		empty
 	};
@@ -157,7 +160,7 @@ function zeroZubau(series: ChargingYear[]): ZubauYear[] {
 async function fetchZubau(
 	region: Region | null,
 	fetch: typeof globalThis.fetch
-): Promise<{ years: ZubauYear[]; updateDate: string | null } | null> {
+): Promise<{ years: ZubauYear[]; base: ZubauBase; updateDate: string | null } | null> {
 	const params = new URLSearchParams({ zubau: '1' });
 	if (region && region.layer !== 'country') {
 		const members = await getAggregateCodes(region, fetch);
@@ -173,8 +176,17 @@ async function fetchZubau(
 		const body = await res.json();
 		const lastYear = Math.max(...body.years.map((y: { year: number }) => y.year));
 		const currentYear = new Date().getFullYear();
+		// Bars start after FIRST_YEAR; what was commissioned before still counts for the stock
+		const base: ZubauBase = { nlp: 0, slp: 0, hpc: 0 };
+		for (const y of body.years as Array<{ year: number; nlp: number; slp: number; hpc: number }>) {
+			if (y.year > FIRST_YEAR) continue;
+			base.nlp += y.nlp;
+			base.slp += y.slp;
+			base.hpc += y.hpc;
+		}
 		return {
 			updateDate: body.updateDate ?? null,
+			base,
 			years: body.years
 				.filter((y: { year: number }) => y.year > FIRST_YEAR)
 				.map((y: { year: number; nlp: number; slp: number; hpc: number }) => ({
@@ -231,6 +243,9 @@ export interface ChargingGoal {
 	/** Only for regions: the national target per inhabitant applied to this population */
 	population?: number;
 }
+
+/** Charging points by class */
+export type ZubauBase = { nlp: number; slp: number; hpc: number };
 
 /** Charging points commissioned in a year (still in operation), by class */
 export interface ZubauYear {
