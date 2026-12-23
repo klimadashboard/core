@@ -158,6 +158,21 @@
 		const nearest = allShares.reduce((a, b) => (distance(b.period) < distance(a.period) ? b : a));
 		if (distance(nearest.period) <= MAX_CLICK_DISTANCE) shareYear = nearest.period;
 	}
+
+	// Same by keyboard: the chart steps through the years with the arrow keys (starting at the last
+	// one on focus, see Chart.svelte), the split follows whenever the year has one
+	let keyIndex = -1; // -1: no year yet, as in Chart.svelte
+	function stepShareYear(e: KeyboardEvent) {
+		const last = years.length - 1;
+		if (e.key === 'ArrowRight' || e.key === 'ArrowUp') keyIndex = Math.min(keyIndex + 1, last);
+		else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown')
+			keyIndex = keyIndex < 0 ? last : Math.max(keyIndex - 1, 0);
+		else if (e.key === 'Home') keyIndex = 0;
+		else if (e.key === 'End') keyIndex = last;
+		else return;
+		const period = String(years[keyIndex]);
+		if (allShares.some((s) => s.period === period)) shareYear = period;
+	}
 	$: shareItems = shares
 		? [
 				{ key: 'private', label: 'Privat', value: shares.privateShare, color: SHARE_COLORS.private },
@@ -240,10 +255,12 @@
 	$: baseHeight = isMobile ? 180 : 200;
 	$: fullSpan = paddedSpan + 2 * extra;
 	$: pxPerUnit = (baseHeight - 14 - 24) / fullSpan;
-	// Room beside the region's end value for its change label: above it when the region is the
-	// upper line (in the top margin), else below it (inside the plot)
-	$: padTopPx = regionOnTop ? 0 : 8;
-	$: padBottomPx = regionOnTop ? 8 : 34;
+	// Room beside the region's end value for its change label ("+2,7 % seit 2020", DE only): above it
+	// when the region is the upper line (in the top margin), else below it (inside the plot)
+	const hasChangeLabel = PUBLIC_VERSION !== 'at';
+	$: changeOnTop = hasChangeLabel && regionOnTop;
+	$: padTopPx = changeOnTop ? 0 : 8;
+	$: padBottomPx = hasChangeLabel && !regionOnTop ? 34 : 8;
 	// Number of cars: a labelled y-axis from 0 up to a round value instead
 	const COUNT_TICKS = 4;
 	$: yMinValue = isCount ? 0 : Math.max(0, dataMin - padBottomPx / pxPerUnit);
@@ -319,7 +336,7 @@
 		!showNational || nationalLast?.value == null || (regionLast?.value ?? 0) >= nationalLast.value;
 	$: chartMargin = {
 		// Room for the two-line change label above the region's end value
-		top: regionOnTop ? 46 : 14,
+		top: changeOnTop ? 46 : 14,
 		// Numbers of cars are longer than densities
 		right: isCount ? 88 : isMobile ? 62 : 64,
 		bottom: 24,
@@ -456,16 +473,6 @@
 			<!-- Private vs. company cars -->
 			{#if shares}
 				<h3 class="mt-4 mb-1 t-label">Privat- und Firmenautos {shares.period}</h3>
-				{#if allShares.length > 1}
-					<div class="mb-1">
-						<Switch
-							label="Jahr der Aufteilung in Privat- und Firmenautos"
-							views={allShares.map((s) => ({ key: s.period, label: s.period }))}
-							activeView={shares.period}
-							on:itemClick={(e) => (shareYear = e.detail)}
-						/>
-					</div>
-				{/if}
 				<div class="flex h-5 gap-0.5 overflow-hidden rounded" aria-hidden="true">
 					{#each shareItems as item (item.key)}
 						<div style="width: {item.value}%; background-color: {item.color}"></div>
@@ -518,7 +525,7 @@
 				<!-- Small legend under the heading; line markers match the marks (solid / dashed). Kept clear of
 				     the right margin, where the change label of the pulled-up chart sits -->
 				<div
-					class="flex flex-wrap gap-x-4 gap-y-1 t-small {regionOnTop
+					class="flex flex-wrap gap-x-4 gap-y-1 t-small {changeOnTop
 						? 'pr-16'
 						: ''}"
 				>
@@ -543,9 +550,15 @@
 
 				<!-- Pulled up so the change label above the end value sits about level with the legend
 				     (they never meet: legend on the left, label in the right margin) -->
-				<!-- Keyboard users pick the year with the switch above the private/company bar -->
-				<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-				<div class={regionOnTop ? '-mt-6' : ''} on:click={pickShareYear}>
+				<!-- Click or arrow keys pick the year of the private/company bar -->
+				<!-- svelte-ignore a11y_no_static_element_interactions -->
+				<div
+					class={changeOnTop ? '-mt-6' : ''}
+					on:click={pickShareYear}
+					on:keydown={stepShareYear}
+					on:focusin={() => (keyIndex = years.length - 1)}
+					on:focusout={() => (keyIndex = -1)}
+				>
 				<Chart
 					data={densitySeries}
 					x="year"
@@ -726,9 +739,7 @@
 									font-weight="600"
 									fill={carsColor}>{formatEnd(regionLast.value)}</text
 								>
-								<!-- Not for long series (Österreich since 1937): the change would span the stock
-								     reconciliation of 2002, which Statistik Austria advises against -->
-								{#if !manyYears}
+								{#if hasChangeLabel && !manyYears}
 									<text
 										x={xEnd}
 										y={changeBelow ? yRegionEnd + 17 : yRegionEnd - 35}
