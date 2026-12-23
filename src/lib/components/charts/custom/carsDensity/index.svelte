@@ -15,10 +15,11 @@
 	import { t } from '$lib/utils/t';
 	import { fillRegionName, type RegionPhraseInput } from '$lib/utils/regionPhrase';
 	import { PUBLIC_VERSION } from '$env/static/public';
-	import { min, max } from 'd3-array';
+	import { min, max, nice } from 'd3-array';
 	import { area as d3Area, curveMonotoneX } from 'd3-shape';
 	import Chart from '$lib/components/charts/primitives/Chart.svelte';
 	import AxisX from '$lib/components/charts/primitives/axes/AxisX.svelte';
+	import AxisY from '$lib/components/charts/primitives/axes/AxisY.svelte';
 	import Line from '$lib/components/charts/primitives/marks/Line.svelte';
 	import Tooltip from '$lib/components/charts/primitives/Tooltip.svelte';
 	import ChartSettings from '$lib/components/charts/ChartSettings.svelte';
@@ -191,7 +192,7 @@
 		.filter((d) => d.national != null)
 		.map((d): LinePoint => ({ year: d.year, value: d.national as number }));
 
-	// No y-axis: the domain hugs the data (with some air for the labels), so the change over
+	// Density has no y-axis: the domain hugs the data (with some air for the labels), so the change over
 	// the years is visible; the values themselves are written at the line ends
 	$: shownValues = [
 		...regionLine.map((d) => d.value),
@@ -215,11 +216,12 @@
 	// upper line (in the top margin), else below it (inside the plot)
 	$: padTopPx = regionOnTop ? 0 : 8;
 	$: padBottomPx = regionOnTop ? 8 : 34;
-	$: yMinValue = Math.max(0, dataMin - padBottomPx / pxPerUnit);
-	$: yMaxValue = dataMax + padTopPx / pxPerUnit;
-	$: chartHeight = Math.round(
-		chartMargin.top + chartMargin.bottom + (yMaxValue - yMinValue) * pxPerUnit
-	);
+	// Number of cars: a labelled y-axis from 0 up to a round value instead
+	const COUNT_TICKS = 4;
+	$: yMinValue = isCount ? 0 : Math.max(0, dataMin - padBottomPx / pxPerUnit);
+	$: yMaxValue = isCount ? nice(0, dataMax, COUNT_TICKS)[1] : dataMax + padTopPx / pxPerUnit;
+	$: plotHeight = isCount ? baseHeight - 20 : (yMaxValue - yMinValue) * pxPerUnit;
+	$: chartHeight = Math.round(chartMargin.top + chartMargin.bottom + plotHeight);
 
 	$: xDomain = densitySeries.length
 		? [densitySeries[0].year, densitySeries[densitySeries.length - 1].year]
@@ -296,6 +298,10 @@
 	// Values at the line ends; millions are shortened, the tooltip has the exact number
 	const formatEnd = (v: number) =>
 		v >= 1_000_000 ? `${formatNumber(v / 1_000_000, 2)} Mio.` : formatNumber(v);
+	const formatCountTick = (v: number) =>
+		v >= 1_000_000
+			? `${formatNumber(v / 1_000_000, v % 1_000_000 === 0 ? 0 : 1)} Mio.`
+			: formatNumber(v);
 
 	// Background behind the emphasized end points (ring that separates them from the line)
 	$: ringColor = isDark ? '#1f1f23' : '#ffffff';
@@ -493,6 +499,16 @@
 						let:innerHeight
 						let:hover
 					>
+						{#if isCount}
+							<AxisY
+								{yScale}
+								{innerWidth}
+								{innerHeight}
+								format={formatCountTick}
+								tickCount={COUNT_TICKS}
+								integerTicks
+							/>
+						{/if}
 						<AxisX
 							{xScale}
 							{xDomain}
@@ -613,16 +629,18 @@
 							{@const xEnd = xScale(regionLast.year) + 8}
 
 							<g style="font-variant-numeric: tabular-nums">
-								<!-- Start values -->
-								<text
-									x={xStart}
-									y={yRegionStart}
-									text-anchor="end"
-									dominant-baseline="middle"
-									font-size="12"
-									font-weight="600"
-									fill={carsColor}>{formatEnd(regionFirst.value)}</text
-								>
+								<!-- Start values (with the number of cars, the y-axis is there instead) -->
+								{#if !isCount}
+									<text
+										x={xStart}
+										y={yRegionStart}
+										text-anchor="end"
+										dominant-baseline="middle"
+										font-size="12"
+										font-weight="600"
+										fill={carsColor}>{formatNumber(regionFirst.value)}</text
+									>
+								{/if}
 								{#if showNat}
 									<text
 										x={xStart}
