@@ -17,6 +17,8 @@
 	import ExchangeCard from './ExchangeCard.svelte';
 	import ComparisonDonuts from './ComparisonDonuts.svelte';
 	import OtherLine from './OtherLine.svelte';
+	import TimeSeries from './TimeSeries.svelte';
+	import Switch from '$lib/components/Switch.svelte';
 	import ChartSettings from '$lib/components/charts/ChartSettings.svelte';
 	import RegionDrilldown from '$lib/components/charts/RegionDrilldown.svelte';
 	import type { ContextRegion } from '$lib/utils/regionContext';
@@ -50,6 +52,26 @@
 	let loading = true;
 	let regionsLoaded = false;
 	let usedSnapshot = false;
+
+	// Latest survey (rings) or development over time (lines, Austria only)
+	let display: 'latest' | 'history' = 'latest';
+	// Chart data of the latest survey; the history only swaps its table
+	let latestChartData: ChartData | null = null;
+
+	function report(chartData: ChartData | null) {
+		latestChartData = chartData;
+		onChartData?.(chartData);
+	}
+
+	function setDisplay(next: 'latest' | 'history') {
+		display = next;
+		if (next === 'latest') onChartData?.(latestChartData);
+	}
+
+	function reportHistory(table: ChartData['table']) {
+		if (!latestChartData || !table) return;
+		onChartData?.({ ...latestChartData, raw: table.rows, table });
+	}
 
 	// Load all regions on mount (DE + AT)
 	async function loadRegions() {
@@ -118,7 +140,7 @@
 		loading = false;
 		usedSnapshot = true;
 		// Report snapshot data to Card (for placeholders, table, etc.)
-		onChartData?.(snapshotData);
+		report(snapshotData);
 	}
 
 	let loadRequest = 0;
@@ -134,15 +156,15 @@
 			data = result.data;
 			if (data.length > 0) {
 				const chartData = buildChartData(data, target, allRegions, result.dataPeriod);
-				onChartData?.(chartData);
+				report(chartData);
 			} else {
-				onChartData?.(null);
+				report(null);
 			}
 		} catch (error) {
 			if (token !== loadRequest) return;
 			console.error('Error fetching heating data:', error);
 			data = [];
-			onChartData?.(null);
+			report(null);
 		} finally {
 			if (token === loadRequest) loading = false;
 		}
@@ -151,6 +173,7 @@
 	$: dataRegion = regionsLoaded ? getDataRegion(selectedRegion, allRegions) : null;
 	$: showDataMismatchBanner = dataRegion && selectedRegion && dataRegion.id !== selectedRegion.id;
 	$: isAT = selectedRegion?.country === 'AT';
+	$: hasHistory = isAT && data.length > 0 && effectiveView === 'full';
 	$: targetYear = getTargetYear(selectedRegion?.country);
 
 	// Shared column styles of the desktop layout
@@ -217,6 +240,20 @@
 		</ChartSettings>
 	{/if}
 
+	{#if hasHistory}
+		<ChartSettings>
+			<Switch
+				label="Darstellung"
+				views={[
+					{ key: 'latest', label: 'Aktuell' },
+					{ key: 'history', label: 'Zeitverlauf' }
+				]}
+				activeView={display}
+				on:itemClick={(e) => setDisplay(e.detail)}
+			/>
+		</ChartSettings>
+	{/if}
+
 	{#if loading || regionLoading || !regionsLoaded}
 		<div class="mt-4 space-y-3">
 			<div class="h-6 w-16 bg-gray-200 dark:bg-gray-700 rounded animate-pulse"></div>
@@ -239,6 +276,8 @@
 				<div class="mt-4">
 					<HeatingChart {data} {categories} />
 				</div>
+			{:else if hasHistory && display === 'history'}
+				<TimeSeries {allRegions} dataRegionId={dataRegion?.id ?? null} onTable={reportHistory} />
 			{:else}
 				<!-- Full view: rings, exchange cards and comparison -->
 				<!-- By the width of the card (container queries), not of the window, as the card can be
