@@ -231,9 +231,11 @@
 	// German stock figures are taken on 1 January (period YYYY = Stichtag 01.01.YYYY)
 	const stichtag = (year: number) => (PUBLIC_VERSION === 'de' ? `01.01.${year}` : String(year));
 
+	// Austrian regions have the survey years 2014, 2019 and 2024 only: label exactly these, in full
+	$: fewYears = PUBLIC_VERSION === 'at' && years.length <= 4;
 	// First and last year and 2000 in full, the ones between as '21, '22 …
 	const formatYear = (v: number) =>
-		v === xDomain[0] || v === xDomain[1] || v === 2000 ? String(v) : `’${String(v).slice(2)}`;
+		fewYears || v === xDomain[0] || v === xDomain[1] || v === 2000 ? String(v) : `’${String(v).slice(2)}`;
 
 	// Line-end values: region start/end, country start/end, change of the region since the start
 	$: regionFirst = regionLine[0];
@@ -515,9 +517,9 @@
 							{innerWidth}
 							{innerHeight}
 							format={formatYear}
-							tickCount={manyYears ? (isMobile ? 4 : 8) : years.length}
+							tickCount={fewYears ? 0 : manyYears ? (isMobile ? 4 : 8) : years.length}
 							integerTicks
-							forceTicks={[xDomain[0], xDomain[1]]}
+							forceTicks={fewYears ? years : [xDomain[0], xDomain[1]]}
 							tickClass="t-meta fill-gray-600 dark:fill-gray-300"
 						/>
 
