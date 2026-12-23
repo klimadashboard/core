@@ -1,7 +1,7 @@
 <!-- $lib/components/charts/custom/carsDensity/index.svelte -->
 <!--
-	PKW-Dichte: cars per 1,000 inhabitants over time (all cars, no private/company split —
-	the KBA keeps the company count of about a quarter of German municipalities secret).
+	PKW-Dichte: cars per 1,000 inhabitants over time. The private/company split is shown for
+	Austria only: the KBA keeps the company count of about a quarter of German municipalities secret.
 	Pictogram of the latest year as intro, then the density line of the region against the
 	country average.
 -->
@@ -29,6 +29,7 @@
 	import {
 		fetchData,
 		getLatestData,
+		getShares,
 		buildChartData,
 		getColor,
 		type CarDensityData
@@ -136,6 +137,33 @@
 	// Derived data
 	$: latestData = data ? getLatestData(data.region, data.periods) : null;
 	$: nationalLatest = data ? getLatestData(data.national, data.periods) : null;
+
+	// Private / company cars (AT only, see the file comment) of the picked year, at first the latest
+	// one with a split; both colors reach 3:1 on the light and the dark card
+	const SHARE_COLORS = { private: '#B04C21', company: '#2171B5' };
+	let shareYear: string | null = null;
+	$: allShares = PUBLIC_VERSION === 'at' && data ? getShares(data.region, data.periods) : [];
+	$: shares = allShares.find((s) => s.period === shareYear) ?? allShares.at(-1) ?? null;
+
+	// A click in the line chart picks the year for the split; clicks far from a year with a split
+	// (Österreich before 2014) do nothing
+	const MAX_CLICK_DISTANCE = 60;
+	function pickShareYear(e: MouseEvent) {
+		if (allShares.length < 2) return;
+		const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+		const plotWidth = rect.width - chartMargin.left - chartMargin.right;
+		const clickX = e.clientX - rect.left - chartMargin.left;
+		const distance = (period: string) =>
+			Math.abs(((Number(period) - xDomain[0]) / (xDomain[1] - xDomain[0])) * plotWidth - clickX);
+		const nearest = allShares.reduce((a, b) => (distance(b.period) < distance(a.period) ? b : a));
+		if (distance(nearest.period) <= MAX_CLICK_DISTANCE) shareYear = nearest.period;
+	}
+	$: shareItems = shares
+		? [
+				{ key: 'private', label: 'Privat', value: shares.privateShare, color: SHARE_COLORS.private },
+				{ key: 'company', label: 'Firmen', value: shares.companyShare, color: SHARE_COLORS.company }
+			]
+		: [];
 
 	// ---- Line chart: cars per 1,000 inhabitants (or, AT only, number of cars) over time ----
 	const hasMeasureSwitch = PUBLIC_VERSION === 'at';
@@ -424,6 +452,39 @@
 			{#if hasNational}
 				{@render carRow("national", nationalLatest?.carsPer1000 ?? 0, nationalColor, data.country.name)}
 			{/if}
+
+			<!-- Private vs. company cars -->
+			{#if shares}
+				<h3 class="mt-4 mb-1 t-label">Privat- und Firmenautos {shares.period}</h3>
+				{#if allShares.length > 1}
+					<div class="mb-1">
+						<Switch
+							label="Jahr der Aufteilung in Privat- und Firmenautos"
+							views={allShares.map((s) => ({ key: s.period, label: s.period }))}
+							activeView={shares.period}
+							on:itemClick={(e) => (shareYear = e.detail)}
+						/>
+					</div>
+				{/if}
+				<div class="flex h-5 gap-0.5 overflow-hidden rounded" aria-hidden="true">
+					{#each shareItems as item (item.key)}
+						<div style="width: {item.value}%; background-color: {item.color}"></div>
+					{/each}
+				</div>
+				<div class="flex flex-wrap justify-between gap-x-4 t-small">
+					{#each shareItems as item (item.key)}
+						<span class="inline-flex items-center gap-1.5">
+							<span
+								class="h-2.5 w-2.5 shrink-0 rounded-full"
+								style="background-color: {item.color}"
+								aria-hidden="true"
+							></span>
+							{item.label}
+							{pct(item.value)}
+						</span>
+					{/each}
+				</div>
+			{/if}
 		</section>
 
 		<!-- Density over time -->
@@ -482,7 +543,9 @@
 
 				<!-- Pulled up so the change label above the end value sits about level with the legend
 				     (they never meet: legend on the left, label in the right margin) -->
-				<div class={regionOnTop ? '-mt-6' : ''}>
+				<!-- Keyboard users pick the year with the switch above the private/company bar -->
+				<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+				<div class={regionOnTop ? '-mt-6' : ''} on:click={pickShareYear}>
 				<Chart
 					data={densitySeries}
 					x="year"

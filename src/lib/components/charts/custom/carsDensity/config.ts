@@ -1117,6 +1117,25 @@ export function getLatestData(
 	};
 }
 
+export type CarShares = { period: string; privateShare: number; companyShare: number };
+
+/**
+ * Private/company split of every year that has one, oldest first (Austria: 2014/2019/2024; the
+ * stock series since 1937 has totals only). Leaves out years in which a small Gemeinde's figure
+ * is suppressed: the two shares then do not add up to 100 %.
+ */
+export function getShares(region: RegionWithData, periods: string[]): CarShares[] {
+	const shareIn = (series: TimeSeriesPoint[], period: string) =>
+		series.find((d) => d.period === period)?.value ?? null;
+	return periods.flatMap((period) => {
+		const privateShare = shareIn(region.carsPrivateShare, period);
+		const companyShare = shareIn(region.carsCompanyShare, period);
+		if (privateShare == null || companyShare == null) return [];
+		if (Math.abs(privateShare + companyShare - 100) > 0.1) return [];
+		return [{ period, privateShare, companyShare }];
+	});
+}
+
 // =============================================================================
 // Table Configuration
 // =============================================================================
@@ -1197,6 +1216,8 @@ export function getPlaceholders(
 	const { region: regionData, national, periods } = data;
 	const latest = getLatestData(regionData, periods);
 	const nationalLatest = getLatestData(national, periods);
+	// AT: the split can be older than the latest total; DE only shows it for the latest year
+	const shares = PUBLIC_VERSION === 'at' ? getShares(regionData, periods).at(-1) : latest;
 
 	// Calculate trend (first vs last period)
 	const firstPeriod = periods[0];
@@ -1309,10 +1330,11 @@ export function getPlaceholders(
 		totalCarsRaw: latest.cars ?? 0,
 		carsPer1000: Math.round(per1000),
 		carsPerTen: Math.round(carsPerTen * 10) / 10,
-		privateShare: latest.privateShare ?? 0,
-		companyShare: latest.companyShare ?? 0,
-		privateShareFormatted: formatPercent(latest.privateShare ?? 0),
-		companyShareFormatted: formatPercent(latest.companyShare ?? 0),
+		privateShare: shares?.privateShare ?? 0,
+		companyShare: shares?.companyShare ?? 0,
+		privateShareFormatted: formatPercent(shares?.privateShare ?? 0),
+		companyShareFormatted: formatPercent(shares?.companyShare ?? 0),
+		shareYear: shares?.period ?? '',
 		nationalCarsPer1000: Math.round(nationalPer1000),
 		nationalCarsPerTen: Math.round(nationalCarsPerTen * 10) / 10,
 		nationalPrivateShare: nationalLatest.privateShare ?? 0,
