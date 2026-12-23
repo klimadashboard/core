@@ -23,6 +23,7 @@
 	import Tooltip from '$lib/components/charts/primitives/Tooltip.svelte';
 	import ChartSettings from '$lib/components/charts/ChartSettings.svelte';
 	import RegionDrilldown from '$lib/components/charts/RegionDrilldown.svelte';
+	import Switch from '$lib/components/Switch.svelte';
 	import { fetchRegion, withLayerLabel } from '$lib/utils/getRegion';
 	import {
 		fetchData,
@@ -135,9 +136,13 @@
 	$: latestData = data ? getLatestData(data.region, data.periods) : null;
 	$: nationalLatest = data ? getLatestData(data.national, data.periods) : null;
 
-	// ---- Line chart: cars per 1,000 inhabitants over time ----
-	// The country itself has no comparison line
-	$: showNational = !!data && activeRegion?.layer !== 'country';
+	// ---- Line chart: cars per 1,000 inhabitants (or, AT only, number of cars) over time ----
+	const hasMeasureSwitch = PUBLIC_VERSION === 'at';
+	let measure: 'density' | 'count' = 'density';
+	$: isCount = hasMeasureSwitch && measure === 'count';
+	// The country itself has no comparison; its number of cars is no yardstick for a region's
+	$: hasNational = !!data && activeRegion?.layer !== 'country';
+	$: showNational = hasNational && !isCount;
 
 	type DensityPoint = { year: number; region: number | null; national: number | null };
 
@@ -145,15 +150,43 @@
 		.map(
 			(p): DensityPoint => ({
 				year: Number(p),
-				region: series?.region.carsPer1000Inhabitants.find((d) => d.period === p)?.value ?? null,
+				region:
+					(isCount ? series?.region.cars : series?.region.carsPer1000Inhabitants)?.find(
+						(d) => d.period === p
+					)?.value ?? null,
 				national: series?.national.carsPer1000Inhabitants.find((d) => d.period === p)?.value ?? null
 			})
 		)
 		.filter((d) => d.region != null);
 
 	type LinePoint = { year: number; value: number };
+	// Years further apart than this are not joined (Österreich: no car stock 1938–1947);
+	// the regular survey years 2014/2019/2024 stay connected
+	const MAX_JOINED_GAP = 5;
 	// densitySeries only keeps years with a region value; the country line skips its gaps
 	$: regionLine = densitySeries.map((d): LinePoint => ({ year: d.year, value: d.region as number }));
+	// The drawn line: a null point inside long gaps breaks it there
+	$: regionPath = regionLine.flatMap((d, i) => {
+		const prev = regionLine[i - 1];
+		return prev && d.year - prev.year > MAX_JOINED_GAP
+			? [{ year: prev.year + 1, value: null }, d]
+			: [d];
+	});
+	// Long series (Österreich since 1937): fewer year labels, no dot on every year
+	$: manyYears = regionLine.length > 12;
+	// Statistik Austria reconciled the whole car stock in 2002 and advises against comparing
+	// figures from 2002 on with earlier ones: the chart marks the year and the two ranges
+	const STOCK_BREAK_YEAR = 2002;
+	$: showStockBreak =
+		PUBLIC_VERSION === 'at' &&
+		regionLine.some((d) => d.year < STOCK_BREAK_YEAR) &&
+		regionLine.some((d) => d.year >= STOCK_BREAK_YEAR);
+	$: comparableRanges = showStockBreak
+		? [
+				[regionLine[0].year, STOCK_BREAK_YEAR - 1],
+				[STOCK_BREAK_YEAR, regionLine[regionLine.length - 1].year]
+			]
+		: [];
 	$: nationalLine = densitySeries
 		.filter((d) => d.national != null)
 		.map((d): LinePoint => ({ year: d.year, value: d.national as number }));
@@ -196,9 +229,9 @@
 	// German stock figures are taken on 1 January (period YYYY = Stichtag 01.01.YYYY)
 	const stichtag = (year: number) => (PUBLIC_VERSION === 'de' ? `01.01.${year}` : String(year));
 
-	// First and last year in full, the ones between as '21, '22 …
+	// First and last year and 2000 in full, the ones between as '21, '22 …
 	const formatYear = (v: number) =>
-		v === xDomain[0] || v === xDomain[1] ? String(v) : `’${String(v).slice(2)}`;
+		v === xDomain[0] || v === xDomain[1] || v === 2000 ? String(v) : `’${String(v).slice(2)}`;
 
 	// Line-end values: region start/end, country start/end, change of the region since the start
 	$: regionFirst = regionLine[0];
@@ -255,10 +288,14 @@
 	$: chartMargin = {
 		// Room for the two-line change label above the region's end value
 		top: regionOnTop ? 46 : 14,
-		right: isMobile ? 62 : 64,
+		// Numbers of cars are longer than densities
+		right: isCount ? 88 : isMobile ? 62 : 64,
 		bottom: 24,
-		left: isMobile ? 34 : 40
+		left: isCount ? 56 : isMobile ? 34 : 40
 	};
+	// Values at the line ends; millions are shortened, the tooltip has the exact number
+	const formatEnd = (v: number) =>
+		v >= 1_000_000 ? `${formatNumber(v / 1_000_000, 2)} Mio.` : formatNumber(v);
 
 	// Background behind the emphasized end points (ring that separates them from the line)
 	$: ringColor = isDark ? '#1f1f23' : '#ffffff';
@@ -273,7 +310,7 @@
 		: [];
 
 	// Unit of the line chart, shown as its heading
-	const unitLabel = 'Pkw pro 1.000 Einwohner:innen';
+	$: unitLabel = isCount ? 'Anzahl der Pkw' : 'Pkw pro 1.000 Einwohner:innen';
 </script>
 
 <!-- One pictogram row: one car per 100 cars per 1,000 inhabitants (= per 10 people), the last
@@ -376,7 +413,7 @@
 
 			<!-- Row 2: cars in the region; row 3: in the country (grey, like its line in the chart) -->
 			{@render carRow("region", latestData?.carsPer1000 ?? 0, carsColor, data.region)}
-			{#if showNational}
+			{#if hasNational}
 				{@render carRow("national", nationalLatest?.carsPer1000 ?? 0, nationalColor, data.country.name)}
 			{/if}
 		</section>
@@ -388,6 +425,19 @@
 				class="flex min-w-0 flex-1 flex-col gap-1 border-t border-gray-200 pt-4 dark:border-gray-700 @2xl:border-t-0 @2xl:border-l @2xl:pt-0 @2xl:pl-5"
 				bind:clientWidth={containerWidth}
 			>
+				{#if hasMeasureSwitch}
+					<div class="mb-2">
+						<Switch
+							label="Ansicht"
+							views={[
+								{ key: 'density', label: 'Dichte' },
+								{ key: 'count', label: 'Anzahl' }
+							]}
+							activeView={measure}
+							on:itemClick={(e) => (measure = e.detail)}
+						/>
+					</div>
+				{/if}
 				<h3 class="t-label">{unitLabel}</h3>
 				{#if lineFallback}
 					<!-- Gemeinde: the KBA has its stock for single years only -->
@@ -449,11 +499,25 @@
 							{innerWidth}
 							{innerHeight}
 							format={formatYear}
-							tickCount={years.length}
+							tickCount={manyYears ? (isMobile ? 4 : 8) : years.length}
 							integerTicks
 							forceTicks={[xDomain[0], xDomain[1]]}
 							tickClass="t-meta fill-gray-600 dark:fill-gray-300"
 						/>
+
+						<!-- Reconciliation of the car stock; explained in the note below the chart -->
+						{#if showStockBreak}
+							{@const xBreak = xScale(STOCK_BREAK_YEAR - 0.5)}
+							<line
+								x1={xBreak}
+								x2={xBreak}
+								y1={0}
+								y2={innerHeight}
+								stroke="currentColor"
+								stroke-opacity="0.6"
+								stroke-dasharray="3 3"
+							/>
+						{/if}
 
 						<!-- Gap between region and country average, behind the lines -->
 						{#if showNational}
@@ -491,15 +555,15 @@
 							/>
 						{/if}
 						<Line
-							data={regionLine}
+							data={regionPath}
 							x="year"
 							y="value"
 							{xScale}
 							{yScale}
 							stroke={carsColor}
-							strokeWidth={3}
+							strokeWidth={manyYears ? 2.5 : 3}
 							curve="monotone"
-							dots
+							dots={!manyYears}
 							dotRadius={2.5}
 							{hover}
 						/>
@@ -557,7 +621,7 @@
 									dominant-baseline="middle"
 									font-size="12"
 									font-weight="600"
-									fill={carsColor}>{formatNumber(regionFirst.value)}</text
+									fill={carsColor}>{formatEnd(regionFirst.value)}</text
 								>
 								{#if showNat}
 									<text
@@ -577,19 +641,23 @@
 									dominant-baseline="middle"
 									font-size={isMobile ? 15 : 17}
 									font-weight="600"
-									fill={carsColor}>{formatNumber(regionLast.value)}</text
+									fill={carsColor}>{formatEnd(regionLast.value)}</text
 								>
-								<text
-									x={xEnd}
-									y={changeBelow ? yRegionEnd + 17 : yRegionEnd - 35}
-									dominant-baseline="middle"
-									font-size="12"
-								>
-									<tspan x={xEnd} fill={carsColor} font-weight="600">{changeLabel}</tspan>
-									<tspan x={xEnd} dy="13" fill="currentColor" opacity="0.75"
-										>seit {regionFirst.year}</tspan
+								<!-- Not for long series (Österreich since 1937): the change would span the stock
+								     reconciliation of 2002, which Statistik Austria advises against -->
+								{#if !manyYears}
+									<text
+										x={xEnd}
+										y={changeBelow ? yRegionEnd + 17 : yRegionEnd - 35}
+										dominant-baseline="middle"
+										font-size="12"
 									>
-								</text>
+										<tspan x={xEnd} fill={carsColor} font-weight="600">{changeLabel}</tspan>
+										<tspan x={xEnd} dy="13" fill="currentColor" opacity="0.75"
+											>seit {regionFirst.year}</tspan
+										>
+									</text>
+								{/if}
 
 								{#if showNat}
 									<text
@@ -660,6 +728,12 @@
 					</svelte:fragment>
 				</Chart>
 				</div>
+				{#if showStockBreak}
+					<p class="t-meta mt-2">
+						Hinweis: Die Werte {comparableRanges[0].join('–')} und {comparableRanges[1].join('–')} sind jeweils nur
+						untereinander direkt vergleichbar, da 2002 ein Bestandsabgleich stattfand.
+					</p>
+				{/if}
 			</section>
 		{/if}
 	</div>

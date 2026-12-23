@@ -24,10 +24,11 @@ import { regionPhrases } from '$lib/utils/regionPhrase';
 /**
  * Population year that goes with a car stock period: the population figure closest to the
  * stock's Stichtag. DE: stock on 01.01.YYYY ↔ population on 31.12.(YYYY−1), which counts for
- * year YYYY−1 in the population table. AT keeps the same year (population Stichtag 1.1.).
+ * year YYYY−1 in the population table. AT: stock on 31.12.YYYY ↔ population at the start of
+ * YYYY+1 (population Stichtag 1.1.).
  */
 const populationYearFor = (period: string | number): number =>
-	PUBLIC_VERSION === 'de' ? Number(period) - 1 : Number(period);
+	PUBLIC_VERSION === 'de' ? Number(period) - 1 : Number(period) + 1;
 
 // =============================================================================
 // Types
@@ -127,6 +128,17 @@ export async function fetchData(
 	) {
 		const summed = await fetchGermanDistrictSum(fetchFn, inputRegion);
 		if (summed) return summed;
+	}
+
+	// Österreich and its Bundesländer: all Gemeinde rows (also old Gemeinde codes), for Österreich
+	// the official total since 1937 where there is one
+	if (
+		countryCode === 'AT' &&
+		inputRegion &&
+		(inputRegion.layer === 'country' || inputRegion.layer === 'state')
+	) {
+		const austria = await fetchAustrianTotal(fetchFn, inputRegion);
+		if (austria) return austria;
 	}
 
 	// Build filter for mobility data - only fetch for specific region if provided
@@ -384,6 +396,65 @@ async function fetchGermanDistrictSum(
 	);
 }
 
+/** Code of Austria's total rows in mobility_cars (the region code of Österreich) */
+const NATIONAL_CODE_AT = 'at';
+
+/** Source of Austria's population before 1982 in the population table */
+const POPULATION_SOURCE_AT = 'STATISTIK AUSTRIA, Demographisches Jahrbuch 2023 (Bevölkerung)';
+
+/**
+ * Österreich / Bundesland: the sum of all Gemeinde rows by code (5-digit Gemeindekennziffer, whose
+ * first digit is the Bundesland), so Gemeinden that no longer exist count too – matching only
+ * today's Gemeinden misses e.g. ~355,000 Styrian cars in 2014 (merger of 2015). For Österreich the
+ * official total (region 'at', STATcube "Fahrzeugbestand ab 1937") replaces the sum where there
+ * is one. Privat/Firmen shares come from the Gemeinde rows. Population per year from the region's
+ * population series (1.1. of the year after the stock's 31.12.).
+ */
+async function fetchAustrianTotal(
+	fetchFn: typeof fetch,
+	region: Region
+): Promise<CarDensityData | null> {
+	const directus = getDirectusInstance(fetchFn);
+	const isState = region.layer === 'state';
+	if (isState && !/^\d$/.test(region.code ?? '')) return null;
+	const filter: any = {
+		country: { _eq: 'AT' },
+		// AT has only Gemeinde rows (5 digits) and the national total ('at');
+		// Directus has no regex filter for strings, so they are split below
+		category: { _in: ['Privat', 'Firmen', 'Insgesamt'] }
+	};
+	if (isState) filter.region = { _starts_with: region.code };
+	const rows = await directus.request(
+		readItems<RawMobilityRecord>('mobility_cars', {
+			filter,
+			fields: ['period', 'region', 'category', 'value', 'source'],
+			limit: -1
+		})
+	);
+	const gemeindeRows = rows.filter((r) => /^\d{5}$/.test(r.region));
+	const officialRows = isState
+		? []
+		: rows.filter(
+				(r) => r.region === NATIONAL_CODE_AT && r.category === 'Insgesamt' && r.value != null
+			);
+	if (!gemeindeRows.length && !officialRows.length) return null;
+
+	const series = await getRegionPopulationSeries(region.id, fetchFn);
+	const populationAt = (year: number) => populationInYear(series, year, { nearest: true }) ?? 0;
+	const data = await buildAggregate(
+		fetchFn,
+		region,
+		gemeindeRows,
+		series.at(-1)?.value ?? region.population ?? 0,
+		'AT',
+		populationAt,
+		officialRows
+	);
+	// The population before 1982 was taken from the yearbook, so it is named as a source too
+	const usesYearbook = data.periods.some((p) => populationYearFor(p) < 1982);
+	return usesYearbook ? { ...data, source: `${data.source}, ${POPULATION_SOURCE_AT}` } : data;
+}
+
 /** Sum records of several child regions into one region's time series */
 async function buildAggregate(
 	fetchFn: typeof fetch,
@@ -392,20 +463,27 @@ async function buildAggregate(
 	totalPopulation: number,
 	countryCode: string,
 	/** Population of a year; defaults to totalPopulation for every year */
-	populationAt: (year: number) => number = () => totalPopulation
+	populationAt: (year: number) => number = () => totalPopulation,
+	/**
+	 * Official totals ('Insgesamt' rows of the region itself): replace the sum of the children
+	 * in their periods and add periods without child rows. Shares still come from the children.
+	 */
+	officialTotals: RawMobilityRecord[] = []
 ): Promise<CarDensityData> {
+	const official = new Map(officialTotals.map((r) => [r.period, r.value]));
 
 	// Extract metadata
-	const sources = Array.from(new Set(rawData.map((d) => d.source).filter(Boolean)));
+	const sources = Array.from(
+		new Set([...rawData, ...officialTotals].map((d) => d.source).filter(Boolean))
+	);
 	const source = sources.join(', ');
 
 	// Get all periods (use 'Insgesamt' as primary, fall back to any category)
 	const periods = Array.from(
-		new Set(
-			rawData
-				.filter((d) => d.category === 'Insgesamt')
-				.map((d) => d.period)
-		)
+		new Set([
+			...rawData.filter((d) => d.category === 'Insgesamt').map((d) => d.period),
+			...official.keys()
+		])
 	).sort((a, b) => Number(a) - Number(b));
 
 	// Group data by municipality code
@@ -420,6 +498,8 @@ async function buildAggregate(
 
 	// Aggregate data across all periods
 	const cars: TimeSeriesPoint[] = periods.map((p) => {
+		const officialValue = official.get(p);
+		if (officialValue != null) return { period: p, value: officialValue };
 		let sum = 0;
 		for (const [code, records] of dataByCode) {
 			const val = records.find((r) => r.period === p && r.category === 'Insgesamt')?.value;
@@ -1180,8 +1260,12 @@ export function getPlaceholders(
 
 	const pctDe = (v: number) => `${formatPercent(Math.abs(v))} %`;
 	const nationalAverageDe = `${countryName}-Durchschnitt`;
-	const densityTrendDescription =
-		changePct > 0
+	// From +100 % on (Österreich since 1937: ~+11,000 %) a factor reads better than a percentage
+	const factor = densityFirst && densityFirst.value > 0 ? per1000 / densityFirst.value : 0;
+	const useFactor = changePct >= 100;
+	const densityTrendDescription = useFactor
+		? `auf das ${formatNumber(factor)}-Fache gestiegen`
+		: changePct > 0
 			? `um ${pctDe(changePct)} gestiegen`
 			: changePct < 0
 				? `um ${pctDe(changePct)} gesunken`
@@ -1202,8 +1286,9 @@ export function getPlaceholders(
 		n.toLocaleString('en-GB', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 	const pctEn = (v: number) => `${formatEn(Math.abs(v), 1)}%`;
 	const countryNameEn = PUBLIC_VERSION === 'at' ? 'Austria' : 'Germany';
-	const densityTrendDescriptionEn =
-		changePct > 0
+	const densityTrendDescriptionEn = useFactor
+		? `risen ${formatEn(factor)}-fold`
+		: changePct > 0
 			? `risen by ${pctEn(changePct)}`
 			: changePct < 0
 				? `fallen by ${pctEn(changePct)}`
@@ -1233,7 +1318,7 @@ export function getPlaceholders(
 		nationalPrivateShare: nationalLatest.privateShare ?? 0,
 		nationalCompanyShare: nationalLatest.companyShare ?? 0,
 		countryName,
-		source: data.source,
+		source: shortenSource(data.source),
 		vsNational,
 		vsNationalPercent,
 		carsTrend,
@@ -1267,6 +1352,24 @@ export function getPlaceholders(
 // ChartData Builder
 // =============================================================================
 
+/**
+ * Shorter source line for Austria: names STATISTIK AUSTRIA once and joins the years of the
+ * "Bestand <year>" tables. Other sources (DE) stay as they are.
+ */
+function shortenSource(source: string): string {
+	const publisher = 'STATISTIK AUSTRIA';
+	if (!source?.startsWith(publisher)) return source;
+	const datasets = source
+		.split(/STATISTIK AUSTRIA,?\s*/)
+		.map((part) => part.replace(/,\s*$/, '').trim())
+		.filter(Boolean);
+	const stockYear = /^Bestand (\d{4})$/;
+	const years = datasets.flatMap((d) => d.match(stockYear)?.[1] ?? []).sort();
+	const others = datasets.filter((d) => !stockYear.test(d));
+	const parts = [...(years.length ? [`Kfz-Bestand ${years.join('/')}`] : []), ...others];
+	return parts.length ? `${publisher}: ${parts.join(', ')}` : publisher;
+}
+
 /** Build ChartData object for Card integration */
 export function buildChartData(data: CarDensityData, region?: Region | null, privacyNote?: string): ChartData {
 	const { region: regionData, source, hasPrivacySuppression } = data;
@@ -1299,7 +1402,7 @@ export function buildChartData(data: CarDensityData, region?: Region | null, pri
 		placeholders,
 		meta: {
 			updateDate,
-			source: source ? `${source}${stand}` : source,
+			source: source ? `${shortenSource(source)}${stand}` : source,
 			region: region ?? ({ name: regionData.name, id: regionData.code } as any),
 			note: hasPrivacySuppression ? privacyNote : undefined
 		},
