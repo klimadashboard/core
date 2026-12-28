@@ -9,8 +9,42 @@ interface Incident {
 
 export interface YearSeries {
 	year: number;
-	/** cumulative incidents per day of year, index 0 = 1 Jan; shorter for the running year */
+	/**
+	 * cumulative incidents per calendar day, index 0 = 1 Jan; shorter for the running
+	 * year. Non-leap years carry the value of 28 Feb over 29 Feb.
+	 */
 	cases: number[];
+}
+
+/** Every year is laid out on the days of a leap year, so a day is the same date in all of them */
+export const DAYS_PER_YEAR = 366;
+export const LEAP_DAY = 60;
+
+export function isLeapYear(year: number): boolean {
+	return new Date(Date.UTC(year, 1, 29)).getUTCMonth() === 1;
+}
+
+export const MONTHS = [
+	'Jän',
+	'Feb',
+	'Mär',
+	'Apr',
+	'Mai',
+	'Jun',
+	'Jul',
+	'Aug',
+	'Sep',
+	'Okt',
+	'Nov',
+	'Dez'
+];
+/** first day of each month in a leap year, 1-based */
+export const MONTH_STARTS = [1, 32, 61, 92, 122, 153, 183, 214, 245, 275, 306, 336];
+
+/** 366 -> "31. Dez" */
+export function formatDay(day: number): string {
+	const month = MONTH_STARTS.findLastIndex((start) => start <= day);
+	return `${day - MONTH_STARTS[month] + 1}. ${MONTHS[month]}`;
 }
 
 const VIENNA_DATE = new Intl.DateTimeFormat('en-CA', {
@@ -20,10 +54,13 @@ const VIENNA_DATE = new Intl.DateTimeFormat('en-CA', {
 	day: '2-digit'
 });
 
-/** [year, dayOfYear (1-based)] of a timestamp in Vienna local time */
+/**
+ * [year, day (1-366)] of a timestamp in Vienna local time. The day is looked up
+ * in a leap year (2000) for every year, so 1 Mar is always day 61.
+ */
 function viennaYearDay(iso: string): [number, number] {
 	const [y, m, d] = VIENNA_DATE.format(new Date(iso)).split('-').map(Number);
-	return [y, Math.round((Date.UTC(y, m - 1, d) - Date.UTC(y, 0, 1)) / 86400000) + 1];
+	return [y, Math.round((Date.UTC(2000, m - 1, d) - Date.UTC(2000, 0, 1)) / 86400000) + 1];
 }
 
 export async function loadIncidents(fetchFn: typeof fetch): Promise<Incident[]> {
@@ -47,15 +84,14 @@ export function buildSeries(incidents: Incident[], today = new Date()): YearSeri
 	for (const inc of incidents) {
 		if (!inc.date_start) continue;
 		const [year, day] = viennaYearDay(inc.date_start);
-		if (!daily.has(year)) daily.set(year, new Array(366).fill(0));
+		if (!daily.has(year)) daily.set(year, new Array(DAYS_PER_YEAR).fill(0));
 		daily.get(year)![day - 1] += 1;
 	}
 
 	return [...daily.entries()]
 		.sort(([a], [b]) => a - b)
 		.map(([year, d]) => {
-			const isLeap = new Date(Date.UTC(year, 1, 29)).getUTCMonth() === 1;
-			const length = year === currentYear ? currentDay : isLeap ? 366 : 365;
+			const length = year === currentYear ? currentDay : DAYS_PER_YEAR;
 			let sum = 0;
 			return { year, cases: d.slice(0, length).map((v) => (sum += v)) };
 		});
@@ -84,7 +120,7 @@ export function buildChartData(series: YearSeries[]): ChartData | null {
 		},
 		{
 			key: 'casesToDate',
-			label: `Vorfälle bis Tag ${day}`,
+			label: `Vorfälle bis ${formatDay(day)}`,
 			align: 'right',
 			format: (v) => formatNumber(v as number, 0)
 		}

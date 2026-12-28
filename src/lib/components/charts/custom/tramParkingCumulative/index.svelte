@@ -4,7 +4,18 @@
 	import type { Region } from '$lib/utils/getRegion';
 	import { Chart, AxisY, Line, RuleX, Tooltip, Legend } from '$lib/components/charts/primitives';
 	import { formatNumber } from '$lib/utils/formatters';
-	import { loadIncidents, buildSeries, buildChartData, type YearSeries } from './config';
+	import {
+		loadIncidents,
+		buildSeries,
+		buildChartData,
+		formatDay,
+		isLeapYear,
+		DAYS_PER_YEAR,
+		LEAP_DAY,
+		MONTHS,
+		MONTH_STARTS,
+		type YearSeries
+	} from './config';
 
 	export let region: Region | null = null;
 	export let onChartData: ((data: ChartData | null) => void) | undefined = undefined;
@@ -13,23 +24,6 @@
 	let error: string | null = null;
 	let series: YearSeries[] = [];
 	let containerWidth = 0;
-
-	const MONTHS = [
-		'Jän',
-		'Feb',
-		'Mär',
-		'Apr',
-		'Mai',
-		'Jun',
-		'Jul',
-		'Aug',
-		'Sep',
-		'Okt',
-		'Nov',
-		'Dez'
-	];
-	// first day of each month as day-of-year (non-leap year)
-	const MONTH_STARTS = [1, 32, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335];
 
 	// 18 Feb -- start of the "Beschleunigungsoffensive" of the City of Vienna
 	const ANNOTATION = { year: 2026, day: 49, label: 'Beschleunigungsoffensive der Stadt Wien' };
@@ -65,7 +59,7 @@
 		(a, b) => highlighted.indexOf(a.year) - highlighted.indexOf(b.year)
 	);
 
-	$: rows = Array.from({ length: 366 }, (_, i) => {
+	$: rows = Array.from({ length: DAYS_PER_YEAR }, (_, i) => {
 		const row: Record<string, number | null> = { day: i + 1 };
 		for (const s of series) row[`y${s.year}`] = s.cases[i] ?? null;
 		return row;
@@ -95,11 +89,6 @@
 	// always uses linear scales.
 	function px(scale: any, value: number): number {
 		return scale(value);
-	}
-
-	function formatDay(day: number): string {
-		const month = MONTH_STARTS.findLastIndex((start) => start <= day);
-		return `${day - MONTH_STARTS[month] + 1}. ${MONTHS[month]}`;
 	}
 
 	function formatValue(v: number): string {
@@ -250,7 +239,9 @@
 								.filter((s) => s.cases[day - 1] != null)
 								.map((s) => ({
 									label: String(s.year),
-									value: formatValue(s.cases[day - 1]),
+									// 29 Feb only exists in leap years
+									value:
+										day === LEAP_DAY && !isLeapYear(s.year) ? '–' : formatValue(s.cases[day - 1]),
 									color: styleFor(s.year).color
 								}))
 						: []}
