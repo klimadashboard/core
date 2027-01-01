@@ -1,3 +1,5 @@
+import { busy, enter, leaveAfter } from '$lib/server/regionGate.js';
+
 // ---------------------------------------------------------------------------
 // Keep the Node server alive when a promise rejects without a handler.
 //
@@ -30,7 +32,11 @@ if (!globalThis.__kdProcessGuardsInstalled) {
 // the payment from Mollie with our own key.
 // ---------------------------------------------------------------------------
 const CSRF_EXEMPT = new Set(['/api/mollie-webhook']);
-const FORM_CONTENT_TYPES = ['application/x-www-form-urlencoded', 'multipart/form-data', 'text/plain'];
+const FORM_CONTENT_TYPES = [
+	'application/x-www-form-urlencoded',
+	'multipart/form-data',
+	'text/plain'
+];
 const UNSAFE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 /** @param {Request} request */
@@ -49,7 +55,7 @@ function isCrossSiteFormSubmission({ request, url }) {
 	);
 }
 
-/** @type {import('@sveltejs/kit').Handle} */ export function handle({ event, resolve }) {
+/** @type {import('@sveltejs/kit').Handle} */ export async function handle({ event, resolve }) {
 	if (isCrossSiteFormSubmission(event)) {
 		const message = `Cross-site ${event.request.method} form submissions are forbidden`;
 		return event.request.headers.get('accept') === 'application/json'
@@ -59,7 +65,19 @@ function isCrossSiteFormSubmission({ request, url }) {
 				})
 			: new Response(message, { status: 403 });
 	}
-	return resolve(event, {
-		transformPageChunk: ({ html }) => html.replace('%lang%', 'de')
-	});
+	const render = () =>
+		resolve(event, {
+			transformPageChunk: ({ html }) => html.replace('%lang%', 'de')
+		});
+
+	if (!event.route.id?.endsWith('/regions/[id]')) return render();
+
+	const leave = enter();
+	if (!leave) return busy();
+	try {
+		return leaveAfter(await render(), leave);
+	} catch (error) {
+		leave();
+		throw error;
+	}
 }

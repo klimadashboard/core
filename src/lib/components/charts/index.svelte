@@ -5,6 +5,7 @@
 	import Wrapper from './Wrapper.svelte';
 	import Card from './Card.svelte';
 	import SnapshotContent from './SnapshotContent.svelte';
+	import { browser } from '$app/environment';
 	import { page } from '$app/stores';
 	import getDirectusInstance from '$lib/utils/directus';
 	import { readItem } from '@directus/sdk';
@@ -58,7 +59,13 @@
 		};
 	};
 
-	$: promise = snapshotPreview ? null : getChart($page.data.language.code);
+	// The server renders the snapshot and never waits for this request, so asking Directus there
+	// is pure load: about 20 requests per region page, thrown away unread.
+	$: promise = snapshotPreview
+		? null
+		: browser
+			? getChart($page.data.language.code)
+			: new Promise(() => {});
 </script>
 
 <!-- Static snapshot card (SSR / awaiting chart load) — no lifecycle hooks, pure HTML -->

@@ -99,6 +99,28 @@ const STALE_TTL = 24 * 60 * 60 * 1000; // 24 hours — stale snapshots still ser
 const httpCache = new Map<string, { body: string; expires: number }>();
 const HTTP_CACHE_TTL = 4 * 60 * 60 * 1000; // 4 hours
 const HTTP_CACHE_MAX = 2000;
+// Also limited by size: one weather station is up to 3 MB, so 2000 entries could fill the
+// heap (about 1.1 GB in the 2 GB container) many times over. In characters, 1 or 2 bytes each.
+const HTTP_CACHE_MAX_CHARS = 120_000_000;
+let httpCacheChars = 0;
+
+function dropCached(url: string) {
+	const entry = httpCache.get(url);
+	if (!entry) return;
+	httpCacheChars -= entry.body.length;
+	httpCache.delete(url);
+}
+
+function storeCached(url: string, body: string) {
+	dropCached(url);
+	httpCache.set(url, { body, expires: Date.now() + HTTP_CACHE_TTL });
+	httpCacheChars += body.length;
+	while (httpCache.size > HTTP_CACHE_MAX || httpCacheChars > HTTP_CACHE_MAX_CHARS) {
+		const oldest = httpCache.keys().next().value;
+		if (oldest === undefined) break;
+		dropCached(oldest);
+	}
+}
 
 /** In-flight HTTP requests — prevents duplicate fetches for the same URL */
 const httpInflight = new Map<string, Promise<string>>();
@@ -128,6 +150,9 @@ export function createCachedFetch(baseFetch: typeof globalThis.fetch): typeof gl
 		// 1. Check memory cache
 		const cached = httpCache.get(url);
 		if (cached && Date.now() < cached.expires) {
+			// Move to the end: what is used often is dropped last
+			httpCache.delete(url);
+			httpCache.set(url, cached);
 			return new Response(cached.body, {
 				status: 200,
 				headers: { 'Content-Type': 'application/json' }
@@ -157,13 +182,7 @@ export function createCachedFetch(baseFetch: typeof globalThis.fetch): typeof gl
 			const body = await response.text();
 
 			// Store in cache
-			httpCache.set(url, { body, expires: Date.now() + HTTP_CACHE_TTL });
-
-			// LRU eviction
-			if (httpCache.size > HTTP_CACHE_MAX) {
-				const oldest = httpCache.keys().next().value;
-				if (oldest) httpCache.delete(oldest);
-			}
+			storeCached(url, body);
 
 			return body;
 		})();

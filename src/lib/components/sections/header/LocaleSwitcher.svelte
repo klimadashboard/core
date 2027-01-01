@@ -2,6 +2,7 @@
 	import getDirectusInstance from '$lib/utils/directus';
 	import { readItems } from '@directus/sdk';
 	import { goto } from '$app/navigation';
+	import { browser } from '$app/environment';
 	import { page } from '$app/stores';
 
 	// Fetch languages from Directus
@@ -11,7 +12,8 @@
 		return languages;
 	};
 
-	$: promise = getLanguages();
+	// Nothing is rendered on the server while this is pending, so only the browser asks
+	$: promise = browser ? getLanguages() : new Promise(() => {});
 
 	// Update locale and navigate to the corresponding URL
 	const updateLocale = (newLocale) => {
