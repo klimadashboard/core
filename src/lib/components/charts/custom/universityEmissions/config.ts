@@ -407,9 +407,12 @@ export function buildChartData(
 	const first = years[0];
 	const total = year !== undefined ? yearTotal(rows, year, accounting) : null;
 	const firstTotal = first !== undefined ? yearTotal(rows, first, accounting) : null;
-	// Relative change since the first year with data (null if not comparable)
+	// Relative change since the first year with data (null if not comparable, e.g. because the
+	// commuting survey method changed in between: then the heading leaves the change out)
 	const change =
-		total !== null && firstTotal && year !== first ? (total - firstTotal) / firstTotal : null;
+		total !== null && firstTotal && year !== first && commutingMethodChange(rows) === null
+			? (total - firstTotal) / firstTotal
+			: null;
 
 	const flat = rows.map((r) => ({
 		...r,

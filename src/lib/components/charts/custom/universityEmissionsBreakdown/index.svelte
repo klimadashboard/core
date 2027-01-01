@@ -120,8 +120,10 @@
 	// Commuting: by default one bar (staff + students), split on demand
 	const COMMUTING_KEYS = ['commuting_staff', 'commuting_students'];
 	let splitCommuting = false;
-	// Footnote when years before and after a change of the survey method are compared
-	$: newCommutingMethod = compareYears ? commutingMethodChange(rows) : null;
+	// Change of the survey method: no percentage for sectors with commuting, and a footnote
+	// when the years before and after it are compared
+	$: methodChange = commutingMethodChange(rows);
+	$: newCommutingMethod = compareYears ? methodChange : null;
 	$: hasCommutingSplit = COMMUTING_KEYS.every((k) => rows.some((r) => r.subcategory === k));
 	function mergeCommuting(input: EmissionRow[]): EmissionRow[] {
 		const out = input.filter((r) => !COMMUTING_KEYS.includes(r.subcategory));
@@ -369,7 +371,7 @@
 								<!-- Sector total next to the name; share only for a single year -->
 								<span class="ml-1 flex flex-wrap items-center gap-x-1 font-normal tabular-nums text-gray-700 dark:text-gray-200">
 									{formatNumber(cat.total, 0)} t CO₂e{#if !compareYears}&nbsp;· {share(cat.total)} der Gesamtemissionen{/if}
-									{#if cat.trend}
+									{#if cat.trend && !(methodChange && cat.items.some((i) => isCommuting(i.key)))}
 									<span
 										class="ml-1 inline-flex items-center gap-0.5 {trendClass(cat.trend.dir)}"
 										style={trendStyle(cat.trend.dir, cat.color)}
