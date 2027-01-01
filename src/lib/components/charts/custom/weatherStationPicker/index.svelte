@@ -8,9 +8,19 @@
 	export let onChartData: ((data: ChartData | null) => void) | undefined = undefined;
 
 	// Keeps the region dashboard from hiding a "chart" without data
-	$: onChartData?.({ raw: [], hasData: true, table: { columns: [], rows: [], filename: '' }, placeholders: {}, meta: {}, allowDataDownload: false });
+	$: onChartData?.({
+		raw: [],
+		hasData: true,
+		table: { columns: [], rows: [], filename: '' },
+		placeholders: {},
+		meta: {},
+		allowDataDownload: false
+	});
 </script>
 
+<!-- In the chart column of the region pages (max-w-4xl), like the chart blocks around it -->
 <div class="container my-6">
-	<StationPicker center={region?.center ?? null} />
+	<div class="max-w-4xl mx-auto">
+		<StationPicker center={region?.center ?? null} />
+	</div>
 </div>
