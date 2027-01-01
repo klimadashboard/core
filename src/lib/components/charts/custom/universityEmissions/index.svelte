@@ -16,6 +16,8 @@
 		sourcesOf,
 		yearTotal,
 		categoryTotal,
+		isCommuting,
+		commutingMethodChange,
 		CATEGORIES,
 		SUBCATEGORY_LABELS,
 		type AccountingType,
@@ -87,6 +89,15 @@
 	// (row notes are internal and not shown)
 	$: estimateYears = new Set(rows.filter((r) => r.is_estimate).map((r) => r.year));
 
+	// Pandemic years get a tinted background with a label; neighbouring bars share one band
+	const COVID_YEARS = [2020, 2021];
+	$: covidBands = years.reduce<Array<{ first: string; last: string }>>((bands, y, i) => {
+		if (!COVID_YEARS.includes(y)) return bands;
+		if (i > 0 && COVID_YEARS.includes(years[i - 1])) bands[bands.length - 1].last = String(y);
+		else bands.push({ first: String(y), last: String(y) });
+		return bands;
+	}, []);
+
 	// University text (universities.description) with {placeholders} filled from the data;
 	// paragraphs are separated by blank lines. Replaces the bullet list of challenges when set.
 	$: descriptionParagraphs = fillUniversityPlaceholders(university?.description ?? '', rows)
@@ -150,6 +161,16 @@
 		if (seg) drill = seg.key;
 	}
 
+	// Commuting figures from before a change of the survey method are hatched
+	$: newCommutingMethod = commutingMethodChange(rows);
+	$: commutingBefore = (y: number) =>
+		newCommutingMethod !== null && y < newCommutingMethod
+			? rows
+					.filter((r) => r.year === y && isCommuting(r.subcategory) && matchesAccounting(r, accounting))
+					.reduce((s, r) => s + (r.value ?? 0), 0)
+			: 0;
+	$: showsHatching = stacked.some((b) => b.segments.some((s) => s.hatched > 0));
+
 	// Stacked bars over time (main sectors, or the sub-sectors of the drilled sector)
 	$: stacked = years.map((y) => {
 		let acc = 0;
@@ -159,14 +180,18 @@
 					label: s.label,
 					color: s.color,
 					text: s.text,
-					value: subValue(y, drillCat.key, s.key, accounting)
+					value: subValue(y, drillCat.key, s.key, accounting),
+					hatched:
+						isCommuting(s.key) && commutingBefore(y) ? subValue(y, drillCat.key, s.key, accounting) : 0
 				}))
 			: visibleCategories.map((c) => ({
 					key: c.key,
 					label: c.label,
 					color: c.color,
 					text: '#ffffff',
-					value: categoryTotal(rows, y, c.key, accounting)
+					value: categoryTotal(rows, y, c.key, accounting),
+					/** hatched part (t), drawn at the bottom of the segment */
+					hatched: c.key === 'mobility' ? commutingBefore(y) : 0
 				}));
 		const segments = parts
 			.map((p) => {
@@ -332,7 +357,7 @@
 					yMin={0}
 					{yMax}
 					padding={0.35}
-					margin={{ top: 15, right: isMobile ? 10 : 20, bottom: estimateYears.size ? 50 : 35, left: isMobile ? 50 : 65 }}
+					margin={{ top: covidBands.length ? 24 : 15, right: isMobile ? 10 : 20, bottom: estimateYears.size ? 50 : 35, left: isMobile ? 50 : 65 }}
 				>
 					<svelte:fragment
 						slot="default"
@@ -344,6 +369,35 @@
 						let:hover
 						let:bandwidth
 					>
+						<pattern
+							id="{clipId}-hatch"
+							patternUnits="userSpaceOnUse"
+							width="7"
+							height="7"
+							patternTransform="rotate(45)"
+						>
+							<line x1="1" y1="0" x2="1" y2="7" stroke="#ffffff" stroke-width="2" stroke-opacity="0.75" />
+						</pattern>
+						{#each covidBands as band (band.first)}
+							<!-- Reaches a little beyond the bars, but not to the neighbouring ones -->
+							{@const pad = bandwidth * 0.2}
+							{@const x0 = (xScale(band.first) ?? 0) - pad}
+							{@const x1 = (xScale(band.last) ?? 0) + bandwidth + pad}
+							<rect
+								x={x0}
+								y={-20}
+								width={x1 - x0}
+								height={innerHeight + 20}
+								rx="6"
+								class="fill-blue-600/10 dark:fill-blue-600/25"
+							/>
+							<text
+								x={(x0 + x1) / 2}
+								y={-6}
+								text-anchor="middle"
+								class="text-xs fill-gray-700 dark:fill-gray-200">Covid-19</text
+							>
+						{/each}
 						<AxisY mode="grid" {yScale} {innerWidth} {innerHeight} />
 						{@const barWidth = Math.min(bandwidth, MAX_BAR_WIDTH)}
 						{#each stacked as bar (bar.label)}
@@ -368,6 +422,16 @@
 									>
 										<title>{seg.label}: {formatT(seg.value)}</title>
 									</rect>
+									{#if seg.hatched}
+										{@const top = yScale(seg.y0 + seg.hatched)}
+										<rect
+											x={barX}
+											y={top}
+											width={barWidth}
+											height={Math.max(0, yScale(seg.y0) - top - (i ? SEGMENT_GAP : 0))}
+											fill="url(#{clipId}-hatch)"
+										/>
+									{/if}
 								{/each}
 							</g>
 						{/each}
@@ -385,11 +449,25 @@
 											text-anchor="middle"
 											font-size="11"
 											fill={seg.text}
+											stroke={seg.hatched ? seg.color : 'none'}
+											stroke-width="5"
+											stroke-linejoin="round"
+											paint-order="stroke"
 											style="pointer-events: none"
 											aria-hidden="true">{text}</text
 										>
 									{/if}
 								{:else if g.h >= 24 && bandwidth >= 24}
+									{#if seg.hatched}
+										<!-- Plain disc, so the icon stays readable on the hatching -->
+										<circle
+											cx={g.x + 10}
+											cy={g.y + 10}
+											r={Math.min(14, g.h / 2 - 1)}
+											fill={seg.color}
+											style="pointer-events: none"
+										/>
+									{/if}
 									<svelte:component
 										this={ICONS[seg.key]}
 										x={g.x}
@@ -430,7 +508,7 @@
 									visible
 									x={hover.clientX}
 									y={hover.clientY}
-									title={bar.label}
+									title={COVID_YEARS.includes(bar.year) ? `${bar.label} (Covid-19)` : bar.label}
 									items={[
 										...bar.segments.map((s) => ({
 											label: s.label,
@@ -449,6 +527,17 @@
 						{/if}
 					</svelte:fragment>
 				</Chart>
+				{#if showsHatching}
+					<p class="t-meta flex items-start gap-2">
+						<span
+							class="mt-0.5 inline-block h-3 w-6 shrink-0 rounded-sm"
+							style="background: repeating-linear-gradient(135deg, {CATEGORIES.find((c) => c.key === 'mobility')
+								?.color} 0 3px, #ffffff 3px 5px)"
+							aria-hidden="true"
+						></span>
+						Pendeln vor {newCommutingMethod}: andere Erhebungsmethode, daher nicht direkt vergleichbar
+					</p>
+				{/if}
 			</section>
 			<!-- Row notes (universities_emissions.note) are internal and not shown -->
 		{/if}

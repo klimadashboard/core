@@ -12,6 +12,7 @@
 		availableYears,
 		hasBothAccountings,
 		yearTotal,
+		commutingMethodChange,
 		type AccountingType,
 		type University,
 		type EmissionRow
@@ -65,13 +66,14 @@
 		total !== null && firstTotal && selectedYear !== firstYear
 			? (total - firstTotal) / firstTotal
 			: null;
+	$: newCommutingMethod = commutingMethodChange(rows);
 
 	// Emissions relative to one of the size figures below
 	const PER_OPTIONS = [
 		{ value: 'staff_fte', label: 'Vollzeitäquivalent' },
 		{ value: 'staff', label: 'Mitarbeiter:in' },
 		{ value: 'students', label: 'Studierende:r' },
-		{ value: 'exam_active_studies', label: 'Prüfungsaktive:r' },
+		{ value: 'exam_active_studies', label: 'Prüfungsaktive Studien' },
 		{ value: 'net_floor_area_m2', label: 'm² Nettoraumfläche' }
 	] as const;
 	let perKey: (typeof PER_OPTIONS)[number]['value'] = 'students';
@@ -85,7 +87,7 @@
 		{ label: 'Personal (Vollzeitäquivalente)', value: university?.staff_fte },
 		{ label: 'Mitarbeiter:innen', value: university?.staff },
 		{ label: 'Studierende', value: university?.students },
-		{ label: 'Prüfungsaktive Studierende', value: university?.exam_active_studies },
+		{ label: 'Prüfungsaktive Studien', value: university?.exam_active_studies },
 		{ label: 'Nettoraumfläche', value: university?.net_floor_area_m2, unit: 'm²', wide: true }
 	].filter((f) => f.value != null);
 
@@ -156,7 +158,9 @@
 				Für diese Hochschule liegen noch keine Emissionsdaten vor.
 			</div>
 		{:else}
-			<dl class="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3">
+			<!-- Three columns only where the card is wide enough for the longest option in the dropdown -->
+			<div class="@container">
+			<dl class="grid grid-cols-2 @3xl:grid-cols-3 gap-2 sm:gap-3">
 				<div class="rounded-xl bg-gray-100 dark:bg-gray-800 p-2.5 sm:p-4">
 					<dt class="text-xs sm:text-sm leading-tight text-gray-600 dark:text-gray-300">
 						Emissionen {selectedYear}
@@ -177,8 +181,14 @@
 							–
 						{/if}
 					</dd>
+					{#if change !== null && newCommutingMethod}
+						<dd class="t-meta mt-1">
+							Nicht direkt vergleichbar: Die Pendelemissionen werden seit {newCommutingMethod} mit einer anderen
+							Methode erhoben.
+						</dd>
+					{/if}
 				</div>
-				<div class="col-span-2 sm:col-span-1 rounded-xl bg-gray-100 dark:bg-gray-800 p-2.5 sm:p-4">
+				<div class="col-span-2 @3xl:col-span-1 rounded-xl bg-gray-100 dark:bg-gray-800 p-2.5 sm:p-4">
 					<dt class="text-xs sm:text-sm leading-tight text-gray-600 dark:text-gray-300">
 						Emissionen {selectedYear} pro
 						<div class="mt-1 max-w-60">
@@ -196,6 +206,7 @@
 					</dd>
 				</div>
 			</dl>
+			</div>
 
 			{#if showAccountingSwitch}
 				<p class="text-sm text-gray-600 dark:text-gray-300">

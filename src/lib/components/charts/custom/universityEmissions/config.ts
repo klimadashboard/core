@@ -244,6 +244,21 @@ export function categoryTotal(
 		.reduce((sum, r) => sum + (r.value ?? 0), 0);
 }
 
+export const isCommuting = (subcategory: string) => subcategory.startsWith('commuting');
+
+/**
+ * First year with a new commuting survey method, or null. Recorded in the notes of the commuting
+ * rows as "Methodenbruch 2023/2024: Pendeln …" (the note itself is internal and not shown).
+ * Only returned if the rows hold years before and after the change, i.e. if it affects a comparison.
+ */
+export function commutingMethodChange(rows: EmissionRow[]): number | null {
+	const years = availableYears(rows);
+	const changes = rows
+		.filter((r) => isCommuting(r.subcategory))
+		.map((r) => Number(/Methodenbruch \d{4}\/(\d{4})/.exec(r.note ?? '')?.[1]));
+	return changes.find((y) => y > years[0] && y <= years[years.length - 1]) ?? null;
+}
+
 /** Sources of a year's rows (universities_emissions.source / source_link), unique, link optional */
 export function sourcesOf(rows: EmissionRow[], year: number | null): Array<{ label: string; href: string | null }> {
 	const seen = new Map<string, { label: string; href: string | null }>();

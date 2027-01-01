@@ -16,6 +16,8 @@
 		availableYears,
 		hasBothAccountings,
 		matchesAccounting,
+		isCommuting,
+		commutingMethodChange,
 		CATEGORIES,
 		SUBCATEGORY_LABELS,
 		fetchSubcategoryInfo,
@@ -118,6 +120,8 @@
 	// Commuting: by default one bar (staff + students), split on demand
 	const COMMUTING_KEYS = ['commuting_staff', 'commuting_students'];
 	let splitCommuting = false;
+	// Footnote when years before and after a change of the survey method are compared
+	$: newCommutingMethod = compareYears ? commutingMethodChange(rows) : null;
 	$: hasCommutingSplit = COMMUTING_KEYS.every((k) => rows.some((r) => r.subcategory === k));
 	function mergeCommuting(input: EmissionRow[]): EmissionRow[] {
 		const out = input.filter((r) => !COMMUTING_KEYS.includes(r.subcategory));
@@ -403,6 +407,8 @@
 								</span>
 							{/if}
 						</div>
+						<!-- One wrapper for bars and footnote: the card has exactly two subgrid rows -->
+						<div>
 						<!-- Column-major order: largest items fill the left column top to bottom, then the right one -->
 						<ul
 							class="mt-2 grid content-start gap-x-8 gap-y-0 text-sm {wide ? 'grid-cols-2' : ''}"
@@ -445,7 +451,7 @@
 										{#if groupBy === 'scope'}
 											<svelte:component this={ICONS[item.category]} size={14} {color} class="inline -mt-0.5 mr-0.5" aria-hidden="true" />
 										{/if}
-										{SUBCATEGORY_LABELS[item.key] ?? item.key}
+										{SUBCATEGORY_LABELS[item.key] ?? item.key}{newCommutingMethod && isCommuting(item.key) ? '*' : ''}
 										{#if item.type}
 											<span class="text-xs font-normal text-gray-600 dark:text-gray-300"
 												>({ACCOUNTING_LABELS[item.type].toLowerCase()})</span
@@ -540,6 +546,10 @@
 								</li>
 							{/each}
 						</ul>
+						{#if newCommutingMethod && cat.items.some((i) => isCommuting(i.key))}
+							<p class="t-meta mt-3">* Hinweis: Methodikänderung ab {newCommutingMethod}</p>
+						{/if}
+						</div>
 					</div>
 				{/each}
 				</div>
