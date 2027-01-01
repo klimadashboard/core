@@ -20,6 +20,11 @@ export interface University {
 	sustainability_url: string | null;
 	students: number | null;
 	staff: number | null;
+	/** Staff in full-time equivalents */
+	staff_fte: number | null;
+	exam_active_studies: number | null;
+	net_floor_area_m2: number | null;
+	/** Year of all these figures (students to net_floor_area_m2) */
 	headcount_year: number | null;
 	description: string | null;
 	challenges: string[] | null;
@@ -146,6 +151,9 @@ export async function fetchUniversityData(
 					'sustainability_url',
 					'students',
 					'staff',
+					'staff_fte',
+					'exam_active_studies',
+					'net_floor_area_m2',
 					'headcount_year',
 					'description',
 					'challenges',
@@ -314,10 +322,6 @@ export function scopeTotals(rows: EmissionRow[], year: number, accounting: Accou
 	}
 	return { totals, unassigned };
 }
-
-/** Rows (with values) that are missing from a year's detail, e.g. "not reported". */
-export const notReported = (rows: EmissionRow[], year: number) =>
-	rows.filter((r) => r.year === year && r.category !== 'total' && r.value === null);
 
 // ── ChartData for the Card (table download, placeholders, source) ───────────
 

@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Key figures of one university: emissions in the selected year, change since the
-	// first reported year, and emissions per person (students + staff).
+	// first reported year, and emissions per staff member, student or m² (selectable);
+	// below them the size of the university (staff, students, floor area).
 	import { page } from '$app/state';
 	import { formatNumber, formatPercent } from '$lib/utils/formatters';
 	import type { ChartData } from '$lib/components/charts/types';
@@ -16,6 +17,7 @@
 		type EmissionRow
 	} from '../universityEmissions/config';
 	import UniversityPicker from '../universityEmissions/UniversityPicker.svelte';
+	import { Select } from '$lib/components/ui';
 	import { onDestroy } from 'svelte';
 	import { selection, selectedSlugNow } from '../universityEmissions/selection';
 
@@ -63,11 +65,29 @@
 		total !== null && firstTotal && selectedYear !== firstYear
 			? (total - firstTotal) / firstTotal
 			: null;
-	$: headcount =
-		university?.students != null && university?.staff != null
-			? university.students + university.staff
-			: null;
-	$: perPerson = total !== null && headcount ? total / headcount : null;
+
+	// Emissions relative to one of the size figures below
+	const PER_OPTIONS = [
+		{ value: 'staff_fte', label: 'Vollzeitäquivalent' },
+		{ value: 'staff', label: 'Mitarbeiter:in' },
+		{ value: 'students', label: 'Studierende:r' },
+		{ value: 'exam_active_studies', label: 'Prüfungsaktive:r' },
+		{ value: 'net_floor_area_m2', label: 'm² Nettoraumfläche' }
+	] as const;
+	let perKey: (typeof PER_OPTIONS)[number]['value'] = 'students';
+	$: perBase = university?.[perKey] ?? null;
+	$: perValue = total !== null && perBase ? total / perBase : null;
+	// Per m² the values are far below one ton, so they are shown in kg
+	$: perInKg = perKey === 'net_floor_area_m2';
+
+	// Size of the university; figures it did not report are left out
+	$: sizeFigures = [
+		{ label: 'Personal (Vollzeitäquivalente)', value: university?.staff_fte },
+		{ label: 'Mitarbeiter:innen', value: university?.staff },
+		{ label: 'Studierende', value: university?.students },
+		{ label: 'Prüfungsaktive Studierende', value: university?.exam_active_studies },
+		{ label: 'Nettoraumfläche', value: university?.net_floor_area_m2, unit: 'm²', wide: true }
+	].filter((f) => f.value != null);
 
 	// Keep the Card's table download and the {{placeholders}} in its heading/text in sync with the selection
 	$: if (university) onChartData?.(buildChartData(university, emissions, accounting, selectedYear));
@@ -136,7 +156,7 @@
 				Für diese Hochschule liegen noch keine Emissionsdaten vor.
 			</div>
 		{:else}
-			<dl class="grid grid-cols-3 gap-2 sm:gap-3">
+			<dl class="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3">
 				<div class="rounded-xl bg-gray-100 dark:bg-gray-800 p-2.5 sm:p-4">
 					<dt class="text-xs sm:text-sm leading-tight text-gray-600 dark:text-gray-300">
 						Emissionen {selectedYear}
@@ -158,11 +178,21 @@
 						{/if}
 					</dd>
 				</div>
-				<div class="rounded-xl bg-gray-100 dark:bg-gray-800 p-2.5 sm:p-4">
-					<dt class="text-xs sm:text-sm leading-tight text-gray-600 dark:text-gray-300">Pro Person</dt>
-					<dd class="text-lg sm:text-2xl font-semibold leading-tight mt-1">
-						{perPerson !== null ? formatNumber(perPerson, 2) : '–'}
-						<span class="text-xs sm:text-base font-normal">t CO₂e</span>
+				<div class="col-span-2 sm:col-span-1 rounded-xl bg-gray-100 dark:bg-gray-800 p-2.5 sm:p-4">
+					<dt class="text-xs sm:text-sm leading-tight text-gray-600 dark:text-gray-300">
+						Emissionen {selectedYear} pro
+						<div class="mt-1 max-w-60">
+							<Select
+								label="Emissionen pro"
+								hideLabel
+								bind:value={perKey}
+								options={[...PER_OPTIONS]}
+							/>
+						</div>
+					</dt>
+					<dd class="text-lg sm:text-2xl font-semibold leading-tight mt-1" aria-live="polite">
+						{perValue !== null ? formatNumber(perInKg ? perValue * 1000 : perValue, perInKg ? 0 : 2) : '–'}
+						<span class="text-xs sm:text-base font-normal">{perInKg ? 'kg' : 't'} CO₂e</span>
 					</dd>
 				</div>
 			</dl>
@@ -174,17 +204,28 @@
 				</p>
 			{/if}
 
-			{#if !bare && (university.students != null || university.staff != null)}
-				<p class="text-sm text-gray-600 dark:text-gray-300">
-					{[
-						university.students != null
-							? `${formatNumber(university.students, 0)} prüfungsaktive Studierende`
-							: null,
-						university.staff != null ? `${formatNumber(university.staff, 0)} Mitarbeitende` : null
-					]
-						.filter(Boolean)
-						.join(' · ')}{university.headcount_year ? ` (${university.headcount_year})` : ''}
-				</p>
+			{#if sizeFigures.length}
+				<h3 class="text-sm font-semibold">
+					Größe der Hochschule{university.headcount_year ? ` ${university.headcount_year}` : ''}
+				</h3>
+				<!-- One row each: staff, students, floor area -->
+				<dl class="-mt-2 grid grid-cols-2 gap-2 sm:gap-3">
+					{#each sizeFigures as figure (figure.label)}
+						<div
+							class="rounded-xl bg-gray-100 dark:bg-gray-800 p-2.5 sm:p-4 {figure.wide
+								? 'col-span-2'
+								: ''}"
+						>
+							<dt class="text-xs sm:text-sm leading-tight text-gray-600 dark:text-gray-300">
+								{figure.label}
+							</dt>
+							<dd class="text-base sm:text-xl font-semibold leading-tight mt-1">
+								{formatNumber(figure.value ?? 0, 0)}
+								{#if figure.unit}<span class="text-xs sm:text-base font-normal">{figure.unit}</span>{/if}
+							</dd>
+						</div>
+					{/each}
+				</dl>
 			{/if}
 		{/if}
 	{/if}

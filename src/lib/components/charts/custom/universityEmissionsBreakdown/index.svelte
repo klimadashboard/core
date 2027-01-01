@@ -16,7 +16,6 @@
 		availableYears,
 		hasBothAccountings,
 		matchesAccounting,
-		notReported,
 		CATEGORIES,
 		SUBCATEGORY_LABELS,
 		fetchSubcategoryInfo,
@@ -236,7 +235,6 @@
 	// Scale end with ~20 % headroom, so the value label right of the longest bar never hits the trend arrow
 	$: scaleMax = maxItemValue / 0.8;
 	$: itemTicks = niceTicks(0, scaleMax, isMobile ? 3 : 4).filter((t) => t <= scaleMax);
-	$: missing = selectedYear !== null ? notReported(rows, selectedYear) : [];
 
 	// Keep the Card's table download and the {{placeholders}} in its heading/text in sync with the selection
 	$: if (university) onChartData?.(buildChartData(university, emissions, accounting, selectedYear));
@@ -545,14 +543,6 @@
 					</div>
 				{/each}
 				</div>
-
-				{#if missing.length}
-					<p class="text-sm text-gray-600 dark:text-gray-300">
-						Nicht berichtet: {missing
-							.map((r) => SUBCATEGORY_LABELS[r.subcategory] ?? r.subcategory)
-							.join(', ')}. Diese Bereiche sind in der Summe nicht enthalten.
-					</p>
-				{/if}
 			</section>
 		{/if}
 	{/if}

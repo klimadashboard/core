@@ -4,7 +4,6 @@
 	// Texts come from Directus (universities_subcategories), the same texts as the "?" boxes.
 	// Meant for a page block with "hidewrapper" (white panel); inside a Card it renders plainly.
 	import { onDestroy, onMount } from 'svelte';
-	import { fade } from 'svelte/transition';
 	import IconPlug from '@tabler/icons-svelte-runes/icons/plug';
 	import IconBuildingFactory2 from '@tabler/icons-svelte-runes/icons/building-factory-2';
 	import IconSnowflake from '@tabler/icons-svelte-runes/icons/snowflake';
@@ -83,7 +82,110 @@
 	$: maxStart = Math.max(0, cards.length - perView);
 	let start = 0;
 	$: if (start > maxStart) start = maxStart;
-	$: visible = cards.slice(start, start + perView);
+
+	// All cards sit in one scrollable row. `start` is the first visible card (the target while
+	// gliding), `pos` the current scroll position in cards (fractional), which moves the slider.
+	let track: HTMLElement;
+	let row: HTMLElement;
+	let glide: Animation | null = null;
+	let pos = 0;
+	let frame = 0;
+	let gliding = false;
+	let dragging = false;
+	let dragValue = 0;
+	let touching = false;
+	let announcement = '';
+
+	const SOFT = 'cubic-bezier(0.45, 0, 0.15, 1)';
+	const FOLLOW = 'ease-out';
+
+	/** Distance between two neighbouring cards in px */
+	function cardStep() {
+		const [a, b] = row.children;
+		return b ? b.getBoundingClientRect().left - a.getBoundingClientRect().left : track.clientWidth;
+	}
+	/** Scroll position as seen, including a running animation */
+	function seenPosition() {
+		return track.scrollLeft - new DOMMatrix(getComputedStyle(row).transform).m41;
+	}
+	function endGlide() {
+		cancelAnimationFrame(frame);
+		glide?.cancel();
+		glide = null;
+		gliding = false;
+	}
+	/** Stop where the cards are right now (the reader takes over) */
+	function stopGlide() {
+		if (!glide) return;
+		const seen = seenPosition();
+		endGlide();
+		track.scrollLeft = seen;
+	}
+	// Scroll to the target at once and let the browser animate the row there from where it was:
+	// a transform animation runs off the main thread and between pixels, so it stays smooth even
+	// while the page is busy. Scrolling step by step from here stuttered.
+	function glideTo(target: number, duration: number, easing = SOFT) {
+		if (!track) return;
+		const from = seenPosition();
+		endGlide();
+		const size = cardStep();
+		const to = target * size;
+		const settle = () => {
+			track.style.scrollSnapType = dragging ? 'none' : '';
+			pos = target;
+		};
+		// Snapping would pull the row away from positions between two cards
+		track.style.scrollSnapType = 'none';
+		track.scrollLeft = to;
+		if (reducedMotion || Math.abs(to - from) < 1) return settle();
+
+		gliding = true;
+		const animation = row.animate(
+			[{ transform: `translateX(${to - from}px)` }, { transform: 'translateX(0)' }],
+			{ duration, easing }
+		);
+		glide = animation;
+		animation.onfinish = () => {
+			if (glide !== animation) return;
+			endGlide();
+			settle();
+		};
+		// The slider knob moves along
+		const follow = () => {
+			if (glide !== animation) return;
+			pos = seenPosition() / size;
+			frame = requestAnimationFrame(follow);
+		};
+		if (!dragging) frame = requestAnimationFrame(follow);
+	}
+	function goTo(index: number) {
+		expanded = null;
+		// longer ways (e.g. from the last card back to the first) get a little more time
+		const way = Math.abs(index - pos);
+		start = index;
+		glideTo(index, Math.min(1600, 800 + way * 60));
+	}
+	// Moved by hand (swipe, trackpad): take over the card that is in front now
+	function onScroll() {
+		if (gliding || dragging) return;
+		pos = track.scrollLeft / cardStep();
+		start = Math.min(maxStart, Math.max(0, Math.round(pos)));
+		const open = cards.findIndex((c) => c.key === expanded);
+		if (open >= 0 && (open < start || open >= start + perView)) expanded = null;
+	}
+	// Keep the same card in front when the width changes. An observer instead of a `$:`
+	// statement: scrolling changes the state again, which could restart such a statement forever.
+	function keepAligned(node: HTMLElement) {
+		let width = node.clientWidth;
+		const observer = new ResizeObserver(() => {
+			if (node.clientWidth === width) return;
+			width = node.clientWidth;
+			endGlide();
+			node.scrollLeft = start * cardStep();
+		});
+		observer.observe(node);
+		return { destroy: () => observer.disconnect() };
+	}
 
 	// "mehr lesen": long texts are shortened until expanded
 	const LONG = 260;
@@ -96,7 +198,7 @@
 	let focused = false;
 	let reducedMotion = false;
 	let timer: ReturnType<typeof setInterval> | null = null;
-	$: running = playing && !hovered && !focused && !expanded && !reducedMotion && cards.length > perView;
+	$: running = playing && !hovered && !focused && !touching && !expanded && !reducedMotion && cards.length > perView;
 	$: if (typeof window !== 'undefined') {
 		if (running && !timer) timer = setInterval(next, INTERVAL);
 		if (!running && timer) {
@@ -106,23 +208,56 @@
 	}
 
 	function next() {
-		expanded = null;
-		start = start + perView > maxStart ? (start >= maxStart ? 0 : maxStart) : start + perView;
+		goTo(start + perView > maxStart ? (start >= maxStart ? 0 : maxStart) : start + perView);
 	}
 	function prev() {
-		expanded = null;
-		start = start === 0 ? maxStart : Math.max(0, start - perView);
+		goTo(start === 0 ? maxStart : Math.max(0, start - perView));
 	}
-	function jump(e: Event) {
+	// Back/forward buttons: tell screen readers which cards are shown now
+	function step(move: () => void) {
+		move();
+		announcement = cards
+			.slice(start, start + perView)
+			.map((c) => c.title)
+			.join(', ');
+	}
+	// Slider: the cards follow while dragging and settle on the nearest one on release
+	function drag(e: Event) {
 		expanded = null;
-		start = Number((e.target as HTMLInputElement).value);
+		dragging = true;
+		dragValue = Number((e.target as HTMLInputElement).value);
+		start = Math.round(dragValue);
+		glideTo(dragValue, 200, FOLLOW);
+	}
+	function release() {
+		dragging = false;
+		glideTo(start, 350, FOLLOW);
+	}
+	// The slider has no fixed steps, so the keys move card by card here
+	function sliderKey(e: KeyboardEvent) {
+		const target: Record<string, number> = {
+			ArrowLeft: start - 1,
+			ArrowDown: start - 1,
+			ArrowRight: start + 1,
+			ArrowUp: start + 1,
+			PageDown: start - perView,
+			PageUp: start + perView,
+			Home: 0,
+			End: maxStart
+		};
+		if (!(e.key in target)) return;
+		e.preventDefault();
+		goTo(Math.min(maxStart, Math.max(0, target[e.key])));
 	}
 
 	onMount(() => {
 		reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 		if (reducedMotion) playing = false;
 	});
-	onDestroy(() => timer && clearInterval(timer));
+	onDestroy(() => {
+		if (timer) clearInterval(timer);
+		if (typeof window !== 'undefined') endGlide();
+	});
 
 	fetchSubcategoryInfo(fetch).then((t) => {
 		texts = t;
@@ -156,18 +291,32 @@
 					Emissionssektoren erklärt
 				</h2>
 			{/if}
-			<!-- Cards (live region only while not auto-advancing, so screen readers are not flooded) -->
+			<p class="sr-only" aria-live="polite">{announcement}</p>
+			<!-- Cards in one row; swiping snaps to the next card -->
 			<div
-				class="grid gap-4 {perView === 2 ? 'grid-cols-2' : 'grid-cols-1'}"
-				aria-live={running ? 'off' : 'polite'}
+				bind:this={track}
+				use:keepAligned
+				role="presentation"
+				class="snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain rounded-xl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+				on:scroll={onScroll}
+				on:wheel|passive={(e) => Math.abs(e.deltaX) > Math.abs(e.deltaY) && stopGlide()}
+				on:touchstart|passive={() => {
+					touching = true;
+					stopGlide();
+				}}
+				on:touchend={() => (touching = false)}
+				on:touchcancel={() => (touching = false)}
 			>
-				{#each visible as card (card.key)}
+				<div bind:this={row} class="flex gap-4 will-change-transform">
+				{#each cards as card, i (card.key)}
 					{@const isLong = card.info.length > LONG}
 					<article
-						class="flex gap-3 rounded-xl bg-gray-50 dark:bg-gray-800/60 p-4"
+						class="flex shrink-0 snap-start gap-3 rounded-xl bg-gray-50 dark:bg-gray-800/60 p-4 {perView === 2
+							? 'w-[calc(50%-0.5rem)]'
+							: 'w-full'}"
 						aria-roledescription="Karte"
-						aria-label="{card.title} ({cards.indexOf(card) + 1} von {cards.length})"
-						in:fade={{ duration: reducedMotion ? 0 : 250 }}
+						aria-label="{card.title} ({i + 1} von {cards.length})"
+						inert={i < start || i >= start + perView}
 					>
 						<span
 							class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white"
@@ -201,6 +350,7 @@
 						</div>
 					</article>
 				{/each}
+				</div>
 			</div>
 
 			<!-- Controls: back, slider to jump to a card, forward, pause/play -->
@@ -209,7 +359,7 @@
 					type="button"
 					class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
 					aria-label="Vorherige Erklärung"
-					on:click={prev}
+					on:click={() => step(prev)}
 				>
 					<IconChevronLeft size={18} aria-hidden="true" />
 				</button>
@@ -218,17 +368,19 @@
 					class="min-w-0 flex-1 accent-gray-700 dark:accent-gray-300"
 					min="0"
 					max={maxStart}
-					step="1"
-					value={start}
+					step="any"
+					value={dragging ? dragValue : pos}
 					aria-label="Erklärung auswählen"
 					aria-valuetext="{cards[start]?.title} ({start + 1} von {cards.length})"
-					on:input={jump}
+					on:input={drag}
+					on:change={release}
+					on:keydown={sliderKey}
 				/>
 				<button
 					type="button"
 					class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
 					aria-label="Nächste Erklärung"
-					on:click={next}
+					on:click={() => step(next)}
 				>
 					<IconChevronRight size={18} aria-hidden="true" />
 				</button>

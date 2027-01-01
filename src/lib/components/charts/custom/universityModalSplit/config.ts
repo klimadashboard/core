@@ -179,14 +179,9 @@ export function buildChartData(rows: ModalSplitRow[], slug?: string | null): Cha
 	const staff = forGroup(splits, 'staff');
 	const avgStudents = averages(rows, 'students');
 	const avgStaff = averages(rows, 'staff');
-	// Download table and raw data: the newest survey shown in the chart
-	const uniRows = uni
-		? rows.filter(
-				(r) =>
-					r.university.slug === uni.slug &&
-					splits.some((s) => s.group === r.respondent_group && s.year === r.year)
-			)
-		: [];
+	// Download table and raw data: all survey years (the chart shows older ones on request)
+	const surveys = uni ? splits.flatMap((s) => groupHistory(rows, uni.slug, s.group)) : [];
+	const uniRows = uni ? rows.filter((r) => r.university.slug === uni.slug) : [];
 	const sources = [...new Set(uniRows.map((r) => r.source).filter(Boolean))];
 
 	return {
@@ -194,7 +189,7 @@ export function buildChartData(rows: ModalSplitRow[], slug?: string | null): Cha
 		raw: uniRows,
 		table: {
 			columns: tableColumns,
-			rows: splits.map((s) => ({
+			rows: surveys.map((s) => ({
 				university: uni?.name,
 				group: GROUP_LABELS[s.group],
 				year: s.year,
