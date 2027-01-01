@@ -75,6 +75,7 @@ export const SUBCATEGORY_LABELS: Record<string, string> = {
 	commuting: 'Pendeln (Studierende & Mitarbeitende)',
 	commuting_staff: 'Pendeln (Mitarbeitende)',
 	commuting_students: 'Pendeln (Studierende)',
+	staff_exchange: 'Auslandsaufenthalte Mitarbeitende',
 	student_exchange: 'Auslandsaufenthalte Studierende',
 	fleet: 'Eigener Fuhrpark',
 	paper: 'Papier',

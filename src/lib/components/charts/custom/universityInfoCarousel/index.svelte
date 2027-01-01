@@ -11,6 +11,7 @@
 	import IconFlame from '@tabler/icons-svelte-runes/icons/flame';
 	import IconGasStation from '@tabler/icons-svelte-runes/icons/gas-station';
 	import IconPlane from '@tabler/icons-svelte-runes/icons/plane';
+	import IconPlaneDeparture from '@tabler/icons-svelte-runes/icons/plane-departure';
 	import IconBus from '@tabler/icons-svelte-runes/icons/bus';
 	import IconBike from '@tabler/icons-svelte-runes/icons/bike';
 	import IconWorld from '@tabler/icons-svelte-runes/icons/world';
@@ -46,6 +47,7 @@
 			{ key: 'business_travel', icon: IconPlane },
 			{ key: 'commuting_staff', icon: IconBus },
 			{ key: 'commuting_students', icon: IconBike },
+			{ key: 'staff_exchange', icon: IconPlaneDeparture },
 			{ key: 'student_exchange', icon: IconWorld },
 			{ key: 'fleet', icon: IconCar }
 		],
