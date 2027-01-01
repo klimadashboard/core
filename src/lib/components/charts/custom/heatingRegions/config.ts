@@ -231,6 +231,34 @@ export function formatMikrozensusPeriod(period: string | null | undefined): stri
 	return `${year - 1}/${year}`;
 }
 
+/** Heating counts over time: region id → category → survey year → number of heatings */
+export type HeatingHistory = Map<string, Map<string, Map<number, number>>>;
+
+/** All Mikrozensus survey waves for Austria and its states (DE has a single census, so no history) */
+export async function fetchHeatingHistoryAT(fetchFn: typeof fetch = fetch): Promise<HeatingHistory> {
+	const rows = (await getDirectusInstance(fetchFn).request(
+		readItems('energy_heating_systems', {
+			filter: {
+				source: { _eq: 'mikrozensus-statistik-austria' },
+				unit: { _eq: 'absolute' }
+			},
+			fields: ['region', 'category', 'period', 'value'],
+			sort: ['period'],
+			limit: -1
+		})
+	)) as unknown as Array<{ region: string; category: string; period: string; value: number | null }>;
+
+	const history: HeatingHistory = new Map();
+	for (const { region, category, period, value } of rows) {
+		if (value == null) continue;
+		if (!history.has(region)) history.set(region, new Map());
+		const byCategory = history.get(region)!;
+		if (!byCategory.has(category)) byCategory.set(category, new Map());
+		byCategory.get(category)!.set(Number(period.slice(0, 4)), Number(value));
+	}
+	return history;
+}
+
 /** Sum DE census heating counts per category, optionally limited to some municipalities.
  *  Directus sums server-side; the id list is chunked so each GET URL stays short
  *  (SEARCH would avoid that but is blocked by CORS in the browser). */
