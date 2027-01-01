@@ -51,17 +51,20 @@
 	});
 </script>
 
-<div class="hidden sm:block lg:hidden">
+<!-- Stays on one line: the page title (last item) is shortened first, then its parents -->
+<div class="hidden sm:block lg:hidden flex-1 min-w-0 overflow-x-clip">
 	<ol class="flex space-x-2">
 		{#each breadcrumbs as crumb, index}
-			<li class="flex items-center">
+			<li
+				class="flex items-center min-w-0 {index === breadcrumbs.length - 1 ? 'shrink-99999' : 'shrink'}"
+			>
 				<span class="opacity-50 mx-2">›</span>
 				{#if crumb.linkable}
-					<a href={crumb.href} class="hover:underline">
+					<a href={crumb.href} title={crumb.label} class="truncate hover:underline">
 						{crumb.label}
 					</a>
 				{:else}
-					<span>{crumb.label}</span>
+					<span title={crumb.label} class="truncate">{crumb.label}</span>
 				{/if}
 			</li>
 		{/each}

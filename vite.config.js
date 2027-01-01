@@ -13,6 +13,11 @@ export default defineConfig({
 	ssr: {
 		noExternal: ['@tabler/icons-svelte-runes']
 	},
+	optimizeDeps: {
+		// Local preview pages may import charts of other branches. One missing file makes the
+		// dependency scan fail, and the dev server then re-bundles and reloads while in use
+		entries: ['!src/routes/**/dev-preview*/**']
+	},
 	worker: {
 		format: 'es'
 	},
