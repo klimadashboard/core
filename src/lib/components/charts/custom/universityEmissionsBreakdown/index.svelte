@@ -344,10 +344,12 @@
 				{#each orderedBreakdown as cat (cat.key)}
 					{@const wide = gridCols > 1 && cat.items.length > 3}
 					{@const rowsPerCol = wide ? Math.ceil(cat.items.length / gridCols) : cat.items.length}
+					<!-- Background: between gray-50 and gray-100; labels and values inside use the same colour
+					     to hide the grid lines behind them, so change all three together -->
 					<!-- Header and chart share the grid rows with the neighbour (subgrid), so the header
 					     lines stay level when one header wraps onto two lines -->
 					<div
-						class="sm:row-span-2 sm:grid sm:grid-rows-subgrid sm:gap-y-0 rounded-xl bg-gray-100 dark:bg-gray-800 p-3 sm:p-4 {wide
+						class="sm:row-span-2 sm:grid sm:grid-rows-subgrid sm:gap-y-0 rounded-xl bg-[#f7f7f8] dark:bg-gray-800 p-3 sm:p-4 {wide
 							? 'sm:col-span-2'
 							: ''}"
 					>
@@ -448,7 +450,7 @@
 									<!-- Label sits right of the zero line; white background (only as wide as the
 									     text) hides the grid lines behind long names -->
 									<p
-										class="relative self-start ml-1.5 rounded-sm bg-gray-100 dark:bg-gray-800 px-1 leading-tight font-medium"
+										class="relative self-start ml-1.5 rounded-sm bg-[#f7f7f8] dark:bg-gray-800 px-1 leading-tight font-medium"
 									>
 										{#if groupBy === 'scope'}
 											<svelte:component this={ICONS[item.category]} size={14} {color} class="inline -mt-0.5 mr-0.5" aria-hidden="true" />
@@ -506,7 +508,7 @@
 														<span class="pl-1.5 font-normal text-gray-500 dark:text-gray-400">nicht berichtet</span>
 													{:else}
 														<!-- Value always right of the bar; white background hides grid lines -->
-														<span class="ml-0.5 rounded bg-gray-100 dark:bg-gray-800 px-1.5 py-1 text-gray-900 dark:text-gray-100"
+														<span class="ml-0.5 rounded bg-[#f7f7f8] dark:bg-gray-800 px-1.5 py-1 text-gray-900 dark:text-gray-100"
 															>{formatNumber(bar.value, 0)}</span
 														>
 													{/if}
