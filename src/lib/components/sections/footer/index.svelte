@@ -36,11 +36,11 @@
 	<DonationBanner />
 {/if}
 
-<footer class="">
+<footer>
 	<div class="container grid md:grid-cols-3 gap-4 py-8">
 		{#if page.data.site?.content?.faq}
 			<div class="md:col-span-3 border-y border-current/10 py-4">
-				<h2 class="font-bold mb-1">{page.data.translations.questionsAndAnswers}</h2>
+				<h2 class="t-label mb-1">{page.data.translations.questionsAndAnswers}</h2>
 				<ul>
 					{#each page.data.site.content.faq as item}
 						<li class="mb-2">
@@ -53,12 +53,12 @@
 				</ul>
 			</div>
 		{/if}
-		<div class="">
-			<h2 class="font-bold">{page.data.translations.footer1Title}</h2>
+		<div>
+			<h2 class="t-label">{page.data.translations.footer1Title}</h2>
 			<p>{page.data.translations.footer1Text}</p>
 			<div class="flex flex-col gap-1 mt-2">
 				{#if newsletterStatus === 'success'}
-					<p class="text-sm text-green-700 dark:text-green-400">
+					<p class="t-small text-green-700 dark:text-green-400">
 						{isEn
 							? 'Please check your inbox to confirm your subscription.'
 							: 'Bitte bestätige deine Anmeldung über den Link in deinem Postfach.'}
@@ -86,11 +86,11 @@
 									: 'Sende…'
 								: page.data.translations.signUp}
 							disabled={newsletterStatus === 'loading'}
-							class="button !rounded-l-none !text-sm shrink-0"
+							class="button !rounded-l-none t-small shrink-0"
 						/>
 					</form>
 					{#if newsletterStatus === 'error'}
-						<p class="text-sm text-red-600 dark:text-red-400">
+						<p class="t-small text-red-600 dark:text-red-400">
 							{isEn
 								? 'Something went wrong. Please try again.'
 								: 'Etwas ist schiefgelaufen. Bitte versuche es erneut.'}
@@ -165,7 +165,7 @@
 			</div>
 		</div>
 		<div class="border-t pt-4 md:pt-0 md:pl-4 md:border-l md:border-t-0 border-current/10">
-			<h2 class="font-bold">{page.data.translations.footer2Title}</h2>
+			<h2 class="t-label">{page.data.translations.footer2Title}</h2>
 			<p>{page.data.translations.footer2Text}</p>
 			<div class="mt-2 flex">
 				<Button href="https://klimadashboard.org/donate">
@@ -191,7 +191,7 @@
 			</div>
 		</div>
 		<div class="border-t pt-4 md:pt-0 md:pl-4 md:border-l md:border-t-0 border-current/10">
-			<h2 class="font-bold">{page.data.translations.footer3Title}</h2>
+			<h2 class="t-label">{page.data.translations.footer3Title}</h2>
 			<p>{page.data.translations.footer3Text}</p>
 			<div class="flex items-center space-x-2 flex-wrap mt-2">
 				<Button href="mailto:team@klimadashboard.org">
@@ -237,7 +237,7 @@
 				{#each page.data.site.content.navigation_secondary as item}
 					<a
 						href={item.link}
-						class="opacity-80 hover:opacity-100 transition hover:underline underline-offset-2"
+						class="t-small hover:underline underline-offset-2"
 						target="_blank">{item.label}</a
 					>
 				{/each}

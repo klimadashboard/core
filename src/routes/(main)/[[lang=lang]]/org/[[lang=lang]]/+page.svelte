@@ -288,10 +288,10 @@
 	class="flex flex-col items-center justify-center overflow-hidden bg-white text-center dark:bg-gray-950 pt-10 pb-4"
 >
 	<div class="max-w-4xl px-6">
-		<h1 class="text-4xl font-bold md:text-5xl lg:text-6xl text-balance">
+		<h1 class="t-title">
 			{t(tr, 'org.hero.title1')}<br />{t(tr, 'org.hero.title2')}
 		</h1>
-		<p class="mt-4 mx-auto max-w-2xl text-xl leading-snug text-balance opacity-80">
+		<p class="mt-4 mx-auto max-w-2xl t-lead text-balance">
 			{t(tr, 'org.hero.subtitle')}
 		</p>
 		<div class="mt-7 flex flex-wrap justify-center gap-3">
@@ -305,7 +305,7 @@
 <!-- BEKANNT AUS                                                   -->
 <!-- ═══════════════════════════════════════════════════════════ -->
 <a class=" flex flex-col items-center p-4" href="#presse">
-	<p class="text-xs font-bold uppercase tracking-widest opacity-60 text-center">
+	<p class="t-label text-center">
 		{t(tr, 'org.featured.label')}
 	</p>
 
@@ -358,14 +358,13 @@
 					></div>
 					<div class="absolute inset-x-0 bottom-0 p-3 md:p-4">
 						<h3
-							class="font-bold leading-tight
-							       {project.featured ? 'text-xl md:text-2xl' : 'text-sm md:text-base'}
+							class="{project.featured ? 't-section' : 't-label'}
 							       {project.image?.id || project.featured ? 'text-white' : ''}"
 						>
 							{project.title}
 						</h3>
 						{#if project.summary && project.featured}
-							<p class="mt-0.5 text-sm text-white/80 line-clamp-2 leading-snug">
+							<p class="mt-0.5 t-small text-white line-clamp-2">
 								{project.summary}
 							</p>
 						{/if}
@@ -411,15 +410,15 @@
 			</button>
 			<div class="p-5">
 				<span
-					class="inline-block rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest bg-current/10 mb-3"
+					class="inline-block rounded-full px-2.5 py-1 t-label bg-current/10 mb-3"
 				>
 					{projectStatus(selectedProject)}
 				</span>
-				<h2 class="text-2xl font-bold leading-tight">{selectedProject.title}</h2>
+				<h2 class="t-section">{selectedProject.title}</h2>
 				{#if selectedProject.description}
-					<p class="mt-3 text-sm leading-relaxed opacity-75">{@html selectedProject.description}</p>
+					<p class="mt-3 t-small">{@html selectedProject.description}</p>
 				{:else if selectedProject.summary}
-					<p class="mt-3 text-sm leading-relaxed opacity-75">{selectedProject.summary}</p>
+					<p class="mt-3 t-small">{selectedProject.summary}</p>
 				{/if}
 				{#if selectedProject.link}
 					<Button
@@ -469,7 +468,7 @@
 							/>
 						{:else}
 							<div
-								class="w-9 h-9 rounded-full bg-amber-200 flex items-center justify-center text-xs font-bold text-amber-900 ring-2 ring-[#fef9e4] shrink-0"
+								class="w-9 h-9 rounded-full bg-amber-200 flex items-center justify-center t-label text-amber-900 ring-2 ring-[#fef9e4] shrink-0"
 							>
 								{(member.first_name ?? '?')[0]}
 							</div>
@@ -477,7 +476,7 @@
 					{/each}
 				</div>
 			{/if}
-			<h2 class="text-2xl md:text-3xl font-bold leading-[28px] mb-1">
+			<h2 class="t-section mb-1">
 				{t(tr, 'org.letter.title')}
 			</h2>
 
@@ -494,7 +493,7 @@
 			</div>
 
 			{#if team.length}
-				<p class="text-sm mt-8 opacity-80 leading-snug">
+				<p class="t-small mt-8">
 					{team.map((m) => m.first_name).join(', ')}
 				</p>
 			{/if}
@@ -544,8 +543,8 @@
 		<Splide hasTrack={false} options={defaultSplideOptions}>
 			<div class="flex items-end border-b border-current/10 pb-2 mb-3 px-1">
 				<div>
-					<h2 class="text-2xl font-bold">{title}</h2>
-					<p class="text-sm opacity-60">{subtitle}</p>
+					<h2 class="t-section">{title}</h2>
+					<p class="t-small">{subtitle}</p>
 				</div>
 				<div class="ml-auto flex gap-1 splide__arrows {arrowsClass}">
 					{@render splideArrows()}
@@ -576,15 +575,15 @@
 							class="max-h-5 max-w-[90px] object-contain"
 						/>
 					{:else if item.medium?.name}
-						<span class="text-sm font-bold opacity-70">{item.medium.name}</span>
+						<span class="t-label">{item.medium.name}</span>
 					{/if}
 				</div>
 				<div class="mt-auto">
-					<h4 class="text-2xl font-light leading-tight hyphens-auto text-balance">
+					<h4 class="t-headline hyphens-auto">
 						{item.title}
 					</h4>
 					{#if item.date}
-						<p class="mt-1.5 text-sm opacity-70">{dayjs(item.date).format('DD.MM.YYYY')}</p>
+						<p class="mt-1.5 t-meta">{dayjs(item.date).format('DD.MM.YYYY')}</p>
 					{/if}
 				</div>
 			</a>
@@ -597,13 +596,13 @@
 		<SplideSlide class="h-32">
 			<div class="flex h-full flex-col rounded-xl border border-current/10 bg-current/5 p-4">
 				{#if event.date}
-					<p class="mb-1 text-xs font-bold uppercase tracking-widest opacity-40">
+					<p class="mb-1 t-label">
 						{dayjs(event.date).format('DD. MMMM YYYY')}
 					</p>
 				{/if}
-				<h3 class="text-base font-bold leading-tight">{event.title}</h3>
+				<h3 class="t-label">{event.title}</h3>
 				{#if event.location}
-					<p class="mt-0.5 text-sm opacity-50">{event.location}</p>
+					<p class="mt-0.5 t-small">{event.location}</p>
 				{/if}
 			</div>
 		</SplideSlide>
@@ -613,8 +612,8 @@
 {#snippet openSlides()}
 	<SplideSlide class="h-32">
 		<div class="flex h-full flex-col rounded-xl border border-current/10 bg-current/5 p-4">
-			<h3 class="text-base font-bold">{t(tr, 'org.open.source.title')}</h3>
-			<p class="mt-1 text-sm leading-snug opacity-70">{t(tr, 'org.open.source.text')}</p>
+			<h3 class="t-label">{t(tr, 'org.open.source.title')}</h3>
+			<p class="mt-1 t-small">{t(tr, 'org.open.source.text')}</p>
 			<div class="mt-auto flex flex-wrap gap-1 pt-2">
 				<Button
 					variant="secondary"
@@ -628,8 +627,8 @@
 	</SplideSlide>
 	<SplideSlide class="h-32">
 		<div class="flex h-full flex-col rounded-xl border border-current/10 bg-current/5 p-4">
-			<h3 class="text-base font-bold">{t(tr, 'org.open.data.title')}</h3>
-			<p class="mt-1 text-sm leading-snug opacity-70">{t(tr, 'org.open.data.text')}</p>
+			<h3 class="t-label">{t(tr, 'org.open.data.title')}</h3>
+			<p class="mt-1 t-small">{t(tr, 'org.open.data.text')}</p>
 			<div class="mt-auto flex flex-wrap gap-1 pt-2">
 				<Button
 					variant="secondary"
@@ -650,8 +649,8 @@
 	</SplideSlide>
 	<SplideSlide class="h-32">
 		<div class="flex h-full flex-col rounded-xl border border-current/10 bg-current/5 p-4">
-			<h3 class="text-base font-bold">{t(tr, 'org.open.finance.title')}</h3>
-			<p class="mt-1 text-sm leading-snug opacity-70">{t(tr, 'org.open.finance.text')}</p>
+			<h3 class="t-label">{t(tr, 'org.open.finance.title')}</h3>
+			<p class="mt-1 t-small">{t(tr, 'org.open.finance.text')}</p>
 			<div class="mt-auto flex flex-wrap gap-1 pt-2">
 				<Button variant="secondary" size="sm" href="/finance">Open Finance</Button>
 			</div>
@@ -670,9 +669,9 @@
 				/>
 				{#if moment.title}
 					<div
-						class="strip-overlay pointer-events-none absolute inset-0 flex items-end bg-gradient-to-t from-black/70 to-transparent p-3 opacity-0 transition-opacity"
+						class="strip-overlay pointer-events-none absolute inset-0 flex items-end bg-gradient-to-t from-black/70 to-transparent p-3 text-white opacity-0 transition-opacity"
 					>
-						<p class="text-xs font-medium leading-tight text-white">{moment.title}</p>
+						<p class="t-meta">{moment.title}</p>
 					</div>
 				{/if}
 			</div>
@@ -699,15 +698,15 @@
 <!-- ═══════════════════════════════════════════════════════════ -->
 <section class="mt-10 px-1 max-w-7xl mx-auto">
 	<div class="flex items-end border-b border-current/10 pb-2 mb-3 px-1">
-		<h2 class="text-2xl font-bold">{t(tr, 'org.wwd.title')}</h2>
+		<h2 class="t-section">{t(tr, 'org.wwd.title')}</h2>
 	</div>
 	<div class="grid md:grid-cols-2 gap-4 px-1">
 		{#each [1, 2, 3, 4, 5, 6] as n}
 			<div>
-				<h3 class="font-semibold text-base leading-snug">
+				<h3 class="t-label">
 					{t(tr, `org.wwd.${n}.title`)}
 				</h3>
-				<p class="opacity-60 text-sm leading-snug mt-0.5">{t(tr, `org.wwd.${n}.text`)}</p>
+				<p class="t-small mt-0.5">{t(tr, `org.wwd.${n}.text`)}</p>
 			</div>
 		{/each}
 	</div>
@@ -731,7 +730,7 @@
 <!-- GEFÖRDERT VON                                                 -->
 <!-- ═══════════════════════════════════════════════════════════ -->
 <div class="flex flex-col items-center p-4 mt-10">
-	<p class="text-xs font-bold uppercase tracking-widest opacity-60 text-center mb-2">
+	<p class="t-label text-center mb-2">
 		{t(tr, 'org.funded.label')}
 	</p>
 
@@ -754,8 +753,8 @@
 <section id="team" class="pt-10">
 	<div class="flex items-end border-b border-current/10 pb-2 mb-3 px-1 max-w-7xl mx-auto">
 		<div>
-			<h2 class="text-2xl font-bold">{t(tr, 'org.team.title')}</h2>
-			<p class="text-sm opacity-60">{t(tr, 'org.team.subtitle')}</p>
+			<h2 class="t-section">{t(tr, 'org.team.title')}</h2>
+			<p class="t-small">{t(tr, 'org.team.subtitle')}</p>
 		</div>
 	</div>
 
@@ -789,20 +788,20 @@
 								/>
 							{:else}
 								<div
-									class="absolute inset-0 flex items-center justify-center text-xl font-bold text-white opacity-30"
+									class="absolute inset-0 flex items-center justify-center t-section text-white opacity-30"
 								>
 									{(member.first_name ?? '?')[0]}{(member.last_name ?? '')[0]}
 								</div>
 							{/if}
 							<div
-								class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-2 pb-2 pt-6"
+								class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-2 pb-2 pt-6 text-white"
 							>
-								<p class="text-sm font-semibold leading-tight text-white">
+								<p class="t-label">
 									{member.first_name}
 									{member.last_name}
 								</p>
 								{#if member.title}
-									<p class="text-xs text-white/50">{member.title}</p>
+									<p class="t-meta">{member.title}</p>
 								{/if}
 							</div>
 						</a>
@@ -828,20 +827,20 @@
 						/>
 					{:else}
 						<div
-							class="absolute inset-0 flex items-center justify-center text-2xl font-bold text-white opacity-30"
+							class="absolute inset-0 flex items-center justify-center t-section text-white opacity-30"
 						>
 							{(member.first_name ?? '?')[0]}{(member.last_name ?? '')[0]}
 						</div>
 					{/if}
 					<div
-						class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-3 pb-3 pt-10 transition duration-200 opacity-80 group-hover:opacity-100"
+						class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-3 pb-3 pt-10 text-white transition duration-200 opacity-80 group-hover:opacity-100"
 					>
-						<p class="font-semibold leading-tight text-white">
+						<p class="t-label">
 							{member.first_name}
 							{member.last_name}
 						</p>
 						{#if member.title}
-							<p class="text-sm text-white/70">{member.title}</p>
+							<p class="t-small">{member.title}</p>
 						{/if}
 					</div>
 				</a>
@@ -881,7 +880,7 @@
 <!-- ═══════════════════════════════════════════════════════════ -->
 {#if pastEvents.length}
 	<section class="pt-6 max-w-7xl mx-auto px-1">
-		<p class="text-xs font-bold uppercase tracking-widest opacity-40 px-1 mb-2">
+		<p class="t-label px-1 mb-2">
 			{t(tr, 'org.events.past')}
 		</p>
 		<div class="flex flex-wrap gap-1">
@@ -890,13 +889,13 @@
 					class="flex flex-col rounded-xl border border-current/10 bg-current/5 px-3 py-2 min-w-[10rem]"
 				>
 					{#if event.date}
-						<p class="text-[10px] font-bold uppercase tracking-widest opacity-40">
+						<p class="t-label">
 							{dayjs(event.date).format('DD. MMM YYYY')}
 						</p>
 					{/if}
-					<p class="text-sm font-semibold leading-snug">{event.title}</p>
+					<p class="t-label">{event.title}</p>
 					{#if event.location}
-						<p class="text-xs opacity-50 mt-0.5">{event.location}</p>
+						<p class="t-meta mt-0.5">{event.location}</p>
 					{/if}
 				</div>
 			{/each}
@@ -920,8 +919,8 @@
 <!-- ═══════════════════════════════════════════════════════════ -->
 <section class="pt-16">
 	<div class="mx-auto max-w-3xl px-4 text-center">
-		<h2 class="text-balance text-4xl font-bold md:text-5xl">{t(tr, 'org.cta.title')}</h2>
-		<p class="mt-4 text-base opacity-50 md:text-lg">{t(tr, 'org.cta.text')}</p>
+		<h2 class="t-section text-balance">{t(tr, 'org.cta.title')}</h2>
+		<p class="mt-4 t-lead">{t(tr, 'org.cta.text')}</p>
 		<div class="mt-10 flex flex-wrap justify-center gap-1">
 			<Button variant="accent" size="xl" href="/donate">{t(tr, 'org.cta.donate')}</Button>
 			<Button variant="secondary" size="xl" href="mailto:team@klimadashboard.org"

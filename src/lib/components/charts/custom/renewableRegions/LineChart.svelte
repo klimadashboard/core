@@ -55,7 +55,7 @@
 <div class="flex gap-2 flex-wrap">
 	{#each data as d}
 		<span
-			class="text-xs opacity-70 rounded-full px-1.5 py-0.5 text-white font-bold"
+			class="t-small font-semibold opacity-70 rounded-full px-1.5 py-0.5 text-white"
 			style="background: {d.color}"
 		>
 			{d.label}
@@ -68,7 +68,7 @@
 							maxRawValue
 						)
 					)}
-					<span class="opacity-60 ml-1">{powerUnit}</span>
+					<span class="ml-1">{powerUnit}</span>
 				{/if}
 			{/if}
 		</span>
@@ -85,11 +85,11 @@
 >
 								role="presentation"
 							>
-	<svg width={'100%'} height={'100%'} class="">
+	<svg width={'100%'} height={'100%'}>
 		<!-- X-Axis -->
 		<g transform="translate({margin.left},0)">
 			{#each xScale.ticks(Math.max(2, Math.floor(innerChartWidth / 50))) as year}
-				<g transform="translate({xScale(year)},{chartHeight})" class="text-xs opacity-70">
+				<g transform="translate({xScale(year)},{chartHeight})" class="t-meta">
 					<text text-anchor="middle" class="fill-current">{year}</text>
 					<line x1={0} x2={0} y1={-20} y2={-15} stroke="currentColor" />
 				</g>
@@ -99,7 +99,7 @@
 		<!-- Y-Axis -->
 		<g transform="translate(0,{margin.top})">
 			{#each yScale.ticks() as tick}
-				<g transform="translate(0,{yScale(tick)})" class="text-xs opacity-70">
+				<g transform="translate(0,{yScale(tick)})" class="t-meta">
 					<line x1="40" x2={chartWidth} y1="0" y2="0" class="stroke-current opacity-20" />
 					<text x="" text-anchor="start" dominant-baseline="middle" class="fill-current">
 						{formatNumber(tick)}
@@ -132,7 +132,7 @@
 					x={xScale(hoveredYear)}
 					y={innerChartHeight + margin.bottom}
 					text-anchor="middle"
-					class="text-xs fill-current font-bold"
+					class="t-meta font-semibold text-current fill-current"
 				>
 					{hoveredYear}
 				</text>

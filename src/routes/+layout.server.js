@@ -2,6 +2,8 @@ import getDirectusInstance from '$lib/utils/directus';
 import { readItems, readItem, readTranslations } from '@directus/sdk';
 import { PUBLIC_VERSION } from '$env/static/public';
 import { error } from '@sveltejs/kit';
+import { loadRegionNameOverrides } from '$lib/utils/regionPhrase.server';
+import { loadNavMedia } from '$lib/utils/navigationMedia.server';
 
 // ---------------------------------------------------------------------------
 // In-memory TTL cache for layout data (sites, translations, languages).
@@ -74,6 +76,14 @@ export async function load({ fetch, params }) {
 			directus.request(readItems('languages'))
 		);
 
+		// Region outlines, company logos, policy icons for the main navigation's highlights
+		const navMedia = await getCached(`nav-media-${locale}`, () =>
+			loadNavMedia(fetch, site.content?.navigation_primary)
+		).catch(() => ({}));
+
+		// "in der Metropolregion Nürnberg", "im Saarland" … (see $lib/utils/regionPhrase.ts)
+		const regionNameOverrides = await loadRegionNameOverrides(fetch);
+
 		return {
 			site,
 			translations,
@@ -81,7 +91,9 @@ export async function load({ fetch, params }) {
 				code: locale,
 				codeLong: localeLong
 			},
-			languages
+			languages,
+			regionNameOverrides,
+			navMedia
 		};
 	} catch (err) {
 		const status = err?.response?.status ?? err?.status;

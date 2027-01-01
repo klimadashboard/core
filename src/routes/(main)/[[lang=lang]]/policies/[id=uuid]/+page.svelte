@@ -24,13 +24,13 @@
 <div class="container">
 	<div
 		id="status"
-		class="overflow-scroll -translate-y-8 border border-current/10 text-sm md:text-base rounded-full inline-flex"
+		class="overflow-scroll -translate-y-8 border border-current/10 t-small rounded-full inline-flex"
 	>
 		{#each displayedStatus as status}
 			{@const isActive = status.key == data.policy.status}
 			<div
 				class="shrink-0 rounded-full p-1 px-3 flex gap-0.5 items-center {isActive
-					? 'font-bold'
+					? 'font-semibold'
 					: ''}"
 				style={isActive ? `background: ${status.color}; color: ${status.colorText};` : ''}
 			>
@@ -47,15 +47,15 @@
 	<div class="grid md:grid-cols-3 max-w-[90vw] gap-8">
 		<div class="md:col-span-2">
 			{#if data.policy.content}
-				<div class="text-lg text mb-8">{@html data.policy.content}</div>
+				<div class="t-lead text mb-8">{@html data.policy.content}</div>
 			{/if}
 			{#if data.policy.governmentPlan}
-				<div class="text-lg text mb-8">
+				<div class="t-lead text mb-8">
 					<h2 class="mb-2 flex items-center gap-2">
 						{@html data.policy.attributes.find((d) => d.key == 'governmentProgramAT2529')?.icon}
 						<span>Regierungsprogramm 2025-29</span>
 						{#if data.language.code !== 'de'}
-							<span class="opacity-70 font-normal">auto-translated using AI</span>
+							<span class="t-meta font-normal">auto-translated using AI</span>
 						{/if}
 					</h2>
 					<blockquote>
@@ -64,12 +64,12 @@
 				</div>
 			{/if}
 			{#if data.policy.citizenDemand}
-				<div class="text-lg text mb-8">
+				<div class="t-lead text mb-8">
 					<h2 class="mb-2 flex items-center gap-2">
 						{@html data.policy.attributes.find((d) => d.key == 'citizensAssemblyAT22')?.icon}
 						<span>Forderungen des Klimarats der Bürger:innen 2022</span>
 						{#if data.language.code !== 'de'}
-							<span class="opacity-70 font-normal">auto-translated using AI</span>
+							<span class="t-meta font-normal">auto-translated using AI</span>
 						{/if}
 					</h2>
 					<blockquote>
@@ -85,7 +85,7 @@
 				{/if}
 
 				{#if data.policy.attributes.find((d) => d.key == 'governmentProgramAT2529')}
-					<li class="flex items-center gap-1 font-bold text-green-800">
+					<li class="flex items-center gap-1 font-semibold text-green-800">
 						<svg
 							xmlns="http://www.w3.org/2000/svg"
 							width="24"
@@ -109,7 +109,7 @@
 					</li>
 				{/if}
 				{#if data.policy.attributes.find((d) => d.key == 'citizensAssemblyAT22')}
-					<li class="flex items-center gap-1 font-bold text-green-800">
+					<li class="flex items-center gap-1 font-semibold text-green-800">
 						<svg
 							xmlns="http://www.w3.org/2000/svg"
 							width="24"
@@ -140,7 +140,7 @@
 					<div class="flex items-center gap-1">
 						{#each data.policy.attributes.filter((d) => d.type == 'topic') as attribute}
 							<a
-								class="rounded-full p-1 bg-current/5 hover:bg-current/30 transition font-bold px-3"
+								class="rounded-full p-1 bg-current/5 hover:bg-current/30 transition font-semibold px-3"
 								href="/policies/{attribute.key}">{attribute.title}</a
 							>
 						{/each}
@@ -161,7 +161,7 @@
 											class="h-16 bg-white p-1 rounded-2xl"
 										/>
 									{/if}
-									<p class="opacity-80">{stakeholder.stakeholders_id.title}</p>
+									<p>{stakeholder.stakeholders_id.title}</p>
 								</li>
 							{/each}
 						</ul>
@@ -172,7 +172,7 @@
 	</div>
 
 	<div>
-		<p class="my-8 opacity-80 text max-w-xl">
+		<p class="my-8 text t-meta max-w-xl">
 			Diese Seite wurde zuletzt am {page.data.policy.date_updated
 				? dayjs(page.data.policy.date_updated).format('D.M.YYYY')
 				: dayjs(page.data.policy.date_created).format('D.M.YYYY')} aktualisiert. Unser Maßnahmenmonitor

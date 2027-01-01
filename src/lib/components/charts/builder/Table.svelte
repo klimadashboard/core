@@ -5,7 +5,7 @@
 
 <div class="overflow-scroll mt-4 w-full h-full">
 	<table class="min-w-full">
-		<thead class="font-bold border-b">
+		<thead class="font-semibold border-b">
 			<tr>
 				<td>{data[0].x_axis_name}</td>
 				{#each data[0].layers as l}

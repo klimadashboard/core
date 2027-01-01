@@ -1,8 +1,9 @@
 <script>
-	import { scaleLinear, scaleOrdinal, scaleBand } from 'd3-scale';
+	import { scaleLinear, scaleBand } from 'd3-scale';
 	import { fade } from 'svelte/transition';
 	import formatNumber from '$lib/stores/formatNumber';
 	import formatPercentage from '$lib/stores/formatPercentage';
+	import { glossaryItem } from '$lib/stores/glossary';
 
 	export let data;
 	export let max;
@@ -10,6 +11,10 @@
 	export let selectedUnit;
 
 	let chartWidth;
+
+	function showGlossary(term) {
+		if (term) glossaryItem.set(term);
+	}
 
 	const margin = { top: 10, right: 1, bottom: 2, left: 1 };
 
@@ -106,7 +111,7 @@
 					transform="translate(0, 0)"
 					style="color: {data[0].color}"
 					class="cursor-help"
-					role="tooltip"
+					role="presentation"
 					on:mousedown={() => showGlossary('gas_grossDomesticConsumption')}
 				>
 					<path
@@ -121,13 +126,13 @@
 						width={data[0].label.length * 9}
 					/>
 					<text
-						class="fill-current text-xs font-semibold tracking-wide uppercase"
+						class="fill-current t-meta font-semibold text-current"
 						text-anchor="middle"
 						x={xScale(data[0].total) / 2}
 						y={11}>{data[0].label}</text
 					>
 					<text
-						class="fill-current text-xs tracking-wide font-semibold"
+						class="fill-current t-meta font-semibold text-current"
 						text-anchor="middle"
 						x={xScale(data[0].total) / 2}
 						y={25}
@@ -143,7 +148,7 @@
 								class="cursor-help {!selectedParent || selectedParent == category
 									? 'opacity-100'
 									: 'opacity-50'}"
-								role="tooltip"
+								role="presentation"
 								on:mouseover={() => (selectedParent = category)}
 								on:focus={() => (selectedParent = category)}
 								on:mouseout={() => (selectedParent = false)}
@@ -163,13 +168,13 @@
 										width={category.label.length * 9}
 									/>
 									<text
-										class="fill-current text-xs font-semibold tracking-wide uppercase"
+										class="fill-current t-meta font-semibold text-current"
 										text-anchor="middle"
 										x={xScale(category.total) / 2}
 										y={11}>{category.label}</text
 									>
 									<text
-										class="fill-current text-xs tracking-wide"
+										class="fill-current t-meta text-current"
 										text-anchor="middle"
 										x={xScale(category.total) / 2}
 										y={25}
@@ -196,7 +201,7 @@
 											<rect
 												width={xScale(subcategory.total)}
 												height={60}
-												role="tooltip"
+												role="presentation"
 												fill={subcategory.color}
 												on:mouseover={() => (selectedCategory = subcategory)}
 												on:focus={() => (selectedCategory = subcategory)}
@@ -211,14 +216,14 @@
 													fill="none"
 												/>
 												<text
-													class="font-semibold text-sm md:text-base md:-translate-y-1"
+													class="t-small font-semibold md:-translate-y-1"
 													x={isAtEndOfChart ? xScale(subcategory.total) - 10 : 10}
 													y={84}
 													fill={subcategory.color}
 													text-anchor={isAtEndOfChart ? 'end' : 'start'}>{subcategory.label}</text
 												>
 												<text
-													class="text-sm md:text-base"
+													class="t-small"
 													x={isAtEndOfChart ? xScale(subcategory.total) - 10 : 10}
 													y={100}
 													fill={subcategory.color}
@@ -255,7 +260,7 @@
 			>
 				{#if selectedCategory}
 					<button
-						class="absolute top-0 right-1 text-sm"
+						class="absolute top-0 right-1 t-small"
 						on:mousedown={() => (selectedCategory = false)}
 						aria-label="Close"
 					>
@@ -278,7 +283,7 @@
 					</button>
 				{/if}
 
-				<h3 class="text-lg font-semibold">
+				<h3 class="t-label">
 					{#if selectedCategory.key == 'sectorEnergy_sub'}
 						{selectedCategory.label} im Detail
 					{:else}
@@ -286,7 +291,7 @@
 					{/if}
 				</h3>
 				{#if selectedCategory.description}
-					<p class="text-sm md:text-base max-w-lg" style="">
+					<p class="t-small max-w-lg" style="">
 						{selectedCategory.description}
 					</p>
 				{/if}
@@ -296,7 +301,7 @@
 						width={'100%'}
 						height="{selectedCategory.children.filter((d) => d.total > 0).length * 40}px"
 						on:mousemove={handleMousemove}
-						role="tooltip"
+						role="presentation"
 						class="mt-2"
 					>
 						{#each [...selectedCategory.children]
@@ -305,13 +310,11 @@
 							<g
 								transform="translate(0, {index * 40})"
 								style="color: {selectedCategory.color}"
-								on:mouseover={() =>
 								role="presentation"
-							> (selectedSubCategory = child)}
+								on:mouseover={() => (selectedSubCategory = child)}
 								on:focus={() => (selectedSubCategory = child)}
 								on:mouseout={() => (selectedSubCategory = null)}
 								on:blur={() => (selectedSubCategory = null)}
-								role="tooltip"
 							>
 								<rect
 									height={36}
@@ -323,14 +326,14 @@
 								<text
 									x={xScaleGrandChildren(child.total) + (child.total > 0 ? 10 : 0)}
 									y={14}
-									class="font-semibold text-sm fill-current"
+									class="t-small font-semibold fill-current"
 								>
 									{child.label}
 								</text>
 								<text
 									x={xScaleGrandChildren(child.total) + (child.total > 0 ? 10 : 0)}
 									y={32}
-									class="text-sm fill-current"
+									class="t-small fill-current"
 								>
 									{getValue(child.total, selectedCategory.childrenUnit || 'TWh')}
 									{#if selectedCategory.childrenUnit == 'TWh' || !selectedCategory.childrenUnit}
@@ -373,14 +376,14 @@
 							<text
 								x={xScaleGreatGrandChildren(subchild.total) + (subchild.total > 0 ? 10 : 0)}
 								y={10}
-								class="font-semibold text-xs fill-current"
+								class="t-meta font-semibold text-current fill-current"
 							>
 								{subchild.label}
 							</text>
 							<text
 								x={xScaleGreatGrandChildren(subchild.total) + (subchild.total > 0 ? 10 : 0)}
 								y={24}
-								class="text-xs fill-current"
+								class="t-meta text-current fill-current"
 							>
 								{getValue(subchild.total, dataMode == 'national' ? 'GWh' : 'MWh')}
 								<tspan dx={4}

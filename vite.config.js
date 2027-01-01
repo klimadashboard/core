@@ -13,9 +13,19 @@ export default defineConfig({
 	ssr: {
 		noExternal: ['@tabler/icons-svelte-runes']
 	},
-	optimizeDeps: {
-		// Icons are imported one by one (…/icons/<name>); serve them directly instead of
-		// pre-bundling, so the dev server doesn't re-bundle and reload when a page uses new icons
-		exclude: ['@tabler/icons-svelte-runes']
+	worker: {
+		format: 'es'
+	},
+	build: {
+		// Map libraries (maplibre, deck.gl) make a few large chunks unavoidable
+		chunkSizeWarningLimit: 2000,
+		rollupOptions: {
+			onwarn(warning, defaultHandler) {
+				// Noise coming from third-party packages we can't change
+				if (warning.code === 'CIRCULAR_DEPENDENCY' && warning.ids?.every((id) => id.includes('node_modules'))) return;
+				if (warning.code === 'UNUSED_EXTERNAL_IMPORT') return;
+				defaultHandler(warning);
+			}
+		}
 	}
 });

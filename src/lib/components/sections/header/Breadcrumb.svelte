@@ -8,15 +8,22 @@
 	// index page behind them, so they must not be linked.
 	const SEGMENTS_WITHOUT_PAGE = ['team', 'companies'];
 
+	// URL segments are lowercase ("auswirkungen"); German nouns start with a capital letter
+	const capitalize = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+
 	const updateBreadcrumbs = () => {
 		// Access the current URL from the SvelteKit page store
 		const { pathname } = $page.url;
 
 		// Split pathname and filter out empty strings
 		const parts = pathname.split('/').filter(Boolean);
+		// The language prefix (/en/…) is no page of its own
+		const lang = $page.data?.language?.code;
+		const skip = lang && lang !== 'de' && parts[0] === lang ? 1 : 0;
 
 		// Generate breadcrumb data
-		breadcrumbs = parts.map((part, index) => {
+		breadcrumbs = parts.slice(skip).map((part, i) => {
+			const index = i + skip;
 			// Create partial paths for hrefs
 			const href = '/' + parts.slice(0, index + 1).join('/');
 
@@ -25,9 +32,13 @@
 			const label =
 				isLastPart && $page.data?.content?.title
 					? $page.data.content.title
-					: decodeURIComponent(part);
+					: capitalize(decodeURIComponent(part));
 
-			return { label, href, linkable: !SEGMENTS_WITHOUT_PAGE.includes(part) };
+			return {
+				label: label.replace(/^regions$/i, lang && lang !== 'de' ? 'Regions' : 'Regionen'),
+				href,
+				linkable: !SEGMENTS_WITHOUT_PAGE.includes(part)
+			};
 		});
 	};
 
@@ -40,17 +51,17 @@
 	});
 </script>
 
-<div class="hidden sm:block">
+<div class="hidden sm:block lg:hidden">
 	<ol class="flex space-x-2">
 		{#each breadcrumbs as crumb, index}
 			<li class="flex items-center">
 				<span class="opacity-50 mx-2">›</span>
 				{#if crumb.linkable}
 					<a href={crumb.href} class="hover:underline">
-						{crumb.label.replace('regions', 'Regionen')}
+						{crumb.label}
 					</a>
 				{:else}
-					<span>{crumb.label.replace('regions', 'Regionen')}</span>
+					<span>{crumb.label}</span>
 				{/if}
 			</li>
 		{/each}

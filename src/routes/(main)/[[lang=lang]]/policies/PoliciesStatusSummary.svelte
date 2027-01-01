@@ -5,7 +5,7 @@
 </script>
 
 <div class="container">
-	<p class="mt-8 mb-1 leading-tight text-base">
+	<p class="mt-8 mb-1 t-body">
 		{policies.length == 0
 			? page.data.translations.noPolicyFound
 			: policies.length == 1
@@ -16,7 +16,7 @@
 		{#each page.data.status.filter((d) => policies.filter((p) => p.status.key == d.key).length > 0) as status}
 			<li class="flex items-center gap-1">
 				<div
-					class="w-6 h-6 rounded-full font-bold grid"
+					class="w-6 h-6 rounded-full font-semibold grid"
 					style="background: {status.color}; color: {status.colorText}"
 				>
 					<span class="m-auto">
@@ -27,7 +27,7 @@
 					<div class="underline underline-offset-2 decoration-current/20 relative group">
 						{status.label}
 						<span
-							class="hidden group-hover:block absolute bottom-full left-1/2 bg-gray-100 dark:bg-gray-900 p-3 text-sm text-center w-64 -translate-x-1/2"
+							class="hidden group-hover:block absolute bottom-full left-1/2 bg-gray-100 dark:bg-gray-900 p-3 t-small text-center w-64 -translate-x-1/2"
 							>{status.description}</span
 						>
 					</div>

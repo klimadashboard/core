@@ -1,10 +1,12 @@
 <script>
+	import { mapLocale } from '$lib/utils/mapLocale';
 	import { onMount, createEventDispatcher } from 'svelte';
-	import maplibregl from 'maplibre-gl';
+	import * as maplibregl from '$lib/utils/maplibre';
 	import { scaleLinear } from 'd3-scale';
 	import { PUBLIC_VERSION } from '$env/static/public';
 	import { interpolateRgb } from 'd3-interpolate';
 	import { fade } from 'svelte/transition';
+	import { BASEMAP_GLYPHS } from '$lib/utils/basemap';
 
 	export let selectedRegion;
 	export let selectedPeriod;
@@ -33,7 +35,6 @@
 
 	const dispatch = createEventDispatcher();
 
-	const MAPTILER_KEY = 'C9NLXahOLRDRQl9OB6yH'; // <-- replace with your API key
 
 	// Color scale
 	function createColorScale(data) {
@@ -51,12 +52,13 @@
 	onMount(() => {
 		map = new maplibregl.Map({
 			container: mapContainer,
+			locale: mapLocale(document.documentElement.lang),
 			// Keep the WebGL drawing buffer readable so the PNG/JPEG card export
 			// (snapdom -> canvas.toDataURL in Card.svelte) captures the map, not a blank image.
 			canvasContextAttributes: { preserveDrawingBuffer: true },
 			style: {
 				version: 8,
-				glyphs: `https://api.maptiler.com/fonts/{fontstack}/{range}.pbf?key=${MAPTILER_KEY}`,
+				glyphs: BASEMAP_GLYPHS,
 				sources: {
 					labels: {
 						type: 'vector',

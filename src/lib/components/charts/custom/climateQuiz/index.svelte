@@ -1,13 +1,16 @@
 <script>
+	import { Button } from '$lib/components/ui';
 	import { PUBLIC_VERSION } from '$env/static/public';
 	import { page } from '$app/state';
 	import { browser } from '$app/environment';
 
+	/** @type {any[]} */
 	let quizQuestions = [];
 	let questionIndex = 0;
 	let quizCompleted = false;
 
 	// ID of the selected answer in the current question. Null means none selected yet.
+	/** @type {any} */
 	let selectedAnswerId = null;
 
 	// Fetch and initialize questions.
@@ -75,7 +78,7 @@
 		quizQuestions[questionIndex].correct = selectedAnswer.is_true == true;
 
 		// Submit the clicked answer
-		submitAnswer(answerId, selectedAnswer.answer_count);
+		submitAnswer(answerId);
 	}
 
 	// Go to the next question
@@ -88,27 +91,13 @@
 		}
 	}
 
-	// Placeholder for submitting the answer
-	function submitAnswer(answerId, currentAnswerCount) {
-		const payload = {
-			id: answerId,
-			data: {
-				answer_count: (currentAnswerCount ?? 0) + 1
-			}
-		};
-
-		fetch('/api/items/quiz_answers/update', {
-			method: 'POST',
-			headers: {
-				'Content-Type': 'application/json'
-			},
-			body: JSON.stringify(payload)
-		})
+	// Count the vote (the server increments answer_count itself)
+	function submitAnswer(answerId) {
+		fetch(`/api/quiz-answers/${encodeURIComponent(answerId)}/vote`, { method: 'POST' })
 			.then((response) => {
 				if (!response.ok) {
 					throw new Error(`Failed to update answer count: ${response.statusText}`);
 				}
-				return response.json();
 			})
 			.catch((error) => {
 				console.error('Error updating answer count:', error);
@@ -119,7 +108,7 @@
 {#if page.data.language.code == 'de'}
 	<section class="bg-gray-50 dark:bg-gray-900 p-4">
 		<div class="container p-4 bg-white dark:bg-gray-700 rounded-2xl">
-			<h2 class="font-bold pb-1">{page.data.translations.climateQuiz}</h2>
+			<h2 class="t-label pb-1">{page.data.translations.climateQuiz}</h2>
 			{#if quizQuestions.length > 0}
 				<!-- Progress indicator -->
 				<div class="flex gap-1">
@@ -135,10 +124,10 @@
 				{#if !quizCompleted}
 					{#if currentQuestion}
 						<div class="quiz-container">
-							<h3 class="text-2xl my-4">{@html currentQuestion.question}</h3>
+							<h3 class="t-headline my-4">{@html currentQuestion.question}</h3>
 
 							{#if currentQuestion.text_question}
-								<div class="text-lg mb-4">
+								<div class="t-lead mb-4">
 									{@html currentQuestion.text_question}
 								</div>
 							{/if}
@@ -146,14 +135,17 @@
 							<div class="flex flex-col gap-2">
 								{#each currentQuestion.answers as answer}
 									<button
-										class="relative overflow-hidden bg-gray-100 hover:bg-gray-200 dark:bg-gray-900 dark:hover:bg-gray-800 rounded-xl cursor-pointer p-4 text-lg leading-tight transition duration-500
+										type="button"
+										class="relative overflow-hidden rounded-xl p-4 text-left t-body transition duration-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500
 										{selectedAnswerId !== null
 											? answer.is_true
-												? 'bg-green-300 hover:bg-green-300'
-												: 'bg-red-300 hover:bg-red-300'
-											: ''}"
+												? 'bg-green-300 text-gray-900'
+												: 'bg-red-300 text-gray-900'
+											: 'cursor-pointer bg-gray-100 hover:bg-gray-200 dark:bg-gray-900 dark:hover:bg-gray-800'}
+										{selectedAnswerId === answer.id ? 'ring-2 ring-gray-900 dark:ring-white' : ''}"
 										on:click={() => handleAnswerClick(answer.id)}
 										disabled={selectedAnswerId !== null}
+										aria-pressed={selectedAnswerId === null ? undefined : selectedAnswerId === answer.id}
 									>
 										<!-- Colored bar -->
 										<div
@@ -162,8 +154,16 @@
 											transition-[width]"
 											style="width: {selectedAnswerId !== null ? answer.percentage : 0}%"
 										></div>
-										<div class="relative">
-											{answer.label}
+										<div class="relative flex items-baseline justify-between gap-4">
+											<span>
+												{#if selectedAnswerId !== null}
+													<span class="t-label">{answer.is_true ? '✓ Richtig' : '✗ Falsch'}:</span>
+												{/if}
+												{answer.label}
+											</span>
+											{#if selectedAnswerId !== null}
+												<span class="t-small tabular-nums shrink-0">{Math.round(answer.percentage)} %</span>
+											{/if}
 										</div>
 									</button>
 								{/each}
@@ -171,7 +171,7 @@
 
 							<!-- Feedback / Explanation after click -->
 							{#if selectedAnswerId !== null}
-								<div class="space-y-4 mt-4 text-lg">
+								<div class="space-y-4 mt-4 t-body" aria-live="polite">
 									<p>
 										{#if currentQuestion.correct}
 											Korrekt!
@@ -191,12 +191,7 @@
 									{/if}
 
 									<div class="flex">
-										<button
-											class="mx-auto bg-gray-100 dark:bg-gray-800 rounded-sm p-4 text-lg leading-tight hover:bg-gray-200 dark:hover:bg-gray-900"
-											on:click={nextQuestion}
-										>
-											Weiter
-										</button>
+										<Button variant="primary" class="mx-auto" on:click={nextQuestion}>Weiter</Button>
 									</div>
 								</div>
 							{/if}
@@ -204,8 +199,8 @@
 					{/if}
 				{:else}
 					<!-- Quiz complete -->
-					<div class="text-lg">
-						<h3 class="text-xl font-bold my-4">Gratuliere, du hast alle Fragen beantwortet!</h3>
+					<div class="t-lead">
+						<h3 class="t-section my-4">Gratuliere, du hast alle Fragen beantwortet!</h3>
 						<p>
 							Von {quizQuestions.length} Fragen hast du
 							{quizQuestions.filter((d) => d.correct).length} korrekt beantwortet.
@@ -213,7 +208,7 @@
 					</div>
 				{/if}
 			{:else}
-				<p>Loading questions...</p>
+				<p class="t-small mt-2">Fragen werden geladen …</p>
 			{/if}
 		</div>
 	</section>

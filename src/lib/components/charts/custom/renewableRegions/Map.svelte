@@ -1,13 +1,13 @@
 <script lang="ts">
 	import { onMount, createEventDispatcher } from 'svelte';
-	import maplibregl from 'maplibre-gl';
+	import * as maplibregl from '$lib/utils/maplibre';
 	import { scaleThreshold } from 'd3-scale';
 	import { interpolateRgb } from 'd3-interpolate';
 	import { fade } from 'svelte/transition';
 	import { PUBLIC_VERSION } from '$env/static/public';
 	import { page } from '$app/state';
 	import Loader from '$lib/components/Loader.svelte';
-	import { cartoRasterSource } from '$lib/utils/cartoBasemap';
+	import { basemapMapOptions, setBasemapOpacity } from '$lib/utils/basemap';
 
 	let layers = [
 		{
@@ -195,19 +195,17 @@
 			// Keep the WebGL drawing buffer readable so the PNG/JPEG card export
 			// (snapdom -> canvas.toDataURL in Card.svelte) captures the map, not a blank image.
 			canvasContextAttributes: { preserveDrawingBuffer: true },
-			style: {
-				version: 8,
-				glyphs: `https://api.maptiler.com/fonts/{fontstack}/{range}.pbf?key=C9NLXahOLRDRQl9OB6yH`,
+			// Basemap only from zoom 9, faded in on zoom (own city labels end at zoom 9)
+			...basemapMapOptions('colorful', {
+				opacity: 0,
+				minzoom: 9,
 				sources: {
 					labels: {
 						type: 'vector',
 						url: 'https://tiles.klimadashboard.org/data/labels-' + PUBLIC_VERSION + '.json'
 					}
-				},
-				layers: [
-					{ id: 'background', type: 'background', paint: { 'background-color': 'transparent' } }
-				]
-			},
+				}
+			}),
 			center,
 			zoom,
 			minZoom: zoom,
@@ -219,19 +217,6 @@
 
 		map.on('load', () => {
 			installRegionSourceAndLayers();
-
-			map.addSource('carto-voyager', cartoRasterSource('voyager', { maxzoom: 20 }));
-
-			map.addLayer(
-				{
-					id: 'carto-voyager',
-					type: 'raster',
-					source: 'carto-voyager',
-					paint: { 'raster-opacity': 0 },
-					minzoom: 9
-				},
-				map.getLayer(fillLayerId(selectedLayer)) ? fillLayerId(selectedLayer) : undefined
-			);
 
 			map.addLayer({
 				id: 'city-labels',
@@ -252,12 +237,13 @@
 			mapReady = true;
 		});
 
+		let basemapOpacity = 0;
 		map.on('zoom', () => {
 			zoomLevel = map.getZoom();
 			const fadeTarget = zoomLevel > 9 ? 1 : 0;
-			if (map.getLayer('carto-voyager')) {
-				map.setPaintProperty('carto-voyager', 'raster-opacity', fadeTarget);
-				map.setPaintProperty('carto-voyager', 'raster-fade-duration', 300);
+			if (mapReady && fadeTarget !== basemapOpacity) {
+				basemapOpacity = fadeTarget;
+				setBasemapOpacity(map, fadeTarget);
 			}
 		});
 	});
@@ -443,15 +429,15 @@
 			</button>
 		{/if}
 
-		<div
-			class=" border border-current/10 bg-white dark:bg-gray-200 rounded-full py-1.5 px-2 shadow"
+		<select
+			bind:value={selectedLayer}
+			aria-label="Kartenebene"
+			class="input input-sm bg-white dark:bg-gray-800 shadow"
 		>
-			<select bind:value={selectedLayer} class="appearance-none">
-				{#each layers as layer}
-					<option value={layer.key}>{page.data.translations[layer.key]}</option>
-				{/each}
-			</select>
-		</div>
+			{#each layers as layer}
+				<option value={layer.key}>{page.data.translations[layer.key]}</option>
+			{/each}
+		</select>
 
 		{#if loadingData || switchingLayer}
 			<Loader />
@@ -460,9 +446,9 @@
 
 	{#if legendSteps.length}
 		<div
-			class="legend absolute top-2 left-2 z-40 bg-white dark:bg-gray-800 text-xs rounded shadow p-2"
+			class="legend absolute top-2 left-2 z-40 bg-white dark:bg-gray-800 t-small rounded shadow p-2"
 		>
-			<div class="font-semibold mb-1">Leistung (kW/km²)</div>
+			<div class="t-label mb-1">Leistung (kW/km²)</div>
 			{#each legendSteps as step, i}
 				<div class="flex items-center gap-1 mb-0.5">
 					<span class="inline-block w-4 h-4 rounded" style="background-color: {step.color}"></span>
@@ -477,7 +463,7 @@
 								: Infinity;
 							return selectedValue >= prev && selectedValue < upper;
 						})()
-							? 'font-bold'
+							? 'font-semibold'
 							: ''}
 					>
 						{step.label}

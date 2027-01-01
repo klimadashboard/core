@@ -30,12 +30,12 @@
 				<SplideSlide>
 					<div class="p-4 bg-[#313B72] rounded-2xl text-white">
 						<p
-							class="bg-white inline-block rounded-full text-sm font-bold uppercase tracking-wide text-[#313B72] py-0.5 px-2"
+							class="bg-white inline-block rounded-full t-label text-[#313B72] py-0.5 px-2"
 						>
 							{page.data.translations[project.status] || project.status}
 						</p>
-						<h3 class="text-2xl mt-2 font-bold leading-[1.1em]">{project.title}</h3>
-						<p class="text-base leading-snug mt-1">{project.summary}</p>
+						<h3 class="t-section mt-2">{project.title}</h3>
+						<p class="t-body mt-1">{project.summary}</p>
 					</div>
 				</SplideSlide>
 			{/each}

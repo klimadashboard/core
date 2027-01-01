@@ -38,6 +38,6 @@
 	}
 </script>
 
-<button on:click={downloadCSV} class="button text-sm mt-2"
+<button on:click={downloadCSV} class="button t-small mt-2"
 	>{page.data.translations.downloadData} (.csv)</button
 >

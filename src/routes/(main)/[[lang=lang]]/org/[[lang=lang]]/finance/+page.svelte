@@ -35,39 +35,39 @@
 </script>
 
 <div class="max-w-3xl mx-auto p-4 py-16">
-	<h1 class="text-4xl mb-4 text-balance">
+	<h1 class="t-title mb-4">
 		<a href="/">
 			<img src="/logo.svg" class="inline w-8 rounded -translate-y-1" alt="Klimadashboard" />
 		</a>
 		Open Finance
 	</h1>
-	<p class="text-lg">
+	<p class="t-lead">
 		{@html data.intro}
 	</p>
 
 	{#each data.years as y}
 		{@const totals = getYearTotals(y.year)}
 		<div class="mt-8" id={y.toString()}>
-			<h2 class="text-4xl font-light">{y.year}</h2>
+			<h2 class="t-section">{y.year}</h2>
 			{#if y.text}
-				<p class="text-lg mt-2">{@html y.text}</p>
+				<p class="t-lead mt-2">{@html y.text}</p>
 			{/if}
 			{#if data.byYear[y.year].totalsByAccount.length > 0 && y.year >= 2025}
 				<!-- Year Summary -->
 				<div class="mt-4 p-4 bg-gray-50 rounded-lg">
-					<div class="grid grid-cols-3 gap-4 text-lg">
+					<div class="grid grid-cols-3 gap-4 t-lead">
 						<div>
-							<p class="text-sm opacity-60">Einnahmen</p>
-							<p class="tabular-nums text-green-600 font-medium">{formatAmount(totals.incoming)}</p>
+							<p class="t-label">Einnahmen</p>
+							<p class="tabular-nums text-green-600">{formatAmount(totals.incoming)}</p>
 						</div>
 						<div>
-							<p class="text-sm opacity-60">Ausgaben</p>
-							<p class="tabular-nums text-red-600 font-medium">{formatAmount(totals.outgoing)}</p>
+							<p class="t-label">Ausgaben</p>
+							<p class="tabular-nums text-red-600">{formatAmount(totals.outgoing)}</p>
 						</div>
 						<div>
-							<p class="text-sm opacity-60">Saldo</p>
+							<p class="t-label">Saldo</p>
 							<p
-								class="tabular-nums font-medium {totals.net > 0
+								class="tabular-nums {totals.net > 0
 									? 'text-green-600'
 									: 'text-red-600'}"
 							>
@@ -77,7 +77,7 @@
 					</div>
 				</div>
 
-				<ul class="text-lg mt-4">
+				<ul class="t-lead mt-4">
 					{#each data.byYear[y.year].totalsByAccount as acc}
 						<li class="mb-4">
 							<details class="block group">
@@ -85,7 +85,7 @@
 									class="w-full border-b border-current/10 py-2 cursor-pointer hover:bg-gray-50 hover:border-current/20 transition-colors px-2 mx-auto"
 								>
 									<div class="flex">
-										<p class="group-hover:text-gray-900">{acc.accountName}</p>
+										<p>{acc.accountName}</p>
 										<p
 											class="tabular-nums ml-auto text-right {acc.total > 0
 												? 'text-green-600'
@@ -95,7 +95,7 @@
 										</p>
 									</div>
 								</summary>
-								<ul class="tabular-nums mt-2 opacity-80">
+								<ul class="tabular-nums mt-2">
 									{#each acc.items as it}
 										<li class="flex even:bg-black/5 leading-snug py-1 text-balance px-2">
 											<p>{dayjs(it.date).format('DD.MM.YYYY')} | {it.label}</p>
@@ -114,7 +114,7 @@
 					{/each}
 				</ul>
 			{:else}
-				<p class="opacity-80 text-lg mt-4">
+				<p class="t-lead mt-4">
 					Keine detaillierte Aufschlüsselung für dieses Jahr verfügbar.
 				</p>
 			{/if}

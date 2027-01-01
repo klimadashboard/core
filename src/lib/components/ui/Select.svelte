@@ -15,6 +15,7 @@
 	export let hideLabel: boolean = false;
 	export let disabled: boolean = false;
 	export let id: string = `select-${Math.random().toString(36).slice(2, 8)}`;
+	/** Kept for older callers: every dropdown now has the one size of the chart controls */
 	export let small: boolean = false;
 
 	const dispatch = createEventDispatcher();
@@ -34,7 +35,7 @@
 <div class="flex flex-col gap-1">
 	<label
 		for={id}
-		class="text-sm font-medium text-gray-700 dark:text-gray-300"
+		class="t-small"
 		class:sr-only={hideLabel}
 	>
 		{label}
@@ -46,11 +47,7 @@
 			{value}
 			{disabled}
 			on:change={handleChange}
-			class="block w-full appearance-none rounded-lg border border-gray-300 dark:border-gray-600
-				bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100
-				focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:outline-none
-				disabled:opacity-50 disabled:cursor-not-allowed
-				{small ? 'px-2 py-1 pr-7 text-sm' : 'px-3 py-2 pr-8 text-sm'}"
+			class="input input-sm block w-full"
 		>
 			{#if grouped}
 				{#each groups as group}
@@ -69,16 +66,5 @@
 				{/each}
 			{/if}
 		</select>
-
-		<svg
-			class="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-gray-500 dark:text-gray-400"
-			width="16"
-			height="16"
-			viewBox="0 0 16 16"
-			fill="none"
-			aria-hidden="true"
-		>
-			<path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-		</svg>
 	</div>
 </div>

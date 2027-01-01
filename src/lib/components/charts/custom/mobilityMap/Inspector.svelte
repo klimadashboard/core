@@ -130,12 +130,12 @@
 </script>
 
 <div
-	class="bg-white text-lg dark:bg-gray-900 border border-current/10 shadow p-4 rounded-2xl -mt-16 z-30 relative max-w-3xl mx-auto"
+	class="bg-white t-lead dark:bg-gray-900 border border-current/10 shadow p-4 rounded-2xl -mt-16 z-30 relative max-w-3xl mx-auto"
 >
 	<!-- Räumliche Zuordnung laut ÖROK Heft 10, Tab. 2. Acht Spalten, damit die
 	     Klammern exakt über den acht Feldern der Legende darunter sitzen:
 	     X · G · F · E · D · C · B · A -->
-	<div class="grid grid-cols-8 text-sm opacity-80 mb-1">
+	<div class="grid grid-cols-8 t-meta mb-1">
 		<div class="col-start-2 col-span-3 border-l border-t border-r">
 			<p class="text-center">ländlich</p>
 		</div>
@@ -152,11 +152,11 @@
 				class="grid p-2 flex-1 {g.active ? 'border-2 opacity-100' : 'opacity-70'}"
 				style="background-color: {g.color}"
 			>
-				<span class="m-auto {g.active ? 'font-bold' : ''}">{g.label}</span>
+				<span class="m-auto {g.active ? 'font-semibold' : ''}">{g.label}</span>
 			</div>
 		{/each}
 	</div>
-	<div class="flex justify-between text-sm opacity-80">
+	<div class="flex justify-between t-meta">
 		<div class="border-l border-l-current/50 pt-4 pl-1 leading-[1em] ml-8">
 			keine öffentliche Anbindung
 		</div>
@@ -164,8 +164,8 @@
 	</div>
 
 	{#if selectedTiles.length > 0}
-		<h2 class="text-2xl font-bold mb-2 mt-4">
-			<span class="font-normal"
+		<h2 class="t-headline mb-2 mt-4">
+			<span
 				><span class="underline underline-offset-4 decoration-current/20"
 					>{locationName || 'unbekannt'}</span
 				>: Anbindung an den öffentlichen Verkehr
@@ -173,8 +173,8 @@
 		</h2>
 
 		{#if stops.length > 0}
-			<h3 class="mb-2 mt-6 font-bold">Haltestellen im Umkreis von 1km</h3>
-			<div class="max-w-full overflow-scroll text-sm">
+			<h3 class="mb-2 mt-6 t-label">Haltestellen im Umkreis von 1km</h3>
+			<div class="max-w-full overflow-scroll t-small">
 				<table>
 					<thead>
 						<tr>
@@ -192,7 +192,7 @@
 								<td>{getInterval(stop.interval)}</td>
 								<td>
 									{#each stop.lines.filter((d) => d !== 'nan') as line}
-										<span class="bg-gray-200 mr-1 px-1 py-0.5 rounded text-sm font-bold"
+										<span class="bg-gray-200 mr-1 px-1 py-0.5 rounded t-small font-semibold"
 											>{line}</span
 										>
 									{/each}
@@ -203,14 +203,14 @@
 				</table>
 			</div>
 		{:else}
-			<p class="text-sm mt-6 text-gray-500">Keine Haltestellen in der Nähe.</p>
+			<p class="t-small mt-6">Keine Haltestellen in der Nähe.</p>
 		{/if}
 	{:else}
 		<p class="mt-4">
 			Wähle eine Zelle aus, um mehr Details zur Anbindung an den öffentlichen Verkehr zu erhalten.
 		</p>
 	{/if}
-	<p class="text-lg mt-2">
+	<p class="t-lead mt-2">
 		Die Güteklassen des Öffentlichen Verkehrs (ÖV) beschreiben, wie gut eine Fläche mit Bus und Bahn
 		erschlossen ist. Sie ergeben sich aus zwei Größen: wie dicht die Haltestellen in der Nähe
 		zwischen 6 und 20 Uhr bedient werden und wie weit der Fußweg dorthin ist. <strong>A</strong> und
@@ -226,7 +226,7 @@
 		Oben links in der Karte kannst du zwischen beiden wechseln und so sehen, wo die Anbindung ohne Schulverkehr
 		abfällt.
 	</p>
-	<p class="text-sm opacity-70 mt-2">
+	<p class="t-meta mt-2">
 		Datenquelle: <a
 			class="underline underline-offset-2"
 			href="https://www.oerok.gv.at/raum/themen/raumordnung-und-mobilitaet">ÖROK ÖV-Güteklassen</a

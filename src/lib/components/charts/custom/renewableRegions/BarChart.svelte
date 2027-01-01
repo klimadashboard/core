@@ -53,7 +53,7 @@
 {#if hoveredYear}
 	{#if data.find((d) => d.year === hoveredYear)}
 		<div
-			class="text-xs mt-1 inline-block rounded-full p-1 text-white font-bold"
+			class="t-small font-semibold mt-1 inline-block rounded-full p-1 text-white"
 			style="background: {colors[1]}"
 		>
 			<b>{hoveredYear}:</b>
@@ -83,7 +83,7 @@
 				{#each xScale.ticks(chartWidth > 600 ? 10 : 5) as year}
 					<g
 						transform="translate({xScale(year) + barWidth / 2},{chartHeight})"
-						class="text-xs opacity-70"
+						class="t-meta"
 					>
 						<text text-anchor="middle" class="fill-current">{year}</text>
 						<line x1={0} x2={0} y1={-20} y2={-12} stroke="currentColor" />
@@ -96,9 +96,9 @@
 				{#each yScale.ticks() as tick}
 					<g
 						transform="translate(0,{yScale(tick)})"
-						class="text-xs {tick == 0 ? 'opacity-100' : 'opacity-50'}"
+						class="t-meta"
 					>
-						<line x1="40" x2={chartWidth} y1="0" y2="0" class="stroke-current opacity-40" />
+						<line x1="40" x2={chartWidth} y1="0" y2="0" class="stroke-current {tick == 0 ? 'opacity-40' : 'opacity-20'}" />
 						<text x="0" text-anchor="left" dominant-baseline="middle" class="fill-current">
 							{formatNumber(tick)}
 							{#if tick === yScale.ticks().at(-1)}{powerUnit}{/if}
@@ -150,7 +150,7 @@
 							y={margin.top + innerChartHeight + 10}
 							dominant-baseline="hanging"
 							text-anchor="middle"
-							class="text-xs fill-current font-bold"
+							class="t-meta font-semibold text-current fill-current"
 						>
 							{hoveredYear}
 						</text>

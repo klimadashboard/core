@@ -16,7 +16,21 @@
 	export let title: string = '';
 
 	/** Items to display */
-	export let items: Array<{ label: string; value: string; color?: string; icon?: string }> = [];
+	export let items: Array<{
+		label: string;
+		value: string;
+		color?: string;
+		icon?: string;
+		/** Zeile fett hervorheben (z. B. das gerade überfahrene Element) */
+		highlight?: boolean;
+		/** ersetzt die Standardfarbe des Werts (z. B. grün/rot für eine Veränderung) */
+		valueClass?: string;
+		/** Trennlinie über der Zeile (z. B. vor einer Summenzeile) */
+		separator?: boolean;
+	}> = [];
+
+	/** Kleiner Hinweis unter den Zeilen; bricht um, statt den Tooltip zu verbreitern */
+	export let note: string = '';
 
 	let tooltipEl: HTMLElement;
 
@@ -77,13 +91,14 @@
 	<div
 		use:portal
 		bind:this={tooltipEl}
-		class="fixed z-[9999] bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg px-3 py-2 pointer-events-none whitespace-nowrap"
+		class="kd-tooltip fixed z-[9999] bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg px-3 py-2 pointer-events-none whitespace-nowrap text-gray-900 dark:text-white"
 		{style}
+		role="tooltip"
 		transition:fade={{ duration: 80 }}
 	>
 		{#if title}
 			<div
-				class="font-semibold text-sm text-gray-900 dark:text-white mb-1 pb-1 border-b border-gray-100 dark:border-gray-700"
+				class="t-label mb-1 pb-1 border-b border-gray-100 dark:border-gray-700"
 			>
 				{title}
 			</div>
@@ -91,7 +106,11 @@
 
 		<div class="space-y-0.5">
 			{#each items as item}
-				<div class="flex items-center gap-2 text-sm">
+				<div
+					class="flex items-center gap-2 t-small {item.separator
+						? 'mt-1 pt-1 border-t border-gray-100 dark:border-gray-700'
+						: ''}"
+				>
 					{#if item.icon}
 						<span class="flex-shrink-0 text-gray-500 dark:text-gray-400">{@html item.icon}</span>
 					{:else if item.color}
@@ -100,10 +119,23 @@
 							style="background-color: {item.color};"
 						></span>
 					{/if}
-					<span class="text-gray-500 dark:text-gray-400">{item.label}:</span>
-					<span class="font-medium text-gray-900 dark:text-white ml-auto">{item.value}</span>
+					<span
+						class={item.highlight
+							? 'font-semibold'
+							: ''}>{item.label}:</span
+					>
+					<span
+						class="font-semibold {item.valueClass ??
+							''} ml-auto">{item.value}</span
+					>
 				</div>
 			{/each}
 		</div>
+
+		{#if note}
+			<div class="w-0 min-w-full whitespace-normal mt-1.5 t-meta">
+				{note}
+			</div>
+		{/if}
 	</div>
 {/if}

@@ -12,13 +12,13 @@ module.exports = {
 			energy: '#BD3737',
 			building: '#4880A8',
 			buildings: '#4880A8',
-			industry: '#373949',
+			industry: '#616480',
 			agriculture: '#65987D',
-			mobility: '#F5AF4A',
-			transport: '#F5AF4A',
+			mobility: '#EE9A30',
+			transport: '#EE9A30',
 			waste: '#B7693D',
-			fgases: '#7CAFBA',
-			economy: '#64AE9C',
+			fgases: '#4D9DAE',
+			economy: '#47A28C',
 			green: {
 				100: '#F7FCF5',
 				200: '#E5F5E0',
@@ -70,10 +70,13 @@ module.exports = {
 				DEFAULT: '1rem',
 				lg: '2rem'
 			},
+			// sm/md/lg never clamp the container. These used to be '100%', which is not a valid
+			// media query (the rules were silently dropped by browsers, and Vite 7 now warns).
+			// A breakpoint that never matches keeps the exact same behaviour.
 			screens: {
-				sm: '100%',
-				md: '100%',
-				lg: '100%',
+				sm: '99999px',
+				md: '99999px',
+				lg: '99999px',
 				xl: '1280px'
 			}
 		},

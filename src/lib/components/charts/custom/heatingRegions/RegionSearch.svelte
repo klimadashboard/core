@@ -91,7 +91,7 @@
 			stroke-width="2"
 			stroke-linecap="round"
 			stroke-linejoin="round"
-			class="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-400"
+			class="absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500 dark:text-gray-400"
 		>
 			<circle cx="11" cy="11" r="8" />
 			<path d="M21 21l-4.35-4.35" />
@@ -99,7 +99,7 @@
 
 		<input
 			type="search"
-			class="w-full pl-10 pr-4 py-2.5 bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition"
+			class="input w-full pl-11 t-small"
 			placeholder="Region suchen..."
 			bind:value={query}
 			on:input={onInput}
@@ -125,13 +125,13 @@
 					tabindex="-1"
 					class="px-4 py-2.5 cursor-pointer transition-colors {index === activeSuggestionIndex
 						? 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300'
-						: 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'}"
+						: 'hover:bg-gray-100 dark:hover:bg-gray-700'}"
 					on:click={() => selectSuggestion(region)}
 					on:mouseenter={() => (activeSuggestionIndex = index)}
 				>
-					<span class="font-medium">{region.name}</span>
+					<span>{region.name}</span>
 					{#if region.layer === 'district'}
-						<span class="text-xs text-gray-500 dark:text-gray-400 ml-2">Landkreis</span>
+						<span class="t-meta ml-2">Landkreis</span>
 					{/if}
 				</li>
 			{/each}

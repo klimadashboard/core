@@ -57,7 +57,6 @@
 >
 	{#if chartWidth && chartHeight}
 		{#if hoverBundesland === bundesland && chartWidth >= 150 && bundesland !== 'Legende'}
-			<!-- <span style="position: absolute; top: {hoverY}px; left: {hoverX}px">asdf</span> -->
 			<div
 				class="absolute h-15 bg-gray-100 dark:bg-gray-800"
 				style="padding-left: {margin_bars.left}px; padding-right: {margin_bars.right}px; margin-left: {margin_bars.left}px; margin-right: {margin_bars.right}px; opacity:0.6;"
@@ -93,7 +92,6 @@
 			<g transform="translate(0,{margin.top})">
 				{#each energyTypes.filter((d) => d.regions.indexOf(PUBLIC_VERSION) > -1) as type, index}
 					{#if Object.keys(current_energy).includes(type.dataKey)}
-						<!-- <text>{@html type.icon}</text> TODO: show icon somewhere -->
 						{@const total = 1}
 						<rect
 							x={xScale(index) + margin_bars.left}
@@ -157,29 +155,6 @@
 								event.stopPropagation();
 							}}
 						/>
-						<!-- <div>{type.dataKey}: {lastYear[type.dataKey]}</div> -->
-
-						<!-- hover info -->
-						<!-- <g
-									transform="translate({xScale(index) + margin_bars.left},{yScale(ratio_techn_2030)})"
-									class="text-white text-sm uppercase cursor-help"
-								>
-									<text x={(barWidth - (margin_bars.left + margin_bars.right))/2} y="-10" fill="currentColor" class="font-thin" dominant-baseline="middle" text-anchor="middle">
-										{
-											"~" + Math.round(ratio_techn_2030*10000)/100 + "%"
-										}
-									</text>
-								</g>
-								<g
-									transform="translate({xScale(index) + margin_bars.left},{yScale(ratio_current_2030())})"
-									class="text-white text-sm uppercase cursor-help"
-								>
-									<text x={(barWidth - (margin_bars.left + margin_bars.right))/2} y="-10" fill="currentColor" class="font-thin" dominant-baseline="middle" text-anchor="middle">
-										{
-											"~" + Math.round(ratio_current_2030()*10000)/100 + "%"
-										}
-									</text>
-								</g> -->
 					{/if}
 				{/each}
 			</g>

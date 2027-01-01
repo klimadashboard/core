@@ -96,10 +96,10 @@
 </script>
 
 <div>
-	<h3 style="color: {colorRange[1]}" class="font-bold ml-8 mt-8">{label}</h3>
+	<h3 style="color: {colorRange[1]}" class="t-label ml-8 mt-8">{label}</h3>
 	<div class="w-full h-80 relative" bind:clientHeight={chartHeight} bind:clientWidth={chartWidth}>
 		{#if chartHeight && chartWidth}
-			<svg width={'100%'} height={'100%'} preserveAspectRatio="xMidYMid meet" class="">
+			<svg width={'100%'} height={'100%'} preserveAspectRatio="xMidYMid meet">
 				<!-- First render all the paths -->
 				<g>
 					{#each topo.features as feature}
@@ -134,7 +134,7 @@
 										y={centroid[1] + position[1]}
 										dy=".2em"
 										text-anchor="middle"
-										class="fill-black font-bold text-xs"
+										class="fill-black t-meta font-semibold"
 									>
 										{formatNumber(getValue(feature))} TWh
 									</text>

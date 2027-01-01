@@ -18,15 +18,15 @@
 		<div class="bg-linear-to-br from-black to-transparent opacity-20 absolute inset-0"></div>
 	{/if}
 
-	<div class="absolute p-3 text-white font-bold hyphens-auto leading-tight">
+	<div class="absolute p-3 text-white t-label hyphens-auto">
 		{block.eyebrow}
 	</div>
 
 	<div class="p-3 absolute bottom-0 text-white max-w-xl text-balance">
-		<h3 class="font-bold text-3xl lg:text-4xl leading-none mb-2">
+		<h3 class="t-section mb-2">
 			{@html block.title}
 		</h3>
-		<div class="text-lg leading-snug">
+		<div class="t-lead">
 			{@html block.description}
 		</div>
 	</div>

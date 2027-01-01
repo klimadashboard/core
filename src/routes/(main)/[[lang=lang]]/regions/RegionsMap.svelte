@@ -4,7 +4,7 @@
 	import { PUBLIC_VERSION } from '$env/static/public';
 	import { page } from '$app/state';
 	import formatNumber from '$lib/stores/formatNumber';
-	import { cartoRasterSource } from '$lib/utils/cartoBasemap';
+	import { basemapMapOptions, setBasemap } from '$lib/utils/basemap';
 
 	let map;
 	let hoveredCode = '';
@@ -18,12 +18,14 @@
 
 	const regionInfoMap = new Map(regions.filter((r) => r.code).map((r) => [String(r.code), r]));
 
-	function getBaseMapStyle(isDark: boolean) {
-		return {
-			version: 8,
-			glyphs: 'https://data.klimadashboard.org/fonts/{fontstack}/{range}.pbf',
+	function getMapStyle(isDark: boolean) {
+		return basemapMapOptions(isDark ? 'dark' : 'light', {
+			// Our glyph server only has Barlow, which the basemap labels then use as well
+			fonts: {
+				glyphs: 'https://data.klimadashboard.org/fonts/{fontstack}/{range}.pbf',
+				textFont: ['Barlow-Regular']
+			},
 			sources: {
-				carto: cartoRasterSource(isDark ? 'dark' : 'light'),
 				municipalities: {
 					type: 'vector',
 					tiles: [
@@ -45,21 +47,14 @@
 							}))
 					}
 				}
-			},
-			layers: [
-				{
-					id: 'carto-basemap',
-					type: 'raster',
-					source: 'carto'
-				}
-			]
-		};
+			}
+		});
 	}
 
 	onMount(async () => {
 		if (!browser || !regions?.length) return;
 
-		const maplibregl = await import('maplibre-gl');
+		const maplibregl = await import('$lib/utils/maplibre');
 		await import('maplibre-gl/dist/maplibre-gl.css');
 
 		const isDark = document.body.classList.contains('dark');
@@ -77,7 +72,7 @@
 
 		map = new maplibregl.Map({
 			container: 'map',
-			style: getBaseMapStyle(isDark),
+			...getMapStyle(isDark),
 			center,
 			zoom: defaultView[PUBLIC_VERSION].zoom,
 			minZoom: 4.5,
@@ -86,13 +81,12 @@
 
 		map.addControl(new maplibregl.NavigationControl(), 'bottom-right');
 
+		let shownDark = isDark;
 		const observer = new MutationObserver(() => {
 			const nowDark = document.body.classList.contains('dark');
-			const currentTiles = map.getStyle().sources.carto.tiles?.[0];
-			const isCurrentlyDark = currentTiles?.includes('dark_all');
-
-			if (nowDark !== isCurrentlyDark) {
-				map.setStyle(getBaseMapStyle(nowDark));
+			if (nowDark !== shownDark) {
+				shownDark = nowDark;
+				setBasemap(map, nowDark ? 'dark' : 'light').catch((e) => console.error('Basemap:', e));
 			}
 		});
 
@@ -173,9 +167,9 @@
 					const tooltip = document.getElementById('tooltip');
 					if (tooltip) {
 						tooltip.innerHTML = `
-							<div class="font-bold">${region.name}</div>
-							<div class="opacity-80">${formatNumber(region.population || 0)} Einwohner:innen</div>
-							<div class="opacity-80">${region.area ? formatNumber(region.area) + ' km²' : '–'}</div>
+							<div class="t-label">${region.name}</div>
+							<div>${formatNumber(region.population || 0)} Einwohner:innen</div>
+							<div>${region.area ? formatNumber(region.area) + ' km²' : '–'}</div>
 						`;
 						tooltip.style.display = 'block';
 						tooltip.style.left = e.point.x + 12 + 'px';
@@ -205,10 +199,10 @@
 </script>
 
 <div class="relative">
-	<div id="map" class=""></div>
+	<div id="map"></div>
 	<div
 		id="tooltip"
-		class="absolute z-10 hidden p-3 rounded-2xl bg-gray-50 dark:bg-gray-800 shadow-2xl leading-tight"
+		class="absolute z-10 hidden p-3 rounded-2xl bg-gray-50 dark:bg-gray-800 shadow-2xl t-small"
 	></div>
 </div>
 

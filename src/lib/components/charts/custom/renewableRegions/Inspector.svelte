@@ -1,4 +1,5 @@
 <script>
+	import { regionPhrases } from '$lib/utils/regionPhrase';
 	import Loader from '$lib/components/Loader.svelte';
 	import BarChart from './BarChart.svelte';
 	import Types from './Types.svelte';
@@ -70,12 +71,12 @@
 		<Loader />
 	{:then result}
 		{#if result.by_year[result.by_year.length - 1].cumulative_power_kw === 0}
-			<h2 class="font-bold text-xl">
-				In {region.name} sind aktuell keine aktiven {selectedEnergy === 'solar'
+			<h2 class="t-section">
+				{regionPhrases(region).InRegion} sind aktuell keine aktiven {selectedEnergy === 'solar'
 					? 'Solaranlagen'
 					: 'Windräder'} registriert.
 			</h2>
-			<p class="text-lg">
+			<p class="t-lead">
 				Das kann unterschiedliche Gründe haben – in dicht bebauten Gebieten wie zum Beispiel
 				Großstädten fehlen häufig die Flächen, an anderen Orten fehlt es bislang an politischem oder
 				gesellschaftlichem Willen. Häufig wird Strom aus Windenergie dann aus benachbarten Regionen
@@ -85,7 +86,7 @@
 			</p>
 		{:else}
 			<div class="flex justify-between">
-				<h2 class="text-lg mb-4">
+				<h2 class="t-section mb-4">
 					<svg
 						xmlns="http://www.w3.org/2000/svg"
 						width="24"
@@ -107,7 +108,7 @@
 				</h2>
 				<button
 					on:mousedown={() => copyEmbedCode()}
-					class="opacity-80 hover:opacity-100 transition cursor-pointer flex items-center gap-1"
+					class="t-small transition cursor-pointer flex items-center gap-1"
 					aria-label="Einbetten"
 				>
 					<span>iFrame kopieren</span>
@@ -132,33 +133,33 @@
 			</div>
 
 			{#if result.by_year.reduce((acc, d) => acc + d.added_power_kw, 0) === 0}
-				<p class="text-lg">
+				<p class="t-lead">
 					Die Anlagen in dieser Region wurden alle vor dem Jahr 2000 in Betrieb genommen.
 				</p>
 			{:else}
-				<h3 class="font-bold">Netto-Zubau pro Jahr</h3>
+				<h3 class="t-label">Netto-Zubau pro Jahr</h3>
 
 				{#if selectedEnergy === 'solar'}
 					{#if result.by_year.find((d) => d.year === new Date().getFullYear())?.added_power_kw === 0}
-						<h3 class="font-bold text-2xl">
-							Seit Jahresbeginn wurden in {region.name} keine Solaranlagen installiert
+						<h3 class="t-headline">
+							Seit Jahresbeginn wurden {regionPhrases(region).inRegion} keine Solaranlagen installiert
 						</h3>
 					{:else}
-						<h3 class="font-bold text-2xl">
-							Seit Jahresbeginn wurden in {region.name}
+						<h3 class="t-headline">
+							Seit Jahresbeginn wurden {regionPhrases(region).inRegion}
 							{getFormattedCapacity(
 								result.by_year.find((d) => d.year === new Date().getFullYear())?.added_power_kw ?? 0
 							)} Solarkapazität installiert
 						</h3>
 					{/if}
 				{:else if result.by_year.find((d) => d.year === new Date().getFullYear())?.added_power_kw === 0}
-					<h3 class="font-bold text-2xl leading-tight text-balance">
+					<h3 class="t-headline">
 						Zuletzt wurde im Jahr {result.by_year.filter((d) => d.added_power_kw > 0).pop()?.year} ein
-						Windrad in {region.name} in Betrieb genommen.
+						Windrad {regionPhrases(region).inRegion} in Betrieb genommen.
 					</h3>
 				{:else}
-					<h3 class="font-bold text-2xl leading-tight text-balance">
-						Seit Jahresbeginn wurden in {region.name}
+					<h3 class="t-headline">
+						Seit Jahresbeginn wurden {regionPhrases(region).inRegion}
 						{getFormattedCapacity(
 							result.by_year.find((d) => d.year === new Date().getFullYear())?.added_power_kw ?? 0
 						)} Kapazität Windenergie installiert
@@ -166,35 +167,35 @@
 				{/if}
 
 				<BarChart data={result.by_year} {colors} {selectedEnergy} />
-				<p class="text-sm mt-2 opacity-80">
+				<p class="t-meta mt-2">
 					{source} | Datenstand: {dayjs(result.update_date).format('DD.MM.YYYY HH:mm')}
 				</p>
 
-				<p class="text-lg mt-4">
+				<p class="t-lead mt-4">
 					Schaut man nicht nur auf die jährlich installierte Leistung, sondern auf die kumulative
-					Gesamtleistung, die in {region.name} installiert ist, ergibt sich die Kurve in der folgenden
+					Gesamtleistung, die {regionPhrases(region).inRegion} installiert ist, ergibt sich die Kurve in der folgenden
 					Grafik. Erkunde hierbei auch den flächenbezogenen Vergleich zu benachbarten Regionen, der durchschnittlichen
 					Entwicklung verschiedener Bundesländer oder sogar für ganz Deutschland.
 				</p>
 			{/if}
 
-			<h3 class="mt-6 font-bold">Kumulative Leistung</h3>
+			<h3 class="t-label mt-6">Kumulative Leistung</h3>
 
-			<h3 class="font-bold text-2xl mb-2">
-				Insgesamt wurden bisher in {region.name}
+			<h3 class="t-headline mb-2">
+				Insgesamt wurden bisher {regionPhrases(region).inRegion}
 				{getFormattedCapacity(
 					result.by_year.find((d) => d.year === new Date().getFullYear())?.cumulative_power_kw
 				)} installiert
 			</h3>
 
 			<Comparison data={result.by_year} {regions} {region} {colors} {selectedEnergy} />
-			<p class="text-sm mt-2 opacity-80">
+			<p class="t-meta mt-2">
 				{source} | Datenstand: {dayjs(result.update_date).format('DD.MM.YYYY HH:mm')}
 			</p>
 
 			{#if selectedEnergy === 'solar'}
-				<p class="text-lg my-4">
-					Im Diagramm sieht man, wie sich die gesamte Solarstrom-Leistung in {region.name} ({region.layer_label})
+				<p class="t-lead my-4">
+					Im Diagramm sieht man, wie sich die gesamte Solarstrom-Leistung {regionPhrases(region).inRegion}
 					über die Jahre entwickelt hat. Für die Darstellung werden die Daten für jedes Jahr
 					aufsummiert und ergeben somit die gesamte Solarstromleistung (auch kumulative Leistung
 					genannt). Im Jahr 2015, lag die installierte PV-Leistung noch bei {formatNumber(
@@ -208,8 +209,8 @@
 					zur Verfügung haben. Deswegen kann ein Vergleich zwischen den beiden Typen verzerrend sein.
 				</p>
 			{:else}
-				<p class="text-lg my-4">
-					Im Diagramm sieht man, wie sich die gesamte Windstrom-Leistung in {region.name} über die Jahre
+				<p class="t-lead my-4">
+					Im Diagramm sieht man, wie sich die gesamte Windstrom-Leistung {regionPhrases(region).inRegion} über die Jahre
 					entwickelt hat. Für die Darstellung werden die Daten für jedes Jahr aufsummiert und ergeben
 					somit die gesamte Windstromleistung (auch kumulative Leistung genannt).
 					{#if (result.by_year.find((d) => d.year === 2024)?.cumulative_power_kw ?? 0) > (result.by_year.find((d) => d.year === 2015)?.cumulative_power_kw ?? 0)}
@@ -227,7 +228,7 @@
 							(d) =>
 								d.cumulative_power_kw ===
 								result.by_year.find((d) => d.year === 2024)?.cumulative_power_kw
-						)?.year} beträgt die installierte Wind-Leistung in {region.name} unverändert
+						)?.year} beträgt die installierte Wind-Leistung {regionPhrases(region).inRegion} unverändert
 						{formatNumber(
 							(result.by_year.find((d) => d.year === 2015)?.cumulative_power_kw ?? 0) / 1000
 						)} MW. Seitdem wurde kein neues Windrad in Betrieb genommen.

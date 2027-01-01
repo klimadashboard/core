@@ -25,8 +25,8 @@
 
 {#if region}
 	<div>
-		<h2 class="text-2xl">{region.name}</h2>
-		<p class="text-lg">
+		<h2 class="t-section">{region.name}</h2>
+		<p class="t-lead">
 			In der Region leben {formatNumber(popTotalNow)} Menschen, davon leben {formatNumber(popNow)} Menschen
 			({Math.round(shareNow * 100)}%) in stark zersiedelten Gebieten. Im Jahr 1980 waren es nur {Math.round(
 				shareThen * 100

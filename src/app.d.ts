@@ -14,3 +14,10 @@ declare namespace App {
 	// interface Session {}
 	// interface Stuff {}
 }
+
+// event of the clickOutside action ($lib/utils/clickOutside)
+declare namespace svelteHTML {
+	interface HTMLAttributes<T> {
+		'on:click_outside'?: (event: CustomEvent) => void;
+	}
+}

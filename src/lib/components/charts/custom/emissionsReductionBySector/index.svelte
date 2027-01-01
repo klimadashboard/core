@@ -1,14 +1,18 @@
 <!-- $lib/components/charts/custom/emissionsReductionProgress/index.svelte -->
 <script lang="ts">
+	import { regionPhrases } from '$lib/utils/regionPhrase';
+	import ChartSettings from '$lib/components/charts/ChartSettings.svelte';
 	import { page } from '$app/state';
 	import { fade } from 'svelte/transition';
 	import { onMount } from 'svelte';
 	import { PUBLIC_VERSION } from '$env/static/public';
-	import { getFallbackParentIds } from '$lib/utils/regionAggregation';
+	import { getFallbackParentIds, isForeignAggregate, aggregatesLast } from '$lib/utils/regionAggregation';
 	import formatNumber from '$lib/stores/formatNumber';
 	import type { ChartData } from '$lib/components/charts/types';
 	import Tooltip from '$lib/components/charts/primitives/Tooltip.svelte';
 	import Switch from '$lib/components/Switch.svelte';
+	import { IconMapPin } from '@tabler/icons-svelte-runes';
+	import { themedColorVars } from '$lib/utils/themedColor';
 	import {
 		fetchEmissionsData,
 		calculateSectorProgress,
@@ -79,7 +83,14 @@
 			results = fetchedResults;
 
 			views = results
-				.map((r) => ({ key: r.key, label: r.label, priority: getLayerPriority(r.layer_label) }))
+				.map((r) => ({
+					key: r.key,
+					label: r.label,
+					// aggregate regions of other pages (e.g. a Metropolregion on a member's page) go last
+					priority: isForeignAggregate({ id: r.id, layer: r.key }, currentId)
+						? 10_000
+						: getLayerPriority(r.layer_label)
+				}))
 				.sort((a, b) => a.priority - b.priority)
 				.map(({ key, label }) => ({ key, label }));
 
@@ -162,7 +173,7 @@
 			const dataSource =
 				selectedRegion.data.find((d) => d.source !== 'climate-target')?.source || 'Emissions data';
 			// Compute info text placeholders from page region context
-			const infoTextPlaceholders = computeInfoTextPlaceholders(results, pageRegionContext);
+			const infoTextPlaceholders = computeInfoTextPlaceholders(aggregatesLast(results, currentId), pageRegionContext);
 			const chartData = buildChartData(
 				selectedRegion,
 				sectors,
@@ -178,6 +189,8 @@
 
 	// Filter views
 	$: filteredViews = views;
+	// Map pin on the selected region, as in the region picker of the energy charts
+	$: regionSwitchViews = filteredViews.map((v) => ({ ...v, activeIcon: IconMapPin }));
 
 	// Auto-select view
 	$: if (
@@ -293,19 +306,19 @@
 </script>
 
 {#if loading || regionLoading}
-	<p class="text-sm text-gray-500">Lade Emissionsdaten…</p>
+	<p class="t-small">Lade Emissionsdaten…</p>
 {:else if results.length === 0 || sectorProgress.length === 0}
 	<!-- No data: render nothing, Card/page will hide this chart based on hasData: false -->
 {:else if selectedRegion && summaryStats}
 	<!-- Layer switch -->
 	{#if filteredViews.length > 1}
-		<div class="mb-4">
+		<ChartSettings>
 			<Switch
-				views={filteredViews}
+				views={regionSwitchViews}
 				activeView={activeLayer}
 				on:itemClick={(e) => (activeLayer = e.detail)}
 			/>
-		</div>
+		</ChartSettings>
 	{/if}
 
 	<!-- Progress tracks -->
@@ -318,8 +331,8 @@
 					{@const animatedTotalProgress = totalProgress * animationProgress}
 
 					<div class="flex items-center gap-3 py-2 border-b border-current/10 mb-1">
-						<div class="w-32 flex-shrink-0 text-sm text-right pr-2">
-							<span class="font-bold">Gesamt</span>
+						<div class="w-32 flex-shrink-0 t-small text-right pr-2">
+							<span class="font-semibold">Gesamt</span>
 						</div>
 						<div class="relative flex-1" style="height: {trackHeight}px;">
 							<!-- Background track (gray rounded bar) -->
@@ -336,7 +349,7 @@
 
 							<!-- Percentage label inside bar -->
 							<span
-								class="absolute top-1/2 -translate-y-1/2 text-xs font-bold whitespace-nowrap"
+								class="absolute top-1/2 -translate-y-1/2 t-meta font-semibold text-current whitespace-nowrap"
 								style="left: calc({animatedTotalProgress}% + 6px);"
 							>
 								{Math.round(summaryStats.overallProgress)}%
@@ -359,16 +372,18 @@
 						on:mouseenter={(e) => handleMouseEnter(e, sector.sector)}
 						on:mousemove={handleMouseMove}
 						on:mouseleave={handleMouseLeave}
-						role="button"
-						tabindex="0"
+						role="presentation"
 					>
 						<!-- Sector label -->
-						<div class="w-32 flex-shrink-0 text-sm leading-none text-right pr-2">
-							<span class="font-medium">{sector.label}</span>
+						<div class="w-32 flex-shrink-0 t-small leading-none text-right pr-2">
+							<span>{sector.label}</span>
 						</div>
 
 						<!-- Track -->
-						<div class="relative flex-1" style="height: {trackHeight}px;">
+						<div
+							class="relative flex-1"
+							style="height: {trackHeight}px; {themedColorVars(sector.color)}"
+						>
 							<!-- Background track (gray rounded bar) -->
 							<div
 								class="absolute inset-0 bg-current/10 rounded-full"
@@ -377,21 +392,20 @@
 
 							<!-- Progress fill (animated) - using percentage for accurate sizing -->
 							<!-- Only show bar for positive progress, negative shows text only -->
+							<!-- Sector colour, lightened in dark mode if too dark (see themedColor.ts) -->
 							{#if !isNegative}
 								<div
-									class="absolute left-0 top-0 rounded-full transition-none"
-									style="height: {trackHeight}px; width: {animatedProgress}%; background-color: {sector.color};"
+									class="absolute left-0 top-0 rounded-full transition-none bg-[color:var(--themed-color)] dark:bg-[color:var(--themed-color-dark)]"
+									style="height: {trackHeight}px; width: {animatedProgress}%;"
 								></div>
 							{/if}
 
 							<!-- Percentage label inside bar -->
 							<span
-								class="absolute top-1/2 -translate-y-1/2 text-[11px] font-semibold whitespace-nowrap"
-								style="left: {isNegative
-									? '6px'
-									: `calc(${animatedProgress}% + 6px)`}; color: {isNegative
-									? '#ef4444'
-									: sector.color};"
+								class="absolute top-1/2 -translate-y-1/2 t-meta font-semibold whitespace-nowrap {isNegative
+									? 'text-red-700 dark:text-red-400'
+									: 'text-current'}"
+								style="left: {isNegative ? '6px' : `calc(${animatedProgress}% + 6px)`};"
 							>
 								{Math.round(sector.contributionPercent)}%
 							</span>
@@ -401,7 +415,7 @@
 			</div>
 
 			<!-- Scale labels -->
-			<div class="flex items-center gap-3 mt-2 text-xs">
+			<div class="flex items-center gap-3 mt-2 t-meta">
 				<div class="w-32 flex-shrink-0"></div>
 				<div class="relative flex-1 flex justify-between gap-2">
 					<span>{summaryStats.baseYear}</span>
@@ -426,17 +440,17 @@
 	</div>
 
 	<!-- Legend -->
-	<div class="flex flex-wrap gap-x-6 gap-y-2 mt-6 text-xs">
+	<div class="flex flex-wrap gap-x-6 gap-y-2 mt-6 t-small">
 		<div class="flex items-center gap-2">
 			<div class="w-6 h-2 bg-current/70 rounded-full"></div>
-			<span class="opacity-70"
-				>Ziel in {selectedRegion.label}: Klimaneutralität bis {summaryStats.targetYear}</span
+			<span
+				>Ziel {regionPhrases(selectedRegion.label).inRegion}: Klimaneutralität bis {summaryStats.targetYear}</span
 			>
 		</div>
 	</div>
 
 	<!-- Source note -->
-	<div class="text-sm leading-tight mt-4 opacity-70">
+	<div class="t-meta mt-4">
 		<p class="mt-1">
 			Zeigt den Fortschritt jedes Sektors auf dem Weg zur Klimaneutralität bis {summaryStats.targetYear}.
 			Basis: {summaryStats.baseYear} ({formatNumber(summaryStats.baseYearTotal)}

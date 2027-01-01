@@ -10,8 +10,10 @@
 		<Area data={points} x="year" y0Field="y0" y1Field="y1" color="#3b82f6" {xScale} {yScale} />
 -->
 <script lang="ts">
+	import { graphicFillVars } from '$lib/utils/themedColor';
 	import { area as d3Area, curveLinear, curveMonotoneX } from 'd3-shape';
 	import type { HoverState } from '../../types';
+	import { wipe } from '../motion';
 
 	export let data: any[] = [];
 	export let x: string = 'x';
@@ -58,7 +60,7 @@
 </script>
 
 {#if xScale && yScale && data.length > 0 && pathD}
-	<g class="mark-area">
+	<g class="mark-area" in:wipe|global>
 		<path
 			d={pathD}
 			fill={color}
@@ -66,6 +68,8 @@
 			stroke={stroke || color}
 			stroke-width={stroke ? strokeWidth : 0}
 			stroke-linejoin="round"
+			style={graphicFillVars(color, opacity) || undefined}
+			class={color ? 'fill-[color:var(--graphic-fill)] dark:fill-[color:var(--graphic-fill-dark)]' : undefined}
 		/>
 	</g>
 {/if}

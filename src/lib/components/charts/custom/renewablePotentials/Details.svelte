@@ -107,7 +107,7 @@
 
 <div class="rounded-xl overflow-hidden" style="box-shadow: 0 0 0 2px {type.color};">
 	<div class="text-white px-4 py-3 flex items-center justify-between" style="background: {type.color}">
-		<h4 class="font-bold text-lg">{type.label} in {bundesland}</h4>
+		<h4 class="t-label">{type.label} in {bundesland}</h4>
 		<span style="opacity: 0.8">{@html type.icon}</span>
 	</div>
 
@@ -139,7 +139,7 @@
 				/>
 				<text
 					text-anchor="start"
-					class="text-sm"
+					class="t-small"
 					style="fill: #A3A3A3; stroke: white; stroke-width: 3px; paint-order: stroke fill;"
 					x={10}
 					y={yScale(potential_techn)}
@@ -200,7 +200,7 @@
 						<text
 							text-anchor={labelOnLeft ? 'end' : 'start'}
 							dominant-baseline="middle"
-							class="text-sm font-semibold"
+							class="t-small font-semibold"
 							style="fill: {type.color}; stroke: white; stroke-width: 3px; paint-order: stroke fill;"
 							x={xScale(goal.goalYear) + (labelOnLeft ? -goalLabelXOffset : goalLabelXOffset)}
 							y={yScale(goal.goalAmount)}
@@ -226,7 +226,7 @@
 				<text
 					text-anchor="start"
 					dominant-baseline="middle"
-					class="text-sm font-semibold"
+					class="t-small font-semibold"
 					style="fill: #22c55e; stroke: white; stroke-width: 3px; paint-order: stroke fill;"
 					x={xScale(2030) + goalLabelXOffset}
 					y={yScale(potential_2030)}
@@ -260,7 +260,7 @@
 				<text
 					text-anchor="end"
 					dominant-baseline="middle"
-					class="text-sm font-semibold"
+					class="t-small font-semibold"
 					style="fill: {type.color}; stroke: white; stroke-width: 3px; paint-order: stroke fill;"
 					x={xScale(last.year) - 12}
 					y={yScale(last.value) + 5}

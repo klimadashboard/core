@@ -40,7 +40,7 @@
 
 {#if selectedUnit == 'wattHours'}
 	<div
-		class="flex xl:justify-center transition text-gray-500 dark:text-gray-400 text-sm mx-auto overflow-x-scroll pt-8"
+		class="flex xl:justify-center transition t-small mx-auto overflow-x-scroll pt-8"
 	>
 		{#each explainers as explainer, index}
 			<div
@@ -53,10 +53,10 @@
 					{@html explainer.icon}
 				</div>
 				<p>{explainer.label}</p>
-				<p class="font-bold">{explainer.unit}</p>
+				<p class="font-semibold">{explainer.unit}</p>
 			</div>
 			{#if index !== explainers.length - 1 && selectedUnit == 'wattHours'}
-				<span class="text-xs text-center px-2 leading-none flex flex-col items-center my-auto">
+				<span class="t-meta text-center px-2 flex flex-col items-center my-auto">
 					&#215;1000
 					<svg
 						xmlns="http://www.w3.org/2000/svg"

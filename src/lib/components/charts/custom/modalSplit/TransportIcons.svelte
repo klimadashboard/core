@@ -74,15 +74,22 @@
 		/></svg
 	>
 {:else if category === 'car_driver'}
+	<!-- Steering wheel, as in the modal-split intro tile (IntroTiles.svelte) -->
 	<svg
 		xmlns="http://www.w3.org/2000/svg"
 		width={size}
 		height={size}
 		viewBox="0 0 24 24"
-		fill="currentColor"
+		fill="none"
+		stroke="currentColor"
+		stroke-width="2"
+		stroke-linecap="round"
+		stroke-linejoin="round"
 		><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path
-			d="M14 5a1 1 0 0 1 .694 .28l.087 .095l3.699 4.625h.52a3 3 0 0 1 2.995 2.824l.005 .176v4a1 1 0 0 1 -1 1h-1.171a3.001 3.001 0 0 1 -5.658 0h-4.342a3.001 3.001 0 0 1 -5.658 0h-1.171a1 1 0 0 1 -1 -1v-6l.007 -.117l.008 -.056l.017 -.078l.012 -.036l.014 -.05l2.014 -5.034a1 1 0 0 1 .928 -.629zm-7 11a1 1 0 1 0 0 2a1 1 0 0 0 0 -2m10 0a1 1 0 1 0 0 2a1 1 0 0 0 0 -2m-6 -9h-5.324l-1.2 3h6.524zm2.52 0h-.52v3h2.92z"
-		/></svg
+			d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"
+		/><path d="M10 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /><path d="M12 14l0 7" /><path
+			d="M10 12l-6.75 -2"
+		/><path d="M14 12l6.75 -2" /></svg
 	>
 {:else if category === 'car'}
 	<svg

@@ -1,9 +1,13 @@
 <script>
+	import { Checkbox } from '$lib/components/ui';
 	import Chart from './Chart.svelte';
 	import { PUBLIC_VERSION } from '$env/static/public';
 	import getDirectusInstance from '$lib/utils/directus';
 	import { readItems } from '@directus/sdk';
 	import { onMount } from 'svelte';
+	import { fetchProduction, buildChartData } from './config';
+
+	export let onChartData = undefined;
 
 	let dataGoals;
 	let dataProduction = {};
@@ -56,28 +60,20 @@
 						limit: -1
 					})
 				),
-				directus.request(
-					readItems('ee_produktion', {
-						filter: {
-							Country: { _eq: PUBLIC_VERSION.toUpperCase() },
-							Jahresproduktion: { _nnull: true }
-						},
-						limit: -1,
-						sort: ['DateTime']
-					})
-				)
+				fetchProduction(fetch)
 			]);
 
 			dataGoals = goals;
+			onChartData?.(production.length ? buildChartData(production) : null);
 
-			// Group production data by type and apply smoothing
+			// Group rolling annual production by type and apply smoothing
 			const grouped = {};
 			production.forEach((entry) => {
-				const type = entry.Type;
-				if (!grouped[type]) grouped[type] = [];
-				grouped[type].push({
-					x: new Date(entry.DateTime.slice(0, 10)),
-					y: entry.Jahresproduktion
+				if (entry.rolling == null) return;
+				if (!grouped[entry.type]) grouped[entry.type] = [];
+				grouped[entry.type].push({
+					x: new Date(entry.date),
+					y: entry.rolling
 				});
 			});
 
@@ -88,6 +84,7 @@
 			dataProduction = dataProduction; // trigger reactivity
 		} catch (error) {
 			console.error('Error fetching data:', error);
+			onChartData?.(null);
 		}
 	});
 
@@ -134,10 +131,7 @@
 </script>
 
 <section>
-	<label class="flex gap-1 text-sm items-center">
-		<input type="checkbox" bind:checked={unifiedScaling} />
-		<span>Einheitliche Skalierung?</span>
-	</label>
+	<Checkbox label="Einheitliche Skalierung?" bind:checked={unifiedScaling} />
 	{#if dataGoals && Object.keys(dataProduction).length > 0}
 		<div class="grid md:grid-cols-2 gap-1 my-4">
 			{#each energyTypes.filter((d) => d.regions.indexOf(PUBLIC_VERSION) > -1 && dataProduction[d.dataKey]) as type}

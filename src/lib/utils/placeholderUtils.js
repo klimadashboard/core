@@ -190,6 +190,55 @@ const _fetchGasUsageData = async () => {
 	}
 };
 
+const _fetchGasStorageData = async () => {
+	const directus = getDirectusInstance(fetch);
+	const empty = {
+		gasStorageFull: 'N/A',
+		gasStorageTWh: 'N/A',
+		gasStorageDate: 'N/A',
+		gasStorageLastYearFull: 'N/A',
+		gasStorageLastYearDate: 'N/A'
+	};
+
+	try {
+		// AGSI+ country aggregates, synced daily by klimadashboard-flow/automated/gas-storage-agsi.py
+		const data = await directus.request(
+			readItems('gas_storage', {
+				filter: {
+					_and: [
+						{ country: { _eq: PUBLIC_VERSION.toUpperCase() } },
+						{ date: { _gte: dayjs().subtract(400, 'day').format('YYYY-MM-DD') } }
+					]
+				},
+				fields: ['date', 'full', 'gas_in_storage'],
+				sort: ['-date'],
+				limit: -1
+			})
+		);
+		const latest = data.find((d) => typeof d.full === 'number');
+		if (!latest) return empty;
+
+		const target = dayjs(latest.date).subtract(1, 'year');
+		const lastYear = data.reduce((closest, d) => {
+			const diff = Math.abs(dayjs(d.date).diff(target, 'day'));
+			return typeof d.full === 'number' && (!closest || diff < closest.diff)
+				? { ...d, diff }
+				: closest;
+		}, null);
+
+		return {
+			gasStorageFull: formatNumber(latest.full, undefined, 1),
+			gasStorageTWh: formatNumber(latest.gas_in_storage, undefined, 1),
+			gasStorageDate: dayjs(latest.date).format('D.M.YYYY'),
+			gasStorageLastYearFull: lastYear ? formatNumber(lastYear.full, undefined, 1) : 'N/A',
+			gasStorageLastYearDate: lastYear ? dayjs(lastYear.date).format('D.M.YYYY') : 'N/A'
+		};
+	} catch (error) {
+		console.error('Error fetching gas storage data:', error);
+		return empty;
+	}
+};
+
 const _fetchCO2ConcentrationData = async () => {
 	const directus = getDirectusInstance(fetch);
 
@@ -312,6 +361,7 @@ const getSiteData = () => cachedFetch('site', _fetchSiteData);
 const getRenewableData = () => cachedFetch('renewable', _fetchRenewableData);
 const getCO2PriceData = () => cachedFetch('co2price', _fetchCO2PriceData, HOUR_TTL);
 const getGasUsageData = () => cachedFetch('gasusage', _fetchGasUsageData, HOUR_TTL);
+const getGasStorageData = () => cachedFetch('gasstorage', _fetchGasStorageData, HOUR_TTL);
 const getCO2ConcentrationData = () => cachedFetch('co2concentration', _fetchCO2ConcentrationData);
 const getBalkonStats = () => cachedFetch('balkon', _fetchBalkonStats, HOUR_TTL);
 const getSolarUnitsStats = () => cachedFetch('solarUnits', _fetchSolarUnitsStats, HOUR_TTL);
@@ -330,6 +380,11 @@ const placeholderHandlers = {
 	gasUsageCurrentDate: async () => (await getGasUsageData()).gasUsageCurrentDate,
 	gasUsageLastYear: async () => (await getGasUsageData()).gasUsageLastYear,
 	gasUsageLastYearDate: async () => (await getGasUsageData()).gasUsageLastYearDate,
+	gasStorageFull: async () => (await getGasStorageData()).gasStorageFull,
+	gasStorageTWh: async () => (await getGasStorageData()).gasStorageTWh,
+	gasStorageDate: async () => (await getGasStorageData()).gasStorageDate,
+	gasStorageLastYearFull: async () => (await getGasStorageData()).gasStorageLastYearFull,
+	gasStorageLastYearDate: async () => (await getGasStorageData()).gasStorageLastYearDate,
 	co2ConcentrationCurrent: async () => (await getCO2ConcentrationData()).co2ConcentrationCurrent,
 	currentCountry: async () => (await getSiteData()).region,
 	balkonkraftUnitsThisYear: async () => (await getBalkonStats()).balkonkraftUnitsThisYear,

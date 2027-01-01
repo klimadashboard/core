@@ -84,7 +84,7 @@
 	<!-- y-axis -->
 	<g transform="translate(0,{paddingTop})">
 		{#each yTicks as tick}
-			<g transform="translate(0,{tick.y})" class="text-xs opacity-70">
+			<g transform="translate(0,{tick.y})" class="t-meta">
 				<line x1={axisWidth} x2={chartWidth} y1="0" y2="0" class="stroke-current opacity-20" />
 				{#if tick.showValue}
 					<text x="" text-anchor="start" dominant-baseline="middle" class="fill-current">
@@ -100,7 +100,7 @@
 		{#each warmingLevels as warmingLevel, index}
 			<g transform="translate({columnWidth * index + (columnWidth - boxWidth) / 2},0)">
 				<text
-					class="text-xs opacity-70"
+					class="t-meta"
 					fill="currentColor"
 					transform="translate({boxWidth / 2},{innerChartHeight + paddingBottom})"
 					text-anchor="middle">{warmingLevel.label}</text
@@ -124,7 +124,7 @@
 					/>
 					<g transform="translate(0,{yScale(warmingLevel.q50)})" style:color={tint}>
 						<text
-							class="text-xs opacity-70"
+							class="t-meta"
 							fill="currentColor"
 							transform="translate({boxWidth / 2},-5)"
 							text-anchor="middle">{formatNumber(warmingLevel.q50)}</text
@@ -141,8 +141,8 @@
 		<g transform="translate(0,{paddingTop})" class="text-blue-600">
 			<g transform="translate(0,{yScale(current)})">
 				<line stroke="currentColor" stroke-dasharray="8,4" x2={chartWidth} />
-				<text class="text-xs" y={-5} fill="currentColor">Heute</text>
-				<text class="text-xs" y={13} fill="currentColor">{formatNumber(current)}</text>
+				<text class="t-meta text-current" y={-5} fill="currentColor">Heute</text>
+				<text class="t-meta text-current" y={13} fill="currentColor">{formatNumber(current)}</text>
 			</g>
 		</g>
 	{/if}

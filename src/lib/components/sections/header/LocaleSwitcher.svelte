@@ -55,7 +55,7 @@
 			/></svg
 		>
 		<select
-			class="appearance-none bg-transparent uppercase pl-7"
+			class="appearance-none bg-transparent pl-7"
 			on:change={(e) => updateLocale(e.target.value)}
 			aria-label="Choose language"
 		>

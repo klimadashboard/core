@@ -45,7 +45,7 @@
 <div class="container">
 	{#if applicableAttributes.length}
 		{#each attributeGroups as type}
-			<h2 class="font-bold mt-2 flex items-center gap-0.5">
+			<h2 class="t-label mt-2 flex items-center gap-0.5">
 				<svg
 					xmlns="http://www.w3.org/2000/svg"
 					width="24"
@@ -74,7 +74,7 @@
 			<div class="flex gap-1 flex-wrap items-center my-1">
 				{#each applicableAttributes.filter((attr) => attr.type === type) as attr}
 					<button
-						class="rounded-full px-3 py-1 text-sm font-bold flex items-center gap-1 h-7 {selectedFilters.has(
+						class="rounded-full px-3 py-1 t-small font-semibold flex items-center gap-1 h-7 {selectedFilters.has(
 							attr.key
 						)
 							? 'bg-current/30'

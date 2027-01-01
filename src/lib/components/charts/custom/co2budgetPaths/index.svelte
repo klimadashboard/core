@@ -1,4 +1,6 @@
 <script>
+	import { Checkbox } from '$lib/components/ui';
+	import Switch from '$lib/components/Switch.svelte';
 	import Papa from 'papaparse';
 	import Chart from './Chart.svelte';
 	import { PUBLIC_VERSION } from '$env/static/public';
@@ -133,52 +135,38 @@
 <div class="relative" bind:clientWidth={containerWidth}>
 	<div
 		id="switch"
-		class="flex flex-wrap gap-4 items-center text-sm {PUBLIC_VERSION == 'at' ? 'hidden' : ''}"
+		class="flex flex-wrap gap-4 items-center t-small {PUBLIC_VERSION == 'at' ? 'hidden' : ''}"
 	>
-		<div class="flex gap-2 items-center bg-gray-100 rounded-full py-1 px-3">
-			<label class="flex items-center gap-1 {chosenProbability == 67 ? 'font-bold' : ''}">
-				<input type="radio" value={67} bind:group={chosenProbability} />
-				<span>67%</span>
-			</label>
-			{#if chosenTemperature == 1.5}
-				<label class="flex items-center gap-1 {chosenProbability == 50 ? 'font-bold' : ''}">
-					<input type="radio" value={50} bind:group={chosenProbability} />
-					<span>50%</span>
-				</label>
-			{/if}
-			<span class="font-bold">Eintrittswahrscheinlichkeit</span>
+		<div class="flex gap-2 items-center">
+			<Switch
+				label="Eintrittswahrscheinlichkeit"
+				views={[
+					{ key: 67, label: '67%' },
+					...(chosenTemperature == 1.5 ? [{ key: 50, label: '50%' }] : [])
+				]}
+				activeView={chosenProbability}
+				on:itemClick={(e) => (chosenProbability = e.detail)}
+			/>
+			<span class="t-label">Eintrittswahrscheinlichkeit</span>
+		</div>
+		<div class="flex gap-2 items-center">
+			<Switch
+				label="Temperaturlimit"
+				views={[
+					{ key: 1.5, label: '+1,5°C' },
+					{ key: 1.75, label: '+1,75°C' }
+				]}
+				activeView={chosenTemperature}
+				on:itemClick={(e) => {
+					chosenTemperature = e.detail;
+					if (e.detail == 1.75) chosenProbability = 67;
+				}}
+			/>
+			<span class="t-label">Temperaturlimit</span>
 		</div>
 		<div>
 			<div class="flex gap-2 items-center bg-gray-100 rounded-full py-1 px-3">
-				<label class="flex items-center gap-1 {chosenTemperature == 1.5 ? 'font-bold' : ''}">
-					<input type="radio" name="goal" value={1.5} bind:group={chosenTemperature} />
-					<span>+1,5°C</span>
-				</label>
-				<!-- <label class="flex items-center gap-1 {chosenTemperature == 1.65 ? 'font-bold' : ''}">
-					<input type="radio" name="goal" value={1.65} bind:group={chosenTemperature} />
-					<span>+1,5°C (zwischenzeitlich 1.65°C)</span>
-				</label> -->
-				<label class="flex items-center gap-1 {chosenTemperature == 1.75 ? 'font-bold' : ''}">
-					<input
-						type="radio"
-						name="goal"
-						value={1.75}
-						bind:group={chosenTemperature}
-						on:click={() => {
-							chosenProbability = 67;
-						}}
-					/>
-					<span>+1,75°C</span>
-				</label>
-				<span class="font-bold">Temperaturlimit</span>
-			</div>
-		</div>
-		<div>
-			<div class="flex gap-2 items-center bg-gray-100 rounded-full py-1 px-3">
-				<label class="flex items-center gap-1 {showKSGGoal ? 'font-bold' : ''}">
-					<input type="checkbox" bind:checked={showKSGGoal} />
-					<span>Reduktionspfad der Bundesregierung anzeigen</span>
-				</label>
+				<Checkbox label="Reduktionspfad der Bundesregierung anzeigen" bind:checked={showKSGGoal} />
 			</div>
 		</div>
 	</div>
@@ -188,13 +176,13 @@
 	<Chart {dataHistoric} {dataPaths} {chosenBudget} {selectedStartYear} {showKSGGoal} {thgPathDe} />
 {/if}
 
-<div id="settings" class="flex items-center gap-2 text-sm mt-2 md:mt-0">
+<div id="settings" class="flex items-center gap-2 t-small mt-2 md:mt-0">
 	<span>Startjahr auswählen</span>
 	<input type="number" min="1990" max="2020" bind:value={selectedStartYear} class="input" />
 </div>
 
 {#if chosenProbability == 50 && chosenTemperature == 1.65}
-	<div class="flex text-sm text-budgetDefault items-center space-x-2">
+	<div class="flex t-small text-budgetDefault items-center space-x-2">
 		<svg
 			xmlns="http://www.w3.org/2000/svg"
 			class="w-6 h-6 icon icon-tabler icon-tabler-alert-triangle"
@@ -225,7 +213,7 @@
 {/if}
 
 {#if v == undefined}
-	<p class="text-lg max-w-4xl mt-2 text-prose">
+	<p class="t-lead max-w-4xl mt-2 text-prose">
 		{@html v['text' + chosenBudget.value]}
 	</p>
 {/if}

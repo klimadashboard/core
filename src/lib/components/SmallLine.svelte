@@ -61,7 +61,7 @@
 				</g>
 
 				{#if xLabels}
-					<g transform="translate(0,{chartHeight})" class="text-xs">
+					<g transform="translate(0,{chartHeight})" class="t-meta">
 						<text x={2} y={-4} dominant-baseline="bottom" class="fill-current">{xLabels[0]}</text>
 						<text
 							x={chartWidth - 2}
@@ -81,7 +81,7 @@
 				/>
 
 				{#if labels}
-					<g class="text-xs font-bold">
+					<g class="t-meta font-semibold text-current">
 						{#if labels[0]}
 							<text
 								class="fill-current"
@@ -93,7 +93,7 @@
 						{/if}
 						{#if labels[1]}
 							<text
-								class="fill-current opacity-50"
+								class="fill-current t-meta"
 								text-anchor="end"
 								dominant-baseline="middle"
 								x={xScale(dataComparison[dataComparison.length - 1].x) - 10}

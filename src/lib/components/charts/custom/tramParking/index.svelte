@@ -1,4 +1,5 @@
 <script>
+	import ChartSettings from '$lib/components/charts/ChartSettings.svelte';
 	import { onMount } from 'svelte';
 	import getDirectusInstance from '$lib/utils/directus';
 	import { readItems } from '@directus/sdk';
@@ -8,6 +9,7 @@
 	import DateRangeSlider from './DateRangeSlider.svelte';
 	import Select from '$lib/components/ui/Select.svelte';
 	import Checkbox from '$lib/components/ui/Checkbox.svelte';
+	import Button from '$lib/components/ui/Button.svelte';
 	import { detectHotspots } from './hotspots';
 
 	export let onChartData = undefined;
@@ -59,6 +61,8 @@
 	let mapComponent;
 	let mapWrapper;
 	let fullscreen = false;
+	// fullscreen overlay with the main filters; can be hidden for a bare map
+	let fullscreenControls = true;
 
 	function toggleFullscreen() {
 		if (!mapWrapper) return;
@@ -80,19 +84,133 @@
 		setTimeout(() => mapComponent?.invalidateSize(), 100);
 	}
 
-	// Filter incidents by date range, district, and line type
+	// --- Single-line filter ---
+	// Lines share tracks (40/41 in Währinger Straße, 1/O, ...) and WL often names
+	// only one of them, so besides the incidents WL attributes to the selected line
+	// we optionally show other lines' incidents lying on its route.
+	const SHARED_ROUTE_METERS = 25;
+	let selectedLine = '';
+	let includeSharedRoute = true;
+
+	function incidentLines(incident) {
+		return (incident.lines || '').split(',').map((l) => l.trim()).filter(Boolean);
+	}
+
+	function inDateAndDistrict(i) {
+		const date = i.date_start?.slice(0, 10);
+		if (!date) return false;
+		if (date < startDate || date > endDate) return false;
+		if (selectedDistrict != null && i.district !== selectedDistrict) return false;
+		return true;
+	}
+
+	/** Route features of one line from the network GeoJSON matching its type */
+	function routeOfLine(line, tram, bus, nightbus) {
+		if (!line) return null;
+		const type = classifyLine(line);
+		const source = type === 'bim' ? tram : type === 'bus' ? bus : nightbus;
+		if (!source?.features) return null;
+		// shared sections carry several lines in one field: "25, 26, 27" (tram
+		// `lines`), "13A, 14A" (bus/nightbus `name`)
+		const field = type === 'bim' ? 'lines' : 'name';
+		const features = source.features.filter((f) =>
+			(f.properties?.[field] || '').split(',').map((l) => l.trim()).includes(line)
+		);
+		return features.length ? { type: 'FeatureCollection', features } : null;
+	}
+
+	/** Flat list of route segments in a local metric projection, for distance checks */
+	function routeSegments(route) {
+		if (!route) return [];
+		const segs = [];
+		for (const f of route.features) {
+			const g = f.geometry;
+			const parts = g.type === 'MultiLineString' ? g.coordinates : [g.coordinates];
+			for (const coords of parts) {
+				for (let k = 1; k < coords.length; k++) segs.push([coords[k - 1], coords[k]]);
+			}
+		}
+		return segs;
+	}
+
+	function distanceToRoute(lon, lat, segs) {
+		const mPerDegLat = 111320;
+		const mPerDegLon = 111320 * Math.cos((lat * Math.PI) / 180);
+		let best = Infinity;
+		for (const [a, b] of segs) {
+			const ax = (a[0] - lon) * mPerDegLon, ay = (a[1] - lat) * mPerDegLat;
+			const bx = (b[0] - lon) * mPerDegLon, by = (b[1] - lat) * mPerDegLat;
+			const dx = bx - ax, dy = by - ay;
+			const len2 = dx * dx + dy * dy;
+			const t = len2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / len2)) : 0;
+			const d = Math.hypot(ax + t * dx, ay + t * dy);
+			if (d < best) best = d;
+		}
+		return best;
+	}
+
+	$: selectedRoute = routeOfLine(selectedLine, tramLines, busLines, nightbusLines);
+	$: selectedRouteSegments = routeSegments(selectedRoute);
+
+	// Line dropdown: lines with incidents in the chosen period, most incidents first
+	$: lineSelectOptions = (() => {
+		const _deps = [startDate, endDate, selectedDistrict]; // read inside inDateAndDistrict
+		// plain object, not `new Map()`: `Map` is the imported map component in this file
+		const counts = {};
+		for (const i of allIncidents) {
+			if (!inDateAndDistrict(i)) continue;
+			for (const l of incidentLines(i)) counts[l] = (counts[l] || 0) + 1;
+		}
+		if (selectedLine && !(selectedLine in counts)) counts[selectedLine] = 0;
+		const groupLabel = { bim: 'Bim', bus: 'Bus', nachtbus: 'Nachtbus' };
+		const lines = Object.entries(counts)
+			.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'de', { numeric: true }))
+			// en space between line and count: a native <select> can't style the
+			// count smaller, so at least give it room
+			.map(([l, n]) => ({ value: l, label: `${l} (${n})`, group: groupLabel[classifyLine(l)] }));
+		return [{ value: '', label: 'Alle Linien', group: 'Übersicht' }, ...lines];
+	})();
+
+	// Filter incidents by date range, district, and line type -- or, with a line
+	// selected, by that line (the Bim/Bus/Nachtbus checkboxes then don't apply).
 	// Reference showBim/showBus/showNachtbus directly so Svelte tracks them
-	$: filteredIncidents = (() => {
+	$: lineIncidents = (() => {
 		const _bim = showBim, _bus = showBus, _nacht = showNachtbus;
+		const _deps = [startDate, endDate, selectedDistrict]; // read inside inDateAndDistrict
 		return allIncidents.filter((i) => {
-			const date = i.date_start?.slice(0, 10);
-			if (!date) return false;
-			if (date < startDate || date > endDate) return false;
-			if (selectedDistrict != null && i.district !== selectedDistrict) return false;
-			if (!incidentMatchesLineFilter(i)) return false;
-			return true;
+			if (!inDateAndDistrict(i)) return false;
+			if (selectedLine) return incidentLines(i).includes(selectedLine);
+			return incidentMatchesLineFilter(i);
 		});
 	})();
+
+	$: sharedRouteIncidents = (() => {
+		const _deps = [startDate, endDate, selectedDistrict]; // read inside inDateAndDistrict
+		if (!selectedLine || !includeSharedRoute || !selectedRouteSegments.length) return [];
+		return allIncidents.filter(
+			(i) =>
+				i.lat != null &&
+				i.lon != null &&
+				inDateAndDistrict(i) &&
+				!incidentLines(i).includes(selectedLine) &&
+				distanceToRoute(i.lon, i.lat, selectedRouteSegments) <= SHARED_ROUTE_METERS
+		);
+	})();
+
+	$: sharedIds = new Set(sharedRouteIncidents.map((i) => i.id));
+	$: filteredIncidents = [...lineIncidents, ...sharedRouteIncidents];
+
+	function handleLineSelect() {
+		selectedIncident = null;
+		selectedHotspot = null;
+		if (!mapComponent) return;
+		const route = routeOfLine(selectedLine, tramLines, busLines, nightbusLines);
+		if (route) mapComponent.fitToGeoJSON(route);
+		else if (!selectedLine) {
+			if (selectedDistrict != null) mapComponent.flyToDistrict(selectedDistrict);
+			else mapComponent.resetView();
+		}
+	}
 
 	// Only geocoded incidents for the map
 	$: mapIncidents = filteredIncidents.filter((i) => i.lat != null && i.lon != null);
@@ -265,26 +383,37 @@
 {:else}
 	<div class="space-y-4">
 		<!-- Controls bar -->
-		<div class="flex flex-wrap items-center gap-3">
+		<ChartSettings>
 			<DateRangeSlider {startDate} {endDate} on:change={handleDateChange} />
+			<Select
+				label="Linie"
+				hideLabel
+				bind:value={selectedLine}
+				options={lineSelectOptions}
+				on:change={handleLineSelect}
+				small
+			/>
+			<Select
+				label="Bezirk"
+				hideLabel
+				bind:value={districtSelectValue}
+				options={districtSelectOptions}
+				on:change={handleDistrictSelect}
+				small
+			/>
+		</ChartSettings>
 
-			<div class="flex items-center gap-3">
-				<Checkbox label="Bim" bind:checked={showBim} />
-				<Checkbox label="Bus" bind:checked={showBus} />
-				<Checkbox label="Nachtbus" bind:checked={showNachtbus} />
-			</div>
+		<ChartSettings secondary>
+			<Checkbox label="Bim" bind:checked={showBim} disabled={!!selectedLine} />
+			<Checkbox label="Bus" bind:checked={showBus} disabled={!!selectedLine} />
+			<Checkbox label="Nachtbus" bind:checked={showNachtbus} disabled={!!selectedLine} />
+		</ChartSettings>
 
-			<div class="ml-auto">
-				<Select
-					label="Bezirk"
-					hideLabel
-					bind:value={districtSelectValue}
-					options={districtSelectOptions}
-					on:change={handleDistrictSelect}
-					small
-				/>
+		{#if selectedLine && selectedRoute}
+			<div class="flex justify-end t-small">
+				<Checkbox label="Andere Linien auf derselben Strecke" bind:checked={includeSharedRoute} />
 			</div>
-		</div>
+		{/if}
 
 		<!-- Map -->
 		<div
@@ -304,16 +433,61 @@
 				nightbusLines={showNachtbus ? nightbusLines : null}
 				nightbusStops={showNachtbus ? nightbusStops : null}
 				{districts}
+				highlightRoute={selectedRoute}
+				highlightLine={selectedLine}
+				{sharedIds}
 				on:selectDistrict={handleSelectDistrict}
 				on:selectIncident={handleSelectIncident}
 				on:selectHotspot={handleSelectHotspot}
 			/>
+			{#if fullscreen}
+				{#if fullscreenControls}
+					<div
+						class="absolute top-2 left-14 right-24 z-50 flex flex-wrap items-center gap-2 bg-white/90 dark:bg-gray-900/90 text-gray-900 dark:text-gray-100 shadow-lg rounded-lg px-3 py-2"
+					>
+						<DateRangeSlider compact {startDate} {endDate} on:change={handleDateChange} />
+						{#if selectedDistrict != null}
+							<Button variant="secondary" size="sm" on:click={() => handleSelectDistrict({ detail: null })}>
+								← Alle Bezirke
+							</Button>
+						{/if}
+						<Select
+							label="Linie"
+							hideLabel
+							bind:value={selectedLine}
+							options={lineSelectOptions}
+							on:change={handleLineSelect}
+							small
+						/>
+						<button
+							type="button"
+							class="ml-auto p-1 rounded hover:bg-current/10 cursor-pointer"
+							title="Optionen ausblenden"
+							aria-label="Optionen ausblenden"
+							on:click={() => (fullscreenControls = false)}
+						>
+							<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+						</button>
+					</div>
+				{:else}
+					<button
+						type="button"
+						class="absolute top-2 left-14 z-50 flex items-center gap-1 t-small bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 shadow-lg rounded-lg px-2 py-1.5 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer"
+						title="Optionen einblenden"
+						on:click={() => (fullscreenControls = true)}
+					>
+						<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
+						Optionen
+					</button>
+				{/if}
+			{/if}
 			<button
 				class="absolute top-2 right-12 z-50 bg-white dark:bg-gray-800 shadow-lg rounded-lg p-1.5 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors cursor-pointer"
 				on:click={() => mapComponent?.exportSVG()}
 				title="Als SVG exportieren"
+				aria-label="Als SVG exportieren"
 			>
-				<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+				<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 					<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
 					<polyline points="7 10 12 15 17 10"/>
 					<line x1="12" y1="15" x2="12" y2="3"/>
@@ -323,8 +497,9 @@
 				class="absolute top-2 right-2 z-50 bg-white dark:bg-gray-800 shadow-lg rounded-lg p-1.5 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors cursor-pointer"
 				on:click={toggleFullscreen}
 				title={fullscreen ? 'Vollbild beenden' : 'Vollbild'}
+				aria-label={fullscreen ? 'Vollbild beenden' : 'Vollbild'}
 			>
-				<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+				<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 					{#if fullscreen}
 						<path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3" />
 					{:else}
@@ -347,6 +522,8 @@
 			{showBim}
 			{showBus}
 			{showNachtbus}
+			{selectedLine}
+			sharedCount={sharedRouteIncidents.length}
 			on:selectDistrict={handleSelectDistrict}
 			on:selectIncident={handleSelectIncident}
 			on:selectHotspot={handleSelectHotspot}

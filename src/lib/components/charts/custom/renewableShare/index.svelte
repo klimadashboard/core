@@ -1,5 +1,6 @@
 <!-- $lib/components/charts/custom/renewableShare/index.svelte -->
 <script lang="ts">
+	import ChartSettings from '$lib/components/charts/ChartSettings.svelte';
 	import type { ChartData } from '$lib/components/charts/types';
 	import type { Region } from '$lib/utils/getRegion';
 	import Switch from '$lib/components/Switch.svelte';
@@ -119,11 +120,11 @@
 <div class="renewable-share-chart">
 	<!-- Summary headline -->
 	{#if !dataLoading && sharedYearlyStats.length > 0}
-		<h2 class="text-2xl max-w-2xl">
+		<h2 class="t-headline max-w-2xl">
 			An <span class="underline underline-offset-2 decoration-green-500">{daysAt100} Tagen</span>
 			im letzten Jahr wurde der gesamte Strombedarf komplett aus erneuerbaren Energien gedeckt.
 		</h2>
-		<p class="max-w-lg text-lg text-balance leading-snug mt-1">
+		<p class="max-w-lg t-lead text-balance mt-1">
 			Bilanziell wurde die Netzlast in den letzten 365 Tagen zu <span
 				class="underline underline-offset-2 decoration-green-500">{avgShare}%</span
 			> von Erneuerbaren Energien abgedeckt.
@@ -134,9 +135,9 @@
 
 	<!-- View Switcher -->
 	{#if showViewSwitcher && availableViews.length > 1}
-		<div class="my-4">
+		<ChartSettings>
 			<Switch views={switchViews} activeView={currentCategory} on:itemClick={handleViewSwitch} />
-		</div>
+		</ChartSettings>
 	{/if}
 
 	<!-- Chart View -->

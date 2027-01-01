@@ -18,10 +18,14 @@
 	 */
 	export let mode: 'all' | 'grid' | 'labels' = 'all';
 
+	/** Only whole-number ticks, for counts (no "0.2 Anlagen") */
+	export let integerTicks: boolean = false;
+
 	// Highest data value from the surrounding <Chart> (null if unknown)
 	const dataMax = getContext<Readable<number | null> | undefined>('chart-data-max') ?? readable(null);
 
-	$: ticks = yScale?.ticks?.(tickCount) ?? [];
+	$: allTicks = yScale?.ticks?.(tickCount) ?? [];
+	$: ticks = integerTicks ? allTicks.filter((t: number) => Number.isInteger(t)) : allTicks;
 	$: topTick = ticks.at(-1);
 	/**
 	 * Where the unit goes:
@@ -62,7 +66,7 @@
 				{@const labelText = format(tick)}
 				{@const textW = labelText.length * 7 + 2}
 
-				<text x="-4" {y} dy="0.32em" text-anchor="end" class="text-xs fill-gray-500">
+				<text x="-4" {y} dy="0.32em" text-anchor="end" class="t-meta fill-current">
 					{format(tick)}
 				</text>
 				{#if isLast && unit}
@@ -76,7 +80,7 @@
 							transform="translate(0, -10)"
 							class="fill-white dark:fill-gray-900"
 						/>
-						<text x="2" {y} dy="0.32em" class="text-xs fill-gray-500">{unit}</text>
+						<text x="2" {y} dy="0.32em" class="t-meta fill-current">{unit}</text>
 					{:else}
 						<!-- Below the top tick label, right-aligned in the label column: never covers bars or lines -->
 						<text
@@ -84,7 +88,7 @@
 							y={y + 16}
 							dy="0.32em"
 							text-anchor="end"
-							class="text-xs fill-gray-500">{unit}</text
+							class="t-meta fill-current">{unit}</text
 						>
 					{/if}
 				{/if}
@@ -96,7 +100,7 @@
 					x={-innerHeight / 2}
 					y="-42"
 					text-anchor="middle"
-					class="text-xs fill-gray-600 font-medium"
+					class="t-meta fill-current"
 				>
 					{label}
 				</text>

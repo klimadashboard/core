@@ -45,11 +45,11 @@
 <div class="flex flex-col h-full border border-current/20 rounded-2xl p-3">
 	<div class="flex items-center gap-2 border-b text-red-700">
 		<div class="pulse"></div>
-		<h3 class="font-bold">{$page.data.translations.newsTitle}</h3>
+		<h3 class="t-label">{$page.data.translations.newsTitle}</h3>
 	</div>
 
 	{#await promise then news}
-		<ul class="kd_news text-base mb-2">
+		<ul class="kd_news t-body mb-2">
 			{#each news as item}
 				<li class="my-2">{@html item.text}</li>
 			{/each}
@@ -64,13 +64,13 @@
 						class="absolute w-full h-full object-cover inset-0"
 					/>
 				</div>
-				<div class="leading-tight text-sm">
-					<p class="font-bold">
+				<div>
+					<p class="t-label">
 						{$page.data.translations.newsCreatedBy}
 						{news[0].author.first_name}
 						{news[0].author.last_name}
 					</p>
-					<p class="opacity-70">Team Klimadashboard</p>
+					<p class="t-meta">Team Klimadashboard</p>
 				</div>
 			</div>
 		{/if}

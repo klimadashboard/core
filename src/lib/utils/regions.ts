@@ -2,6 +2,7 @@
 import getDirectusInstance from '$lib/utils/directus';
 import { PUBLIC_VERSION } from '$env/static/public';
 import { readItems } from '@directus/sdk';
+import { withPopulation } from '$lib/utils/population';
 
 let memoryCache: any[] | null = null;
 const DB_NAME = 'RegionCacheDB';
@@ -84,8 +85,8 @@ export async function getRegions(forceRefresh = false): Promise<any[]> {
 		};
 	}
 
-	// Fetch from Directus
-	const regions = await directus.request(
+	// Fetch from Directus; population comes from the population table
+	const rawRegions = await directus.request(
 		readItems('regions', {
 			limit: -1,
 			filter: filter,
@@ -95,7 +96,6 @@ export async function getRegions(forceRefresh = false): Promise<any[]> {
 				'code',
 				'code_short',
 				'country',
-				'population',
 				'area',
 				'center',
 				'parents',
@@ -105,6 +105,7 @@ export async function getRegions(forceRefresh = false): Promise<any[]> {
 			]
 		})
 	);
+	const regions = await withPopulation(rawRegions as any[]);
 
 	// Save to memory and IndexedDB
 	memoryCache = regions;

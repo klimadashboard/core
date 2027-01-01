@@ -22,9 +22,9 @@
 			{#each years as year}
 				<div class="text-center md:w-64">
 					<Map data={data.filter((d) => d.year == year)} {topo} bind:selectedFeature />
-					<p class="text-gray-700">{year}</p>
+					<p class="t-label">{year}</p>
 					{#if selectedFeature}
-						<p class="text-4xl">
+						<p class="t-display">
 							{data.find(
 								(d) => d.year == year && d.code == selectedFeature && d.policy == selectedPolicy
 							)['support.rd']}%

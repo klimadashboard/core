@@ -1,9 +1,10 @@
 import getDirectusInstance from '$lib/utils/directus';
 import { withLayerLabel } from '$lib/utils/getRegion';
-import { readItems } from '@directus/sdk';
+import { aggregate, readItems } from '@directus/sdk';
 import type { Region } from '$lib/utils/getRegion';
 import type { ChartData, TableColumn, ChartFetchParams } from '$lib/components/charts/types';
 import { isAggregateRegion } from '$lib/utils/regionAggregation';
+import { withPopulation } from '$lib/utils/population';
 
 export interface HeatingCategory {
 	key: string;
@@ -24,6 +25,7 @@ export interface RegionWithDistance {
 	code: string;
 	name: string;
 	layer: string;
+	layer_label?: string | null;
 	country?: string;
 	center: [string, string];
 	population?: number;
@@ -31,15 +33,24 @@ export interface RegionWithDistance {
 	distance?: number;
 }
 
+const GAS_COLOR = '#118BD2';
+const OIL_COLOR = '#9C3A03';
+
+/** Gas and oil, the two heating types to replace: exchange cards, comparison rings, heading */
+export const FOSSIL_TYPES = [
+	{ key: 'gas', short: 'Gas', label: 'Gasheizungen', icon: 'flame', color: GAS_COLOR },
+	{ key: 'heating oil', short: 'Öl', label: 'Ölheizungen', icon: 'drop', color: OIL_COLOR }
+] as const;
+
 export const categories: HeatingCategory[] = [
-	{ key: 'gas', label: 'Gasheizungen', color: '#118BD2', featured: true },
+	{ key: 'gas', label: 'Gasheizungen', color: GAS_COLOR, featured: true },
 	{
 		key: 'district heating (various energy sources)',
 		label: 'Fernwärme',
 		color: '#BF1A5C',
 		featured: true
 	},
-	{ key: 'heating oil', label: 'Heizöl', color: '#9C3A03', featured: true },
+	{ key: 'heating oil', label: 'Heizöl', color: OIL_COLOR, featured: true },
 	{ key: 'electricity (without heat pump)', label: 'Strom', color: '#EA2643' },
 	{ key: 'wood, wood pellets', label: 'Holz', color: '#9F987A' },
 	{
@@ -91,6 +102,16 @@ export function formatExchangeRate(total: number, country?: string, baseDate?: D
 	return { value: Math.round(perYear), unit: 'year' };
 }
 
+/** Props for the gas and oil ExchangeCards */
+export function getExchangeCards(data: HeatingDataPoint[], country?: string) {
+	return FOSSIL_TYPES.map(({ color, icon, label, key }) => ({
+		color,
+		icon,
+		label,
+		rate: formatExchangeRate(data.find((d) => d.category === key)?.value ?? 0, country)
+	}));
+}
+
 /** Get child municipalities for a district or an aggregate region (Metropolregion) */
 function getChildMunicipalities(
 	regions: RegionWithDistance[],
@@ -106,7 +127,7 @@ function getChildMunicipalities(
 
 /** Whether census data for this region is summed from its municipalities */
 function isSummedFromMunicipalities(region: RegionWithDistance): boolean {
-	return region.layer === 'district' || isAggregateRegion(region);
+	return region.layer === 'state' || region.layer === 'district' || isAggregateRegion(region);
 }
 
 /** Find parent state for an AT region */
@@ -114,8 +135,8 @@ function findParentState(
 	regionObj: RegionWithDistance,
 	allRegions: RegionWithDistance[]
 ): RegionWithDistance | null {
-	// If the region is itself a state, return it
-	if (regionObj.layer === 'state') return regionObj;
+	// A state has its own data, and so has the country (Mikrozensus has a row for Österreich)
+	if (regionObj.layer === 'state' || regionObj.layer === 'country') return regionObj;
 
 	// Find parent state from parents array
 	const stateParent = regionObj.parents?.find((p) => p.layer === 'state');
@@ -156,12 +177,13 @@ export function getDataRegion(
 /** Fetch heating data for an AT region (mikrozensus, by federal state) */
 async function fetchHeatingDataAT(
 	regionObj: RegionWithDistance,
-	allRegions: RegionWithDistance[]
+	allRegions: RegionWithDistance[],
+	fetchFn: typeof fetch
 ): Promise<{ data: HeatingDataPoint[]; stateName: string; dataPeriod?: string }> {
 	const state = findParentState(regionObj, allRegions);
 	if (!state) return { data: [], stateName: '' };
 
-	const directus = getDirectusInstance(fetch);
+	const directus = getDirectusInstance(fetchFn);
 
 	// Query mikrozensus data for the parent state, latest year, absolute values
 	const rawData = (await directus.request(
@@ -209,84 +231,64 @@ export function formatMikrozensusPeriod(period: string | null | undefined): stri
 	return `${year - 1}/${year}`;
 }
 
+/** Sum DE census heating counts per category, optionally limited to some municipalities.
+ *  Directus sums server-side; the id list is chunked so each GET URL stays short
+ *  (SEARCH would avoid that but is blocked by CORS in the browser). */
+async function sumCensusByCategory(
+	fetchFn: typeof fetch,
+	municipalityIds?: string[]
+): Promise<HeatingDataPoint[]> {
+	const directus = getDirectusInstance(fetchFn);
+	const source = { _eq: 'zensus-federal-statistical-office' };
+	const chunks: (string[] | null)[] = [];
+	if (!municipalityIds) chunks.push(null);
+	else for (let i = 0; i < municipalityIds.length; i += 100) chunks.push(municipalityIds.slice(i, i + 100));
+
+	const rows = (
+		await Promise.all(
+			chunks.map((ids) =>
+				directus.request(
+					aggregate('energy_heating_systems', {
+						aggregate: { sum: ['value'] },
+						groupBy: ['category'],
+						query: { filter: ids ? { source, region: { _in: ids } } : { source } }
+					})
+				)
+			)
+		)
+	).flat() as unknown as Array<{ category: string; sum: { value: string | null } }>;
+
+	const sums = new Map<string, number>();
+	for (const r of rows) sums.set(r.category, (sums.get(r.category) ?? 0) + (Number(r.sum.value) || 0));
+	const total = sums.get('total') ?? 0;
+	return [...sums].map(([category, value]) => ({
+		category,
+		value,
+		percentage: total ? (value / total) * 100 : null
+	}));
+}
+
 /** Fetch heating data for a region (DE: census per municipality, AT: mikrozensus per federal state) */
 export async function fetchHeatingData(
 	regionObj: RegionWithDistance | null,
-	allRegions: RegionWithDistance[]
+	allRegions: RegionWithDistance[],
+	fetchFn: typeof fetch = fetch
 ): Promise<{ data: HeatingDataPoint[]; dataPeriod?: string }> {
 	if (!regionObj) return { data: [] };
 
 	// AT regions: use mikrozensus data aggregated to federal state level
 	if (regionObj.country === 'AT') {
-		const { data, dataPeriod } = await fetchHeatingDataAT(regionObj, allRegions);
+		const { data, dataPeriod } = await fetchHeatingDataAT(regionObj, allRegions, fetchFn);
 		return { data, dataPeriod };
 	}
 
-	const directus = getDirectusInstance(fetch);
+	// DE: the census covers every municipality, so the country sums the whole source;
+	// states, districts and aggregate regions sum their municipalities
+	if (regionObj.layer === 'country') return { data: await sumCensusByCategory(fetchFn) };
+	if (!isSummedFromMunicipalities(regionObj)) return { data: await sumCensusByCategory(fetchFn, [regionObj.id]) };
 
-	// DE: districts and aggregate regions sum their municipalities
-	if (isSummedFromMunicipalities(regionObj)) {
-		const children = getChildMunicipalities(allRegions, regionObj);
-		const muniIds = children.map((c) => c.id);
-
-		if (muniIds.length === 0) return { data: [] };
-
-		// Chunk the id list so the query URL stays short (a Metropolregion has ~700 municipalities)
-		const chunks: string[][] = [];
-		for (let i = 0; i < muniIds.length; i += 100) chunks.push(muniIds.slice(i, i + 100));
-		const rawData = (
-			await Promise.all(
-				chunks.map((ids) =>
-					directus.request(
-						readItems('energy_heating_systems', {
-							filter: {
-								region: { _in: ids },
-								source: { _eq: 'zensus-federal-statistical-office' }
-							},
-							limit: -1
-						})
-					)
-				)
-			)
-		).flat();
-
-		// Sum values per category across municipalities
-		const sums = new Map<string, number>();
-		for (const row of rawData as any[]) {
-			const key = row.category;
-			sums.set(key, (sums.get(key) ?? 0) + (Number(row.value) || 0));
-		}
-
-		const total = sums.get('total') ?? 0;
-		const data = Array.from(sums.entries()).map(([category, value]) => ({
-			category,
-			value,
-			percentage: total ? (value / total) * 100 : null
-		}));
-
-		return {
-			data: data.sort((a, b) => (a.category === 'total' ? -1 : b.category === 'total' ? 1 : 0))
-		};
-	}
-
-	// DE: Default — municipality
-	const rawData = await directus.request(
-		readItems('energy_heating_systems', {
-			filter: {
-				region: { _eq: regionObj.id },
-				source: { _eq: 'zensus-federal-statistical-office' }
-			}
-		})
-	);
-
-	const total = (rawData as any[]).find((d) => d.category === 'total')?.value ?? 0;
-	return {
-		data: (rawData as any[]).map((d) => ({
-			category: d.category,
-			value: d.value,
-			percentage: total ? (d.value / total) * 100 : null
-		}))
-	};
+	const muniIds = getChildMunicipalities(allRegions, regionObj).map((c) => c.id);
+	return { data: muniIds.length ? await sumCensusByCategory(fetchFn, muniIds) : [] };
 }
 
 /** Build region label with aggregation info for districts / AT state-level */
@@ -336,7 +338,8 @@ export function getDistance(
 
 /** Get comparison regions — regions that have distinct data from the selected one.
  *  AT: always compares federal states (since data is at state level).
- *  DE: compares nearby same-layer regions or major cities. */
+ *  DE: large cities compare with other major cities; every other region with its federal state
+ *  and Germany (Germany itself with the federal states). */
 export function getComparisonRegions(
 	selectedRegion: RegionWithDistance | null,
 	allRegions: RegionWithDistance[]
@@ -363,33 +366,58 @@ export function getComparisonRegions(
 			.slice(0, 5);
 	}
 
-	// DE large cities: show other major DE cities
-	if (
-		selectedRegion.population &&
-		selectedRegion.population > 100000
-	) {
-		return allRegions.filter((d) => cityRegions.includes(d.code));
+	// DE large cities: the other major cities
+	if (isLargeCity(selectedRegion)) {
+		return allRegions.filter(
+			(d) => cityRegions.includes(d.code) && d.id !== selectedRegion.id
+		);
 	}
 
-	// DE: nearest same-layer regions by distance
-	const comparable = allRegions.filter(
-		(r) =>
-			r.country === selectedRegion.country &&
-			r.layer === selectedRegion.layer &&
-			r.code !== selectedRegion.code
+	// Germany: its federal states
+	if (selectedRegion.layer === 'country') {
+		return allRegions
+			.filter((r) => r.layer === 'state' && r.country === selectedRegion.country)
+			.sort((a, b) => a.name.localeCompare(b.name, 'de'));
+	}
+
+	// Everything else: its federal state (for a Metropolregion the one most of it lies in) and Germany
+	const state =
+		selectedRegion.layer === 'state'
+			? null
+			: isAggregateRegion(selectedRegion)
+				? findMajorityState(selectedRegion, allRegions)
+				: (allRegions.find(
+						(r) =>
+							r.layer === 'state' &&
+							selectedRegion.parents?.some((p) => p.id === r.id)
+					) ?? null);
+	const country = allRegions.find(
+		(r) => r.layer === 'country' && r.country === selectedRegion.country
 	);
-
-	const regionsWithDistance = comparable
-		.map((region) => ({
-			...region,
-			distance: selectedRegion.center
-				? getDistance(selectedRegion.center, region.center)
-				: Infinity
-		}))
-		.sort((a, b) => (a.distance ?? Infinity) - (b.distance ?? Infinity));
-
-	return regionsWithDistance.slice(0, 5);
+	return [state, country].filter((r): r is RegionWithDistance => !!r);
 }
+
+/** A city (kreisfreie Stadt, Stadt, city state) with more than 100,000 inhabitants */
+function isLargeCity(region: RegionWithDistance): boolean {
+	if (!region.population || region.population <= 100000) return false;
+	return cityRegions.includes(region.code) || /stadt/i.test(region.layer_label ?? '');
+}
+
+/** The state most of an aggregate region's municipalities belong to */
+function findMajorityState(
+	region: RegionWithDistance,
+	allRegions: RegionWithDistance[]
+): RegionWithDistance | null {
+	const counts = new Map<string, number>();
+	for (const m of getChildMunicipalities(allRegions, region)) {
+		const stateId = m.parents?.find((p) => p.layer === 'state')?.id;
+		if (stateId) counts.set(stateId, (counts.get(stateId) ?? 0) + 1);
+	}
+	const topId = [...counts].sort((a, b) => b[1] - a[1])[0]?.[0];
+	return allRegions.find((r) => r.id === topId) ?? null;
+}
+
+const VISUALISED_COUNT = 6;
 
 /** Process data for chart display */
 export function processChartData(data: HeatingDataPoint[]): {
@@ -408,9 +436,10 @@ export function processChartData(data: HeatingDataPoint[]): {
 		}))
 		.sort((a, b) => (b.percentage ?? 0) - (a.percentage ?? 0));
 
+	// Always the six largest types as rings, so every region shows the same 2×3 / 3×2 grid
 	return {
-		visualised: processed.filter((d) => (d.percentage ?? 0) > 1),
-		other: processed.filter((d) => (d.percentage ?? 0) <= 1),
+		visualised: processed.slice(0, VISUALISED_COUNT),
+		other: processed.slice(VISUALISED_COUNT),
 		total
 	};
 }
@@ -561,19 +590,31 @@ export async function fetchChartData({
 
 	const directus = getDirectusInstance(fetchFn);
 
-	const allRegions = (await directus.request(
+	const fields = ['id', 'code', 'name', 'layer', 'layer_label', 'country', 'center', 'parents'];
+	// The shared list is the same request for every region (so the response cache serves it);
+	// the requested region is added on its own if it is not in it (e.g. a Metropolregion not yet
+	// public). States always: the AT data is per state, and some states (Wien, Salzburg) are not
+	// launched yet but carry the data of their municipalities
+	const shared = (await directus.request(
 		readItems('regions', {
-			fields: ['id', 'code', 'name', 'layer', 'layer_label', 'country', 'center', 'population', 'parents'],
-			// Include the requested region even if hidden (e.g. a Metropolregion not yet public)
-			filter: { _or: [{ visible: { _eq: true } }, { id: { _eq: regionId } }] },
+			fields,
+			filter: { _or: [{ visible: { _eq: true } }, { layer: { _in: ['state', 'country'] } }] },
 			limit: -1
 		})
-	)) as (RegionWithDistance & { layer_label?: string })[];
+	)) as { id: string }[];
+	const own = shared.some((r) => r.id === regionId)
+		? []
+		: ((await directus
+				.request(readItems('regions', { fields, filter: { id: { _eq: regionId } }, limit: 1 }))
+				.catch(() => [])) as { id: string }[]);
+	const allRegions = (await withPopulation([...shared, ...own], fetchFn)) as unknown as (RegionWithDistance & {
+		layer_label?: string;
+	})[];
 
 	const region = allRegions.find((r) => r.id === regionId) as RegionWithDistance | undefined;
 	if (!region) return null;
 
-	const { data, dataPeriod } = await fetchHeatingData(region, allRegions);
+	const { data, dataPeriod } = await fetchHeatingData(region, allRegions, fetchFn);
 	if (!data || data.length === 0) return null;
 
 	return buildChartData(data, region, allRegions, dataPeriod);

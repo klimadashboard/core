@@ -82,18 +82,18 @@
 		<!-- Loading State -->
 		<p>Loading...</p>
 	{:then items}
-		<h3 class="font-bold mb-1">{block.title}</h3>
-		<ul class="flex flex-wrap gap-x-4 text-lg">
+		<h3 class="t-label mb-1">{block.title}</h3>
+		<ul class="flex flex-wrap gap-x-4 t-lead">
 			{#each items.filter((item) => item.content?.slug !== (page.params.slug ? page.params.slug : 'home')) as item}
 				{@const relativeUrl = item.type == 'pages' ? item.content.slug : item.type + '/' + item.id}
-				<li class="inline hover:underline underline-offset-2 opacity-80 hover:opacity-100">
+				<li class="inline hover:underline underline-offset-2">
 					<a href={relativeUrl}>
-						<div class="">
+						<div>
 							{#if item.content?.title}
-								<p class="">{item.content?.title}</p>
+								<p>{item.content?.title}</p>
 							{/if}
 							{#if item.name}
-								<h3 class="">{item.name}</h3>
+								<h3>{item.name}</h3>
 							{/if}
 						</div>
 					</a>

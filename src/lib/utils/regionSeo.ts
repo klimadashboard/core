@@ -10,7 +10,9 @@
  * meta description and intro paragraph at zero extra request cost.
  */
 
+import { inRegion } from '$lib/utils/regionPhrase';
 import { formatPopulation, formatArea } from '$lib/utils/formatters';
+import { nameHasLabel } from '$lib/utils/layerLabel';
 
 interface RegionParent {
 	id?: string;
@@ -60,11 +62,15 @@ export function getCategories(sections: SectionLike[] | null | undefined): strin
 
 /** "Stadt in Bayern" / "city in Bavaria" — the locating phrase. */
 function locationPhrase(region: RegionLike, lang: string): string {
-	const typeLabel = (region?.layer_label ?? '').trim();
+	const label = (region?.layer_label ?? '').trim();
+	// no "(Metropolregion)" after "Metropolregion Nürnberg"
+	const typeLabel =
+		nameHasLabel(region?.name, label) ? '' : label;
 	const state = getStateName(region);
-	const inWord = lang === 'en' ? 'in' : 'in';
-	if (typeLabel && state) return `${typeLabel} ${inWord} ${state}`;
-	if (state) return `${inWord} ${state}`;
+	// "im Saarland", "in der Steiermark" (see $lib/utils/regionPhrase.ts)
+	const inState = state ? inRegion({ name: state, layer: 'state' }, lang) : '';
+	if (typeLabel && state) return `${typeLabel} ${inState}`;
+	if (state) return inState;
 	return typeLabel;
 }
 
@@ -122,14 +128,7 @@ export function buildRegionIntro(
 		return `${name}${where ? `, ${where},` : ''}${factPart}.${dataPart}`.trim();
 	}
 
-	const facts: string[] = [];
-	if (pop) facts.push(`${formatPopulation(pop)} Einwohner:innen`);
-	if (area) facts.push(`eine Fläche von ${formatArea(area)}`);
-	const factPart = facts.length ? ` hat ${joinList(facts, lang)}` : '';
-	const dataPart = catList
-		? ` Auf dem Klimadashboard findest du aktuelle Daten zu ${catList} für ${name}.`
-		: '';
-	return `${name}${where ? `, ${where},` : ''}${factPart}.${dataPart}`.trim();
+	return 'Auf dem Klimadashboard findest du aktuelle Daten zu Emissionen, Energie, Mobilität, Heizungen, klimatischen sowie wirtschaftlichen Entwicklungen.';
 }
 
 /** Page <title>, e.g. "München – Klimadaten (Stadt in Bayern)". */

@@ -1,25 +1,34 @@
 <!-- $lib/components/charts/custom/storageExplorer/CumulativeAreaView.svelte -->
 <script lang="ts">
+	import { spreadLabels } from '$lib/components/charts/utils/spreadLabels';
 	import type { ChartData } from '$lib/components/charts/types';
 	import type { Region } from '$lib/utils/getRegion';
 	import Chart from '$lib/components/charts/primitives/Chart.svelte';
 	import AxisX from '$lib/components/charts/primitives/axes/AxisX.svelte';
 	import AxisY from '$lib/components/charts/primitives/axes/AxisY.svelte';
 	import Tooltip from '$lib/components/charts/primitives/Tooltip.svelte';
+	import Area from '$lib/components/charts/primitives/marks/Area.svelte';
+	import Line from '$lib/components/charts/primitives/marks/Line.svelte';
 	import {
 		buildChartData,
 		getActiveCategories,
 		getValue,
 		getMetricField,
 		LATE_REGISTRATION_MONTHS,
+		NOTE_SPACE,
+		capacityUnit,
+		formatCapacityDe,
+		niceTop,
+		aggregateToYears,
 		formatNumber,
 		formatPeriodLabel,
+		storageTooltip,
 		periodToNumber,
 		type MetricMode,
 		type StoragePeriodData,
 		type StorageCategory
 	} from './config';
-	import { formatCapacity } from '$lib/utils/formatters';
+	import { interpolateLab } from 'd3-interpolate';
 
 	export let region: Region | null = null;
 	export let regionLoading: boolean = false;
@@ -30,32 +39,43 @@
 	export let metricMode: MetricMode = 'power';
 
 	let containerEl: HTMLElement;
+	let containerWidth = 0;
 
 	$: activeCategories = getActiveCategories(data);
+	// All categories are always shown: the end labels replace the toggle legend here
+	$: displayCategories = activeCategories;
 
-	let hiddenCategories = new Set<string>();
-	let _prevData: StoragePeriodData[] = [];
-	$: if (data !== _prevData) { _prevData = data; hiddenCategories = new Set(); }
+	// End labels (like the Pkw-Entwicklung chart): name in the series colour, value below
+	$: isMobile = containerWidth < 500;
+	$: labelSize = isMobile ? 11 : 12;
+	const LABEL_GAP = 10;
+	/** Right margin just wide enough for the longest label (approx. glyph width of the UI font) */
+	$: longestLabel = Math.max(0, ...activeCategories.map((c) => c.label.length));
+	$: labelRoom = LABEL_GAP + Math.ceil(longestLabel * labelSize * 0.55) + 4;
+	/** Series colour darkened for text, ≥ 4.5:1 on white (the plain colours are too light) */
+	const textColor = (c: string) => interpolateLab(c, '#000000')(0.4);
+	const textColorDark = (c: string) => interpolateLab(c, '#ffffff')(0.35);
 
-	$: displayCategories = activeCategories.filter((c) => !hiddenCategories.has(c.key));
+	/**
+	 * End label per category, centred on its band at the last data point, then pushed apart
+	 * so the two-line labels never overlap (thin bands like Gewerbespeicher sit close together).
+	 */
+	function endLabels(yScale: any, innerHeight: number, spacing: number) {
+		const labels = stackedSeries
+			.map((s) => {
+				const last = s.points[s.points.length - 1];
+				if (!last || last.value <= 0) return null;
+				return { cat: s.category, value: last.value, target: yScale((last.y0 + last.y1) / 2 / divisor) as number };
+			})
+			.filter((l): l is NonNullable<typeof l> => l !== null);
+		return spreadLabels(labels, spacing, spacing / 2, innerHeight - spacing / 2);
+	}
 
-	function handleLegendClick(catKey: string) {
-		const allKeys = activeCategories.map((c) => c.key);
-		const visibleKeys = allKeys.filter((k) => !hiddenCategories.has(k));
-		if (visibleKeys.length === allKeys.length) {
-			hiddenCategories = new Set(allKeys.filter((k) => k !== catKey));
-		} else if (visibleKeys.length === 1 && visibleKeys[0] === catKey) {
-			hiddenCategories = new Set();
-		} else {
-			const next = new Set(hiddenCategories);
-			if (next.has(catKey)) {
-				next.delete(catKey);
-			} else {
-				if (visibleKeys.filter((k) => k !== catKey).length === 0) { hiddenCategories = new Set(); return; }
-				next.add(catKey);
-			}
-			hiddenCategories = next;
-		}
+	/** One unit for all end labels */
+	$: endUnit = capacityUnit(stackedSeries.map((s) => s.points[s.points.length - 1]?.value ?? 0));
+
+	function formatEndValue(v: number): string {
+		return metricMode === 'power' ? formatCapacityDe(v, endUnit) : `${formatNumber(v, 0)} Anlagen`;
 	}
 
 	$: metricField = getMetricField('cumulative', metricMode);
@@ -132,51 +152,33 @@
 		return thinned;
 	})();
 
-	// Generate area path from stacked points
-	function areaPath(
-		points: Array<{ xNum: number; y0: number; y1: number }>,
-		xScale: any,
-		yScale: any
-	): string {
-		if (points.length === 0) return '';
-
-		// Upper line (y1, left to right)
-		let d = `M ${xScale(points[0]!.xNum)} ${yScale(points[0]!.y1 / divisor)}`;
-		for (let i = 1; i < points.length; i++) {
-			d += ` L ${xScale(points[i]!.xNum)} ${yScale(points[i]!.y1 / divisor)}`;
-		}
-
-		// Lower line (y0, right to left)
-		for (let i = points.length - 1; i >= 0; i--) {
-			d += ` L ${xScale(points[i]!.xNum)} ${yScale(points[i]!.y0 / divisor)}`;
-		}
-
-		d += ' Z';
-		return d;
-	}
+	// Stacked points in axis units (the y scale is in kWh / divisor)
+	$: scaled = (points: Array<{ xNum: number; y0: number; y1: number }>) =>
+		points.map((p) => ({ xNum: p.xNum, y0: p.y0 / divisor, y1: p.y1 / divisor }));
 
 	$: if (!dataLoading && data.length > 0) {
-		const chartData = buildChartData(data, region, activeCategories, updateDate, 'cumulative');
+		// Table and download in years, like the bar view
+		const chartData = buildChartData(data, region, activeCategories, updateDate, 'cumulative', aggregateToYears(data));
 		onChartData?.(chartData);
 	} else if (!dataLoading && data.length === 0) {
 		onChartData?.(null);
 	}
 </script>
 
-<div bind:this={containerEl} class="cumulative-area-view">
+<div bind:this={containerEl} bind:clientWidth={containerWidth} class="cumulative-area-view">
 	{#if dataLoading || regionLoading}
 		<div class="h-72 bg-gray-100 dark:bg-gray-800 rounded animate-pulse"></div>
 	{:else if data.length === 0}
-		<div class="h-72 flex items-center justify-center text-gray-500">Keine Daten verfügbar</div>
+		<div class="h-72 flex items-center justify-center">Keine Daten verfügbar</div>
 	{:else}
 		<Chart
 			data={data.map((d) => ({ xNum: periodToNumber(d.period), value: 0 }))}
 			x="xNum"
 			y="value"
 			xType="linear"
-			yMax={yMax / divisor}
-			height={280}
-			margin={{ top: 48, right: 20, bottom: 40, left: 32 }}
+			yMax={niceTop(yMax / divisor)}
+			height={300}
+			margin={{ top: NOTE_SPACE, right: labelRoom, bottom: 28, left: 32 }}
 		>
 			<svelte:fragment
 				slot="default"
@@ -206,23 +208,13 @@
 
 				<!-- Stacked areas (render bottom-up, so first category is at bottom) -->
 				{#each stackedSeries as series}
-					<path
-						d={areaPath(series.points, xScale, yScale)}
-						fill={series.category.color}
-						opacity="0.75"
-					/>
+					<Area data={scaled(series.points)} x="xNum" y0Field="y0" y1Field="y1" color={series.category.color} opacity={0.75} curve="linear" {xScale} {yScale} />
 				{/each}
 
 				<!-- Upper edge lines -->
 				{#each stackedSeries as series}
-					{@const pts = series.points}
-					{#if pts.length > 1}
-						<path
-							d={`M ${pts.map((p) => `${xScale(p.xNum)} ${yScale(p.y1 / divisor)}`).join(' L ')}`}
-							fill="none"
-							stroke={series.category.color}
-							stroke-width="1.5"
-						/>
+					{#if series.points.length > 1}
+						<Line data={scaled(series.points)} x="xNum" y="y1" stroke={series.category.color} strokeWidth={1.5} {xScale} {yScale} />
 					{/if}
 				{/each}
 
@@ -231,23 +223,46 @@
 					{@const overlayX = xScale(lateRegistrationXNum) ?? 0}
 					<rect
 						x={overlayX}
-						y={-48}
+						y={-NOTE_SPACE}
 						width={innerWidth - overlayX}
-						height={innerHeight + 48}
+						height={innerHeight + NOTE_SPACE}
 						fill="currentColor"
 						opacity="0.06"
 						class="pointer-events-none"
 					/>
 					<text
 						text-anchor="end"
-						class="fill-gray-400 dark:fill-gray-500 pointer-events-none"
+						class="fill-gray-600 dark:fill-gray-400 pointer-events-none"
 						font-size="10"
 					>
-						<tspan x={innerWidth - 4} y={-26}>Nach-</tspan>
-						<tspan x={innerWidth - 4} dy="12">meldungen</tspan>
-						<tspan x={innerWidth - 4} dy="12">erwartet</tspan>
+						<tspan x={innerWidth - 4} y={-17}>Nachmeldungen</tspan><tspan x={innerWidth - 4} dy="11">erwartet</tspan>
 					</text>
 				{/if}
+
+				<!-- End labels right of the areas (the chart's legend), like the Pkw-Entwicklung chart:
+				     name in the series colour, value below. A connector leads to labels that had to
+				     move off their band. -->
+				{#each endLabels(yScale, innerHeight, labelSize * 2 + 8) as l (l.cat.key)}
+					{@const lx = innerWidth + LABEL_GAP}
+					{#if Math.abs(l.adjustedY - l.target) > 2}
+						<path
+							d="M {innerWidth + 2} {l.target} L {lx - 3} {l.adjustedY}"
+							stroke={l.cat.color}
+							stroke-width="1"
+							fill="none"
+							class="pointer-events-none"
+						/>
+					{/if}
+					<text x={lx} y={l.adjustedY - 2} font-size={labelSize} font-weight="600"
+						style="--c: {textColor(l.cat.color)}; --c-dark: {textColorDark(l.cat.color)}"
+						class="fill-[var(--c)] dark:fill-[var(--c-dark)] pointer-events-none">{l.cat.label}</text>
+					<text
+						x={lx}
+						y={l.adjustedY + labelSize + 1}
+						font-size={labelSize}
+						class="fill-gray-600 dark:fill-gray-300 tabular-nums pointer-events-none">{formatEndValue(l.value)}</text
+					>
+				{/each}
 
 				<!-- Hover indicator: vertical line + circles -->
 				{#if hover.x !== null}
@@ -298,60 +313,24 @@
 						},
 						{ row: data[0], dist: Infinity }
 					).row}
-					{@const items = closestRow
-						? displayCategories
-								.map((cat) => {
-									const value = getValue(closestRow, cat.key, metricField);
-									if (value === 0) return null;
-									return {
-										label: cat.label,
-										value: metricMode === 'power'
-											? formatCapacity(value)
-											: formatNumber(value, 0),
-										color: cat.color
-									};
-								})
-								.filter(Boolean)
-								.reverse()
-						: []}
-					{@const total = closestRow
-						? displayCategories.reduce(
-								(sum, cat) =>
-									sum + getValue(closestRow, cat.key, metricField),
-								0
-							)
-						: 0}
+					{@const tip = storageTooltip(
+						closestRow,
+						displayCategories,
+						'cumulative',
+						metricMode,
+						lateRegistrationXNum !== null && !!closestRow && periodToNumber(closestRow.period) >= lateRegistrationXNum
+					)}
 					<Tooltip
 						visible={true}
 						x={hover.clientX}
 						y={hover.clientY}
 						title={closestRow ? formatPeriodLabel(closestRow.period) : ''}
-						items={[
-							...items,
-							...(total > 0
-								? [{ label: 'Gesamt', value: metricMode === 'power'
-									? formatCapacity(total)
-									: formatNumber(total, 0) }]
-								: [])
-						]}
+						items={tip.items}
+						note={tip.note}
 						container={containerEl}
 					/>
 				{/if}
 			</svelte:fragment>
 		</Chart>
-
-		<!-- Legend -->
-		<div class="flex flex-wrap gap-1 mt-4 text-sm">
-			{#each activeCategories as cat}
-				{@const isHidden = hiddenCategories.has(cat.key)}
-				<button
-					class="flex items-center gap-2 px-2 py-1 rounded transition-colors hover:bg-gray-100 dark:hover:bg-gray-700 {isHidden ? 'opacity-40' : ''}"
-					onclick={() => handleLegendClick(cat.key)}
-				>
-					<div class="w-4 h-3 rounded-sm flex-shrink-0" style="background: {cat.color}"></div>
-					<span>{cat.label}</span>
-				</button>
-			{/each}
-		</div>
 	{/if}
 </div>

@@ -56,7 +56,11 @@ cp .env.example .env
 **For klimadashboard.org only** (donation features):
 | Variable | Description |
 |----------|-------------|
-| `STRIPE_SECRET_KEY` | Stripe API key for payment processing |
+| `MOLLIE_API_KEY` | Mollie API key for online donations (`test_…` / `live_…`) |
+| `DONATION_ONLINE_ENABLED` | `true` to accept online donations; otherwise bank transfer only |
+| `DONATION_SECRET` | Random secret for ALTCHA challenges and donation-management links |
+| `DONATION_BASE_URL` | Public origin for Mollie redirects and webhooks (default `https://klimadashboard.org`) |
+| `DONATION_ALERT_EMAIL` | Optional: receives fraud and chargeback alerts |
 | `CAMP_API_KEY` | Campai API key for accounting |
 | `CAMP_ORG_ID` | Campai organization ID |
 | `CAMP_MANDATE_ID` | Campai mandate ID |

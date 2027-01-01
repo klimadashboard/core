@@ -61,7 +61,7 @@
 	>
 		{#each dataset as willingness}
 			<div class="w-full snap-center">
-				<span class="">Handlungsbereitschaft nach <strong>{willingness.title}</strong></span>
+				<span>Handlungsbereitschaft nach <strong>{willingness.title}</strong></span>
 				<div class="grid grid-cols-2">
 					{#each willingness.options as option}
 						{@const radius = (option.percent / 100) * 300}
@@ -85,7 +85,7 @@
 		{/each}
 	</div>
 	<div
-		class="absolute right-0 bottom-0 flex items-center gap-2 transition-colors text-gray-400 hover:text-gray-800"
+		class="absolute right-0 bottom-0 flex items-center gap-2 t-meta"
 	>
 		<small>Weiter scrollen</small> ➾
 	</div>

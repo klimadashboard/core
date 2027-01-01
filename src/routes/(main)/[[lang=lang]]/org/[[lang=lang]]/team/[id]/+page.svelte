@@ -35,7 +35,7 @@
 			/>
 		{:else}
 			<div
-				class="w-36 h-36 rounded-full mx-auto bg-gray-200 dark:bg-gray-700 flex items-center justify-center text-3xl font-bold opacity-40"
+				class="w-36 h-36 rounded-full mx-auto bg-gray-200 dark:bg-gray-700 flex items-center justify-center t-section opacity-40"
 			>
 				{(member.first_name ?? '?')[0]}{(member.last_name ?? '')[0]}
 			</div>
@@ -43,20 +43,20 @@
 
 		<div class="mt-5">
 			{#if member.title}
-				<p class="text-xs font-bold uppercase tracking-widest opacity-50">{member.title}</p>
+				<p class="t-label">{member.title}</p>
 			{/if}
-			<h1 class="text-3xl font-bold mt-1">{member.first_name} {member.last_name}</h1>
+			<h1 class="t-title mt-1">{member.first_name} {member.last_name}</h1>
 		</div>
 
 		{#if member.description}
-			<p class="mt-6 leading-relaxed opacity-70 max-w-lg mx-auto">{member.description}</p>
+			<p class="mt-6 t-body max-w-lg mx-auto">{member.description}</p>
 		{/if}
 	</div>
 
 	<!-- Authored pages -->
 	{#if authoredPages.length}
 		<div class="max-w-2xl mx-auto px-4 pb-16">
-			<h2 class="font-bold mb-3 opacity-60 uppercase tracking-widest text-sm">Projekte</h2>
+			<h2 class="t-label mb-3">Projekte</h2>
 			<div class="grid gap-2 sm:grid-cols-2">
 				{#each authoredPages as page}
 					<a
@@ -65,8 +65,8 @@
 						rel="noopener noreferrer"
 						class="group flex flex-col rounded-xl border border-current/10 bg-current/5 p-4 hover:bg-current/10 transition"
 					>
-						<h3 class="font-semibold leading-tight group-hover:underline">{pageTitle(page)}</h3>
-						<p class="mt-1.5 text-xs opacity-40">{siteName(page)}</p>
+						<h3 class="t-label group-hover:underline">{pageTitle(page)}</h3>
+						<p class="mt-1.5 t-meta">{siteName(page)}</p>
 					</a>
 				{/each}
 			</div>

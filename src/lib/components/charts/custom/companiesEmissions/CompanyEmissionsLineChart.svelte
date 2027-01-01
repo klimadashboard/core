@@ -130,7 +130,7 @@
 						stroke-dasharray="2 8"
 					/>
 					<text
-						class="text-sm fill-gray-600"
+						class="t-small fill-gray-600"
 						text-anchor="end"
 						x={cutX - 10}
 						y={innerHeight - 10}
@@ -166,7 +166,7 @@
 		</Chart>
 
 		{#if isScopeThreeSelected}
-			<p class="text-sm opacity-80">
+			<p class="t-meta">
 				* Vor 2022 führt die Datenungenauigkeit aufgrund unterschiedlicher erfasster Dimensionen der
 				Scope 3 Emissionen zu fehlender Vergleichbarkeit.
 			</p>

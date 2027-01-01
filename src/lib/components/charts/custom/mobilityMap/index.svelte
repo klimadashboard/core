@@ -1,7 +1,7 @@
 <script>
+	import Switch from '$lib/components/Switch.svelte';
 	import Map from './Map.svelte';
 	import Inspector from './Inspector.svelte';
-	import { RadioGroup } from '$lib/components/ui';
 
 	let selectedRegion;
 	let selectedTiles;
@@ -65,18 +65,20 @@
 	<div
 		class="absolute top-3 left-3 z-20 max-w-xs rounded-xl bg-white/95 dark:bg-gray-900/95 border border-current/10 shadow p-3 backdrop-blur"
 	>
-		<RadioGroup
+		<p class="mb-1 t-label">Stichtag der Erhebung</p>
+		<Switch
 			label="Stichtag der Erhebung"
-			bind:value={selectedDate}
-			options={surveys.map((s) => ({ value: s.value, label: s.label }))}
+			views={surveys.map((s) => ({ key: s.value, label: s.label }))}
+			activeView={selectedDate}
+			on:itemClick={(e) => (selectedDate = e.detail)}
 		/>
-		<p class="mt-2 text-xs leading-snug text-gray-600 dark:text-gray-400">
-			<span class="font-bold">{selectedSurvey.date}</span> — {selectedSurvey.description}
+		<p class="mt-2 t-meta">
+			<span class="font-semibold">{selectedSurvey.date}</span> — {selectedSurvey.description}
 		</p>
 
 		{#if stopsVisible}
 			<div class="mt-3 pt-3 border-t border-current/10">
-				<p class="text-sm font-medium text-gray-700 dark:text-gray-300">Haltestellenkategorie</p>
+				<p class="t-label">Haltestellenkategorie</p>
 				<ul class="mt-1.5 flex flex-wrap items-end gap-x-2 gap-y-1">
 					{#each stopCategories as stopCategory}
 						<li class="flex flex-col items-center gap-1">
@@ -85,13 +87,13 @@
 								style="background-color: {stopCategory.color}; width: {stopCategory.radius *
 									2}px; height: {stopCategory.radius * 2}px"
 							></span>
-							<span class="text-[11px] leading-none text-gray-600 dark:text-gray-400"
+							<span class="t-meta text-current"
 								>{stopCategory.label ?? stopCategory.category}</span
 							>
 						</li>
 					{/each}
 				</ul>
-				<p class="mt-1.5 text-xs leading-snug text-gray-600 dark:text-gray-400">
+				<p class="mt-1.5 t-meta">
 					I = dichtestes Angebot am höchstrangigen Verkehrsmittel, VIII = dünnstes. „ohne" liegt
 					unter dem Angebotsmindeststandard.
 				</p>

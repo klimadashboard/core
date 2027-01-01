@@ -1,4 +1,5 @@
 <script>
+	import { Checkbox } from '$lib/components/ui';
 	import { page } from '$app/stores';
 	import Maps from './Maps.svelte';
 	import Table from './Table.svelte';
@@ -56,17 +57,14 @@
 
 <div class="flex gap-4 flex-wrap items-center mb-4">
 	{#if dataset}
-		<select bind:value={selectedPolicy} class="w-full sm:w-auto">
+		<select bind:value={selectedPolicy} class="input input-sm w-full sm:w-auto">
 			{#each policies.sort( (a, b) => getNameForPolicy(a).localeCompare(getNameForPolicy(b)) ) as policy}
 				<option value={policy}>{getNameForPolicy(policy)}</option>
 			{/each}
 		</select>
 	{/if}
 
-	<label class="flex space-x-2 items-center">
-		<input type="checkbox" bind:checked={showAllYears} />
-		<span>Alle Jahre zeigen</span>
-	</label>
+	<Checkbox label="Alle Jahre zeigen" bind:checked={showAllYears} />
 
 	<Search bind:selectedFeature />
 </div>
@@ -90,7 +88,7 @@
 	{#each Array.from(Array(11).keys()) as i}
 		<div class="w-6 h-6 grid" style="background: {scaleApproval(i * 10)}">
 			{#if i < 2 || i > 8}
-				<p class="text-white m-auto font-bold" style="font-size: 0.6em;">{i * 10}%</p>
+				<p class="text-white m-auto font-semibold" style="font-size: 0.6em;">{i * 10}%</p>
 			{/if}
 		</div>
 	{/each}

@@ -80,11 +80,11 @@
 </script>
 
 <div
-	class="bg-white text-lg dark:bg-gray-900 border border-current/10 shadow p-4 rounded-2xl -mt-10 z-30 relative max-w-3xl mx-auto"
+	class="bg-white t-lead dark:bg-gray-900 border border-current/10 shadow p-4 rounded-2xl -mt-10 z-30 relative max-w-3xl mx-auto"
 >
 	{#if selection}
 		<div class="grid md:grid-cols-1 gap-4">
-			<h2 class="text-2xl font-bold mb-2">
+			<h2 class="t-section mb-2">
 				Klimaszenarien <span class="font-normal"
 					>nahe <span class="underline underline-offset-4 decoration-current/20"
 						>{locationName || 'unbekannt'}</span
@@ -101,7 +101,7 @@
 			<div class="grid md:grid-cols-2 gap-10">
 				{#each indicators as indicator}
 					<div>
-						<h3 class="font-bold">Anzahl {indicator.label} pro Jahr</h3>
+						<h3 class="t-label">Anzahl {indicator.label} pro Jahr</h3>
 						<BoxPlotChart
 							data={selection.properties[indicator.key]}
 							tint="rgb(245, 73, 0)"
@@ -114,7 +114,7 @@
 	{:else}
 		<p>Wähle eine Region aus, um mehr Informationen zu den lokalen Klimaszenarien zu erhalten.</p>
 	{/if}
-	<p class="text-sm mt-4">Datenquelle: BOKU [Platzhalter, tbc]; SPARTACUS</p>
+	<p class="t-meta mt-4">Datenquelle: BOKU [Platzhalter, tbc]; SPARTACUS</p>
 </div>
 
 <style>

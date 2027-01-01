@@ -67,6 +67,8 @@ export interface ChartFetchParams {
 	lang: string;
 	fetch: typeof globalThis.fetch;
 	translations: Record<string, string>;
+	/** The chart record's `config` JSON from Directus (e.g. `{ energy: 'biomass' }`) */
+	chartConfig?: Record<string, any> | null;
 }
 
 /** Chart data exposed to Card */
@@ -91,6 +93,10 @@ export interface ChartData {
 	 * When undefined, falls back to checking raw.length > 0.
 	 */
 	hasData?: boolean;
+	/** Replaces the Directus heading, e.g. for an empty state ("In X ist kein … in Betrieb.") */
+	heading?: string;
+	/** Replaces the Directus text (Info), e.g. for an empty state */
+	text?: string;
 	/**
 	 * Custom embed options that this chart supports.
 	 * These will be displayed in the embed modal as configurable parameters.
@@ -101,4 +107,10 @@ export interface ChartData {
 	 * Set to false to hide the data download options while still showing image exports.
 	 */
 	allowDataDownload?: boolean;
+	/**
+	 * Adds a "Karte" tab to the Card: a choropleth of the current region among the regions
+	 * around it (see regionMap/RegionMapView.svelte). `energy` is a key of `CARRIERS` in
+	 * regionMap/regionMapData.ts, e.g. 'solar', 'wind', 'storage', 'biomass', 'hydro'.
+	 */
+	map?: { energy: string };
 }

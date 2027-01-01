@@ -11,7 +11,7 @@
 			bind:value
 			on:input
 			{placeholder}
-			class="pl-4 pr-8 py-2 bg-white appearance-none rounded-none border border-grey-500"
+			class="input input-filled"
 		/>
 	</div>
 	<div class="bg-gray-200 icon">

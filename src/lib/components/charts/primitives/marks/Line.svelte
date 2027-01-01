@@ -1,7 +1,9 @@
 <!-- $lib/components/charts/primitives/marks/Line.svelte -->
 <script lang="ts">
+	import { graphicLineVars } from '$lib/utils/themedColor';
 	import { line as d3Line, area as d3Area, curveLinear, curveMonotoneX } from 'd3-shape';
 	import type { HoverState } from '../../types';
+	import { wipe } from '../motion';
 
 	export let data: any[] = [];
 	export let x: string = 'x';
@@ -25,14 +27,17 @@
 		return v != null && v !== '' && !isNaN(Number(v));
 	}
 
-	function getX(d: any): number {
+	// Reactive (not a plain function), so the dots, which call it from the template, move
+	// along when xScale changes, e.g. after a resize; a plain function would keep them at
+	// their old x positions while the path is redrawn
+	$: getX = (d: any): number => {
 		if (!xScale) return 0;
 		const val = xScale(d[x]) ?? 0;
 		if ('bandwidth' in xScale) {
 			return val + xScale.bandwidth() / 2;
 		}
 		return val;
-	}
+	};
 
 	$: lineGenerator = d3Line<any>()
 		.x((d) => getX(d))
@@ -61,7 +66,8 @@
 		{/if}
 	</defs>
 
-	<g class="mark-line">
+	<!-- The line keeps its hue but is darkened/lightened to 3:1 where needed (WCAG 1.4.11) -->
+	<g class="mark-line" in:wipe|global>
 		{#if fillGradient && areaD}
 			<path d={areaD} fill="url(#{gradientId})" />
 		{/if}
@@ -70,6 +76,8 @@
 			d={pathD}
 			fill="none"
 			{stroke}
+			style={graphicLineVars(stroke)}
+			class="stroke-[color:var(--graphic-line)] dark:stroke-[color:var(--graphic-line-dark)]"
 			stroke-width={strokeWidth}
 			stroke-dasharray={strokeDasharray}
 			stroke-linecap="round"

@@ -10,6 +10,54 @@
 	padding-inline: 1rem;
 }
 
+/*
+ * Type roles – the ONLY text styles. See /org/styleguide/typografie.
+ * Two Barlow weights (400, 600), Barlow Condensed 500 for numbers only.
+ * Roles set size, weight and leading; colour is inherited (ink). The single muted
+ * tone lives in t-meta and is derived from the surrounding colour, so it works on
+ * white, dark and coloured cards alike. No uppercase, no text-gray-*, no opacity on text.
+ */
+@utility t-title {
+	@apply text-4xl md:text-5xl font-semibold leading-[1.05] tracking-tight text-balance;
+}
+/* Compact title for a title that sits inside a tile or card (regional dashboard intro, map overlay). */
+@utility t-title-sm {
+	@apply text-3xl 2xl:text-4xl font-semibold leading-none tracking-tight text-balance;
+}
+@utility t-section {
+	@apply text-2xl md:text-3xl font-semibold leading-tight;
+}
+@utility t-headline {
+	@apply text-xl md:text-2xl font-normal leading-snug text-balance;
+}
+@utility t-eyebrow {
+	@apply text-base font-semibold leading-tight;
+}
+@utility t-label {
+	@apply text-sm font-semibold leading-tight;
+}
+@utility t-display {
+	font-family: 'Barlow Condensed', 'Barlow', sans-serif;
+	@apply text-5xl font-medium leading-[0.9] tabular-nums;
+}
+@utility t-display-sm {
+	font-family: 'Barlow Condensed', 'Barlow', sans-serif;
+	@apply text-3xl font-medium leading-none tabular-nums;
+}
+@utility t-lead {
+	@apply text-lg leading-[1.45];
+}
+@utility t-body {
+	@apply text-base leading-normal;
+}
+@utility t-small {
+	@apply text-sm leading-5;
+}
+@utility t-meta {
+	@apply text-xs leading-4;
+	color: color-mix(in oklab, currentColor 70%, transparent);
+}
+
 @layer base {
 	@font-face {
 		font-family: 'Barlow';
@@ -71,6 +119,20 @@ body {
 
 .font-condensed {
 	font-family: 'Barlow Condensed', 'Barlow', sans-serif;
+}
+
+/* Embed skins (src/lib/skins) — variables are set inline on the .kd-skin wrapper */
+.kd-skin {
+	font-family: var(--kd-font-body, 'Barlow', sans-serif);
+}
+.kd-skin .kd-card-title,
+.kd-skin .kd-card-heading {
+	font-family: var(--kd-font-heading, var(--kd-font-body, 'Barlow', sans-serif));
+}
+.kd-skin .kd-card-title {
+	text-transform: var(--kd-heading-transform, none);
+	letter-spacing: var(--kd-heading-tracking, normal);
+	font-weight: var(--kd-title-weight, 700);
 }
 
 html,
@@ -205,11 +267,11 @@ details a {
 }
 
 .text-prose h2 {
-	@apply text-2xl mt-4 mb-1;
+	@apply t-section mt-4 mb-1;
 }
 
 .text-prose h3 {
-	@apply text-xl mt-4 mb-1;
+	@apply t-headline mt-4 mb-1;
 }
 .co2b-background {
 	@apply h-[calc(100dvh)];
@@ -234,7 +296,7 @@ sub {
 }
 
 .block-list {
-	@apply text-lg container;
+	@apply t-lead container;
 }
 
 .text a {
@@ -259,7 +321,7 @@ sub {
 }
 
 .text h2 {
-	@apply text-xl font-bold mt-3;
+	@apply t-section mt-3;
 }
 
 .text li {
@@ -282,7 +344,7 @@ sub {
 }
 
 .card-list {
-	@apply text-sm leading-tight border-t border-current mt-1;
+	@apply t-small border-t border-current mt-1;
 }
 
 .card-list li {
@@ -295,7 +357,7 @@ sub {
 }
 
 .data-notices h3 {
-	@apply text-2xl;
+	@apply t-headline;
 }
 
 .data-notices ul {
@@ -311,7 +373,7 @@ sub {
 }
 
 .button {
-	@apply appearance-none cursor-pointer flex items-center gap-1 font-bold rounded-full py-1.5 px-3 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 transition;
+	@apply appearance-none cursor-pointer flex items-center gap-2 font-bold rounded-full py-1.5 px-3 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 transition;
 }
 
 .dropdown {
@@ -330,8 +392,47 @@ sub {
 	background-repeat: no-repeat;
 }
 
-.input {
-	@apply appearance-none px-3 py-1.5 rounded-3xl border border-current/20 hover:bg-current/10 transition bg-transparent;
+/*
+ * Form fields – the ONE style for text inputs, number/date fields and selects.
+ * Pill-shaped like .button; border and hover follow the surrounding text colour,
+ * so fields fit on white, dark and coloured chart cards alike.
+ * Use `.input` (+ `.input-sm` for compact chart controls). Textareas get softer corners.
+ * Leading icon (20px): place it at the field's padding (left-4, or left-3 with .input-sm)
+ * and start the text 8px after it (pl-11 / pl-10) – the same icon-label gap as Switch (gap-2).
+ * In @layer components so utilities (widths, error borders) can still override.
+ */
+@layer components {
+	.input {
+		@apply appearance-none rounded-full border border-current/25 bg-transparent px-4 py-2 text-base leading-tight text-inherit transition placeholder:text-current/55 hover:border-current/50 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/30 disabled:cursor-not-allowed disabled:opacity-50 dark:focus:border-blue-400 dark:focus:ring-blue-400/30;
+	}
+	.input-sm {
+		@apply px-3 py-1 text-sm;
+	}
+	textarea.input {
+		@apply rounded-2xl;
+	}
+	select.input {
+		@apply cursor-pointer pr-9;
+		background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6l6 -6'/%3E%3C/svg%3E");
+		background-repeat: no-repeat;
+		background-position: right 0.75rem center;
+		background-size: 1rem;
+	}
+	select.input-sm {
+		@apply pr-8;
+		background-position: right 0.5rem center;
+	}
+	/* Native option lists don't inherit transparent backgrounds well in dark mode */
+	.dark select.input option {
+		@apply bg-gray-900 text-white;
+	}
+	input[type='number'].input {
+		@apply pr-3;
+	}
+	/* Fields on a filled surface (forms) */
+	.input-filled {
+		@apply bg-white dark:bg-gray-900;
+	}
 }
 
 @keyframes hero-gradient-animation {
@@ -561,4 +662,9 @@ sub {
 
 .splide__arrow:hover {
 	@apply text-black;
+}
+
+/* Hover tooltips can be dismissed with Escape (WCAG 1.4.13), see $lib/utils/tooltipDismiss */
+.kd-tooltips-hidden .kd-tooltip {
+	display: none !important;
 }

@@ -10,6 +10,6 @@ applies to the rest of this repository.
   (`src/lib/components/PaymentMethods.svelte`), so the assets themselves are
   untouched and no adaptation is created.
 
-The brands depicted (Visa, Mastercard, Apple Pay, Google Pay, EPS, Klarna) are
+The brands depicted (Visa, Mastercard, Google Pay, EPS) are
 trademarks of their respective owners. They are shown to indicate which payment
 methods we accept.

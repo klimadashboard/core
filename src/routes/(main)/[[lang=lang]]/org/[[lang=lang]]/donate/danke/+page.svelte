@@ -1,16 +1,12 @@
 <script lang="ts">
+	import { Button } from '$lib/components/ui';
 	import { onMount } from 'svelte';
-	import { page } from '$app/state';
-	import { getStripe } from '$lib/stripe-client';
+	import type { PageData } from './$types';
 
-	type Status = 'checking' | 'success' | 'processing' | 'failed';
-	let status: Status = 'checking';
-	let portalUrl: string | null = null;
+	export let data: PageData;
+	$: status = data.status;
+	$: recurring = data.recurring;
 	let showConfetti = false;
-
-	// Display-only: decides whether the manage link is offered. Everything that
-	// actually matters is gated on the verified PaymentIntent below.
-	$: recurring = page.url.searchParams.get('type') === 'recurring';
 
 	const confettiPieces = Array.from({ length: 40 }, (_, i) => ({
 		left: Math.random() * 100,
@@ -20,50 +16,14 @@
 		color: ['#41AB5D', '#A1D99B', '#F5AF4A', '#4880A8', '#E5F5E0'][i % 5]
 	}));
 
-	onMount(async () => {
-		const clientSecret = page.url.searchParams.get('payment_intent_client_secret');
-		if (!clientSecret) {
-			status = 'failed';
-			return;
-		}
-
-		// Never congratulate anyone on the strength of a URL alone — ask Stripe.
-		const stripe = await getStripe();
-		const result = await stripe?.retrievePaymentIntent(clientSecret);
-		const state = result?.paymentIntent?.status;
-
-		if (state === 'succeeded') {
-			status = 'success';
-		} else if (state === 'processing') {
-			status = 'processing';
-		} else {
-			status = 'failed';
-			return;
-		}
-
+	onMount(() => {
 		// Respect people who asked their OS for less movement.
 		showConfetti =
-			status === 'success' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-		if (recurring) {
-			try {
-				const res = await fetch('/donate/api/create-portal-session', {
-					method: 'POST',
-					headers: { 'content-type': 'application/json' },
-					body: JSON.stringify({ clientSecret })
-				});
-				if (res.ok) portalUrl = (await res.json()).url ?? null;
-			} catch (e) {
-				console.error('Failed to create portal session', e);
-			}
-		}
-
-		// Drop the secret from the address bar once it has done its job.
-		const url = new URL(window.location.href);
-		url.searchParams.delete('payment_intent_client_secret');
-		url.searchParams.delete('payment_intent');
-		url.searchParams.delete('redirect_status');
-		window.history.replaceState({}, '', url.toString());
+			data.status === 'success' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		window.rybbit?.event(data.status === 'success' ? 'Donation Success' : 'Donation Return', {
+			status: data.status,
+			frequency: data.recurring ? 'recurring' : 'onetime'
+		});
 	});
 </script>
 
@@ -80,12 +40,12 @@
 {/if}
 
 <div class="max-w-xl mx-auto p-4 text-center min-h-[60vh] flex flex-col justify-center">
-	{#if status === 'checking'}
-		<p class="opacity-70">Wir bestätigen deine Zahlung …</p>
-	{:else if status === 'success'}
+	{#if status === 'success'}
 		<p class="text-6xl mb-4">💚</p>
-		<h1 class="text-4xl mb-4 text-balance">Danke für deine Spende!</h1>
-		<p class="text-lg">
+		<h1 class="t-title mb-4">
+			Danke{data.firstName ? `, ${data.firstName}` : ''}!
+		</h1>
+		<p class="t-lead">
 			{#if recurring}
 				Deine monatliche Spende ist eingerichtet. Damit sicherst du unsere Arbeit langfristig ab —
 				das bedeutet uns sehr viel.
@@ -94,50 +54,65 @@
 				unabhängige Klimadaten für alle.
 			{/if}
 		</p>
-		<p class="text-base mt-4 opacity-80">
+		<p class="t-body mt-4">
 			Bist du in Österreich steuerpflichtig, melden wir deine Spende automatisch ans Finanzamt.
 			Spendest du aus Deutschland, schicken wir dir deine Zuwendungsbestätigung per E-Mail.
 		</p>
 
 		{#if recurring}
-			<p class="mt-6 text-sm">
-				{#if portalUrl}
-					<a href={portalUrl} class="underline underline-offset-2 font-medium">
-						Monatliche Spende verwalten oder kündigen
-					</a>
-				{:else}
-					Du kannst deine monatliche Spende jederzeit über die
-					<a href="/donate/manage" class="underline underline-offset-2">Spendenverwaltung</a>
-					ändern oder beenden.
-				{/if}
+			<p class="mt-6 t-small">
+				Ab nächstem Monat buchen wir deine Spende automatisch ab. Ändern oder beenden kannst du sie
+				jederzeit über die
+				<a href="/donate/manage" class="underline underline-offset-2"
+					>Spendenverwaltung</a
+				>.
 			</p>
 		{/if}
 
 		<div class="mt-8 flex flex-wrap gap-3 justify-center">
-			<a href="/" class="px-5 py-3 rounded-full bg-green-700 text-white font-bold"
-				>Zurück zum Klimadashboard</a
-			>
-			<a
-				href="/finance"
-				class="px-5 py-3 rounded-full border border-gray-200 dark:border-gray-700 font-medium"
-				>Wohin dein Geld fließt</a
-			>
+			<Button href="/" size="lg" class="!py-3 !bg-green-700 hover:!bg-green-800 !text-white">Zurück zum Klimadashboard</Button>
+			<Button href="/finance" variant="secondary" size="lg" class="!py-3">Wohin dein Geld fließt</Button>
 		</div>
 	{:else if status === 'processing'}
-		<h1 class="text-3xl mb-3">Deine Zahlung wird verarbeitet …</h1>
-		<p class="text-lg opacity-80">
-			Das dauert bei manchen Zahlungsarten einen Moment. Sobald sie bestätigt ist, bekommst du eine
-			E-Mail von uns.
-		</p>
-	{:else}
-		<h1 class="text-3xl mb-3">Zahlung nicht abgeschlossen</h1>
-		<p class="text-lg opacity-80">
-			Wir konnten deine Zahlung nicht bestätigen — es wurde nichts abgebucht.
+		<p class="text-6xl mb-4">⏳</p>
+		<h1 class="t-title mb-3">Deine Zahlung wird noch verarbeitet</h1>
+		<p class="t-lead">
+			Bei manchen Zahlungsarten dauert die Bestätigung einen Moment — du musst nichts weiter tun.
+			Danke, dass du das Klimadashboard unterstützt!
 		</p>
 		<div class="mt-6">
-			<a href="/donate" class="px-5 py-3 rounded-full bg-green-700 text-white font-bold"
-				>Nochmal versuchen</a
-			>
+			<Button variant="secondary" size="lg" class="!py-3" on:click={() => location.reload()}>Status aktualisieren</Button>
+		</div>
+	{:else if status === 'canceled'}
+		<h1 class="t-title mb-3">Zahlung nicht abgeschlossen</h1>
+		<p class="t-lead">
+			Kein Problem — es wurde nichts abgebucht. Du kannst es jederzeit noch einmal versuchen oder
+			ganz ohne Gebühren per Überweisung spenden.
+		</p>
+		<div class="mt-6 flex flex-wrap gap-3 justify-center">
+			<Button href={data.resumeUrl ?? '/donate'} size="lg" class="!py-3 !bg-green-700 hover:!bg-green-800 !text-white">{data.resumeUrl ? 'Zur Zahlung zurück' : 'Nochmal versuchen'}</Button>
+			<Button href="/donate#ueberweisung" variant="secondary" size="lg" class="!py-3">Per Überweisung spenden</Button>
+		</div>
+	{:else if status === 'unknown'}
+		<!-- No cookie: typically a banking app (eps) sent the donor back in another
+		     browser. The payment may well have gone through, so don't say it failed. -->
+		<h1 class="t-title mb-3">Danke, dass du spenden möchtest!</h1>
+		<p class="t-lead">
+			Den Stand deiner Zahlung können wir in diesem Browser leider nicht abrufen. Sobald sie bei
+			uns eingegangen ist, bekommst du eine Bestätigung per E-Mail. Kommt innerhalb einer Stunde keine,
+			ist die Zahlung nicht durchgegangen — dann versuch es gern noch einmal.
+		</p>
+		<div class="mt-6 flex flex-wrap gap-3 justify-center">
+			<Button href="/donate" variant="secondary" size="lg" class="!py-3">Zurück zur Spendenseite</Button>
+		</div>
+	{:else}
+		<h1 class="t-title mb-3">Zahlung nicht abgeschlossen</h1>
+		<p class="t-lead">
+			Die Zahlung ist leider nicht durchgegangen — es wurde nichts abgebucht.
+		</p>
+		<div class="mt-6 flex flex-wrap gap-3 justify-center">
+			<Button href="/donate" size="lg" class="!py-3 !bg-green-700 hover:!bg-green-800 !text-white">Nochmal versuchen</Button>
+			<Button href="/donate#ueberweisung" variant="secondary" size="lg" class="!py-3">Per Überweisung spenden</Button>
 		</div>
 	{/if}
 </div>

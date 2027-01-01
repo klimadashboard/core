@@ -5,11 +5,11 @@
 </script>
 
 <div class="container p-4 py-16">
-	<h1 class="text-4xl mb-4 text-balance">
+	<h1 class="t-title mb-4">
 		{isEn ? 'You’re confirmed!' : 'Deine Adresse ist bestätigt!'}
 	</h1>
 
-	<p class="text-lg mt-1">
+	<p class="t-lead mt-1">
 		{isEn
 			? 'You will now receive our newsletter.'
 			: 'Du erhältst ab sofort unseren Newsletter. Danke für deine Anmeldung!'}

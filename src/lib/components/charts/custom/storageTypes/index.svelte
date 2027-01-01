@@ -131,12 +131,12 @@
 	{@const pctValue = pctLabel === '<1' ? 0.5 : parseFloat(pctLabel) || 0}
 	<div class="min-w-0">
 		<div class="flex items-baseline gap-1">
-			<span class="text-3xl font-condensed">{value}</span>
-			{#if unit}<span class="text-sm font-medium">{unit}</span>{/if}
+			<span class="t-display-sm">{value}</span>
+			{#if unit}<span class="t-small">{unit}</span>{/if}
 		</div>
 		{#if pctLabel && pctLabel !== '0'}
 			<div
-				class="max-w-full inline-flex items-center gap-1 text-sm font-medium px-2 py-1 rounded-full bg-gray-200 dark:bg-gray-500/40 text-emerald-600 dark:text-emerald-400 mt-2"
+				class="max-w-full inline-flex items-center gap-1 t-small px-2 py-1 rounded-full bg-gray-200 dark:bg-gray-500/40 text-emerald-600 dark:text-emerald-400 mt-2"
 			>
 				{@render shareIcon(pctValue)}
 				<span class="truncate">{pctLabel}% Anteil an Gesamt</span>
@@ -144,7 +144,7 @@
 		{/if}
 		{#if addedText}
 			<div
-				class="max-w-full inline-flex items-center gap-1 text-sm font-medium px-2 py-1 rounded-full bg-green-200 dark:bg-green-400/40 text-emerald-600 dark:text-emerald-400 mt-2"
+				class="max-w-full inline-flex items-center gap-1 t-small px-2 py-1 rounded-full bg-green-200 dark:bg-green-400/40 text-emerald-600 dark:text-emerald-400 mt-2"
 			>
 				{@render trendIcon()}
 				<span class="truncate">{addedText}</span>
@@ -191,7 +191,7 @@
 					{/if}
 
 					<div class="flex-1 p-4">
-						<h3 class="text-lg leading-none font-semibold flex items-center gap-2">
+						<h3 class="t-label flex items-center gap-2">
 							{#if categoryColorMap[type.key]}
 								<span
 									class="inline-block w-2.5 h-2.5 rounded-full flex-shrink-0"

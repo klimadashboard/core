@@ -54,7 +54,7 @@
 	</button>
 	<label
 		for={id}
-		class="text-sm text-gray-700 dark:text-gray-300 cursor-pointer select-none"
+		class="t-small cursor-pointer select-none"
 		class:cursor-not-allowed={disabled}
 	>
 		{label}

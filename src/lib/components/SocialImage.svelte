@@ -181,8 +181,6 @@
 	}
 
 	.social-eyebrow {
-		text-transform: uppercase;
-		letter-spacing: 0.1em;
 		font-weight: 600;
 	}
 

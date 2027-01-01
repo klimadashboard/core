@@ -1,8 +1,8 @@
 <!-- to add: chart federal states -->
 <script>
+	import { RangeSlider } from '$lib/components/ui';
 	import { onMount } from 'svelte';
-	import { scaleLinear, scaleOrdinal, scaleBand } from 'd3-scale';
-	import { stack } from 'd3-shape';
+	import { scaleLinear, scaleBand } from 'd3-scale';
 	import { min, extent, max } from 'd3-array';
 	import { geoPath, geoAlbers } from 'd3-geo';
 	import topo from './austria.json';
@@ -243,16 +243,11 @@
 </script>
 
 <div class="container mx-auto" style="">
-	<div class="">
-		<div class="flex gap-2">
-			<input
-				type="range"
-				min="1990"
-				max={maxYear}
-				bind:value={selectedYear}
-				aria-label="Jahr auswählen"
-			/>
-			<p class="text-sm text-gray-600">{selectedYear}</p>
+	<div>
+		<div class="flex gap-2 items-center">
+			<div class="w-56">
+				<RangeSlider label="Jahr" bind:value={selectedYear} min={1990} max={maxYear} small />
+			</div>
 			{#if !playing}
 				<button on:mousedown={() => playAnimation(false)} aria-label="Play">
 					<IconPlayerPlay size={24} />
@@ -267,7 +262,7 @@
 		<div class="flex gap-2 mt-4 overflow-x-scroll">
 			{#each sectors as sector}
 				<button
-					class="bg-{sector.color} flex space-x-2 items-center rounded-full font-semibold uppercase tracking-wide px-4 py-2 text-white text-sm {selectedSectors.includes(
+					class="bg-{sector.color} flex space-x-2 items-center rounded-full t-label px-4 py-2 text-white {selectedSectors.includes(
 						sector.key
 					)
 						? 'opacity-100'
@@ -279,15 +274,15 @@
 
 					{#if activeState}
 						<div class="text-left flex items-center gap-2 -my-2 pr-14">
-							<div class="flex flex-col shrink-0 leading-tight text-xs">
-								<p class="">
+							<div class="flex flex-col shrink-0 t-meta text-current">
+								<p>
 									{formatNumber(
 										data.find((d) => d.year == selectedYear && d.region == activeState)[
 											sector.key.replace('_percapita', '')
 										]
 									)} t gesamt
 								</p>
-								<p class="">
+								<p>
 									{formatNumber(
 										data.find((d) => d.year == selectedYear && d.region == activeState)[sector.key]
 									)} t pro Kopf
@@ -302,22 +297,20 @@
 		</div>
 	</div>
 
-	<div class="" style="height: 80vh">
+	<div style="height: 80vh">
 		<section
 			class="xl:-mx-4 my-4 h-full"
 			bind:clientHeight={chartHeight}
 			bind:clientWidth={chartWidth}
 		>
 			<svg width={'100%'} height={'100%'}>
-				<g class="text-sm text-gray-400 cursor-pointer">
+				<g class="t-meta cursor-pointer">
 					<text
 						x="20"
 						dominant-baseline="hanging"
 						fill="currentColor"
 						role="presentation"
-								on:mousedown={() =>
-								role="presentation"
-							> (sortKey = 'emissions')}
+								on:mousedown={() => (sortKey = 'emissions')}
 						on:mousedown={() => (sortAscending = !sortAscending)}
 					>
 						Treibhausgas-Emissionen pro Kopf
@@ -332,9 +325,7 @@
 						fill="currentColor"
 						x="-19"
 						role="presentation"
-								on:mousedown={() =>
-								role="presentation"
-							> (sortKey = 'population')}
+								on:mousedown={() => (sortKey = 'population')}
 						on:mousedown={() => (sortAscending = !sortAscending)}
 					>
 						{#if sortKey == 'population'}
@@ -380,7 +371,7 @@
 											</g>
 										{/if}
 
-										<g class="text-white text-xs font-bold">
+										<g class="t-meta font-semibold text-white">
 											{#if activeState == state && dimensions.width > 30 + sectors.find((s) => s.key == sector).label.length * 8 && dimensions.height > 30}
 												<text
 													fill="currentColor"
@@ -412,9 +403,7 @@
 											height={dimensions.height}
 											fill="transparent"
 											role="presentation"
-								on:mouseover={() =>
-								role="presentation"
-							> (activeState = state)}
+								on:mouseover={() => (activeState = state)}
 											on:focus={() => (activeState = state)}
 											on:mouseout={() => (activeState = '')}
 											on:blur={() => (activeState = '')}
@@ -430,10 +419,10 @@
 										padding) /
 										2})"
 								>
-									<text dominant-baseline="auto" class="text-sm text-black fill-current"
+									<text dominant-baseline="auto" class="t-small fill-current"
 										>{state}</text
 									>
-									<g class="text-gray-400 text-xs fill-current">
+									<g class="t-meta fill-current">
 										<text dominant-baseline="hanging" y="6"
 											>{formatNumber(
 												data.find((d) => d.region == state && d.year == selectedYear).KSG
@@ -454,13 +443,13 @@
 										padding) /
 										2 || 0})"
 								>
-									<text dominant-baseline="middle" class="text-sm text-black fill-current"
+									<text dominant-baseline="middle" class="t-small fill-current"
 										>{state}</text
 									>
 									{#if activeState == state}
 										<g
 											transform="translate({state.length * 7.5 || 0},0)"
-											class="text-gray-400 text-xs fill-current"
+											class="t-meta fill-current"
 										>
 											<text dominant-baseline="auto"
 												>{formatNumber(
@@ -485,9 +474,7 @@
 					transform="translate({chartWidth - 24 || 0}, 0)"
 					class="cursor-pointer"
 					role="presentation"
-								on:mousedown={() =>
-								role="presentation"
-							> (openMap = !openMap)}
+								on:mousedown={() => (openMap = !openMap)}
 				>
 					<IconMap size={24} />
 				</g>
@@ -511,9 +498,7 @@
 									stroke="#FFFFFF"
 									strokeWidth="1"
 									role="presentation"
-								on:mouseup={() =>
-								role="presentation"
-							> handleMouseOver(feature)}
+								on:mouseup={() => handleMouseOver(feature)}
 									on:touchstart={() => handleMouseOver(feature)}
 									on:mouseover={() => (activeState = feature.properties.name)}
 									on:focus={() => (activeState = feature.properties.name)}

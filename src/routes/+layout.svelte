@@ -1,4 +1,5 @@
 <script>
+	let { children } = $props();
 	import '$lib/app.css';
 	import { page } from '$app/state';
 	import { glossaryItem } from '$lib/stores/glossary';
@@ -6,9 +7,15 @@
 	import { onMount } from 'svelte';
 	import { PUBLIC_VERSION } from '$env/static/public';
 	import { serializeJsonLd } from '$lib/utils/jsonld';
+	import { installTooltipDismiss } from '$lib/utils/tooltipDismiss';
 	import dayjs from 'dayjs';
 	import 'dayjs/locale/de';
 	import 'dayjs/locale/en';
+	import { setRegionNameOverrides } from '$lib/utils/regionPhrase';
+
+	// Before any chart builds its texts: "in der Metropolregion Nürnberg", "im Saarland" …
+	setRegionNameOverrides(page.data.regionNameOverrides);
+	$effect.pre(() => setRegionNameOverrides(page.data.regionNameOverrides));
 
 	const isEmbed = $derived(page.url.pathname.startsWith('/embed/'));
 
@@ -57,7 +64,8 @@
 	);
 
 	let title = $state(
-		page.data.content?.seo?.title ||
+		(page.data.embedTitle && page.data.embedTitle + ' | ' + page.data.site.translations[0]?.title) ||
+			page.data.content?.seo?.title ||
 			page.data.content?.title + ' | ' + page.data.site.translations[0]?.title
 	);
 	let image = $state(
@@ -80,9 +88,11 @@
 		}
 
 		document.addEventListener('click', handleGlobalClick);
+		const removeTooltipDismiss = installTooltipDismiss();
 
 		return () => {
 			document.removeEventListener('click', handleGlobalClick);
+			removeTooltipDismiss();
 		};
 	});
 
@@ -139,6 +149,6 @@
 		{#if $glossaryItem}
 			<Glossary />
 		{/if}
-		<slot />
+		{@render children?.()}
 	</div>
 </div>

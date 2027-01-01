@@ -17,7 +17,7 @@
 	hasTrack={false}
 >
 	<div class="flex border-b items-end pb-1">
-		<h3 class="uppercase font-bold tracking-wide">{block.title}</h3>
+		<h3 class="t-label">{block.title}</h3>
 		<div class="flex ml-auto splide__arrows">
 			<button class="splide__arrow splide__arrow--prev" aria-label="Previous"
 				><svg
@@ -65,13 +65,13 @@
 						{#if file.title || file.description || file.copyright}
 							<div class="absolute bg-white p-3 bottom-3 left-3 max-w-[80%]">
 								{#if file.title}
-									<p class="font-bold">{file.title}</p>
+									<p class="t-label">{file.title}</p>
 								{/if}
 								{#if file.description}
-									<p>{file.description}</p>
+									<p class="t-small">{file.description}</p>
 								{/if}
 								{#if file.copyright}
-									<p class="text-sm text-gray-700">&copy; {file.copyright}</p>
+									<p class="t-meta">&copy; {file.copyright}</p>
 								{/if}
 							</div>
 						{/if}

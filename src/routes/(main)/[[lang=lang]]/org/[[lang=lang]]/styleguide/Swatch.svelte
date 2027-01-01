@@ -1,0 +1,48 @@
+<!--
+	Farbfeld mit Hex-Wert, Token-Name und Eignung nach WCAG auf hellem (Weiß) und dunklem Grund (gray-900,
+	die Kartenfarbe; strenger als der Seitenhintergrund gray-950): Text ab 4,5:1, Grafik und große Schrift
+	ab 3:1, sonst nur als Fläche.
+	`hex` muss ein 6-stelliger Hex-Wert sein (für die Kontrastberechnung).
+-->
+<script lang="ts">
+	import { contrast, luminanceOf } from '$lib/utils/themedColor';
+	let { hex, name = '', token = '', compact = false } = $props<{
+		hex: string;
+		name?: string;
+		token?: string;
+		compact?: boolean;
+	}>();
+
+	// Karte im Dunkelmodus: gray-900 (#18181B). Grafiken stehen auf Karten, Text auch auf gray-950
+	const DARK = luminanceOf('#18181B');
+
+	const lum = $derived(luminanceOf(hex));
+	const onLight = $derived(contrast(lum, 1));
+	const onDark = $derived(contrast(lum, DARK));
+	const fmt = (v: number) => v.toFixed(1).replace('.', ',');
+	const use = (v: number) => (v >= 4.5 ? 'Text' : v >= 3 ? 'Grafik' : 'nur Fläche');
+	const tone = (v: number) =>
+		v >= 4.5
+			? 'text-gray-900 dark:text-gray-100'
+			: v >= 3
+				? ''
+				: 'text-red-800 dark:text-red-300';
+</script>
+
+<figure class="flex flex-col">
+	<div
+		class="rounded-lg border border-black/10 dark:border-white/10 {compact ? 'h-14' : 'h-24'}"
+		style="background-color: {hex};"
+	></div>
+	<figcaption class="mt-1.5 t-small">
+		{#if name}<span class="t-label block">{name}</span>{/if}
+		<span class="font-mono t-meta uppercase">{hex}</span>
+		{#if token}<span class="font-mono t-meta block">{token}</span>{/if}
+		<span class="t-meta text-current block tabular-nums mt-0.5">
+			<span class={tone(onLight)} title="Kontrast auf Weiß {fmt(onLight)}:1">hell: {use(onLight)}{compact ? '' : ` · ${fmt(onLight)}`}</span>
+		</span>
+		<span class="t-meta text-current block tabular-nums">
+			<span class={tone(onDark)} title="Kontrast auf gray-900 {fmt(onDark)}:1">dunkel: {use(onDark)}{compact ? '' : ` · ${fmt(onDark)}`}</span>
+		</span>
+	</figcaption>
+</figure>

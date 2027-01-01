@@ -23,7 +23,7 @@
 >
 	<div class="relative mx-auto max-w-lg text-center">
 		<p
-			class="mb-4 inline-flex items-center gap-1.5 rounded-full bg-green-600/10 px-3 py-1 text-xs font-bold tracking-wide text-green-700 uppercase dark:text-green-400"
+			class="mb-4 inline-flex items-center gap-1.5 rounded-full bg-green-600/10 px-3 py-1 t-label text-green-700 dark:text-green-400"
 		>
 			<svg
 				xmlns="http://www.w3.org/2000/svg"
@@ -40,13 +40,13 @@
 					d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"
 				/></svg
 			>
-			Gemeinnützig &middot; keine Paywall
+			Gemeinnützig | keine Paywall
 		</p>
 
-		<h2 class="text-3xl leading-tight font-bold text-balance md:text-4xl">
+		<h2 class="t-section text-balance">
 			{@html block.title}
 		</h2>
-		<p class="mt-3 text-lg leading-snug text-balance opacity-80">
+		<p class="mt-3 t-lead text-balance">
 			{@html block.text}
 		</p>
 
@@ -56,7 +56,7 @@
 					{@const amount = parseAmount(l.label)}
 					<a
 						href={donateHref(amount)}
-						class="flex-shrink-0 rounded-full border border-current/15 py-2.5 px-4 font-bold transition-colors hover:border-green-600 hover:bg-green-600 hover:text-white"
+						class="flex-shrink-0 rounded-full border border-current/15 py-2.5 px-4 t-small font-semibold transition-colors hover:border-green-600 hover:bg-green-600 hover:text-white"
 					>
 						{l.label}
 					</a>
@@ -66,7 +66,7 @@
 
 		<a
 			href={DONATE_URL}
-			class="mt-5 inline-flex items-center gap-2 rounded-full bg-green-600 px-6 py-3 text-lg font-bold text-white transition-colors hover:bg-green-700"
+			class="mt-5 inline-flex items-center gap-2 rounded-full bg-green-600 px-6 py-3 t-body font-semibold text-white transition-colors hover:bg-green-700"
 		>
 			Jetzt spenden
 			<svg

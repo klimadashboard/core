@@ -1,12 +1,16 @@
 <!-- $lib/components/charts/custom/storageExplorer/index.svelte -->
 <script lang="ts">
+	import { createRegionSwitch } from '$lib/utils/regionSwitch';
+	import ChartSettings from '$lib/components/charts/ChartSettings.svelte';
 	import type { ChartData } from '$lib/components/charts/types';
 	import type { Region } from '$lib/utils/getRegion';
 	import Switch from '$lib/components/Switch.svelte';
+	import RegionDrilldown from '$lib/components/charts/RegionDrilldown.svelte';
 	import YearlyBarView from './YearlyBarView.svelte';
 	import CumulativeAreaView from './CumulativeAreaView.svelte';
 	import {
 		fetchStorageData,
+		emptyStorageRows,
 		getViewLabels,
 		getViewIcons,
 		getMetricLabels,
@@ -31,7 +35,7 @@
 
 	// Config from Directus
 	$: config = chart.config || {};
-	$: initialView = (config.initialView as ViewMode) || 'yearly';
+	$: initialView = (config.initialView as ViewMode) || 'cumulative';
 	$: showViewSwitcher = config.showViewSwitcher !== false;
 
 	// State
@@ -58,25 +62,35 @@
 		icon: metricIcons[metric]
 	}));
 
-	// Fetch data when region changes
+	// Region shown in the chart: the card's region, or a Kreis / Gemeinde inside it
+	const picked = createRegionSwitch();
+	$: picked.follow(region);
+	$: activeRegion = $picked ?? region;
+
+	// Fetch data when the shown region changes
 	$: if (!regionLoading) {
-		loadData();
+		loadData(activeRegion);
 	}
 
-	async function loadData() {
+	let loadToken = 0;
+	async function loadData(target: Region | null) {
 		dataLoading = true;
+		const token = ++loadToken;
 		try {
-			const result = await fetchStorageData(region, 'month');
+			const result = await fetchStorageData(target, 'month');
+			if (token !== loadToken) return;
 			sharedData = (result.by_period || []).filter(
 				(d) => String(d.period) >= MONTHLY_START
 			);
+			// No storage system at all: zero rows, so the card shows an empty chart instead of vanishing
+			if (!result.by_period?.length) sharedData = emptyStorageRows();
 			sharedUpdateDate = result.update_date;
 		} catch (e) {
 			console.error('[storageExplorer] Error loading data:', e);
 			sharedData = [];
 			sharedUpdateDate = null;
 		} finally {
-			dataLoading = false;
+			if (token === loadToken) dataLoading = false;
 		}
 	}
 
@@ -90,17 +104,21 @@
 </script>
 
 <div class="storage-explorer">
-	{#if showViewSwitcher}
-		<div class="mb-4 flex flex-wrap gap-2">
+	<ChartSettings>
+		{#if showViewSwitcher}
 			<Switch views={switchViews} activeView={currentView} on:itemClick={handleViewSwitch} />
 			<Switch views={switchMetrics} activeView={currentMetric} on:itemClick={handleMetricSwitch} />
+		{/if}
+		<!-- Row 2: region (drill down to any Kreis / Gemeinde) -->
+		<div class="flex w-full flex-wrap items-center gap-x-4 gap-y-2 empty:hidden">
+			<RegionDrilldown {region} activeId={activeRegion?.id ?? null} onSelect={picked.select} levelsAbove />
 		</div>
-	{/if}
+	</ChartSettings>
 
 	<div class="chart-container">
 		{#if currentView === 'yearly'}
 			<YearlyBarView
-				{region}
+				region={activeRegion}
 				{regionLoading}
 				{onChartData}
 				data={sharedData}
@@ -110,7 +128,7 @@
 			/>
 		{:else if currentView === 'cumulative'}
 			<CumulativeAreaView
-				{region}
+				region={activeRegion}
 				{regionLoading}
 				{onChartData}
 				data={sharedData}
