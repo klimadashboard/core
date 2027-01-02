@@ -6,12 +6,15 @@
 <script>
 	import FoldButton from '$lib/components/fold/FoldButton.svelte';
 	import FoldPanel from '$lib/components/fold/FoldPanel.svelte';
+	import { splitSources } from '$lib/utils/splitSources';
 
 	/** @type {{ block: { question: string, answer: string } }} */
 	let { block } = $props();
 
 	const uid = $props.id();
 	let open = $state(false);
+	let sourcesOpen = $state(false);
+	const answer = $derived(splitSources(block.answer));
 </script>
 
 <div class="my-6 container">
@@ -43,8 +46,22 @@
 						itemprop="text"
 						class="[&_.container]:px-0 [&_.container]:my-0 [&_.container]:max-w-none [&>:first-child]:mt-0 [&>:last-child]:mb-0"
 					>
-						{@html block.answer}
+						{@html answer.text}
 					</div>
+					<!-- Numbered sources at the end of the answer: small and folded -->
+					{#if answer.sources.length}
+						<details bind:open={sourcesOpen} class="t-small mt-4">
+							<summary>
+								{answer.sources.length === 1 ? 'Quelle' : `${answer.sources.length} Quellen`}
+								{sourcesOpen ? 'ausblenden' : 'anzeigen'}
+							</summary>
+							<ol class="t-meta mt-2 list-decimal space-y-1 pl-5 [&_a]:border-b-0!">
+								{#each answer.sources as source, i (i)}
+									<li>{@html source}</li>
+								{/each}
+							</ol>
+						</details>
+					{/if}
 				</div>
 			</FoldPanel>
 		</div>
