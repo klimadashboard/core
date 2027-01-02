@@ -3,6 +3,7 @@
 	// The sub-sector breakdown lives in its own chart: universityEmissionsBreakdown.
 	import { page } from '$app/state';
 	import { Chart, AxisX, AxisY, Tooltip } from '$lib/components/charts/primitives';
+	import Switch from '$lib/components/Switch.svelte';
 	import { formatNumber } from '$lib/utils/formatters';
 	import type { ChartData } from '$lib/components/charts/types';
 	import type { Region } from '$lib/utils/getRegion';
@@ -26,6 +27,7 @@
 	} from './config';
 	import { CATEGORY_ICONS as ICONS } from './icons';
 	import UniversityPicker from './UniversityPicker.svelte';
+	import EmissionLines from './EmissionLines.svelte';
 	import { onDestroy } from 'svelte';
 	import { selection, selectedSlugNow } from './selection';
 	import { tint, textOn } from './colors';
@@ -171,9 +173,19 @@
 			: 0;
 	$: showsHatching = stacked.some((b) => b.segments.some((s) => s.hatched > 0));
 
+	// Tons, or each sector's share of the year's total. Shares always refer to all sectors (in the
+	// drill-down: to the whole sector), so hiding a sector shortens the bar but keeps the percentages.
+	let display: 'absolute' | 'percent' = 'absolute';
+	$: isPercent = display === 'percent';
+
 	// Stacked bars over time (main sectors, or the sub-sectors of the drilled sector)
 	$: stacked = years.map((y) => {
 		let acc = 0;
+		const whole = (drillCat ? [drillCat] : CATEGORIES).reduce(
+			(sum, c) => sum + categoryTotal(rows, y, c.key, accounting),
+			0
+		);
+		const scale = isPercent ? (whole ? 100 / whole : 0) : 1;
 		const parts = drillCat
 			? subSeries.map((s) => ({
 					key: s.key,
@@ -195,16 +207,25 @@
 				}));
 		const segments = parts
 			.map((p) => {
-				const seg = { ...p, y0: acc, y1: acc + p.value };
-				acc += p.value;
+				const height = p.value * scale;
+				const seg = {
+					...p,
+					hatched: p.hatched * scale,
+					share: whole ? (p.value / whole) * 100 : 0,
+					y0: acc,
+					y1: acc + height
+				};
+				acc += height;
 				return seg;
 			})
 			.filter((s) => s.value > 0);
-		return { label: String(y), year: y, total: acc, segments };
+		const tons = segments.reduce((sum, s) => sum + s.value, 0);
+		return { label: String(y), year: y, total: acc, tons, segments };
 	});
 	// Axis maximum over both accounting methods, so switching never rescales
-	$: yMax =
-		Math.max(
+	$: yMax = isPercent
+		? 100
+		: Math.max(
 			0,
 			...(['location_based', 'market_based'] as AccountingType[]).flatMap((acc) =>
 				years.map((y) =>
@@ -228,6 +249,77 @@
 	}
 
 	const formatT = (v: number) => `${formatNumber(v, 0)} t`;
+	const formatShare = (v: number) => (v > 0 && v < 0.5 ? '< 1 %' : `${formatNumber(v, 0)} %`);
+	$: formatSegment = (s: { value: number; share: number }) =>
+		isPercent ? `${formatShare(s.share)} (${formatT(s.value)})` : formatT(s.value);
+
+	// Tooltip per year, the same for bars and lines
+	$: tooltips = new Map(
+		stacked.map((bar) => {
+			const reported = yearTotal(rows, bar.year, accounting);
+			return [
+				bar.year,
+				{
+					title: COVID_YEARS.includes(bar.year) ? `${bar.label} (Covid-19)` : bar.label,
+					items: [
+						...bar.segments.map((s) => ({ label: s.label, value: formatSegment(s), color: s.color })),
+						drillCat
+							? { label: `Summe ${drillCat.label}`, value: formatT(bar.tons) }
+							: { label: 'Summe laut Hochschule', value: reported !== null ? formatT(reported) : '–' }
+					]
+				}
+			] as const;
+		})
+	);
+
+	// Line view: only offered with enough years to show a development
+	const MIN_LINE_YEARS = 3;
+	let chartType: 'bars' | 'lines' = 'bars';
+	$: canShowLines = years.length >= MIN_LINE_YEARS;
+	$: showLines = canShowLines && chartType === 'lines';
+	// One line per visible sector (or sub-sector of the drilled sector), from the same values as the bars
+	$: lineSeries = (
+		drillCat
+			? subSeries.map((s) => ({ key: s.key, label: s.label, color: drillCat.color, fill: s.color, icon: undefined }))
+			: visibleCategories.map((c) => ({
+					key: c.key,
+					label: c.label,
+					color: c.color,
+					fill: c.color,
+					icon: ICONS[c.key]
+				}))
+	)
+		.map((s) => ({
+			...s,
+			points: stacked.flatMap((bar) => {
+				const seg = bar.segments.find((x) => x.key === s.key);
+				return seg
+					? [
+							{
+								year: bar.year,
+								value: isPercent ? seg.share : seg.value,
+								text: formatSegment(seg),
+								dashed: seg.hatched > 0
+							}
+						]
+					: [];
+			})
+		}))
+		.filter((s) => s.points.length);
+	// Like the bars: same axis for both accounting methods
+	$: lineMax = isPercent
+		? Math.max(1, ...lineSeries.flatMap((s) => s.points.map((p) => p.value))) * 1.05
+		: Math.max(
+				1,
+				...(['location_based', 'market_based'] as AccountingType[]).flatMap((acc) =>
+					years.flatMap((y) =>
+						lineSeries.map((s) =>
+							drillCat ? subValue(y, drillCat.key, s.key, acc) : categoryTotal(rows, y, s.key, acc)
+						)
+					)
+				)
+			) * 1.05;
+	$: hasYearGaps = years.some((y, i) => i > 0 && y - years[i - 1] > 1);
 
 	async function load() {
 		try {
@@ -264,7 +356,30 @@
 			{showAccountingSwitch}
 			bind:selectedSlug
 			bind:accounting
-		/>
+		>
+			{#if years.length}
+				<Switch
+					label="Darstellung"
+					views={[
+						{ key: 'absolute', label: 'Absolut' },
+						{ key: 'percent', label: 'Prozent' }
+					]}
+					activeView={display}
+					on:itemClick={(e) => (display = e.detail)}
+				/>
+			{/if}
+			{#if canShowLines}
+				<Switch
+					label="Diagrammtyp"
+					views={[
+						{ key: 'bars', label: 'Balken' },
+						{ key: 'lines', label: 'Linien' }
+					]}
+					activeView={chartType}
+					on:itemClick={(e) => (chartType = e.detail)}
+				/>
+			{/if}
+		</UniversityPicker>
 
 		<!-- Chart and university text side by side on large screens, text below the chart on small ones;
 		     without a text the chart keeps the full width -->
@@ -281,7 +396,7 @@
 <!-- university.description is shown by the universityText chart (page block above) -->
 
 			<!-- Development over time -->
-			<section class="flex flex-col gap-2" aria-label="Entwicklung der Emissionen (t CO₂e)">
+			<section class="flex flex-col gap-2" aria-label="Entwicklung der Emissionen ({isPercent ? 'Anteile in Prozent' : 't CO₂e'})">
 				{#if drillCat}
 					<div class="flex">
 						<button
@@ -347,6 +462,19 @@
 					{/each}
 				</ul>
 				{/if}
+				{#if showLines}
+					<EmissionLines
+						series={lineSeries}
+						{years}
+						yMax={lineMax}
+						{isPercent}
+						{isMobile}
+						{estimateYears}
+						{covidBands}
+						{tooltips}
+						onSelect={drillCat ? null : (key) => (drill = key)}
+					/>
+				{:else}
 				<Chart
 					onPointClick={drillCat ? null : handleBarClick}
 					data={stacked}
@@ -420,7 +548,7 @@
 										height={i ? Math.max(h - SEGMENT_GAP, Math.min(h, 1)) : h}
 										fill={seg.color}
 									>
-										<title>{seg.label}: {formatT(seg.value)}</title>
+										<title>{seg.label}: {formatSegment(seg)}</title>
 									</rect>
 									{#if seg.hatched}
 										{@const top = yScale(seg.y0 + seg.hatched)}
@@ -440,7 +568,9 @@
 								{@const g = iconGeom(xScale, yScale, bar.label, seg, bandwidth)}
 								{#if drillCat}
 									<!-- Sub-sector name inside the segment (not colour alone) -->
-									{@const text = fit(seg.label, barWidth)}
+									{@const withShare = `${seg.label} ${formatShare(seg.share)}`}
+									{@const text =
+										isPercent && fit(withShare, barWidth) === withShare ? withShare : fit(seg.label, barWidth)}
 									{#if g.h >= 16 && text}
 										<text
 											x={g.x + 10}
@@ -458,11 +588,32 @@
 										>
 									{/if}
 								{:else if g.h >= 24 && bandwidth >= 24}
+									<!-- Percent view: share next to the icon, in narrow bars below it -->
+									{@const beside = isPercent && barWidth >= 64}
+									{@const below = isPercent && !beside && barWidth >= 32 && g.h >= 48}
+									{@const iconX = beside ? g.x - 18 : g.x}
+									{@const iconY = below ? g.y - 9 : g.y}
+									{#if beside || below}
+										<text
+											x={beside ? g.x + 6 : g.x + 10}
+											y={beside ? g.y + 10 : g.y + 21}
+											dy="0.35em"
+											text-anchor={beside ? 'start' : 'middle'}
+											font-size={beside ? 14 : 12}
+											font-weight="600"
+											fill={textOn(seg.color, 1)}
+											stroke={seg.hatched ? seg.color : 'none'}
+											stroke-width="6"
+											stroke-linejoin="round"
+											paint-order="stroke"
+											style="pointer-events: none">{formatShare(seg.share)}</text
+										>
+									{/if}
 									{#if seg.hatched}
 										<!-- Plain disc, so the icon stays readable on the hatching -->
 										<circle
-											cx={g.x + 10}
-											cy={g.y + 10}
+											cx={iconX + 10}
+											cy={iconY + 10}
 											r={Math.min(14, g.h / 2 - 1)}
 											fill={seg.color}
 											style="pointer-events: none"
@@ -470,8 +621,8 @@
 									{/if}
 									<svelte:component
 										this={ICONS[seg.key]}
-										x={g.x}
-										y={g.y}
+										x={iconX}
+										y={iconY}
 										size={20}
 										color="white"
 										style="pointer-events: none"
@@ -485,8 +636,8 @@
 							{yScale}
 							{innerWidth}
 							{innerHeight}
-							format={(v) => formatNumber(v, 0)}
-							unit="t CO₂e"
+							format={(v) => (isPercent ? `${formatNumber(v, 0)} %` : formatNumber(v, 0))}
+							unit={isPercent ? '' : 't CO₂e'}
 						/>
 						<AxisX {xScale} {xDomain} {innerWidth} {innerHeight} format={String} />
 						{#each stacked.filter((b) => estimateYears.has(b.year)) as bar (bar.label)}
@@ -501,33 +652,22 @@
 
 					<svelte:fragment slot="tooltip" let:hover>
 						{#if hover.x !== null}
-							{@const bar = stacked.find((s) => s.label === hover.x)}
-							{#if bar}
-								{@const reported = yearTotal(rows, bar.year, accounting)}
-								<Tooltip
-									visible
-									x={hover.clientX}
-									y={hover.clientY}
-									title={COVID_YEARS.includes(bar.year) ? `${bar.label} (Covid-19)` : bar.label}
-									items={[
-										...bar.segments.map((s) => ({
-											label: s.label,
-											value: formatT(s.value),
-											color: s.color
-										})),
-										drillCat
-											? { label: `Summe ${drillCat.label}`, value: formatT(bar.total) }
-											: {
-													label: 'Summe laut Hochschule',
-													value: reported !== null ? formatT(reported) : '–'
-												}
-									]}
-								/>
+							{@const tip = tooltips.get(Number(hover.x))}
+							{#if tip}
+								<Tooltip visible x={hover.clientX} y={hover.clientY} title={tip.title} items={tip.items} />
 							{/if}
 						{/if}
 					</svelte:fragment>
 				</Chart>
-				{#if showsHatching}
+				{/if}
+				{#if showLines && hasYearGaps}
+					<p class="t-meta">Punkte: Jahre mit Daten. Für die Jahre dazwischen liegen keine Werte vor.</p>
+				{/if}
+				{#if showsHatching && showLines}
+					<p class="t-meta">
+						Gestrichelt: Pendeln vor {newCommutingMethod} mit anderer Erhebungsmethode, daher nicht direkt vergleichbar
+					</p>
+				{:else if showsHatching}
 					<p class="t-meta flex items-start gap-2">
 						<span
 							class="mt-0.5 inline-block h-3 w-6 shrink-0 rounded-sm"

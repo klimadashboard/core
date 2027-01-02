@@ -79,4 +79,6 @@
 			{/if}
 		</div>
 	{/if}
+	<!-- Further controls of a single chart -->
+	<slot />
 </div>

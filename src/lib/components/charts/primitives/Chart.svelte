@@ -18,6 +18,8 @@
 	export let yMin: number | null = null;
 	export let yMax: number | null = null;
 	export let padding: number = 0.2;
+	/** Linear x only: free space (px) left and right of the data, so marks do not touch the axis labels */
+	export let xInset: number = 0;
 	/** Optional click handler: receives the hovered x value and the y value under the pointer */
 	export let onPointClick:
 		| ((p: { x: any; yValue: number; clientX: number; clientY: number }) => void)
@@ -64,7 +66,7 @@
 		innerWidth > 0
 			? xType === 'band'
 				? scaleBand().domain(xDomain).range([0, innerWidth]).padding(padding)
-				: scaleLinear().domain(xDomain).range([0, innerWidth])
+				: scaleLinear().domain(xDomain).range([xInset, innerWidth - xInset])
 			: null;
 
 	$: yScale =
