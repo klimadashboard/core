@@ -169,7 +169,7 @@ const tableColumns: TableColumn[] = [
 /**
  * Card data for the selected university (falls back to the first named one).
  * Placeholders for the CMS heading/text, e.g.
- *   "{{bikePublicTransportFootStudents}} % der Studierenden der {{universityShort}} kamen {{year}} zu Fuß, mit dem Rad oder den Öffis."
+ *   "{{bikePublicTransportFootStudents}} % der {{respondents}} der {{universityShort}} kamen {{year}} zu Fuß, mit dem Rad oder den Öffis."
  */
 export function buildChartData(rows: ModalSplitRow[], slug?: string | null): ChartData {
 	const named = namedUniversities(rows);
@@ -204,6 +204,9 @@ export function buildChartData(rows: ModalSplitRow[], slug?: string | null): Cha
 			// newest survey year of the selected university (changes with the selection)
 			newestYear: splits.length ? Math.max(...splits.map((s) => s.year)) : '',
 			year: splits.length ? Math.max(...splits.map((s) => s.year)) : '',
+			// whom the "…Students" values describe ("… % der {{respondents}}"): some universities
+			// only report one combined value for students and staff
+			respondents: students?.group === 'total' ? 'Studierenden & Mitarbeiter:innen' : 'Studierenden',
 			footStudents: num(students?.values.foot),
 			bikeStudents: num(students?.values.bike),
 			publicTransportStudents: num(students?.values.public_transport),
