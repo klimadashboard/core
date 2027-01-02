@@ -68,6 +68,16 @@
 			: null;
 	$: newCommutingMethod = commutingMethodChange(rows);
 
+	// Logos in static/universities by university id. The compact ones (mdw, WU) have very small
+	// lettering and get more height. Without an entry the heading stands alone.
+	const LOGOS: Record<number, { file: string; size: string }> = {
+		1: { file: 'uni_wien.png', size: 'max-h-10 sm:max-h-12' },
+		2: { file: 'boku.webp', size: 'max-h-12 sm:max-h-14' },
+		17: { file: 'mdw.png', size: 'max-h-16 sm:max-h-20' },
+		21: { file: 'wu.webp', size: 'max-h-14 sm:max-h-[4.5rem]' }
+	};
+	$: logo = university ? (LOGOS[university.id] ?? null) : null;
+
 	// Emissions relative to one of the size figures below
 	const PER_OPTIONS = [
 		{ value: 'staff_fte', label: 'Vollzeitäquivalent' },
@@ -122,9 +132,19 @@
 		: ''}"
 >
 	{#if bare}
-		<h2 class="text-lg sm:text-xl font-semibold leading-tight">
-			{university ? `${university.name} – Kennzahlen auf einen Blick` : 'Kennzahlen auf einen Blick'}
-		</h2>
+		<div class="flex flex-col-reverse items-start gap-3 sm:flex-row sm:justify-between sm:gap-6">
+			<h2 class="text-lg sm:text-xl font-semibold leading-tight">
+				{university ? `${university.name} – Kennzahlen auf einen Blick` : 'Kennzahlen auf einen Blick'}
+			</h2>
+			{#if logo}
+				<!-- Decorative (the heading names the university); dark logos need a white panel in dark mode -->
+				{#key logo.file}
+					<div class="shrink-0 dark:rounded-lg dark:bg-white dark:p-2">
+						<img src="/universities/{logo.file}" alt="" class="block w-auto max-w-40 {logo.size}" />
+					</div>
+				{/key}
+			{/if}
+		</div>
 	{/if}
 	{#if loading}
 		<div class="h-[140px] bg-gray-100 dark:bg-gray-800 rounded animate-pulse"></div>
