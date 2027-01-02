@@ -21,6 +21,9 @@
 	/** Only whole-number ticks, for counts (no "0.2 Anlagen") */
 	export let integerTicks: boolean = false;
 
+	/** Always put the unit below the top tick label, e.g. if a background band starts at the axis */
+	export let unitBelow: boolean = false;
+
 	// Highest data value from the surrounding <Chart> (null if unknown)
 	const dataMax = getContext<Readable<number | null> | undefined>('chart-data-max') ?? readable(null);
 
@@ -34,7 +37,7 @@
 	 */
 	$: dataStaysBelowTopTick =
 		$dataMax !== null && topTick !== undefined && !!yScale && yScale($dataMax) - yScale(topTick) >= 14;
-	$: unitPlacement = innerWidth >= 400 && dataStaysBelowTopTick ? 'beside' : 'below';
+	$: unitPlacement = !unitBelow && innerWidth >= 400 && dataStaysBelowTopTick ? 'beside' : 'below';
 	$: showGrid = mode === 'all' || mode === 'grid';
 	$: showLabels = mode === 'all' || mode === 'labels';
 </script>

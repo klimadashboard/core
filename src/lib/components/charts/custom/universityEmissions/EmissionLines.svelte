@@ -261,6 +261,7 @@
 			{innerHeight}
 			format={(v) => (isPercent ? `${formatNumber(v, 0)} %` : formatNumber(v, 0))}
 			unit={isPercent ? '' : 't CO₂e'}
+			unitBelow={covidBands.length > 0}
 		/>
 		<AxisX {xScale} {xDomain} {innerWidth} {innerHeight} format={String} forceTicks={tickYears(xScale)} integerTicks />
 		{#each years.filter((y) => estimateYears.has(y)) as y (y)}

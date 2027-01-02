@@ -646,6 +646,7 @@
 							{innerHeight}
 							format={(v) => (isPercent ? `${formatNumber(v, 0)} %` : formatNumber(v, 0))}
 							unit={isPercent ? '' : 't CO₂e'}
+							unitBelow={covidBands.length > 0}
 						/>
 						<AxisX {xScale} {xDomain} {innerWidth} {innerHeight} format={String} />
 						{#each stacked.filter((b) => estimateYears.has(b.year)) as bar (bar.label)}
