@@ -204,8 +204,8 @@
 					</dd>
 					{#if change !== null && newCommutingMethod}
 						<dd class="t-meta mt-1">
-							Nicht direkt vergleichbar: Die Pendelemissionen werden seit {newCommutingMethod} mit einer anderen
-							Methode erhoben.
+							Nicht direkt vergleichbar: Die Pendelemissionen werden an der {university.short_name ??
+								university.name} seit {newCommutingMethod} mit einer anderen Methode erhoben.
 						</dd>
 					{/if}
 				</div>
