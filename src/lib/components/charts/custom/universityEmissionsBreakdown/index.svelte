@@ -18,6 +18,7 @@
 		matchesAccounting,
 		isCommuting,
 		commutingMethodChange,
+		comparisonBaseYear,
 		CATEGORIES,
 		SUBCATEGORY_LABELS,
 		fetchSubcategoryInfo,
@@ -101,11 +102,12 @@
 		return 0.3 + 0.4 * (years.length > 1 ? i / (years.length - 1) : 1);
 	};
 
-	/** Change between the first and the last year with data (independent of the selected year). */
+	/** Change from the first year outside the pandemic to the last year with data (independent of the selected year). */
 	function trendOf(byYear: Array<[number, number | null]>) {
 		const valid = byYear.filter(([, v]) => v !== null) as Array<[number, number]>;
 		if (valid.length < 2) return null;
-		const [fy, fv] = valid[0];
+		const base = comparisonBaseYear(valid.map(([y]) => y));
+		const [fy, fv] = valid.find(([y]) => y === base) ?? valid[0];
 		const [ly, lv] = valid[valid.length - 1];
 		if (!fv) return null;
 		const pct = ((lv - fv) / fv) * 100;
@@ -120,7 +122,7 @@
 	// Commuting: by default one bar (staff + students), split on demand
 	const COMMUTING_KEYS = ['commuting_staff', 'commuting_students'];
 	let splitCommuting = false;
-	// Change of the survey method: no percentage for sectors with commuting, and a footnote
+	// Change of the survey method: no percentage or arrow for commuting and its sector, and a footnote
 	// when the years before and after it are compared
 	$: methodChange = commutingMethodChange(rows);
 	$: newCommutingMethod = compareYears ? methodChange : null;
@@ -170,7 +172,11 @@
 							selected: y === selectedYear
 						})),
 					sortValue: valueIn(selectedYear as number) ?? -1,
-					trend: trendOf(years.map((y) => [y, valueIn(y) ?? null] as [number, number | null]))
+					// no arrow for commuting if its survey method changed in between
+					trend:
+						methodChange && isCommuting(key)
+							? null
+							: trendOf(years.map((y) => [y, valueIn(y) ?? null] as [number, number | null]))
 				};
 			})
 			.filter((i) => i.bars.length > 0);

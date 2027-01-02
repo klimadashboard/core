@@ -19,6 +19,7 @@
 		categoryTotal,
 		isCommuting,
 		commutingMethodChange,
+		COVID_YEARS,
 		CATEGORIES,
 		SUBCATEGORY_LABELS,
 		type AccountingType,
@@ -92,7 +93,6 @@
 	$: estimateYears = new Set(rows.filter((r) => r.is_estimate).map((r) => r.year));
 
 	// Pandemic years get a tinted background with a label; neighbouring bars share one band
-	const COVID_YEARS = [2020, 2021];
 	$: covidBands = years.reduce<Array<{ first: string; last: string }>>((bands, y, i) => {
 		if (!COVID_YEARS.includes(y)) return bands;
 		if (i > 0 && COVID_YEARS.includes(years[i - 1])) bands[bands.length - 1].last = String(y);
@@ -272,8 +272,15 @@
 		})
 	);
 
-	// Line view: only offered with enough years to show a development
-	const MIN_LINE_YEARS = 3;
+	// Line view: needs at least two years to draw a line
+	const MIN_LINE_YEARS = 2;
+	// National target for all public universities (Universitätsentwicklungsplan); so far only public
+	// universities are in the data. Shown with tons only: a share of emissions has no such target.
+	const TARGET = {
+		year: 2035,
+		label: 'Ziel 2035 klimaneutral',
+		source: ['(Gesamtösterreichischer', 'Universitätsentwicklungsplan', '2025–2030)']
+	};
 	let chartType: 'bars' | 'lines' = 'bars';
 	$: canShowLines = years.length >= MIN_LINE_YEARS;
 	$: showLines = canShowLines && chartType === 'lines';
@@ -471,6 +478,7 @@
 						{isMobile}
 						{estimateYears}
 						{covidBands}
+						target={isPercent ? null : TARGET}
 						{tooltips}
 						onSelect={drillCat ? null : (key) => (drill = key)}
 					/>
@@ -665,7 +673,7 @@
 				{/if}
 				{#if showsHatching && showLines}
 					<p class="t-meta">
-						Gestrichelt: Pendeln vor {newCommutingMethod} mit anderer Erhebungsmethode, daher nicht direkt vergleichbar
+						* Gestrichelt: Pendeln vor {newCommutingMethod} mit anderer Erhebungsmethode, daher nicht direkt vergleichbar
 					</p>
 				{:else if showsHatching}
 					<p class="t-meta flex items-start gap-2">

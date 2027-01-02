@@ -210,6 +210,17 @@ export const hasBothAccountings = (rows: EmissionRow[]) =>
 export const availableYears = (rows: EmissionRow[]) =>
 	[...new Set(rows.map((r) => r.year))].sort((a, b) => a - b);
 
+/** Pandemic years: marked in the chart and not used as the base of a comparison */
+export const COVID_YEARS = [2020, 2021];
+
+/**
+ * Year the newest one is compared with: the first year outside the pandemic (e.g. WU: 2022, not
+ * 2021). If only the newest year is left, the first year with data.
+ */
+export function comparisonBaseYear(years: number[]): number | undefined {
+	return years.slice(0, -1).find((y) => !COVID_YEARS.includes(y)) ?? years[0];
+}
+
 /** Reported total for a year ("Summe" rows) or null when the university reports none. */
 export function yearTotal(
 	rows: EmissionRow[],
@@ -274,7 +285,7 @@ export function sourcesOf(rows: EmissionRow[], year: number | null): Array<{ lab
 
 /**
  * Fills {placeholders} in a university text (universities.description) from the emission data,
- * so figures in the text stay in sync with the charts. Newest year vs. first year:
+ * so figures in the text stay in sync with the charts. Newest year vs. comparisonBaseYear:
  *   {year} {first_year}
  *   {total_market} {total_location}            e.g. "43.534 t CO₂e"
  *   {reduction_market} {reduction_location}     change as an amount, e.g. "30 %"
@@ -285,7 +296,7 @@ export function sourcesOf(rows: EmissionRow[], year: number | null): Array<{ lab
 export function fillUniversityPlaceholders(text: string, rows: EmissionRow[]): string {
 	const years = availableYears(rows);
 	const year = years.at(-1);
-	const first = years[0];
+	const first = comparisonBaseYear(years);
 	if (year === undefined || first === undefined) return text;
 
 	const t = (v: number | null) => (v === null ? null : `${formatNumber(v, 0)} t CO₂e`);
@@ -404,10 +415,10 @@ export function buildChartData(
 	const rows = allRows.filter((r) => r.university === university.id);
 	const years = availableYears(rows);
 	const year = selectedYear && years.includes(selectedYear) ? selectedYear : years.at(-1);
-	const first = years[0];
+	const first = comparisonBaseYear(years);
 	const total = year !== undefined ? yearTotal(rows, year, accounting) : null;
 	const firstTotal = first !== undefined ? yearTotal(rows, first, accounting) : null;
-	// Relative change since the first year with data (null if not comparable, e.g. because the
+	// Relative change since the comparison base year (null if not comparable, e.g. because the
 	// commuting survey method changed in between: then the heading leaves the change out)
 	const change =
 		total !== null && firstTotal && year !== first && commutingMethodChange(rows) === null

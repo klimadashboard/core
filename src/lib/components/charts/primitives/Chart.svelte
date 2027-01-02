@@ -20,6 +20,8 @@
 	export let padding: number = 0.2;
 	/** Linear x only: free space (px) left and right of the data, so marks do not touch the axis labels */
 	export let xInset: number = 0;
+	/** Linear x only: end of the axis beyond the last data point, e.g. a target year */
+	export let xMax: number | null = null;
 	/** Optional click handler: receives the hovered x value and the y value under the pointer */
 	export let onPointClick:
 		| ((p: { x: any; yValue: number; clientX: number; clientY: number }) => void)
@@ -39,7 +41,7 @@
 
 	// X domain
 	$: xValues = data.map((d) => d[x]);
-	$: xDomain = xType === 'band' ? xValues : [min(xValues) ?? 0, max(xValues) ?? 1];
+	$: xDomain = xType === 'band' ? xValues : [min(xValues) ?? 0, xMax ?? max(xValues) ?? 1];
 
 	// Y domain
 	$: yFields = Array.isArray(y) ? y : [y];

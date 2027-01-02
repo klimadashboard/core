@@ -1,6 +1,6 @@
 <script lang="ts">
 	// Key figures of one university: emissions in the selected year, change since the
-	// first reported year, and emissions per staff member, student or m² (selectable);
+	// first reported year outside the pandemic, and emissions per staff member, student or m² (selectable);
 	// below them the size of the university (staff, students, floor area).
 	import { page } from '$app/state';
 	import { formatNumber, formatPercent } from '$lib/utils/formatters';
@@ -13,6 +13,7 @@
 		hasBothAccountings,
 		yearTotal,
 		commutingMethodChange,
+		comparisonBaseYear,
 		type AccountingType,
 		type University,
 		type EmissionRow
@@ -60,7 +61,7 @@
 	}
 
 	$: total = selectedYear !== null ? yearTotal(rows, selectedYear, accounting) : null;
-	$: firstYear = years[0] ?? null;
+	$: firstYear = comparisonBaseYear(years) ?? null;
 	$: firstTotal = firstYear !== null ? yearTotal(rows, firstYear, accounting) : null;
 	$: change =
 		total !== null && firstTotal && selectedYear !== firstYear

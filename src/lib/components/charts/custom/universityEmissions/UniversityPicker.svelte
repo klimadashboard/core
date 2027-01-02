@@ -48,8 +48,12 @@
 			/>
 		</div>
 	{/if}
+	<!-- Further controls of a single chart: next to the selector, the accounting switch then moves to
+	     its own row below -->
+	<slot />
 	{#if showAccountingSwitch}
-		<div class="relative flex items-center gap-2" use:clickOutside={() => (infoOpen = false)}>
+		<div class={$$slots.default ? 'basis-full' : ''}>
+		<div class="relative flex w-fit max-w-full items-center gap-2" use:clickOutside={() => (infoOpen = false)}>
 			<Switch
 				label="Strombilanzierung"
 				views={(['market_based', 'location_based'] as AccountingType[]).map((k) => ({
@@ -71,14 +75,13 @@
 				<div
 					id="{idPrefix}-info-accounting"
 					role="note"
-					class="absolute right-0 top-full z-30 mt-2 w-80 sm:w-96 max-w-[90vw] rounded-lg border border-gray-200 bg-white p-3 text-sm font-normal text-gray-800 shadow-lg dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
+					class="absolute left-0 {showSelect && !$$slots.default ? 'sm:left-auto sm:right-0' : ''} top-full z-30 mt-2 w-80 sm:w-96 max-w-[90vw] rounded-lg border border-gray-200 bg-white p-3 text-sm font-normal text-gray-800 shadow-lg dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
 				>
 					<p class="mb-1 font-semibold">{info?.label || FALLBACK_LABEL}</p>
 					<p class="whitespace-pre-line">{info?.info || 'Erklärung folgt.'}</p>
 				</div>
 			{/if}
 		</div>
+		</div>
 	{/if}
-	<!-- Further controls of a single chart -->
-	<slot />
 </div>
